@@ -1,5 +1,8 @@
 import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
-import type { PairingListDevicesResult, PairingRevokeDeviceResult } from '#shared/remote-runtime/pairing/pairing-device-admin-contract'
+import type {
+  PairingListDevicesResult,
+  PairingRevokeDeviceResult
+} from '#shared/remote-runtime/pairing/pairing-device-admin-contract'
 import type { AccountPhoneSessions } from './account-phone-sessions'
 import { isPairedMobileDevice, isSupersededMobileTokenRow, type DeviceEntry } from './device-entry'
 import type { HostPairingIdentity } from './host-pairing-identity'

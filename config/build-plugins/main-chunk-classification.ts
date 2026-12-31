@@ -114,7 +114,7 @@ export function classifyMainBuildModule(
   ) {
     // Keeps login-shell code out of the journal workers, which load worker-shared near their size limit.
     return normalizedId.includes('/src/main/shell-environment/')
-      ? `${UNPACKED_CHUNK_PREFIX}worker-login-shell`
+      ? `${groups.UNPACKED_CHUNK_PREFIX}worker-login-shell`
       : `${groups.UNPACKED_CHUNK_PREFIX}worker-shared`
   }
   if (
@@ -153,7 +153,7 @@ export function classifyMainBuildModule(
     return `${groups.UNPACKED_CHUNK_PREFIX}worker-zodfree`
   }
   if (sets.cliIds.has(id) && sets.zodLightWorkerIds.has(id)) {
-    return `${UNPACKED_CHUNK_PREFIX}cli-zod-light`
+    return `${groups.UNPACKED_CHUNK_PREFIX}cli-zod-light`
   }
   // The backend already loads daemon-startup. Keep its instance lock out of journal readers.
   if (

@@ -1,5 +1,15 @@
 import { abortSignalReason } from '../../concurrency/abort-signal-reason'
-import { isLongWaitRuntimeMethod, isBackgroundRuntimeMethod, isBotItemShowRuntimeMethod, isTerminalAttachRuntimeMethod, limitedRead, type LimitedRead, RuntimeReadBudget, isBulkReadRuntimeMethod, isChatActionRuntimeMethod } from './runtime-rpc-read-lanes'
+import {
+  isLongWaitRuntimeMethod,
+  isBackgroundRuntimeMethod,
+  isBotItemShowRuntimeMethod,
+  isTerminalAttachRuntimeMethod,
+  limitedRead,
+  type LimitedRead,
+  RuntimeReadBudget,
+  isBulkReadRuntimeMethod,
+  isChatActionRuntimeMethod
+} from './runtime-rpc-read-lanes'
 import { REMOTE_RUNTIME_MAX_PREPARED_RPC_BYTES } from '../remote-runtime-memory-limits'
 
 const DEFAULT_REMOTE_RUNTIME_CALL_CONCURRENCY = 8
@@ -106,11 +116,11 @@ export class RuntimeRpcCallQueuePool {
               ? `${selector}\u0000bot-item-show`
               : bulkRead
                 ? `${selector}\u0000${chatImage ? 'chat-image' : 'bulk-read'}`
-              : bulkWrite
-                ? `${selector}\u0000bulk-write`
-                : timedPR
-                  ? timedKey
-                  : selector
+                : bulkWrite
+                  ? `${selector}\u0000bulk-write`
+                  : timedPR
+                    ? timedKey
+                    : selector
     const read = limitedRead(method)
     const background = !timedPR && isBackgroundRuntimeMethod(method)
     const current = this.queues.get(queueKey)

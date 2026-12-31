@@ -1,4 +1,8 @@
-import { type AutomationRunEvent, type AutomationRunWebhookCall, MAX_AUTOMATION_EVENT_TEXT_LENGTH } from '../../shared/automation-event-triggers'
+import {
+  type AutomationRunEvent,
+  type AutomationRunWebhookCall,
+  MAX_AUTOMATION_EVENT_TEXT_LENGTH
+} from '../../shared/automation-event-triggers'
 import { TEAMS_ID } from '#shared/connector-bot-teams-contract'
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
@@ -143,10 +147,10 @@ export function automationRunPrompt(
       `[Orca event: ${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} · ${event.event.replaceAll('_', ' ')} · ${new Date(event.occurredAt).toISOString()}]`,
       ...(event.source === 'slack' ? slackLines(event) : []),
       ...(event.source === 'teams' ? teamsLines(event) : []),
-    ...(event.messageRef
-      ? [`${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} message ${event.messageRef}`]
-      : []),
-    ...(event.webhook ? webhookLines(event.webhook) : []),
+      ...(event.messageRef
+        ? [`${AUTOMATION_EVENT_SOURCE_NAMES[event.source]} message ${event.messageRef}`]
+        : []),
+      ...(event.webhook ? webhookLines(event.webhook) : []),
       ...googleLines(event),
       ...(asker ? [ASKER_LINES[asker]] : [])
     ].join('\n')

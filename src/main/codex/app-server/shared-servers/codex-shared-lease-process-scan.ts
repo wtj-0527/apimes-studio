@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises'
 import { runProcess } from '@orca/process-host'
 import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
 import { spawnTokenFromEnvironBlock } from '../../../runtime/agent-session/ownership/agent-session-spawn-token-readback'
-import { PROC_READ_BATCH, walkLinuxProcesses } from '#shared/process-observation/tables/linux-proc-process-walk'
+import {
+  PROC_READ_BATCH,
+  walkLinuxProcesses
+} from '#shared/process-observation/tables/linux-proc-process-walk'
 import { childrenByParent, descendants } from '#shared/process-observation/tables/process-tree-walk'
 import { coalescedReading } from './codex-shared-host-process-reading'
 

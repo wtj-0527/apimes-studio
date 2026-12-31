@@ -3,7 +3,11 @@ import { readFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
 import { errorMessage } from '#shared/errors/error-message'
 import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { APIMES_DAEMON_REMOTE_DIRNAME, orcadPendingActivationPath, parseOrcadPendingActivationIntent } from '#shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
+import {
+  APIMES_DAEMON_REMOTE_DIRNAME,
+  orcadPendingActivationPath,
+  parseOrcadPendingActivationIntent
+} from '#shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { canonicalPath } from '../../filesystem/nearest-existing-realpath'
 import { daemonRuntimeDirFor } from '../../daemon/endpoint/publication/daemon-runtime-dir'
 import { listLiveDaemonGenerations } from '../../daemon/launch/daemon-generation-liveness'
@@ -11,12 +15,20 @@ import { readOrcadActivationRecordStrict } from '../../managed-server/activation
 import type { OrcadHostTransport } from '../../managed-server/install/orcad-host-transport'
 import { createLocalOrcadHostTransport } from '../../managed-server/install/orcad-local-host-transport'
 import { gcOldOrcadVersions } from '../../managed-server/install/cleanup/orcad-remote-gc'
-import { APIMES_DAEMON_INSTALL_MODEL, remoteInstallVersionDirRegex } from '../../managed-server/install/remote-install-model'
+import {
+  APIMES_DAEMON_INSTALL_MODEL,
+  remoteInstallVersionDirRegex
+} from '../../managed-server/install/remote-install-model'
 import { gcRemoteNodeRuntimeStore } from '../../managed-server/install/cleanup/remote-node-runtime-store-gc'
 import { computeRemoteInstallDir } from '../../managed-server/install/remote-versioned-install'
 import { isUnconfirmedSshCommandTermination } from '../../ssh/remote-exec/remote-exec-command'
 import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { emptyOrcadRuntimeFallbackState, APIMES_DAEMON_RUNTIME_FALLBACK_FILENAME, orcadRuntimePairOf, parseOrcadRuntimeFallbackState } from '#shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
+import {
+  emptyOrcadRuntimeFallbackState,
+  APIMES_DAEMON_RUNTIME_FALLBACK_FILENAME,
+  orcadRuntimePairOf,
+  parseOrcadRuntimeFallbackState
+} from '#shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
 
 /** Every work command must observe the cancel, including on a transport the caller built without it. */
 export function cancellableTransport(

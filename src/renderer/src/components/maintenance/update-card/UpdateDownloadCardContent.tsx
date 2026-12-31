@@ -10,7 +10,6 @@ import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { UpdateDownloadLine } from './UpdateDownloadLine'
 import { heldRestartText, updateRestartLabel } from '../../../../../shared/updater/update-card'
 
-
 function isAnimatedGif(url: string | undefined): boolean {
   return typeof url === 'string' && url.toLowerCase().endsWith('.gif')
 }

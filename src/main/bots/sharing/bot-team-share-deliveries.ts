@@ -1,19 +1,38 @@
 // A shared bot's deliveries on its host: an invite that signed in as an Orca account, and a
 // teammate's device asking to reach the bot. Each is done only once handled, so the share's next
 // delivery waits for it.
-import { botAccountShare, withBotShareAnswer, withBotShareResolved, withBotSharesReached, type BotShareAnswer, withBotShareDeviceRefused, withBotShareUnsentCleared, type BotShareDeviceRefusal } from '#shared/bots/sharing/bot-team-shares'
+import {
+  botAccountShare,
+  withBotShareAnswer,
+  withBotShareResolved,
+  withBotSharesReached,
+  type BotShareAnswer,
+  withBotShareDeviceRefused,
+  withBotShareUnsentCleared,
+  type BotShareDeviceRefusal
+} from '#shared/bots/sharing/bot-team-shares'
 import type { ConnectorDelivery } from '#shared/connectors/connector-cloud-contract'
 import type { Bot } from '#shared/bot-types'
 import * as z from 'zod'
-import { shareOfferPath, type ConnectorShareOfferRequest, UNKNOWN_SHARE_REFUSAL } from '#shared/connector-share-contract'
+import {
+  shareOfferPath,
+  type ConnectorShareOfferRequest,
+  UNKNOWN_SHARE_REFUSAL
+} from '#shared/connector-share-contract'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
-import { sealBotTeamShareOffer, type BotTeamShareOffer } from '#shared/bots/sharing/bot-team-share-seal'
+import {
+  sealBotTeamShareOffer,
+  type BotTeamShareOffer
+} from '#shared/bots/sharing/bot-team-share-seal'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { BotHostUpdates } from '#shared/rpc-contract/bots-params'
 import { botSharedWithAccount } from '../team-share/bot-share-access'
 import { setTimeout as delay } from 'node:timers/promises'
 import { DeliverAgainError } from '../../connector-cloud/connector-deliver-again'
-import { connectorStop, connectorStopNeedsSignIn } from '../../connector-cloud/connector-cloud-request'
+import {
+  connectorStop,
+  connectorStopNeedsSignIn
+} from '../../connector-cloud/connector-cloud-request'
 import { CONNECTOR_PLAN_REQUIRED } from '#shared/bots/connector-access'
 import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
 import { traceShareStep } from './share-pairing-trace'

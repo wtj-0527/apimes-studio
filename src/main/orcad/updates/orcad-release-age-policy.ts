@@ -1,9 +1,17 @@
 import { isPerfPrereleaseAppVersion } from '#shared/app-lifecycle/identity/app-version'
-import { compareVersions, isPrereleaseVersion, isValidVersion } from '../../updater/releases/updater-fallback'
+import {
+  compareVersions,
+  isPrereleaseVersion,
+  isValidVersion
+} from '../../updater/releases/updater-fallback'
 import { resolveOrcadReleaseBaseUrl } from './orcad-release-source'
 import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
-import { serverReleaseRepo, serverReleaseTag, serverReleaseVersion } from './server-release-identity'
+import {
+  serverReleaseRepo,
+  serverReleaseTag,
+  serverReleaseVersion
+} from './server-release-identity'
 
 const RELEASE_AGE_FETCH_TIMEOUT_MS = 8_000
 const RELEASE_LIST_PAGE_SIZE = 50

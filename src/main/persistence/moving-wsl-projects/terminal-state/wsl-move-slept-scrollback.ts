@@ -7,9 +7,19 @@ import type { WslMappedDrive } from '#shared/wsl-move/wsl-mapped-drive-paths'
 import { createHash } from 'node:crypto'
 import { closeSync, mkdirSync, openSync, readSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type OrcadMigrationBlobDescriptor, APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from '#shared/orcad-migration/orcad-migration-blob-transfer'
-import { APIMES_DAEMON_MIGRATION_TERMINAL_HISTORY_VERSION, type OrcadMigrationTerminalHistoryDocument } from '#shared/orcad-migration/orcad-migration-terminal-history'
-import { isTerminalLeafId, makePaneKey, parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
+import {
+  type OrcadMigrationBlobDescriptor,
+  APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS
+} from '#shared/orcad-migration/orcad-migration-blob-transfer'
+import {
+  APIMES_DAEMON_MIGRATION_TERMINAL_HISTORY_VERSION,
+  type OrcadMigrationTerminalHistoryDocument
+} from '#shared/orcad-migration/orcad-migration-terminal-history'
+import {
+  isTerminalLeafId,
+  makePaneKey,
+  parsePaneKey
+} from '#shared/workspace-layout/stable-pane-id'
 import type { WorkspaceSessionState } from '#shared/workspace-session/workspace-session-state-types'
 import type { WslMoveRequest } from '#shared/wsl-move/wsl-move-driver-types'
 import type { WslMoveExportReason } from '#shared/wsl-move/wsl-move-export-reason'
@@ -21,8 +31,11 @@ import type { TerminalCheckpointFile } from '../../../daemon/protocol/daemon-che
 import type { OrcadMigrationBlobSource } from '../../../managed-server/migration/transfers/orcad-migration-blob-coordinator'
 import { orcadMigrationTerminalHistoryKey } from '../../migrating-orcad-catalog/terminal-history/orcad-terminal-history-installer'
 import type { WslMoveDriverDeps } from '../execution/wsl-move-driver-ports'
-import { wslMoveHostLinuxCwd, type ColdRestoreReader, type WslMoveRestoreHintPane } from './wsl-move-restore-hints'
-
+import {
+  wslMoveHostLinuxCwd,
+  type ColdRestoreReader,
+  type WslMoveRestoreHintPane
+} from './wsl-move-restore-hints'
 
 export type WslMoveSleptBuffer = { path: string; sha256: string; byteLength: number }
 

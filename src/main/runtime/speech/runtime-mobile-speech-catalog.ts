@@ -1,18 +1,36 @@
 import type { OpenAiSpeechKeyStatus } from '#shared/rpc-contract/speech/speech-rpc-results'
 import type { VoiceSettings, SpeechModelManifest } from '../../../shared/speech/speech-types'
 import { stopAfterSilenceSeconds } from '../../../shared/speech/dictation/dictation-silence-stop'
-import type { RuntimeSpeechModelSummary, RuntimeSpeechSetupState } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
+import type {
+  RuntimeSpeechModelSummary,
+  RuntimeSpeechSetupState
+} from '../../../shared/worktree/catalog/runtime-worktree-contracts'
 import { getDefaultVoiceSettings } from '../../../shared/orca-profiles/constants'
 import { dictationShortcutModeSettings } from '../../../shared/speech/dictation/dictation-shortcut-mode'
-import { getCatalogModel, isLocalSpeechModel, SPEECH_MODEL_CATALOG, suggestHostSpeechModel } from '../../speech/model-catalog'
+import {
+  getCatalogModel,
+  isLocalSpeechModel,
+  SPEECH_MODEL_CATALOG,
+  suggestHostSpeechModel
+} from '../../speech/model-catalog'
 import { isOfferedSpeechModel } from '../../../shared/speech/models/speech-model-retirement'
 import { getSpeechModelManager, getSpeechSttService } from '../../speech/speech-runtime-service'
-import { assertTeamAllowsCloudVoice, isCloudVoiceBlockedByTeam } from '../../speech/voice-team-policy'
+import {
+  assertTeamAllowsCloudVoice,
+  isCloudVoiceBlockedByTeam
+} from '../../speech/voice-team-policy'
 import { getSpeechEngineModulesDir, hasLocalSpeechRecognizer } from '../../speech/stt-worker-paths'
-import { deleteLocalSpeechModel, getSpeechModelDeletionErrorCode } from '../../speech/speech-model-deletion'
+import {
+  deleteLocalSpeechModel,
+  getSpeechModelDeletionErrorCode
+} from '../../speech/speech-model-deletion'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { hostDictationTerms } from './runtime-dictation-terms'
-import { clearOpenAiSpeechApiKey, getOpenAiSpeechApiKeyProtection, hasOpenAiSpeechApiKey } from '../../speech/openai-api-key-store'
+import {
+  clearOpenAiSpeechApiKey,
+  getOpenAiSpeechApiKeyProtection,
+  hasOpenAiSpeechApiKey
+} from '../../speech/openai-api-key-store'
 import { saveVerifiedOpenAiSpeechApiKey } from '../../speech/openai-api-key-verification'
 
 export class RuntimeMobileSpeechCatalog {

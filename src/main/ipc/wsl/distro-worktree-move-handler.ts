@@ -6,7 +6,7 @@ import type {
   DistroWorktreeMoveResult
 } from '#shared/wsl-move/distro-worktree-move-types'
 import { isPlainRecord } from '#shared/validation/plain-record'
-import { getOrcaProfileListState } from '../../orca-profiles/profile-index-store'
+import { getOrcaProfileListState } from '../../apimes-profiles/profile-index-store'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { readProfileProjectTransferState } from '../../orca-profiles/project-transfer/profile-project-domain-state'
 import type { Store } from '../../persistence/loading-store/store'

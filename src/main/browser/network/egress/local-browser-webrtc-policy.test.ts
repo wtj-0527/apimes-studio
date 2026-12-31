@@ -4,7 +4,10 @@ import { session } from 'electron'
 import { APIMES_STUDIO_BROWSER_PARTITION } from '#shared/browser/browser-session-partition'
 import { PROXY_PROBE_URL } from '../../../network/proxy-policy-resolution'
 import { applyProxySettingsToSession } from '../../../network/proxy-settings'
-import { reverifyLocalBrowserWebRtcPolicies, syncLocalBrowserWebRtcPolicyForGuest } from './local-browser-webrtc-policy'
+import {
+  reverifyLocalBrowserWebRtcPolicies,
+  syncLocalBrowserWebRtcPolicyForGuest
+} from './local-browser-webrtc-policy'
 import { RESOLVE_PROXY_TIMEOUT_MS } from './local-browser-webrtc-proxy-probe'
 
 type FakeSession = Electron.Session & {

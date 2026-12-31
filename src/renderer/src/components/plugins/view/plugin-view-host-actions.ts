@@ -1,13 +1,22 @@
-import type { PluginViewReply, PluginViewRequest } from '../../../../../shared/plugins/view/plugin-view-protocol'
+import type {
+  PluginViewReply,
+  PluginViewRequest
+} from '../../../../../shared/plugins/view/plugin-view-protocol'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { dispatchAppCommand } from '@/lib/app-commands/app-command-dispatch'
 import { openBotHome, readBots, readBotsEnabled } from '@/lib/bot-catalog'
 import { findBotByWorkspace } from '@/lib/bots/workspaces/bot-workspace'
-import { activateAndRevealFolderWorkspaceWithOutcome, activateAndRevealWorktree } from '@/lib/workspace/activation/worktree-activation'
+import {
+  activateAndRevealFolderWorkspaceWithOutcome,
+  activateAndRevealWorktree
+} from '@/lib/workspace/activation/worktree-activation'
 import { useAppStore } from '@/store'
 import { runAsAutomaticWorkspaceOpen } from '@/lib/workspace/activation/automatic-workspace-open'
 import { afterPendingEntityTabs } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
-import { folderWorkspaceKey, parseWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
+import {
+  folderWorkspaceKey,
+  parseWorkspaceKey
+} from '../../../../../shared/workspace/identity/workspace-scope'
 import { resolvePluginHostWorkspace, type PluginHostWorkspace } from './plugin-view-host-workspace'
 import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 
@@ -57,7 +66,11 @@ export async function openWorkspaceFile(
         language: detectLanguage(filePath),
         mode: 'edit'
       },
-      { askOpenWith: false, preview: false, ...(serverHostId ? { executionHostId: serverHostId } : {}) }
+      {
+        askOpenWith: false,
+        preview: false,
+        ...(serverHostId ? { executionHostId: serverHostId } : {})
+      }
     )
   )
   return fileId && (await pluginEditorOpened(workspace.id, fileId))

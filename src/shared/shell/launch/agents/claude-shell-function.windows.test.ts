@@ -13,7 +13,9 @@ const PROMPT = 'first line\nsecond "quoted words" line\nC:\\last\\'
 
 function cleanOrcaEnv(root: string): NodeJS.ProcessEnv {
   return {
-    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('APIMES_STUDIO_'))),
+    ...Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.startsWith('APIMES_STUDIO_'))
+    ),
     [CLAUDE_HOOK_PLUGIN_DIR_ENV]: join(root, 'plugin')
   }
 }

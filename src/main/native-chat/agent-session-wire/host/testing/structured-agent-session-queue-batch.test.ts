@@ -14,13 +14,26 @@ import { withTestAgentSessionDatabase } from '../../../../runtime/agent-session/
 import { agentSessionFailureFact } from '../../../../../shared/agent-session/failures/agent-session-failure'
 import { agentSessionFailureWords } from '../../../../../shared/agent-session/failures/agent-session-failure-words'
 import { typedOnAnotherDevice } from '../../../../bots/turns/bot-typed-in-orca'
-import { QUEUE_BATCH_BLOCK_COPY, type AgentSessionQueueBatch } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
-import { HOST_TEST_SESSION as SESSION, hostTestMessage, hostTestOperationId } from './structured-agent-session-host-test-data.test-fixture'
-import { createQueuedMessageTestRig, type QueuedMessageTestRig } from './structured-agent-session-queued-message-rig.test-fixture'
+import {
+  QUEUE_BATCH_BLOCK_COPY,
+  type AgentSessionQueueBatch
+} from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
+import {
+  HOST_TEST_SESSION as SESSION,
+  hostTestMessage,
+  hostTestOperationId
+} from './structured-agent-session-host-test-data.test-fixture'
+import {
+  createQueuedMessageTestRig,
+  type QueuedMessageTestRig
+} from './structured-agent-session-queued-message-rig.test-fixture'
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
 import { admitOutcomeFormat1 } from '../../../agent-session-journal/outcomes/journal-outcome-format-1'
 import { leaveUnfinishedWork } from './structured-agent-session-leftover-settlement.test-fixture'
-import { personTypistOf, type AgentJournalTypedBy } from '#shared/agent-session/journal/agent-journal-typed-by'
+import {
+  personTypistOf,
+  type AgentJournalTypedBy
+} from '#shared/agent-session/journal/agent-journal-typed-by'
 import { installOrcaServerSignIn } from '../../../../orca-profiles/orca-server-sign-in-slot'
 import { ownerTypistNaming } from '../../../../runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-owner-typist'
 
@@ -236,8 +249,12 @@ it('never reads a teammate’s words in a mixed batch as the owner’s, whatever
   const naming = ownerTypistNaming({
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: naming reads only these two of the runtime.
     runtime: {
-      readMachineName: () => 'Studio Mac',
-      botShareDevices: { ownerPhoneName: (id: string) => (isOwnerPhone(id) ? 'Phone' : null) }
+      parts: {
+        host: {
+          readMachineName: () => 'Studio Mac',
+          botShareDevices: { ownerPhoneName: (id: string) => (isOwnerPhone(id) ? 'Phone' : null) }
+        }
+      }
     } as never,
     callerScope: { kind: 'bot-share', botId: 'bot', accountId: 'usr_alice' }
   })!

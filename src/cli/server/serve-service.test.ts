@@ -129,7 +129,10 @@ describe('installServeService systemd unit protection', () => {
       [
         'modified APIMES_STUDIO_USER_DATA_PATH',
         (u) =>
-          u.replace(`APIMES_STUDIO_USER_DATA_PATH=${userDataPath}`, 'APIMES_STUDIO_USER_DATA_PATH=/srv/orca-profile')
+          u.replace(
+            `APIMES_STUDIO_USER_DATA_PATH=${userDataPath}`,
+            'APIMES_STUDIO_USER_DATA_PATH=/srv/orca-profile'
+          )
       ],
       [
         'prepended PATH',

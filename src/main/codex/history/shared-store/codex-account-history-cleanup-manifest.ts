@@ -7,7 +7,14 @@ import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retr
 import { withFileTransactionLock } from '../../../filesystem/file-transaction-lock'
 import { lstatIfPresent } from '../../../filesystem/merged-directory-link'
 import { MANIFEST_VERSION, isCurrentManifest } from './codex-account-history-cleanup-manifest-shape'
-import { isBeforeRecount, isSameFileFacts, isStampOfManifest, readCleanupStamp, serializeCleanupStamp, HISTORY_CLEANUP_STAMP } from './codex-account-history-cleanup-stamp'
+import {
+  isBeforeRecount,
+  isSameFileFacts,
+  isStampOfManifest,
+  readCleanupStamp,
+  serializeCleanupStamp,
+  HISTORY_CLEANUP_STAMP
+} from './codex-account-history-cleanup-stamp'
 import { readEntries, regularFiles } from './codex-account-history-folder-listing'
 import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 

@@ -1,6 +1,16 @@
 /** Share host-local DeepSeek key ownership across IPC/RPC so paired clients save where usage polling runs; remain Electron-free. */
-import { clearDeepSeekApiKey, deepSeekApiKeyEnvelopeFile, getDeepSeekApiKeyProtection, hasDeepSeekEnvApiKey, hasSavedDeepSeekApiKey, saveDeepSeekApiKey } from './deepseek-api-key-store'
-import { refuseCredentialSealedElsewhere, savedCredentialUnreadable } from '../credentials/saved-credential-readability'
+import {
+  clearDeepSeekApiKey,
+  deepSeekApiKeyEnvelopeFile,
+  getDeepSeekApiKeyProtection,
+  hasDeepSeekEnvApiKey,
+  hasSavedDeepSeekApiKey,
+  saveDeepSeekApiKey
+} from './deepseek-api-key-store'
+import {
+  refuseCredentialSealedElsewhere,
+  savedCredentialUnreadable
+} from '../credentials/saved-credential-readability'
 import { refreshAfterCredentialChange } from '../rate-limits/service/credential-change-rate-limit-refresh'
 import type { RateLimitService } from '../rate-limits/service/rate-limit-service'
 import type { DeepSeekCredentialsStatus } from '#shared/agent-accounts/usage-credentials/deepseek-credentials-status'

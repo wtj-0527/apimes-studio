@@ -2,13 +2,28 @@ import { bootstrapHostProcess } from '../pty/host-env/host-process-bootstrap'
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
-import { APIMES_DAEMON_VERSION, APIMES_DAEMON_VERSION_FILENAME } from '../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import {
+  APIMES_DAEMON_VERSION,
+  APIMES_DAEMON_VERSION_FILENAME
+} from '../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { installSiblingDir } from '../../shared/runtime/install-sibling-require'
 import { resolveOrcadExitCode } from './serve-startup/orcad-exit-code'
-import { APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG, APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG } from '../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight-flags'
-import { formatOrcadNativePreflightReport, APIMES_DAEMON_NATIVE_PREFLIGHT_FLAG } from '../../shared/remote-runtime/orcad-distribution/orcad-native-preflight-report'
-import { APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG, APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG } from '../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request-flags'
-import { APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT, WINDOWS_BREAKAWAY_LAUNCH_FLAG } from '../../shared/remote-runtime/orcad-lifecycle/windows-breakaway-launch'
+import {
+  APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
+  APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG
+} from '../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight-flags'
+import {
+  formatOrcadNativePreflightReport,
+  APIMES_DAEMON_NATIVE_PREFLIGHT_FLAG
+} from '../../shared/remote-runtime/orcad-distribution/orcad-native-preflight-report'
+import {
+  APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG,
+  APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG
+} from '../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request-flags'
+import {
+  APIMES_DAEMON_WINDOWS_BREAKAWAY_CONTRACT,
+  WINDOWS_BREAKAWAY_LAUNCH_FLAG
+} from '../../shared/remote-runtime/orcad-lifecycle/windows-breakaway-launch'
 import { parseArgs } from './serve-startup/orcad-command-arguments'
 import { APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG } from '../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
 import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'

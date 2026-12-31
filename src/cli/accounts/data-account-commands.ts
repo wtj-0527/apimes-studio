@@ -7,7 +7,10 @@ import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { DATA_ACCOUNT_RUNTIME_CAPABILITY } from '../../shared/remote-runtime/protocol/account-runtime-capabilities'
 import type { ManagedDataAccountProvider } from '../../shared/agent-accounts/managed-account-types'
-import { withInteractiveLoginCleanup, type InteractiveLoginSession } from './interactive-login-interruption'
+import {
+  withInteractiveLoginCleanup,
+  type InteractiveLoginSession
+} from './interactive-login-interruption'
 import { getWslAccountTarget } from './account-wsl-location'
 import { formatDataAccounts } from './account-list-format'
 import { writeSignInXdgOpen } from './sign-in-xdg-open'

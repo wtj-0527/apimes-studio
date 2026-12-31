@@ -1,16 +1,41 @@
 // What the host's share list changes for teammates' access: who is removed loses their devices, and a
 // teammate reads the shared bot without the list of whom else it is shared with.
-import type { Bot, BotDiscordLink, BotLarkLink, BotLinearLink, BotSlackLink, BotTeamsLink, BotTelegramLink, BotWakeConnectionField } from '../../../shared/bot-types'
-import { botShareJoined, botShareUsable, type BotShare } from '../../../shared/bots/sharing/bot-team-shares'
-import { botAccountDisplayName, botHome, botHomeStartedAt, type BotHomeOf, botGivenName } from '../../../shared/bots/chats/bot-home-of'
+import type {
+  Bot,
+  BotDiscordLink,
+  BotLarkLink,
+  BotLinearLink,
+  BotSlackLink,
+  BotTeamsLink,
+  BotTelegramLink,
+  BotWakeConnectionField
+} from '../../../shared/bot-types'
+import {
+  botShareJoined,
+  botShareUsable,
+  type BotShare
+} from '../../../shared/bots/sharing/bot-team-shares'
+import {
+  botAccountDisplayName,
+  botHome,
+  botHomeStartedAt,
+  type BotHomeOf,
+  botGivenName
+} from '../../../shared/bots/chats/bot-home-of'
 import type { Automation } from '../../../shared/automations/automation-definition'
-import type { BotShareProvisionedPhone, BotShareProvisionPhoneParams } from '../../../shared/bots/sharing/bot-share-phone'
+import type {
+  BotShareProvisionedPhone,
+  BotShareProvisionPhoneParams
+} from '../../../shared/bots/sharing/bot-share-phone'
 import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
 import type { BotShareCallerScope } from '../../runtime/rpc/callers/rpc-caller-scope'
 import type { BotShareOfferMint } from '../sharing/bot-team-share-deliveries'
 import type { AccountPhone } from '../../runtime/rpc/server/pairing/device-entry'
 import type { MobilePairingOffer } from '../../runtime/rpc/server/runtime-rpc-pairing-types'
-import type { ConnectorDelivery, ConnectorDeliveryResult } from '../../../shared/connectors/connector-cloud-contract'
+import type {
+  ConnectorDelivery,
+  ConnectorDeliveryResult
+} from '../../../shared/connectors/connector-cloud-contract'
 
 /** The RPC server's teammate devices; null until it starts, and on a host without one. */
 export type BotShareDevices = {

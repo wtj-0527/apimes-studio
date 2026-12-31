@@ -111,6 +111,7 @@ export type ConnectorRpcResults = {
   'bots.discord.people': BotSlackResult<ConnectorDiscordPeopleResponse>
   'bots.discord.setDefaultBot': BotSlackResult<undefined>
   'bots.discord.unlink': BotSlackResult<undefined>
+  'bots.github.setRepositoryRule': BotSlackResult<undefined>
   'bots.github.setDefaultBot': BotSlackResult<undefined>
   'bots.github.state': BotSlackResult<ConnectorGitHubState>
   'bots.github.unlink': BotSlackResult<undefined>

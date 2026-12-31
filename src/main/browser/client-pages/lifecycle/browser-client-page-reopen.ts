@@ -2,7 +2,11 @@ import type { BrowserClientHostedPageInventory } from '#shared/browser/client-ho
 import { BROWSER_BLANK_URL } from '#shared/browser/browser-blank-page'
 import type { BrowserClientPageCommandExecutorDependencies } from '../execution/browser-client-page-command-executor-dependencies'
 import { BrowserClientPageCommandError } from '../execution/browser-client-page-command-failure'
-import { requeueFreedPage, trackRetiringFreedPage, type FreedPage } from './browser-client-page-freed-record'
+import {
+  requeueFreedPage,
+  trackRetiringFreedPage,
+  type FreedPage
+} from './browser-client-page-freed-record'
 import { detachPage, type BrowserClientRetainedPage } from './browser-client-page-retained-state'
 
 export function startFreedPageReopen(input: {

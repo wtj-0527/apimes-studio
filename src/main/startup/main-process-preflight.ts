@@ -1,3 +1,4 @@
+import { defaultAgyUnifiedLogin } from '../antigravity/credentials/native-credential-slot'
 import type {
   MainProcessPreflightOptions,
   StartupContinuation
@@ -22,6 +23,7 @@ import {
   patchPackagedProcessPath
 } from './configure-process'
 import * as serveUpdateHandoff from '../updater/serve-update-handoff'
+import { exitIfMacUpdateRestartInProgress } from '../updater/mac-install/update-reopen-guard'
 import {
   installUncaughtExceptionQuitGuard,
   installUnhandledRejectionLogging
@@ -113,6 +115,9 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): S
   const isDev = !app.isPackaged
   // Resolve Windows appData before recovery/instance-lock steps can read userData.
   ensureWindowsAppDataPath(app)
+  if (exitIfMacUpdateRestartInProgress()) {
+    return false
+  }
   if (runProfileStateRecoveryPreflight()) {
     return false
   }
@@ -158,6 +163,7 @@ function initializeMainProcessPreflight(options: MainProcessPreflightOptions): S
   installUnhandledRejectionLogging()
   // Expose version without Electron imports for main/daemon TERM_PROGRAM_VERSION.
   process.env.APIMES_STUDIO_APP_VERSION = app.getVersion()
+  defaultAgyUnifiedLogin(process.env)
   configureRemoteServerUpdater(
     {
       card: async (id, req) => (await loadUpdaterService()).runUpdateCard(id, req),

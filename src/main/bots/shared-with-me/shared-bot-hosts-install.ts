@@ -4,6 +4,10 @@ import type { SharedBotHostsState } from '#shared/bots/shared-with-me/shared-bot
 import { setSharedHosts } from '#shared/remote-runtime/pairing/shared-host-keys'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import type { InviteWake, InviteWakeEvent } from '../../connector-cloud/connector-invite-wake'
+import {
+  getActiveCloudCapabilities,
+  onTeamCapabilitiesInvalidated
+} from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { onTeamSharingSwitched, teamSharingOn } from '../team-share/team-sharing-switch'
 import { reportingSharedBotsCloud, SharedBotHostFailures } from './shared-bot-host-failures'
 import { keptSharedHostRegistry } from './shared-bot-host-key'
@@ -36,6 +40,9 @@ function runningConnectorInvites(
   }
 }
 
+// A sign-in service that doesn't say asks for nothing.
+const emailUnverified = (): boolean => getActiveCloudCapabilities()?.emailVerified === false
+
 /** The one owner of this process's shared agents, set as the hosts its paired path reaches. */
 export function createSharedBotHosts(args: {
   userDataPath: string
@@ -60,7 +67,8 @@ export function createSharedBotHosts(args: {
       account: args.account,
       onlyAccount: args.onlyAccount,
       connectorOrigin: () => args.cloud()?.origin() ?? null,
-      publish: args.publish
+      publish: args.publish,
+      emailUnverified
     },
     teamSharingOn,
     args.ownAgents
@@ -103,6 +111,14 @@ export function followSharedBotHosts(
   if (!args.isFenced() && teamSharingOn()) {
     start()
   }
+  let unverified = emailUnverified()
+  onTeamCapabilitiesInvalidated(() => {
+    if (unverified !== emailUnverified()) {
+      unverified = !unverified
+      args.changed?.()
+      void hosts.refresh()
+    }
+  })
   onTeamSharingSwitched((on) => {
     if (args.isFenced()) {
       return

@@ -142,7 +142,7 @@ export function createRuntimeRpcParts({
   const localRequests = new LocalRpcRequests({
     authToken,
     userDataPath,
-    runtimeId: () => runtime.getRuntimeId(),
+    runtimeId: () => runtime.parts.host.getRuntimeId(),
     streamingMethods,
     admission,
     longPolls,

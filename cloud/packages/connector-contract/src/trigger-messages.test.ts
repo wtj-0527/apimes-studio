@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CONNECTOR_LIMITS } from './connector-limits.js'
 import { ConnectorHelloRequestSchema } from './hello-messages.js'
 import { matchesTrigger, type ConnectorTrigger } from './trigger-messages.js'
+import { CONNECTOR_LIMITS } from './connector-limits.js'
 
 const rule: ConnectorTrigger = {
   id: 't1',
@@ -202,7 +202,7 @@ describe('hello triggers', () => {
   it('drops rules this cloud cannot read and keeps the rest of the hello', () => {
     const parsed = ConnectorHelloRequestSchema.parse({
       ...hello,
-      triggers: [rule, { ...rule, id: 't2', source: 'teams' }, { id: 't3' }]
+      triggers: [rule, { ...rule, id: 't2', source: 'pigeon-post' }, { id: 't3' }]
     })
     expect(parsed.triggers).toEqual([rule])
   })
@@ -237,5 +237,11 @@ describe('hello triggers', () => {
       CONNECTOR_LIMITS.maxHelloTriggers
     )
     expect(Buffer.byteLength(body)).toBeLessThan(CONNECTOR_LIMITS.maxRequestBytes)
+  })
+
+  it('keeps a rule about a channel in Teams', () => {
+    const inTeams = { ...rule, source: 'teams' }
+    const parsed = ConnectorHelloRequestSchema.parse({ ...hello, triggers: [inTeams] })
+    expect(parsed.triggers).toEqual([inTeams])
   })
 })

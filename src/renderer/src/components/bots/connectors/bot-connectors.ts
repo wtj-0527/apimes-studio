@@ -40,6 +40,7 @@ import { SlackIcon } from '../../icons/SlackIcon'
 import { TeamsIcon } from '../../icons/TeamsIcon'
 import { TelegramIcon } from '../../icons/TelegramIcon'
 import { useWebhooksConnector } from '../webhooks/use-webhooks-connector'
+import { isUnhostedConnector } from '../../../../../shared/bots/connectors/unhosted-connectors'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import type { ConnectorAccess } from '../../../../../shared/bots/connector-access'
 import { readBotHostConnectorAccess } from '@/lib/bot-catalog-snapshot'
@@ -102,12 +103,9 @@ export const BOT_CONNECTORS: readonly BotConnector[] = [
   }
 ]
 
-/** APIMes fork layer: Slack, Discord and Linear reach a bot through Orca's closed connector service,
- *  which APIMes' own doesn't implement, so they are never offered. GitHub and webhooks come from the
- *  APIMes connector, offered where the host's account has it and its hello lists them
+/** APIMes fork layer: connectors only Orca's closed service reaches are never offered. GitHub and webhooks
+ *  come from the APIMes connector, offered where the host's account has it and its hello lists them
  *  (connectorAccess). Google, Telegram and Feishu / Lark stay. */
-const UNHOSTED_CONNECTOR_IDS: ReadonlySet<string> = new Set(['slack', 'discord', 'linear'])
-
 export function connectorServiceUnavailable(
   id: string,
   access: ConnectorAccess = readBotHostConnectorAccess(LOCAL_EXECUTION_HOST_ID)
@@ -115,7 +113,7 @@ export function connectorServiceUnavailable(
   if (!isApimesForkActive()) {
     return false
   }
-  if (UNHOSTED_CONNECTOR_IDS.has(id)) {
+  if (isUnhostedConnector(id)) {
     return true
   }
   if (id === 'github' || id === 'webhooks') {

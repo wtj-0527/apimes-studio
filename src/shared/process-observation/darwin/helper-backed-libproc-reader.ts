@@ -19,7 +19,7 @@ const FAILURES_BEFORE_GIVING_UP = 3
 type Lane = 'table' | 'path'
 
 /**
- * Reads through `orca-process-query`, or through the built-in reader (`pty.node`, absent in Bun) while the helper is
+ * Reads through `apimes-studio-process-query`, or through the built-in reader (`pty.node`, absent in Bun) while the helper is
  * broken. A read that stalls after the greeting never moves in process: the same dead mount would wedge this one.
  */
 export function createHelperBackedReader(
@@ -50,7 +50,7 @@ export function createHelperBackedReader(
       const value = await pending
       failures[lane] = 0
       if (!broken) {
-        report('using orca-process-query')
+        report('using apimes-studio-process-query')
       }
       return value
     } catch (error) {
@@ -75,7 +75,7 @@ export function createHelperBackedReader(
         broken = false
         failures.table = 0
         failures.path = 0
-        report('using orca-process-query')
+        report('using apimes-studio-process-query')
       },
       () => {}
     )
@@ -97,7 +97,7 @@ export function createHelperBackedReader(
       if (instead) {
         return instead
       }
-      throw new Error('orca-process-query unavailable')
+      throw new Error('apimes-studio-process-query unavailable')
     }
     const pending = observed(lane, viaHelper())
     try {

@@ -14,7 +14,8 @@ export function createOrcadStartupTiming(
   write: (line: string) => void = (line) => console.error(line),
   onPhaseStart?: (name: string) => void
 ) {
-  const enabled = env[APIMES_DAEMON_STARTUP_TIMING_ENV] === '1' || env[APIMES_DAEMON_WSL_HOST_ENV] === '1'
+  const enabled =
+    env[APIMES_DAEMON_STARTUP_TIMING_ENV] === '1' || env[APIMES_DAEMON_WSL_HOST_ENV] === '1'
   const phases: OrcadStartupPhase[] = []
   return {
     async time<T>(name: string, run: () => Promise<T>): Promise<T> {

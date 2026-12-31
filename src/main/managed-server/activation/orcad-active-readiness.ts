@@ -22,7 +22,7 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 
-export const APIMES_DAEMON_ACTIVE_PROBE_SECTION_END = '__ORCA_ACTIVE_PROBE_END__'
+export const APIMES_DAEMON_ACTIVE_PROBE_SECTION_END = '__APIMES_STUDIO_ACTIVE_PROBE_END__'
 
 type OrcadReadinessFailureVerdict = 'exited' | 'unverifiable' | 'rejected'
 

@@ -1,7 +1,22 @@
 // Keep each phase to one PowerShell invocation: Windows EDR scores spawn bursts.
-import { pinnedNodeRuntimeAsset, NODE_RUNTIME_PIN, NODE_RUNTIME_WINDOWS_MINIMUM_BUILD, nodeRuntimeExecutablePath, type NodeRuntimeTarget } from '#shared/node-runtime/node-runtime-pin'
+import {
+  pinnedNodeRuntimeAsset,
+  NODE_RUNTIME_PIN,
+  NODE_RUNTIME_WINDOWS_MINIMUM_BUILD,
+  nodeRuntimeExecutablePath,
+  type NodeRuntimeTarget
+} from '#shared/node-runtime/node-runtime-pin'
 import { APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { REMOTE_NODE_RUNTIME_EXIT_PREFIX, REMOTE_NODE_RUNTIME_MISSING, REMOTE_NODE_RUNTIME_NO_EXTRACTOR, REMOTE_NODE_RUNTIME_READY, REMOTE_NODE_RUNTIME_SECURITY_MODIFIED, REMOTE_NODE_RUNTIME_SELFTEST_FAILED, REMOTE_NODE_RUNTIME_VERIFIED_MARKER, REMOTE_WINDOWS_BUILD_UNSUPPORTED } from './orcad-remote-node-runtime-report'
+import {
+  REMOTE_NODE_RUNTIME_EXIT_PREFIX,
+  REMOTE_NODE_RUNTIME_MISSING,
+  REMOTE_NODE_RUNTIME_NO_EXTRACTOR,
+  REMOTE_NODE_RUNTIME_READY,
+  REMOTE_NODE_RUNTIME_SECURITY_MODIFIED,
+  REMOTE_NODE_RUNTIME_SELFTEST_FAILED,
+  REMOTE_NODE_RUNTIME_VERIFIED_MARKER,
+  REMOTE_WINDOWS_BUILD_UNSUPPORTED
+} from './orcad-remote-node-runtime-report'
 import { powerShellCommand } from '../../ssh/remote-exec/ssh-remote-powershell'
 import { quotePowerShellLiteral as powerShellLiteral } from '#shared/shell/launch/powershell-native-argument'
 

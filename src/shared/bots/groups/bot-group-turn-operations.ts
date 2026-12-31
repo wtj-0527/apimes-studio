@@ -1,9 +1,22 @@
 // Which group operation a member's turn answers, read from who opened it.
-import { agentJournalSubmissionKey, parseAgentJournalItemKey } from '../../agent-session/journal/agent-session-journal-item-key'
-import type { AgentJournalRenderItem, AgentJournalSubmission } from '../../agent-session/journal/agent-session-journal-types'
+import {
+  agentJournalSubmissionKey,
+  parseAgentJournalItemKey
+} from '../../agent-session/journal/agent-session-journal-item-key'
+import type {
+  AgentJournalRenderItem,
+  AgentJournalSubmission
+} from '../../agent-session/journal/agent-session-journal-types'
 import { structuredAgentSessionCommandTurn } from '../../agent-session/view/structured-agent-session-command-turn-identity'
 import { structuredAgentTurnAnchors } from '../../native-chat/transcript/turns/native-chat-turn-membership'
-import { botGroupSendOperation, indexTurnTakeovers, rowsOfTurn, turnTakeovers, type BotGroupTakesOver, type GroupJournal } from './bot-group-turn-takeovers'
+import {
+  botGroupSendOperation,
+  indexTurnTakeovers,
+  rowsOfTurn,
+  turnTakeovers,
+  type BotGroupTakesOver,
+  type GroupJournal
+} from './bot-group-turn-takeovers'
 
 /** The send that opened this turn, if one did. */
 export function turnSubmission(

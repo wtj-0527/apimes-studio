@@ -3,10 +3,28 @@ import { getDefaultWslDistro } from '../../wsl/discovery/distro-catalog'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
 import { describeWslProcessFailure } from '../../wsl/execution/wsl-process-failure'
 import { CliInstaller } from '../cli-installer'
-import { buildManagedLegacyRemoveCommand, buildSafeRemoveCommand, buildWslBridgeScript, buildWslLauncher, getBridgePathFromCommandPath, getPosixDirname, getWslBridgeMarker, getWslLauncherMarker, parseManagedLauncherTarget } from './wsl-cli-scripts'
+import {
+  buildManagedLegacyRemoveCommand,
+  buildSafeRemoveCommand,
+  buildWslBridgeScript,
+  buildWslLauncher,
+  getBridgePathFromCommandPath,
+  getPosixDirname,
+  getWslBridgeMarker,
+  getWslLauncherMarker,
+  parseManagedLauncherTarget
+} from './wsl-cli-scripts'
 import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
 import { buildWslCliInstallCommand } from './wsl-cli-registration-command'
-import { buildWslCliStatus, readWslCliCommandFile, resolveReadyWslCliState, WslCliLoginPathUnavailableError, WslCliUnreachableError, type WslCliRun, type WslCliRunOptions } from './wsl-cli-status'
+import {
+  buildWslCliStatus,
+  readWslCliCommandFile,
+  resolveReadyWslCliState,
+  WslCliLoginPathUnavailableError,
+  WslCliUnreachableError,
+  type WslCliRun,
+  type WslCliRunOptions
+} from './wsl-cli-status'
 import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 
 const MANAGED_MARKER = getWslLauncherMarker()

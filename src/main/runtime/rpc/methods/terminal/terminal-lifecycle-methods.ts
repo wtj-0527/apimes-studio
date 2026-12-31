@@ -1,6 +1,9 @@
 import { TERMINAL_AGENT_TEAMS_METHODS } from './terminal-agent-teams-methods'
 import { splitFocuses } from '../../../../bots/team-share/teammate-rules'
-import { windowTabCreateReply, windowTabStartOptions } from '../../../terminal/launch/window-tab-start-inputs'
+import {
+  windowTabCreateReply,
+  windowTabStartOptions
+} from '../../../terminal/launch/window-tab-start-inputs'
 import { bindTerminalToCallingWorker } from '../../../orchestration/workers/lifecycle/worker-created-terminal-owner'
 import { terminalCreateFeatureRequirement } from '../../startup/agent-launch-feature-requirement'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
@@ -10,9 +13,18 @@ import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../shared/side
 import { notShared, defineMethod, type RpcContext } from '../../core'
 import type { AgentTerminalTarget } from '../workspaces/agent-start-stopped-distro'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
-import { navigationTargetsHost, resolveRuntimeNavigationTarget } from '../../../../../shared/remote-runtime/session-graph/runtime-navigation'
+import {
+  navigationTargetsHost,
+  resolveRuntimeNavigationTarget
+} from '../../../../../shared/remote-runtime/session-graph/runtime-navigation'
 import { withTerminalCloseAttribution } from '../../terminal/terminal-close-attribution'
-import { TerminalCreateParams, TerminalFocus, TerminalHandle, TerminalReveal, TerminalWait } from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
+import {
+  TerminalCreateParams,
+  TerminalFocus,
+  TerminalHandle,
+  TerminalReveal,
+  TerminalWait
+} from '../../../../../shared/rpc-contract/terminal/terminal-unary-params'
 import { TerminalSplit } from '../../../../../shared/rpc-contract/terminal/terminal-split-params'
 import { TerminalResizeForClient } from '../../../../../shared/rpc-contract/terminal/terminal-stream-params'
 import { agentStartupCommand } from '../../startup/legacy-agent-teams-command'

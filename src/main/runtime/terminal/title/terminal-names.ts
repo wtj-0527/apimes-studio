@@ -3,8 +3,14 @@ import type { MainLayoutRenames } from '../../session-tabs/layout/main-layout-re
 import type { PublishedHeadlessTabs } from '../../session-tabs/layout/published-headless-tabs'
 import type { SavedHeadlessTabs } from '../../session-tabs/layout/saved-headless-tabs'
 import type { RuntimeNotifier } from '../../client/events/runtime-notifier-contract'
-import type { RuntimeLeafRecord, RuntimePtyWorktreeRecord } from '../records/runtime-terminal-state-records'
-import type { RuntimeTerminalRename, RuntimeTerminalSetPaneTitle } from '#shared/terminal/runtime/runtime-terminal-contracts'
+import type {
+  RuntimeLeafRecord,
+  RuntimePtyWorktreeRecord
+} from '../records/runtime-terminal-state-records'
+import type {
+  RuntimeTerminalRename,
+  RuntimeTerminalSetPaneTitle
+} from '#shared/terminal/runtime/runtime-terminal-contracts'
 
 export type TerminalNamesHost = {
   getNotifier(): RuntimeNotifier | null

@@ -1,4 +1,4 @@
-import { closingWindowQuitsApp } from '../../startup/quit/window-all-closed-quit-policy'
+import { shouldQuitWhenAllWindowsClosed } from '../../startup/quit/window-all-closed-quit-policy'
 
 export type WindowCloseAction = 'allow-confirmed' | 'bypass-gone' | 'request-confirmation'
 
@@ -43,14 +43,15 @@ export function shouldAskWindowCloseBehavior(
     !settings.minimizeToTrayOnClose &&
     !settings.windowCloseBehaviorChosen &&
     context.mainVisible &&
-    closingWindowQuitsApp({
+    shouldQuitWhenAllWindowsClosed({
       platform,
+      isQuitting: false,
       isServeMode: context.isServeMode,
-      hasOpenedMainWindow: context.hasOpenedMainWindow,
-      otherOpenWindowCount: context.fullWindows.filter(
-        ({ kind, window }) => kind !== 'main' && (window.isVisible() || window.isMinimized())
-      ).length
-    })
+      hasOpenedMainWindow: context.hasOpenedMainWindow
+    }) &&
+    !context.fullWindows.some(
+      ({ kind, window }) => kind !== 'main' && (window.isVisible() || window.isMinimized())
+    )
   )
 }
 

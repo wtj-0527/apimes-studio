@@ -1,5 +1,8 @@
 import { join, posix as pathPosix } from 'node:path'
-import { buildManagedCommandHook, type HookDefinition } from '../agent-hooks/installation/configuration/hook-config-schema'
+import {
+  buildManagedCommandHook,
+  type HookDefinition
+} from '../agent-hooks/installation/configuration/hook-config-schema'
 import { createManagedCommandMatcher } from '../agent-hooks/installation/commands/managed-hook-command-matching'
 import { getSharedManagedScriptPath } from '../agent-hooks/installation/scripts/managed-hook-script-path'
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'

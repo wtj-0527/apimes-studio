@@ -2,7 +2,10 @@ import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { FederationAttachStartInput } from '#shared/rpc-contract/orchestration/orchestration-federation-start-params'
 import type { RuntimeTerminalSend } from '#shared/terminal/runtime/runtime-terminal-send-contract'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import { createWorkerBriefWriteGuard, sendGuardedWorkerBrief } from '../../terminal/wait/launched-agent-write-guard'
+import {
+  createWorkerBriefWriteGuard,
+  sendGuardedWorkerBrief
+} from '../../terminal/wait/launched-agent-write-guard'
 import type { OrchestrationDb } from '../db/orchestration-db'
 import { mayWorkerTakeBrief } from '../db/worker-dispatch/worker-awaiting-agent-stage'
 import { sendAgentTurn } from '../turn-delivery/send-agent-turn'

@@ -1,5 +1,11 @@
 import { homedir } from 'node:os'
-import { decideWindowsInstallLockHold, isProcessAlive, SERVE_SUPERVISOR_HEARTBEAT_MS, windowsInstallLockPath, windowsLocalAppDataRoot } from '#shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import {
+  decideWindowsInstallLockHold,
+  isProcessAlive,
+  SERVE_SUPERVISOR_HEARTBEAT_MS,
+  windowsInstallLockPath,
+  windowsLocalAppDataRoot
+} from '#shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import type { ServeBundlePark } from '#shared/remote-runtime/serve-supervisor/serve-bundle-park'
 import { watchWindowsInstallLock, readWindowsInstallLock } from './windows-browser-install-lock'
 import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'

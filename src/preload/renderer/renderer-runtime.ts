@@ -1,10 +1,22 @@
 import { ipcRenderer } from 'electron'
 import { createBrowserClientPageRendererRequests } from './browser-pages/browser-client-page-renderer-requests'
 import { createBrowserFindSubscriptions } from './browser-pages/browser-find-subscriptions'
-import { prepareAndInvokeAppRestart, registerRendererRestartIpcRelays } from './restart/renderer-restart-wiring'
+import {
+  prepareAndInvokeAppRestart,
+  registerRendererRestartIpcRelays
+} from './restart/renderer-restart-wiring'
 import { createUpdaterQuitAbortRelay } from '../../shared/app-lifecycle/shutdown/renderer-restart-preparation'
-import { formatShutdownCheckpointFailureReason, APIMES_STUDIO_NATIVE_UNLOAD_FAILED_EVENT, APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT, publishShutdownCheckpointFailureReason } from '../../shared/app-lifecycle/shutdown/renderer-shutdown-events'
-import { APIMES_STUDIO_APP_RESTART_ABORTED_EVENT, APIMES_STUDIO_AUTOMATIC_UPDATE_PREPARE_EVENT, APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT } from '../../shared/updater/updater-renderer-events'
+import {
+  formatShutdownCheckpointFailureReason,
+  APIMES_STUDIO_NATIVE_UNLOAD_FAILED_EVENT,
+  APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT,
+  publishShutdownCheckpointFailureReason
+} from '../../shared/app-lifecycle/shutdown/renderer-shutdown-events'
+import {
+  APIMES_STUDIO_APP_RESTART_ABORTED_EVENT,
+  APIMES_STUDIO_AUTOMATIC_UPDATE_PREPARE_EVENT,
+  APIMES_STUDIO_UPDATER_QUIT_AND_INSTALL_ABORTED_EVENT
+} from '../../shared/updater/updater-renderer-events'
 export async function awaitBeforeUnloadCheckpoint(): Promise<void> {
   const result = (await ipcRenderer.invoke('app:await-before-unload-checkpoint')) as {
     ok?: unknown

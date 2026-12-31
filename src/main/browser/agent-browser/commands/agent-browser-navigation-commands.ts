@@ -1,10 +1,24 @@
 import { BrowserError } from '../../browser-error'
 import type { ResolvedBrowserCommandTarget } from '../session-routing/agent-browser-command-target'
 import { redactBrowserMetadata } from '#shared/browser/browser-metadata-redaction'
-import type { BrowserGotoResult, BrowserBackResult, BrowserReloadResult, BrowserStopResult } from '#shared/browser/runtime/runtime-browser-contracts'
-import { normalizeBrowserNavigationUrl, redactKagiSessionToken } from '#shared/browser/navigation/browser-url'
+import type {
+  BrowserGotoResult,
+  BrowserBackResult,
+  BrowserReloadResult,
+  BrowserStopResult
+} from '#shared/browser/runtime/runtime-browser-contracts'
+import {
+  normalizeBrowserNavigationUrl,
+  redactKagiSessionToken
+} from '#shared/browser/navigation/browser-url'
 import { APIMES_STUDIO_TAB_SESSION_PREFIX } from '../session-lifecycle/agent-browser-session-name'
-import { EMBEDDED_NAVIGATION_TIMEOUT_MS, isAbortedNavigationError, isWaitingForMainFrameResponse, isWebContentsLoading, waitForInFlightNavigation } from './agent-browser-navigation-settle'
+import {
+  EMBEDDED_NAVIGATION_TIMEOUT_MS,
+  isAbortedNavigationError,
+  isWaitingForMainFrameResponse,
+  isWebContentsLoading,
+  waitForInFlightNavigation
+} from './agent-browser-navigation-settle'
 import { whenBrowserExtensionsReadyForPage } from '../../extensions/profile-sessions/browser-extension-page-start'
 import { claimBrowserPageFirstLoad } from '../../guest-lifecycle/browser-page-memory'
 import { isPlainRecord } from '#shared/validation/plain-record'

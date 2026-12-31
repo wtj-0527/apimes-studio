@@ -4,6 +4,12 @@ import type {
   AgentModelPickerSectionContent as Section
 } from './AgentModelPickerSection'
 import { pickerModelName, rowDetail } from './agent-launch-model-label'
+import {
+  agentModelFavorite,
+  agentModelShownId,
+  agentModelSource,
+  type AgentModelFavorites
+} from './apimes/agent-model-accounts'
 import { agentStartBlocked } from './agent-model-start-detail'
 import { choiceMatches, setupRowKey, type AgentPickerChoice } from './agent-picker-search-rows'
 import type { AgentDedicatedChoices } from '#shared/agent-launch/choices/agent-launch-choices'
@@ -25,6 +31,7 @@ export function agentModelSearchSections({
   agentRow,
   choiceRow,
   pick,
+  favorites,
   t
 }: {
   entries: AgentPickerEntry[]
@@ -38,6 +45,7 @@ export function agentModelSearchSections({
   agentRow: (entry: AgentPickerEntry) => Row
   choiceRow: (choice: AgentPickerChoice, detail?: string) => Row
   pick: (entry: AgentPickerEntry, patch?: AgentDedicatedChoices) => void
+  favorites?: AgentModelFavorites
   t: Translate
 }): Section[] {
   const setups = searchAgentPickerModelsForgivingly(entries, query)
@@ -50,14 +58,23 @@ export function agentModelSearchSections({
   const shownNames = new Map<string, number>()
   const shownName = (setup: (typeof setups)[number]): string => {
     const { name, provider } = pickerModelName(setup.entry, setup.model)
-    return JSON.stringify([setup.entry.agent, name, provider, setup.choices.options?.effort])
+    return JSON.stringify([
+      setup.entry.agent,
+      name,
+      provider,
+      agentModelSource(setup.entry, setup.model),
+      setup.choices.options?.effort
+    ])
   }
   for (const setup of setups) {
     shownNames.set(shownName(setup), (shownNames.get(shownName(setup)) ?? 0) + 1)
   }
   const models = setups.map((setup): Row => {
     const { name, provider } = pickerModelName(setup.entry, setup.model)
-    const source = (shownNames.get(shownName(setup)) ?? 0) > 1 ? setup.model.id : provider
+    const source =
+      (shownNames.get(shownName(setup)) ?? 0) > 1
+        ? agentModelShownId(setup.entry.agent, setup.model.id)
+        : provider
     const key = setupRowKey(setup)
     const named = setup.choices.options?.effort
     const effort = named && key === edited ? currentEffort : named
@@ -67,7 +84,13 @@ export function agentModelSearchSections({
       key,
       label: name,
       // The agent before the provider, which gives way first: two agents can list one model.
-      detail: rowDetail(level, setup.entry.label, source),
+      detail: rowDetail(
+        level,
+        setup.entry.label,
+        agentModelSource(setup.entry, setup.model),
+        source
+      ),
+      favorite: agentModelFavorite(setup.entry, setup.model, favorites),
       // A row that names a level is the pick only while that level is.
       current:
         agentPickerModelRowKey(setup.entry.agent, setup.model.id) === currentKey &&

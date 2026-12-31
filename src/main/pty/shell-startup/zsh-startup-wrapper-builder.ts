@@ -4,10 +4,23 @@ import { getPosixOmpShellWrapper } from './omp-shell-wrapper'
 import { WSL_MANAGED_CLI_PATH_RESTORE } from '../../wsl/execution/wsl-managed-cli-path-restore'
 import { getPosixCodexShellLaunchPreflight } from '../../../shared/shell/launch/agents/codex-shell-function'
 import { getPosixClaudeShellFunction } from '../../../shared/shell/launch/agents/claude-shell-function'
-import { ZSH_DEFERRED_LINE_INIT_BLOCK, ZSH_DEFERRED_LINE_INIT_CLEANUP_BLOCK, ZSH_DEFERRED_LINE_INIT_RETIRE_BLOCK } from './zsh-deferred-startup-line-init'
-import { getZshShellReadyMarkerRegistrationBlock, SHELL_STARTUP_IDENTITY_MARKER_BLOCK, ZSH_FEATURE_CHANNEL_BLOCK, ZSH_USER_ZSHENV_SOURCE_BLOCK, ZSH_ZDOTDIR_HANDBACK_BLOCK } from './shell-templates'
+import {
+  ZSH_DEFERRED_LINE_INIT_BLOCK,
+  ZSH_DEFERRED_LINE_INIT_CLEANUP_BLOCK,
+  ZSH_DEFERRED_LINE_INIT_RETIRE_BLOCK
+} from './zsh-deferred-startup-line-init'
+import {
+  getZshShellReadyMarkerRegistrationBlock,
+  SHELL_STARTUP_IDENTITY_MARKER_BLOCK,
+  ZSH_FEATURE_CHANNEL_BLOCK,
+  ZSH_USER_ZSHENV_SOURCE_BLOCK,
+  ZSH_ZDOTDIR_HANDBACK_BLOCK
+} from './shell-templates'
 import { ZSH_CWD_REPORT_BLOCK } from './shell-cwd-report'
-import { ZSH_WSL_SHELL_EXIT_MARKER_BLOCK, ZSH_WSL_SHELL_EXIT_MARKER_REGISTRATION } from './zsh-wsl-shell-exit-marker'
+import {
+  ZSH_WSL_SHELL_EXIT_MARKER_BLOCK,
+  ZSH_WSL_SHELL_EXIT_MARKER_REGISTRATION
+} from './zsh-wsl-shell-exit-marker'
 /** Restore ZDOTDIR before user startup; define functions first so .zshenv emulation cannot change their parsing. */
 
 export type ZshWrapperRestoreSpec = {
@@ -44,7 +57,7 @@ const OPENCODE_CONFIG_DIR_RESTORE = `[[ -n "\${APIMES_STUDIO_OPENCODE_CONFIG_DIR
 const MIMOCODE_CONFIG_DIR_RESTORE = `[[ -n "\${APIMES_STUDIO_MIMOCODE_CONFIG_DIR:-}" ]] && export MIMOCODE_CONFIG_DIR="\${APIMES_STUDIO_MIMOCODE_CONFIG_DIR}"`
 const REMOTE_CLI_BIN_DIR_RESTORE = `[[ -n "\${APIMES_STUDIO_REMOTE_CLI_BIN_DIR:-}" ]] && case ":$PATH:" in *:"\${APIMES_STUDIO_REMOTE_CLI_BIN_DIR}":*) ;; *) export PATH="\${APIMES_STUDIO_REMOTE_CLI_BIN_DIR}:$PATH" ;; esac`
 const CODEX_HOME_RESTORE = `# Restore the runtime CODEX_HOME after user rc files.
-[[ -n "\${APIMES_STUDIO_CODEX_HOME:-}" ]] && ! __orca_has_feature user-codex-home && export CODEX_HOME="\${APIMES_STUDIO_CODEX_HOME}"`
+[[ -n "\${APIMES_STUDIO_CODEX_HOME:-}" ]] && ! __apimes_studio_has_feature user-codex-home && export CODEX_HOME="\${APIMES_STUDIO_CODEX_HOME}"`
 
 const ZSH_OSC133_FUNCTION_BLOCK = `__apimes_studio_osc133_precmd() {
   local exit_code=$?

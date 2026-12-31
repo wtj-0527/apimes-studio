@@ -76,7 +76,7 @@ function runsGivenScript({ command }: ProcessTableRow): boolean {
   }
   if (name === 'fish' && /\s-[a-z]*C|\s--init-command/.test(command)) {
     // Orca starts fish with commands of its own; anyone else's can start an agent and go on.
-    return !command.includes('__orca_')
+    return !command.includes('__apimes_studio_')
   }
   for (const word of withoutOptionValues(command).split(/\s+/).slice(1)) {
     if (!word.startsWith('-') || /^-\w*c$/.test(word)) {

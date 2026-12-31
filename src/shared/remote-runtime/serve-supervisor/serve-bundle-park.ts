@@ -1,7 +1,10 @@
 import {
+  closeSync,
   constants,
+  fstatSync,
   mkdirSync,
-  readFileSync,
+  openSync,
+  readSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -19,13 +22,13 @@ import {
   isProcessAlive,
   isServeSupervisorLabel,
   macAppBundleOf,
-  macCoordinationRoots,
   parkRecordPath,
   parseServeParkRecord,
   supervisorsDir,
   SERVE_COORDINATION_PROTOCOL,
   type ServeParkRecord,
-  type ServeSupervisorRegistration
+  type ServeSupervisorRegistration,
+  macCoordinationRoots
 } from './serve-bundle-coordination'
 import { homedir } from 'node:os'
 
@@ -46,20 +49,83 @@ function writeJsonAtomic(path: string, value: unknown): void {
   renameSync(temporary, path)
 }
 
-function readParkRecord(dir: string): ServeParkRecord | null {
+/** Cap coordination JSON reads so oversized or adversarial files never stall startup or supervisors. */
+export const MAX_COORDINATION_JSON_BYTES = 64 * 1024
+
+export function readBoundedRegularFileUtf8Sync(
+  filePath: string,
+  maxBytes = MAX_COORDINATION_JSON_BYTES
+): string | null {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    return null
+  }
+  let fd: number | null = null
   try {
-    // A leftover FIFO must never block the supervisor.
-    const raw = readFileSync(parkRecordPath(dir), {
-      encoding: 'utf8',
-      flag: constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW
-    })
-    return parseServeParkRecord(JSON.parse(raw))
+    // O_NONBLOCK avoids blocking forever on a FIFO; fstat then rejects any non-regular entry.
+    fd = openSync(
+      filePath,
+      constants.O_RDONLY | (constants.O_NONBLOCK ?? 0) | (constants.O_NOFOLLOW ?? 0)
+    )
+    const stat = fstatSync(fd)
+    if (!stat.isFile() || stat.size > maxBytes) {
+      return null
+    }
+    const buf = Buffer.allocUnsafe(maxBytes)
+    let offset = 0
+    while (offset < maxBytes) {
+      const bytesRead = readSync(fd, buf, offset, maxBytes - offset, offset)
+      if (bytesRead === 0) {
+        break
+      }
+      offset += bytesRead
+    }
+    if (offset === maxBytes && fstatSync(fd).size > maxBytes) {
+      return null
+    }
+    return buf.subarray(0, offset).toString('utf8')
+  } catch {
+    return null
+  } finally {
+    if (fd !== null) {
+      try {
+        closeSync(fd)
+      } catch {
+        // Ignore close errors after failed or rejected reads.
+      }
+    }
+  }
+}
+
+export function readJsonFileSync(path: string, maxBytes = MAX_COORDINATION_JSON_BYTES): unknown {
+  const raw = readBoundedRegularFileUtf8Sync(path, maxBytes)
+  if (raw === null) {
+    return null
+  }
+  try {
+    return JSON.parse(raw)
   } catch {
     return null
   }
 }
 
-function readBundleIdentity(bundlePath: string): string {
+export function resolveRealPathSync(path: string): string | null {
+  try {
+    return realpathSync(path)
+  } catch {
+    return null
+  }
+}
+
+export function resolveRealMacAppBundleSync(executable: string): string | null {
+  const bundle = macAppBundleOf(executable)
+  return bundle ? resolveRealPathSync(bundle) : null
+}
+
+export function readServeParkRecordSync(dir: string): ServeParkRecord | null {
+  return parseServeParkRecord(readJsonFileSync(parkRecordPath(dir)))
+}
+
+export function readMacBundleIdentitySync(bundlePath: string): string {
   try {
     return formatBundleIdentity(statSync(bundleInfoPlistPath(bundlePath)))
   } catch {
@@ -82,14 +148,8 @@ export function openServeBundlePark(input: {
   if ((input.platform ?? process.platform) !== 'darwin' || !isServeSupervisorLabel(label)) {
     return null
   }
-  const bundle = macAppBundleOf(input.executable)
-  if (!bundle) {
-    return null
-  }
-  let realBundle: string
-  try {
-    realBundle = realpathSync(bundle)
-  } catch {
+  const realBundle = resolveRealMacAppBundleSync(input.executable)
+  if (!realBundle) {
     return null
   }
   const now = input.now ?? Date.now
@@ -98,14 +158,15 @@ export function openServeBundlePark(input: {
   const dirs = alternate ? [dir, bundleCoordinationDir(realBundle, alternate)] : [dir]
   const acknowledged = new Map<string, string>()
   const activeRecord = (source: string): ServeParkRecord | null => {
-    const record = readParkRecord(source)
+    const record = readServeParkRecordSync(source)
     if (!record || record.phase === 'unpark') {
       return null
     }
     return decideServeParkHold(record, {
       now: now(),
       installerAlive: record.phase === 'park' && isProcessAlive(record.installerPid),
-      bundleNow: record.phase === 'commit' ? readBundleIdentity(realBundle) : record.bundleBefore
+      bundleNow:
+        record.phase === 'commit' ? readMacBundleIdentitySync(realBundle) : record.bundleBefore
     }) === 'hold'
       ? record
       : null

@@ -3,7 +3,14 @@ import { access } from 'node:fs/promises'
 import { basename, delimiter, dirname, isAbsolute, join } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
 import { userManagerEnv } from './daemon-cgroup-scope'
-import { defaultTerminalScopeAsyncRunner, ensureBoundTerminalSlice as ensureBoundTerminalSliceWithRunner, ensureBoundTerminalSliceAsync, type EnsureBoundTerminalSliceResult, type TerminalScopeAsyncRunner, type TerminalScopeRunner } from './terminal-slice-binding'
+import {
+  defaultTerminalScopeAsyncRunner,
+  ensureBoundTerminalSlice as ensureBoundTerminalSliceWithRunner,
+  ensureBoundTerminalSliceAsync,
+  type EnsureBoundTerminalSliceResult,
+  type TerminalScopeAsyncRunner,
+  type TerminalScopeRunner
+} from './terminal-slice-binding'
 import { systemdProductName } from '../../../shared/branding/apimes-machine-names'
 /** Keep terminal cgroups beside the daemon to isolate resource-limit failures; bind their slice to its lifetime. */
 

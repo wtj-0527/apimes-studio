@@ -1,6 +1,14 @@
-import { PAIRING_OFFER_VERSION, PairingOfferSchema, createPairingOfferSchema, type PairingOffer } from './mobile-relay-pairing-offer'
+import {
+  PAIRING_OFFER_VERSION,
+  PairingOfferSchema,
+  createPairingOfferSchema,
+  type PairingOffer
+} from './mobile-relay-pairing-offer'
 import { normalizePairingBase64 } from './mobile-pairing-base64'
-import { PAIRING_CODE_MAX_CHARACTERS, PAIRING_INPUT_MAX_CHARACTERS } from './mobile-pairing-protocol-limits'
+import {
+  PAIRING_CODE_MAX_CHARACTERS,
+  PAIRING_INPUT_MAX_CHARACTERS
+} from './mobile-pairing-protocol-limits'
 import { isPlainRecord } from '../../validation/plain-record'
 import { isOrcaUrlProtocol, orcaUrlScheme } from '../../branding/apimes-machine-names'
 

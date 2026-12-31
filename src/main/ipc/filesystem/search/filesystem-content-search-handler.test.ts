@@ -20,7 +20,7 @@ vi.mock('../../../ripgrep/bundled-ripgrep-wsl-distro-gate', () => ({
 vi.mock('../../../filesystem/access/local-file-access-resolution', () => ({
   resolveDesktopAuthorizedPath: authorize
 }))
-vi.mock('../../worktrees/local-worktree-runtime-options', () => ({
+vi.mock('../../../workspaces/execution-host/local-worktree-runtime-options', () => ({
   getLocalGitOptionsForRegisteredWorktree: () => ({})
 }))
 

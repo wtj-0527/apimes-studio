@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS, APIMES_STUDIO_CLOUD_TEAM_SETTINGS } from '#shared/orca-profiles/orca-cloud-team-policy'
+import {
+  APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS,
+  APIMES_STUDIO_CLOUD_TEAM_SETTINGS
+} from '#shared/orca-profiles/orca-cloud-team-policy'
 import { assertAgentBrowserPassthroughStaysOnPage } from './agent-browser/protocol/agent-browser-passthrough-arguments'
-import { assertTeamAllowsBrowserRpc, isTeamBrowserAgentCookieAccessBlocked, isTeamBrowserCookieImportBlocked } from './browser-team-policy'
+import {
+  assertTeamAllowsBrowserRpc,
+  isTeamBrowserAgentCookieAccessBlocked,
+  isTeamBrowserCookieImportBlocked
+} from './browser-team-policy'
 
 let activeFlags: Record<string, boolean> = {}
 

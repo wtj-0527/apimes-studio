@@ -5,10 +5,12 @@ import type { AgentSessionJournalIdentity } from '../../../../shared/agent-sessi
 import type { AgentSessionExecutionLocation } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import type { StructuredAgentSessionAdapter as Adapter } from './structured-agent-session-adapter'
 import type { StructuredAgentSessionAcquisitionReceipt } from '../startup/structured-agent-session-startup-attempt-contract'
-import type { StructuredAgentRegistration, StructuredAgentRegistry } from './structured-agent-registry'
+import type {
+  StructuredAgentRegistration,
+  StructuredAgentRegistry
+} from './structured-agent-registry'
 import * as routeApi from './structured-agent-session-acquisition-route'
 import { apimesRouterRoutes } from '../../../apimes/apimes/apimes-session-route'
-
 
 export class StructuredAgentSessionAdapterRouter implements Adapter {
   private readonly routes = new Map<string, routeApi.SessionRoute>()

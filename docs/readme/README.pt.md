@@ -317,7 +317,6 @@ Conecte ao app desktop para monitorar e conduzir seus agentes pelo celular.
 
 - **Discord:** Entre na comunidade no **[Discord](https://discord.gg/fzjDKHxv8Q)**.
 - **Twitter / X:** Siga **[@orca_build](https://x.com/orca_build)** para atualizações e anúncios.
-- **WeChat:** [Entre na comunidade do Orca no WeChat](https://orca.dev/wechat). Se o grupo estiver cheio, tente de novo em 24 horas.
 - **Feedback e ideias:** Lançamos rápido. Sentiu falta de algo? [Peça um novo recurso](https://github.com/wtj-0527/apimes-studio-feedback/issues/new/choose).
 - **Privacidade:** Veja a [documentação de privacidade e telemetria](https://orca.dev/docs/telemetry) para saber quais dados anônimos de uso o Orca coleta e como desativar.
 - **Mostre apoio:** Dê uma [estrela](https://github.com/stablyai/orca) neste repositório para acompanhar nossos lançamentos diários.

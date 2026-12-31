@@ -8,7 +8,11 @@ import { SessionTabsSubscribeAllParams } from '../../../../../shared/rpc-contrac
 import type { RuntimeMobileSessionTabsResult } from '#shared/remote-runtime/session-graph/runtime-session-contracts'
 import { unreadVerdictClient } from '../../../../bots/team-share/teammate-rules'
 import { SESSION_TAB_CLOSE_METHODS } from './session-tab-close-methods'
-import { listSessionTabsInventory, projectSessionTabsForClient, subscribeSessionTabsInventory } from './session-tabs-inventory'
+import {
+  listSessionTabsInventory,
+  projectSessionTabsForClient,
+  subscribeSessionTabsInventory
+} from './session-tabs-inventory'
 import { SESSION_TAB_MARKDOWN_METHODS } from './session-tab-markdown-methods'
 import { SESSION_TAB_MUTATION_METHODS } from './session-tab-mutation-methods'
 import { SESSION_TAB_SHELL_CHOICE_METHODS } from './session-tab-shell-choice-methods'
@@ -20,7 +24,10 @@ import { MOBILE_BRIDGE_STREAM_EVENT_PAYLOAD_BUDGET_BYTES } from '../../../../../
 import { resolveSessionTabUnread, sessionTabsShowAnyPane } from './session-tab-unread-projection'
 import { prepareStructuredTabsIfSupported } from './structured-session-tab-restore'
 import { createSessionTabsTabDeltaEncoder } from '../../../../../shared/remote-runtime/session-graph/session-tabs-tab-delta'
-import { SESSION_TABS_UNSUBSCRIBE_METHOD, SESSION_TABS_UNSUBSCRIBE_ALL_METHOD } from './session-tabs-unsubscribe'
+import {
+  SESSION_TABS_UNSUBSCRIBE_METHOD,
+  SESSION_TABS_UNSUBSCRIBE_ALL_METHOD
+} from './session-tabs-unsubscribe'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { MEMBER_FILTERED, MEMBER_SCOPED } from '../../callers/rpc-method-callers'

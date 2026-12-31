@@ -3,7 +3,10 @@ import type { ManagedDataAccountProvider } from '../../shared/agent-accounts/man
 import { getManagedDataAccountService, type ManagedDataAccountService } from './service'
 import { MANAGED_DATA_ACCOUNT_BASELINE_ENV_KEYS } from '../../shared/agent-launch/environment/managed-data-account-environment'
 import { getAgentLaunchExecutableName } from '../../shared/agent-launch/startup/agent-command-line-intent'
-import { MANAGED_DATA_ACCOUNT_RESUME_ENV, SYSTEM_DATA_ACCOUNT_RESUME_ID } from '../../shared/agent-launch/environment/managed-data-account-resume'
+import {
+  MANAGED_DATA_ACCOUNT_RESUME_ENV,
+  SYSTEM_DATA_ACCOUNT_RESUME_ID
+} from '../../shared/agent-launch/environment/managed-data-account-resume'
 
 export function applyManagedDataAccountEnvironment(
   environment: Record<string, string>,

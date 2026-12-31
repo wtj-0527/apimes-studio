@@ -1,14 +1,38 @@
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
 import type { ActiveOrcaProfileState } from '../../apimes-profiles/profile-index-store'
-import { currentDesktopSession, orcaCloudSessionKey, pendingSessionSave, usesDesktopSessionPort, settleSessionSaves, type OrcaCloudSession, type OrcaCloudSessionReadResult } from './profile-cloud-session-store'
+import {
+  currentDesktopSession,
+  orcaCloudSessionKey,
+  pendingSessionSave,
+  usesDesktopSessionPort,
+  settleSessionSaves,
+  type OrcaCloudSession,
+  type OrcaCloudSessionReadResult
+} from './profile-cloud-session-store'
 import { sessionBelongsToProfile } from './profile-cloud-session-identity'
-import { isAmbiguousCloudRequestFailure, OrcaCloudRequestError, refreshOrcaCloudSession } from '../cloud-auth/profile-cloud-client'
+import {
+  isAmbiguousCloudRequestFailure,
+  OrcaCloudRequestError,
+  refreshOrcaCloudSession
+} from '../cloud-auth/profile-cloud-client'
 import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
 import { AMBIGUOUS_REFRESH_REPLAY_DELAY_MS } from '#shared/orca-profiles/refresh-replay-delay'
-import { AmbiguousRefreshReplayBlockedError, blocksAmbiguousRefreshReplay, forgetAmbiguousRefreshAttempt, recordAmbiguousRefreshAttempt, wasRefreshTokenAmbiguouslyAttempted } from './profile-cloud-refresh-replay-guard'
+import {
+  AmbiguousRefreshReplayBlockedError,
+  blocksAmbiguousRefreshReplay,
+  forgetAmbiguousRefreshAttempt,
+  recordAmbiguousRefreshAttempt,
+  wasRefreshTokenAmbiguouslyAttempted
+} from './profile-cloud-refresh-replay-guard'
 import { emitOrcaCloudSessionInvalidated } from './profile-cloud-session-invalidation'
 import { knownHostInstallationId } from '../../runtime/hosts/platform-probe/host-descriptor'
-import { commitCloudSessionRotation, loadCloudSessionOnMiss, readCloudSession, signOutRevokedCloudSession, takeCloudSessionTicket } from './profile-cloud-session-owner'
+import {
+  commitCloudSessionRotation,
+  loadCloudSessionOnMiss,
+  readCloudSession,
+  signOutRevokedCloudSession,
+  takeCloudSessionTicket
+} from './profile-cloud-session-owner'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 
 const CLOUD_SESSION_REFRESH_SKEW_MS = 60_000

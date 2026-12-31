@@ -10,7 +10,10 @@ import { ConnectorTurnEvents } from './connector-turn-events'
 import { ConnectorReach } from './connector-reach'
 import { connectorRefResolver, type ConnectorRefResolver } from './connector-ref-resolution'
 import { postConnectorOutboxReply } from './connector-replies'
-import type { ConnectorCloudFeature, ConnectorConversation } from '../../shared/connectors/connector-cloud-contract'
+import type {
+  ConnectorCloudFeature,
+  ConnectorConversation
+} from '../../shared/connectors/connector-cloud-contract'
 import { InviteWake } from './connector-invite-wake'
 import { connectorBotListFacts, type ConnectorBotListFacts } from './connector-bot-list-facts'
 import { serverNow } from '../network/server-clock'

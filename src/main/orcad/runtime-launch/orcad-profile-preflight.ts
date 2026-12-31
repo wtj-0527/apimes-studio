@@ -3,10 +3,23 @@ import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { preflightProfileStateRuntime } from '../../persistence/profile-state/startup/profile-state-runtime-preflight'
-import { APIMES_DAEMON_ARTIFACT_IDENTITY_MESSAGE, APIMES_DAEMON_ARTIFACTS_ALTERED_MESSAGE, APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV, APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG, APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS, parseOrcadProfilePreflight, orcadProfilePreflightResponseSchema, type OrcadPreflightRuntimeIdentity, type OrcadProfilePreflightResponse } from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
+import {
+  APIMES_DAEMON_ARTIFACT_IDENTITY_MESSAGE,
+  APIMES_DAEMON_ARTIFACTS_ALTERED_MESSAGE,
+  APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV,
+  APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG,
+  APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS,
+  parseOrcadProfilePreflight,
+  orcadProfilePreflightResponseSchema,
+  type OrcadPreflightRuntimeIdentity,
+  type OrcadProfilePreflightResponse
+} from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
 import { readOrcadArtifactIdentity } from '../artifact-slots/orcad-artifact-identity'
 import { APIMES_DAEMON_EXIT_CONFIGURATION } from '../serve-startup/orcad-configuration-exit'
-import { APIMES_DAEMON_SERVER_ENTRY_FILENAME, APIMES_DAEMON_VERSION_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import {
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_VERSION_FILENAME
+} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_CANDIDATE_COMMIT_PROOF } from '../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { APIMES_DAEMON_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
 import { isBunCompiledExecutable } from '../../../shared/runtime/bun-compiled-executable'
@@ -14,8 +27,19 @@ import { deleteEnvKeys } from '../../../shared/runtime/install-sibling-require'
 import { runProcess } from '@orca/process-host'
 import { preflightOrcadNativeRuntime } from '../native-runtime/orcad-runtime-native-preflight'
 import { orcadCompileCacheEnv } from './orcad-compile-cache'
-import { consumeOrcadStartupQualification, discardOrcadStartupQualification, isQualifiableOrcadSlot, orcadStartupQualificationKey, orcadStartupQualificationUnchangedBy, recordOrcadStartupQualification } from './orcad-startup-qualification'
-import { isRunningAsBundledOrcadRuntime, OrcadBundledRuntimeError, resolveBundledOrcadSlot } from './orcad-bundled-runtime'
+import {
+  consumeOrcadStartupQualification,
+  discardOrcadStartupQualification,
+  isQualifiableOrcadSlot,
+  orcadStartupQualificationKey,
+  orcadStartupQualificationUnchangedBy,
+  recordOrcadStartupQualification
+} from './orcad-startup-qualification'
+import {
+  isRunningAsBundledOrcadRuntime,
+  OrcadBundledRuntimeError,
+  resolveBundledOrcadSlot
+} from './orcad-bundled-runtime'
 
 let pendingQualification: { directory: string; key: string } | null = null
 // The last marker write; recording fails open, so it never rejects.

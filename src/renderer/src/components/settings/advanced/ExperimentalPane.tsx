@@ -2,7 +2,13 @@ import type { GlobalSettings } from '../../../../../shared/settings/global-setti
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { matchesSettingsSearch } from '../search/settings-search'
-import { bunAotRuntimeSettingAvailable, getExperimentalSearchEntry, macTerminalHostIdentitySettingAvailable, sharedCodexServersSettingAvailable, type OptInOnlyExperimentVisibility } from './experimental-search'
+import {
+  bunAotRuntimeSettingAvailable,
+  getExperimentalSearchEntry,
+  macTerminalHostIdentitySettingAvailable,
+  sharedCodexServersSettingAvailable,
+  type OptInOnlyExperimentVisibility
+} from './experimental-search'
 import { HiddenExperimentalGroup } from './HiddenExperimentalGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { AgentDashboardExperimentalSetting } from '../../dashboard/settings/AgentDashboardExperimentalSetting'
@@ -15,7 +21,10 @@ import { SharedCodexServersExperimentalSetting } from './SharedCodexServersExper
 import { HostExperimentalSetting } from './HostExperimentalSetting'
 import { MacTerminalHostIdentitySetting } from './MacTerminalHostIdentitySetting'
 import { ActivityCenterExperimentalSetting } from '../../activity/settings/ActivityCenterExperimentalSetting'
-import { LOCAL_SETTINGS_HOST_SCOPE, type SettingsHostScope } from '@/runtime/hosts/selection/settings-host-scope'
+import {
+  LOCAL_SETTINGS_HOST_SCOPE,
+  type SettingsHostScope
+} from '@/runtime/hosts/selection/settings-host-scope'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { SearchableSetting } from '../section-layout/SearchableSetting'

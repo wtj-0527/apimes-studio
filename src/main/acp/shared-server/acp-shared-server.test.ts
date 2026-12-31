@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { APIMES_STUDIO_AGENT_SESSION_ID_ENV, APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV } from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
+import {
+  APIMES_STUDIO_AGENT_SESSION_ID_ENV,
+  APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV
+} from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import type { ProviderProcessExit } from '../../provider-process/managed-provider-process'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 import { ACP_PROTOCOL_VERSION } from '../generated/acp-protocol.generated'

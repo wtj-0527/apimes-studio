@@ -8,7 +8,11 @@ import { getOmpPlanReviewHandlerSourceLines } from './omp-plan-review-source'
 import { getPiAgentStatusUiPromptHandlerSourceLines } from './agent-status-ui-prompt-source'
 import { getPiAgentStatusCompactionHandlerSourceLines } from './agent-status-compaction-source'
 import { getPiHeldTurnEndHandlerSourceLines } from './agent-status-held-turn-end-source'
-import { getPiChatRosterHandlerSourceLines, getAgentStatusRunCloseOutSourceLines, getAgentStatusSessionBoundaryHandlerSourceLines } from './agent-status-session-boundary-source'
+import {
+  getPiChatRosterHandlerSourceLines,
+  getAgentStatusRunCloseOutSourceLines,
+  getAgentStatusSessionBoundaryHandlerSourceLines
+} from './agent-status-session-boundary-source'
 import * as roster from './agent-status-subagent-roster-source'
 
 export function getPiAgentStatusHandlerSourceLines(kind: PiAgentKind, managed = true): string[] {

@@ -11,6 +11,9 @@ export const HOME_ENV_KEYS = new Set([
   'HOMEPATH',
   'CODEX_HOME',
   'APIMES_STUDIO_CODEX_HOME',
+  'APIMES_STUDIO_CLI_BIN_DIR',
+  'APIMES_STUDIO_CLI_COMMAND',
+  'APIMES_STUDIO_CLI_INSTALL_PATH',
   'ZCODE_DATA_BASE_DIR',
   'ZCODE_PERSONAL_PROVIDER_CONFIG_FILE',
   // Why: Orca's spawn hook writes Claude folder trust into the config this names.

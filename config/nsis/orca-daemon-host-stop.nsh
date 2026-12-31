@@ -1,7 +1,7 @@
-; Stops every process whose image is under $LOCALAPPDATA\Orca\daemon-host-profiles: the terminal daemon
+; Stops every process whose image is under $LOCALAPPDATA\<product name>\daemon-host-profiles: the terminal daemon
 ; on Bun (orca-runtime-<hash>.exe) and the terminal hosts, whose exit ends their shells. The path is
 ; per user, so another user's processes never match. It is shared by all of this user's installs, like
-; the Orca.exe name that stops their Node daemons. Only for a real uninstall: updates keep terminals.
+; the app exe's name that stops their Node daemons. Only for a real uninstall: updates keep terminals.
 ; Best effort: a process it cannot open is skipped, and it gives up after APIMES_STUDIO_DAEMON_HOST_STOP_PASSES.
 ; Call with SetShellVarContext current, or $LOCALAPPDATA is C:\ProgramData.
 !define APIMES_STUDIO_DAEMON_HOST_STOP_PASSES 30
@@ -20,9 +20,14 @@
   Push $6
   Push $7
   Push $8
-  StrCpy $0 "$LOCALAPPDATA\Orca\daemon-host-profiles\"
+  ; APIMes: the product's own folder, never an installed Orca's; APP_PRODUCT_FILENAME exists only when it differs.
+  !ifdef APP_PRODUCT_FILENAME
+    StrCpy $0 "$LOCALAPPDATA\${APP_PRODUCT_FILENAME}\daemon-host-profiles\"
+  !else
+    StrCpy $0 "$LOCALAPPDATA\${APP_FILENAME}\daemon-host-profiles\"
+  !endif
   StrLen $1 $0
-  ${If} ${FileExists} "$LOCALAPPDATA\Orca\daemon-host-profiles\*.*"
+  ${If} ${FileExists} "$0*.*"
     ; Rescan until nothing is left: a daemon can start a host while a pass runs, and an ending process
     ; keeps its file locked for a moment.
     ${For} $2 1 ${APIMES_STUDIO_DAEMON_HOST_STOP_PASSES}

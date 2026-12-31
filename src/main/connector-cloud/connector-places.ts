@@ -2,15 +2,44 @@
 import { teamSharingOn } from '../bots/team-share/team-sharing-switch'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
-import { CONNECTOR_CLIENT_LIMITS, type ConnectorBot, type ConnectorCloudFeature, type ConnectorBotWorkspace } from '../../shared/connectors/connector-cloud-contract'
-import { botDiscordServers, botLinearWorkspaces, botMembersFrom, botSlackApps, discordMembersOf, gitHubMembersOf, linearMembersOf, slackMembersOf, botTeamsCompanies, teamsMembersOf, type Bot, type BotMember } from '../../shared/bot-types'
-import { DISCORD_MEMBER_PATTERN, DISCORD_SNOWFLAKE_PATTERN, DISCORD_WORKSPACE } from '../../shared/connector-bot-discord-contract'
+import {
+  CONNECTOR_CLIENT_LIMITS,
+  type ConnectorBot,
+  type ConnectorCloudFeature,
+  type ConnectorBotWorkspace
+} from '../../shared/connectors/connector-cloud-contract'
+import {
+  botDiscordServers,
+  botLinearWorkspaces,
+  botMembersFrom,
+  botSlackApps,
+  discordMembersOf,
+  gitHubMembersOf,
+  linearMembersOf,
+  slackMembersOf,
+  botTeamsCompanies,
+  teamsMembersOf,
+  type Bot,
+  type BotMember
+} from '../../shared/bot-types'
+import {
+  DISCORD_MEMBER_PATTERN,
+  DISCORD_SNOWFLAKE_PATTERN,
+  DISCORD_WORKSPACE
+} from '../../shared/connector-bot-discord-contract'
 import { GITHUB_ID_PATTERN } from '../../shared/connector-bot-github-contract'
 import { TEAMS_ID_PATTERN } from '#shared/connector-bot-teams-contract'
 import { CONNECTOR_CLOUD_TEAMS_FEATURE } from '#shared/connector-cloud-features'
 import type { ExternalConversationBot } from '../../shared/connectors/external-conversation-link'
-import { BOT_MAX_SHARES, botShareUsable, type BotShare } from '../../shared/bots/sharing/bot-team-shares'
-import { ConnectorBotShareSchema, type ConnectorBotShare } from '../../shared/connector-share-contract'
+import {
+  BOT_MAX_SHARES,
+  botShareUsable,
+  type BotShare
+} from '../../shared/bots/sharing/bot-team-shares'
+import {
+  ConnectorBotShareSchema,
+  type ConnectorBotShare
+} from '../../shared/connector-share-contract'
 import type { AgentCard } from '../../shared/bots/sharing/agent-card-contract'
 import { agentCardOf } from '../../shared/bots/shared-with-me/shared-agent-card'
 import type { RuntimeStore } from '../runtime/construction/runtime-store-contract'
@@ -279,7 +308,7 @@ export function connectorBots(
                 gitHubInstallationIds.filter(
                   (id) => !bot.github?.removedInstallationIds?.includes(id)
                 ),
-              bot.github.repos
+                bot.github.repos
               )
             : []),
           ...discordWorkspaces(bot)

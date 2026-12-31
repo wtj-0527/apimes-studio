@@ -2,7 +2,11 @@ import { useChatMemberReason } from '@/lib/bots/use-bot-member-limit'
 import { BotMemberLimited } from '../bots/BotMemberLimited'
 import { ComposioSetupChatCard } from '../bots/composio/ComposioSetupChatCard'
 import { GoogleSetupChatCard } from '../bots/google/setup-cards/GoogleSetupChatCard'
-import type { NativeChatBlockBotCardKind, NativeChatBotCardValues, NativeChatMessageBotCard } from '../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
+import type {
+  NativeChatBlockBotCardKind,
+  NativeChatBotCardValues,
+  NativeChatMessageBotCard
+} from '../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
 import { NativeChatBotCreateOfferCard } from './NativeChatBotCreateOfferCard'
 import { NativeChatBotRequestCard } from './NativeChatBotRequestCard'
 import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'

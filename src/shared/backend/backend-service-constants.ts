@@ -1,5 +1,6 @@
 import type { OrcaRootTrace } from '../agent-hook-listener/configuration/orca-root-trace-read'
 import type { BackendWindowRestore } from './backend-window-host-contract'
+import { applyApimesBrand } from '../branding/apimes-brand'
 import type { AutomationRunUsage } from '../automations/history/automation-run'
 export const BACKEND_MAIN_WINDOW_LOADED = 'runtime-window-loaded'
 import {
@@ -17,6 +18,12 @@ export const BACKEND_CONNECTION_CHANGED = 'backend:connectionChanged'
 export const BACKEND_STALL_REPORT = 'backend:stallReport'
 export const BACKEND_UTILITY_PROCESS_NAME = 'Orca backend'
 export const BACKEND_PUBLIC_USAGE_METHOD = 'usage.public'
+
+// IPC forwarding and secret recovery match this transport error before display branding.
+export const LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE =
+  'Orca disconnected. Try again after it reconnects.'
+export const BACKEND_PORT_DISCONNECTED_MESSAGE =
+  'APIMes Studio disconnected. Try again after it reconnects.'
 
 export type BackendConnectionPurpose = 'demand' | 'recovery'
 export type BackendSupervisorRole = 'usage' | 'runtime'
@@ -185,7 +192,7 @@ export type AutomationUsageClient = {
 }
 
 export function backendRoleMessages(role: BackendSupervisorRole) {
-  const n = role === 'runtime' ? 'Orca backend' : 'Usage'
+  const n = role === 'runtime' ? applyApimesBrand('Orca backend') : 'Usage'
   const a = role === 'runtime' ? 'restarting it' : 'refreshing the usage view'
   return {
     disconnected: `${n} disconnected. Try again after it reconnects.`,

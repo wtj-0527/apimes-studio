@@ -29,10 +29,11 @@ export const agentPickerModelRowKey = (agent: TuiAgent, model?: string): string 
 /** One agent's models; `kept` stays listed though it is not among the first. */
 export function agentPickerGroupModels(
   entry: AgentPickerEntry,
-  kept?: string
+  kept?: string,
+  models: readonly AgentPickerModel[] = agentPickerModels(entry)
 ): AgentPickerGroupModels {
   const { rows, legacy } = modelPickerSections({
-    models: agentPickerModels(entry),
+    models,
     current: kept,
     expanded: true
   })

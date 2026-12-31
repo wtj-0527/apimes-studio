@@ -5,8 +5,18 @@ import { APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME } from '#shared/remote-runt
 import { APIMES_DAEMON_INSTALL_MODEL } from '../install/remote-install-model'
 import { APIMES_DAEMON_PROFILE_BACKUP_PREFIX } from './orcad-profile-state-compare'
 import { PROFILE_STATE_BACKUP_ID_PATTERN } from '../../persistence/profile-state/backup/profile-state-backup-path'
-import { APIMES_DAEMON_FENCE_LOST_EXIT, APIMES_DAEMON_FENCE_LOST_MARKER } from '../activation/orcad-activation-fence-scope'
-import { APIMES_DAEMON_SNAPSHOT_MEMBERS, APIMES_DAEMON_STATE_MUTATION_BUSY, APIMES_DAEMON_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS, APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME, APIMES_DAEMON_STATE_RESTORE_STAGE_DIRNAME, APIMES_DAEMON_WINDOWS_SNAPSHOT_STATE_DIRNAME } from './orcad-state-snapshot-members'
+import {
+  APIMES_DAEMON_FENCE_LOST_EXIT,
+  APIMES_DAEMON_FENCE_LOST_MARKER
+} from '../activation/orcad-activation-fence-scope'
+import {
+  APIMES_DAEMON_SNAPSHOT_MEMBERS,
+  APIMES_DAEMON_STATE_MUTATION_BUSY,
+  APIMES_DAEMON_STATE_MUTATION_FENCE_HEARTBEAT_SECONDS,
+  APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME,
+  APIMES_DAEMON_STATE_RESTORE_STAGE_DIRNAME,
+  APIMES_DAEMON_WINDOWS_SNAPSHOT_STATE_DIRNAME
+} from './orcad-state-snapshot-members'
 
 export type OrcadWindowsHostStateOp =
   | 'snapshot-capture'

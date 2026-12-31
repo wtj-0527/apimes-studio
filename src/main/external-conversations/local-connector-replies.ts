@@ -1,8 +1,16 @@
 import { localItemCards } from '../bots/items/bot-item-local-cards'
 import { createHash } from 'node:crypto'
 import { chatPaneKeySessionId } from '../../shared/agent-session/view/chat-pane-address'
-import { JOURNAL_CONNECTOR_REPLY_PROSE_BYTES, type JournalConnectorFilledReply, type JournalConnectorReplyRow } from '../../shared/agent-session/journal/journal-connector-reply'
-import { isLocalChatAppSource, type ConnectorSource, type LocalChatAppSource } from '#shared/connectors/external-conversation-link'
+import {
+  JOURNAL_CONNECTOR_REPLY_PROSE_BYTES,
+  type JournalConnectorFilledReply,
+  type JournalConnectorReplyRow
+} from '../../shared/agent-session/journal/journal-connector-reply'
+import {
+  isLocalChatAppSource,
+  type ConnectorSource,
+  type LocalChatAppSource
+} from '#shared/connectors/external-conversation-link'
 import { PLUGIN_CHAT_APPS_ENABLED } from '#shared/plugins/contributions/plugin-chat-app-contribution'
 import { pluginAccountOfConversation } from '#shared/connectors/plugin-chat-accounts'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
@@ -15,10 +23,17 @@ import { unwrapLocalLinks } from '../../shared/markdown/unwrap-local-links'
 import { connectorPostAttempts } from './connector-post-attempts'
 import { botLarkApps, botTelegramBots, type Bot } from '#shared/bot-types'
 import { parseTelegramRef } from '../telegram/telegram-action-refs'
-import { parseTelegramConversationExternalId, telegramConversationExternalId } from '../telegram/telegram-addressing'
+import {
+  parseTelegramConversationExternalId,
+  telegramConversationExternalId
+} from '../telegram/telegram-addressing'
 import { telegramReplyAccount } from '../telegram/telegram-bridge-delivery'
 import { parseLarkRef } from '../lark/lark-action-refs'
-import { larkConversationExternalId, larkReplyAccount, parseLarkConversationExternalId } from '../lark/lark-message-text'
+import {
+  larkConversationExternalId,
+  larkReplyAccount,
+  parseLarkConversationExternalId
+} from '../lark/lark-message-text'
 import { enqueueLocalFilledReply } from '../local-connectors/disconnect-replies'
 import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 

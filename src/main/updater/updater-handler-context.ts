@@ -52,7 +52,7 @@ export type UpdaterHandlerContext = {
   ) => void
   sendStatus: (status: UpdateStatus) => void
   hasActiveDownloadAttempt: () => boolean
-  publishDownloadProgress: (version: string, percent: number, transferred: number) => void
+  publishDownloadProgress: UpdaterCollaborators['downloads']['publishDownloadProgress']
   handleDownloadErrorEvent: (error: unknown) => boolean
   publishUpdateOffer: (
     status: UpdateStatus,

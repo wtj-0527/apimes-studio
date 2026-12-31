@@ -4,7 +4,10 @@
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { QuestionPartyFacts } from './question-reconcile'
 import { mailTakerKey, sessionMailTaker } from '../../db/messages/mail-taker'
-import { readAgentSessionRecordStore, resolveLineageRunningSession } from '../../addressing/session-lineage/structured-session-lineage'
+import {
+  readAgentSessionRecordStore,
+  resolveLineageRunningSession
+} from '../../addressing/session-lineage/structured-session-lineage'
 import { resolveStructuredWorkerIdentityForRoot } from '../../terminal-authority/structured-sessions/structured-worker-authority'
 import { isOrcaSessionId } from '../../../../../shared/agent-session/identity/orca-session-address'
 import { SESSION_ADDRESS_PREFIX } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'

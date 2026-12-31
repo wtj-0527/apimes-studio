@@ -3,7 +3,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RuntimeRpcResponse } from '#shared/remote-runtime/rpc/runtime-rpc-envelope'
-import { noteWslHostWorktreeListing, setWslHostWorktreeListingListener } from '../../host-repo-catalog-snapshot/wsl-host-worktree-listing-observer'
+import {
+  noteWslHostWorktreeListing,
+  setWslHostWorktreeListingListener
+} from '../../host-repo-catalog-snapshot/wsl-host-worktree-listing-observer'
 import { wslMoveCutoverFixture } from '../../persistence/__fixtures__/wsl-mover/wsl-move-cutover-fixture'
 import { seedWslMoveCutover } from '../../persistence/__fixtures__/wsl-mover/wsl-move-journal-seeding'
 import { getDefaultWorkspaceSession } from '#shared/orca-profiles/constants'

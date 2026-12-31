@@ -6,10 +6,16 @@ import { closeBrowserTabInRenderer } from '../../../runtime/browser/tabs/browser
 import { createBrowserTabInRenderer } from '../../../runtime/browser/tabs/browser-tab-renderer-create'
 import { waitForTabRegistration } from '../../guest-lifecycle/browser-tab-registration-wait'
 import { BrowserExtensionApiError } from '../api-runtime/browser-extension-namespace-registry'
-import { getBrowserExtensionProfile, getBrowserExtensionSessionForProfile } from '../profile-sessions/browser-extension-session-loader'
+import {
+  getBrowserExtensionProfile,
+  getBrowserExtensionSessionForProfile
+} from '../profile-sessions/browser-extension-session-loader'
 import { whenBrowserMainWindowReady } from '../../guest-lifecycle/browser-main-window-readiness'
 import { getActiveBrowserPageId } from './browser-extension-tab-model'
-import { browserExtensionTabTarget, resolveSessionSourcePageId } from './browser-extension-tab-target'
+import {
+  browserExtensionTabTarget,
+  resolveSessionSourcePageId
+} from './browser-extension-tab-target'
 
 /** How long an extension's new tab waits for Orca's window and its restored workspaces. */
 const MAIN_WINDOW_WAIT_MS = 30_000

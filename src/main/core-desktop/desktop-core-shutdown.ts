@@ -11,7 +11,10 @@ import { botToolRelay } from '../bots/tool-relay/bot-tool-relay'
 import { disposeLoadedWslHookRelays } from '../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { stopStructuredAgentSessionRuntime } from '../runtime/agent-session/installation/structured-agent-session-runtime'
 import { setStructuredAgentSessionTeardownTrigger } from '../runtime/agent-session/installation/structured-agent-session-runtime-teardown'
-import { beginProviderRelayQuit, providerRelayDetachesSettled } from '../provider-relay/app-provider-relays'
+import {
+  beginProviderRelayQuit,
+  providerRelayDetachesSettled
+} from '../provider-relay/app-provider-relays'
 import { awaitRuntimeFileWatcherUnsubscribes } from '../runtime/files/watch/file-watcher-leases'
 import { clearRuntimeMetadataIfOwned } from '../runtime/rpc/server/runtime-metadata'
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
@@ -204,7 +207,8 @@ export function beginDesktopCoreShutdown(
   // Which Slack drawing each bot shows, unsaved after a failed write: one bounded last try.
   const botSlackIconRecordsFlush =
     runtime?.parts.bots.records.slackIcons.shownRecords.finalSave() ?? Promise.resolve()
-  const accountPhonesFlush = runtime?.phoneAccess?.phones.finalSave() ?? Promise.resolve()
+  const accountPhonesFlush =
+    runtime?.parts.bots.phoneAccess?.phones.finalSave() ?? Promise.resolve()
   const browserJoins = native.retireBrowsers()
   const emulatorShutdown =
     runtime?.parts.browser.getEmulatorBridge()?.destroyAllSessions() ?? Promise.resolve()

@@ -135,7 +135,7 @@ export function StatusBarSurface({
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
       {/* APIMes: the APIMes Token Plan replaces upstream's per-provider usage chips; the area takes the
           free width and starts in the sidebar's column (ApimesStatusBarUsageArea). */}
-      <ApimesStatusBarUsageArea view={controller} menu={controller} />
+      <ApimesStatusBarUsageArea controller={controller} />
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}

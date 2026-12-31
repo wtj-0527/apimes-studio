@@ -6,7 +6,10 @@ import { APPIMAGE_NODE_RUNTIME_SEGMENTS } from '#shared/desktop-distribution/app
 import { APIMES_STUDIO_APP_RESOURCES_PATH_ENV } from '#shared/runtime/desktop-bun-aot-runtime'
 import { buildOrcaInternalChildArgs } from '#shared/runtime/orcad-internal-child'
 import { openAppImageRuntimeIdentity } from '../../../updater/linux-package/appimage-runtime-identity'
-import { isAppImageExtractionComplete, resolveAppImageExtractedRoot } from '../../../cli/appimage/appimage-extracted-root'
+import {
+  isAppImageExtractionComplete,
+  resolveAppImageExtractedRoot
+} from '../../../cli/appimage/appimage-extracted-root'
 import { envWithoutAppImageRuntime } from '../../../pty/shell-startup/appimage-terminal-env'
 import type { DurableDaemonScopeCommand } from '../../process-scopes/daemon-cgroup-scope'
 

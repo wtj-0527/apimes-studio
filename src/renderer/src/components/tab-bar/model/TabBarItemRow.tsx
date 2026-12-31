@@ -17,11 +17,21 @@ import { forkSourceTooltipText } from '../../native-chat/fork/fork-marked-name-t
 import { defaultAgentChatLabel } from '../../../../../shared/agent-session/conversation-naming/agent-session-chat-label'
 import { useAppStore } from '../../../store/index'
 import { useAppStoreFieldsWhen, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
-import { useLiveTabLabel, useLiveTerminalTabTitle } from '../../../store/keyed-subscriptions/use-keyed-store-hooks'
+import {
+  useLiveTabLabel,
+  useLiveTerminalTabTitle
+} from '../../../store/keyed-subscriptions/use-keyed-store-hooks'
 import { agentTypeToIconAgent } from '../../../../../shared/agent-status/presentation/agent-type-icon-agent'
 import type { Bot } from '../../../../../shared/bot-types'
-import { isBotHomeTab, isPinRefusedSideChatTab } from '../../../../../shared/bots/chats/bot-home-tab'
-import { botHomeOfSession, botSharePersonName, isOwnBotHome } from '../../../../../shared/bots/chats/bot-home-of'
+import {
+  isBotHomeTab,
+  isPinRefusedSideChatTab
+} from '../../../../../shared/bots/chats/bot-home-tab'
+import {
+  botHomeOfSession,
+  botSharePersonName,
+  isOwnBotHome
+} from '../../../../../shared/bots/chats/bot-home-of'
 import { useIsSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotPinRule } from '@/lib/bot-host-status'
 import { sideChatPinRefusedByRule } from '@/store/slices/tabs/bot-side-chat-pin-rule'

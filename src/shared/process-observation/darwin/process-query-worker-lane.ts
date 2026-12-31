@@ -1,8 +1,23 @@
 import type { ChildProcess } from 'node:child_process'
 import { monotonicNow } from '../../concurrency/deadline-settle-notifier'
-import { ProcessQueryError, createFrameReader, type DecodedResponseFrame } from './process-query-protocol'
+import {
+  ProcessQueryError,
+  createFrameReader,
+  type DecodedResponseFrame
+} from './process-query-protocol'
 import { errorMessage } from '../../errors/error-message'
-import { SPAWN_SHORTAGE, attachHelperListeners, destroyHelperChild, runWorkerHandshake, setHelperChildRef, spawnHelperChild, type ActiveLaneWorker, type PendingLaneRequest, type ProcessQueryWorkerLane, type WorkerLaneOptions } from './process-query-spawn'
+import {
+  SPAWN_SHORTAGE,
+  attachHelperListeners,
+  destroyHelperChild,
+  runWorkerHandshake,
+  setHelperChildRef,
+  spawnHelperChild,
+  type ActiveLaneWorker,
+  type PendingLaneRequest,
+  type ProcessQueryWorkerLane,
+  type WorkerLaneOptions
+} from './process-query-spawn'
 
 export type { ProcessQueryWorkerLane }
 
@@ -177,7 +192,10 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
       throw new ProcessQueryError('error', 'process-query lane disposed')
     }
     if (!binaryPath) {
-      throw new ProcessQueryError('unavailable', 'apimes-studio-process-query is missing or not executable')
+      throw new ProcessQueryError(
+        'unavailable',
+        'apimes-studio-process-query is missing or not executable'
+      )
     }
     const myGen = ++generation
     const child = spawnHelperChild(binaryPath)

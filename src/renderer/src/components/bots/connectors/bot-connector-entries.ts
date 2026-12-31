@@ -6,24 +6,21 @@ import type { IMessageCard } from '../../../../../shared/connector-imessage-cont
 import { imessageState } from '@/lib/bot-imessage-state'
 import { botTarget, ownBotHost } from '@/lib/bot-hosts'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { useBotDiscord, type BotDiscordView, readBotDiscord } from '@/lib/bot-discord-state'
-import { usePendingGitHubAdd } from '@/lib/connector-connect-store'
-import { useBotGitHub, readBotGitHub } from '@/lib/bot-github-state'
-import { useBotLark, type BotLarkView, readBotLark } from '@/lib/bot-lark-state'
-import { useBotLinear, readBotLinear } from '@/lib/bot-linear-state'
-import { useBotSlack, readBotSlack } from '@/lib/bot-slack-state'
-import { useBotTelegram, type BotTelegramView, readBotTelegram } from '@/lib/bot-telegram-state'
-import type { Bot } from '../../../../../shared/bot-types'
+import { useIsSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { readBotDiscord, useBotDiscord, type BotDiscordView } from '@/lib/bot-discord-state'
+import { readBotGitHub, useBotGitHub, type BotGitHubView } from '@/lib/bot-github-state'
+import { readBotLark, useBotLark, type BotLarkView } from '@/lib/bot-lark-state'
+import { readBotLinear, useBotLinear, type BotLinearView } from '@/lib/bot-linear-state'
+import { readBotSlack, useBotSlack, type BotSlackView } from '@/lib/bot-slack-state'
+import { readBotTeams, useBotTeams, type BotTeamsView } from '@/lib/bot-teams-state'
+import { readBotTelegram, useBotTelegram, type BotTelegramView } from '@/lib/bot-telegram-state'
+import { botTeamsCompanies, type Bot } from '../../../../../shared/bot-types'
 import {
   botConnectorEntries as sharedBotConnectorEntries,
   type BotConnectorEntry
 } from '../../../../../shared/bots/connectors/bot-connector-entries'
-import type { BotGitHubView } from '@/lib/bot-github-state'
-import type { BotLinearView } from '@/lib/bot-linear-state'
-import type { BotSlackView } from '@/lib/bot-slack-state'
-import type { GoogleHostView } from '../google/google-connect-client'
-import type { ComposioBotView } from '../composio/composio-client'
-import { readComposioBot, useComposioBot } from '../composio/composio-client'
+import { type GoogleHostView, readGoogleHost, useGoogleHost } from '../google/google-connect-client'
+import { type ComposioBotView, readComposioBot, useComposioBot } from '../composio/composio-client'
 import {
   readFinishedTools,
   useBotTools,
@@ -32,13 +29,14 @@ import {
 } from '../tools/bot-tool-checks'
 import { discordCardFace } from '../discord/use-discord-who-can-ask'
 import { gitHubCardFace } from '../github/bot-github-card-face'
-import { readGoogleHost, useGoogleHost } from '../google/google-connect-client'
 import { larkCardFace } from '../lark/bot-lark-card-face'
 import { linearCardFace } from '../linear/bot-linear-card-face'
 import { slackCardFace } from '../slack/bot-slack-card-face'
+import { teamsCardFace } from '../teams/bot-teams-card-face'
 import { telegramCardFace } from '../telegram/bot-telegram-card-face'
 import { botConnectorTitleSeparator } from './bot-connector-titles'
 import { translate } from '@/i18n/i18n'
+import { usePendingGitHubAdd } from '@/lib/connector-connect-store'
 
 export type {
   BotConnectorEntry,
@@ -50,6 +48,7 @@ export type BotConnectorSources = {
   slack: BotSlackView
   linear: BotLinearView
   discord?: BotDiscordView
+  teams?: BotTeamsView
   telegram?: BotTelegramView
   lark?: BotLarkView
   pendingGitHub?: boolean
@@ -90,11 +89,15 @@ export function useBotConnectorInventory(
   const hostId = bot?.hostId ?? ownBotHost().hostId
   const linear = useBotLinear(hostId, shown)
   const discord = useBotDiscord(hostId, shown)
+  // Asked only for a bot that has a company, so nothing asks for the others.
+  const teams = useBotTeams(bot && botTeamsCompanies(bot).length > 0 ? bot : null)
   const supported = useIMessageSupported(hostId)
   const card = imessageState.useView(hostId, shown && supported)
   const imessage = supported && card?.botId === bot?.id ? card : null
-  const telegram = useBotTelegram(hostId, shown)
-  const lark = useBotLark(hostId, shown)
+  // A shared bot's host refuses these two reads.
+  const shared = useIsSharedBotHost(bot?.hostId)
+  const telegram = useBotTelegram(hostId, shown && !shared)
+  const lark = useBotLark(hostId, shown && !shared)
   const pendingGitHub = Boolean(usePendingGitHubAdd(bot))
   const github = useBotGitHub(hostId, shown)
   // No bot shown (or one without Google) reads nothing, so the host it would read is only a placeholder.
@@ -127,6 +130,7 @@ export function useBotConnectorInventory(
         slack,
         linear,
         discord,
+        teams,
         telegram,
         lark,
         github,
@@ -145,6 +149,7 @@ export function useBotConnectorInventory(
     slack,
     linear,
     discord,
+    teams,
     telegram,
     lark,
     github,
@@ -163,6 +168,7 @@ export function botConnectorEntries(
     slack,
     linear,
     discord = { status: 'off' },
+    teams = { status: 'off' },
     telegram = { status: 'off' },
     lark = { status: 'off' },
     github,
@@ -189,6 +195,7 @@ export function botConnectorEntries(
       linearCardFace(workspace, linear, null).status?.tone === 'attention',
     discordNeedsOwner: (server) =>
       discordCardFace(server, discord, null).status?.tone === 'attention',
+    teamsNeedsOwner: (company) => teamsCardFace(bot, company, teams, null).needsOwner,
     telegramNeedsOwner: (tg) => {
       const tone = telegramCardFace(tg, telegram).status?.tone
       return tone === 'attention'
@@ -231,6 +238,7 @@ export function readBotConnectorsNeedingOwner(bot: Bot): BotConnectorEntry[] {
     slack: readBotSlack(bot),
     linear: readBotLinear(hostId),
     discord: readBotDiscord(hostId),
+    teams: botTeamsCompanies(bot).length > 0 ? readBotTeams(bot) : undefined,
     lark: readBotLark(hostId),
     telegram: readBotTelegram(hostId),
     github: readBotGitHub(hostId),

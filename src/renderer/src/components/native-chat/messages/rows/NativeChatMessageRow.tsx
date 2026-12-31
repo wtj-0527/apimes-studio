@@ -6,11 +6,17 @@ import type { NativeChatForkRowAction } from '../actions/use-native-chat-fork'
 import { NativeChatUserMessageRow } from './NativeChatUserMessageRow'
 import { NativeChatAgentMessageCard } from './NativeChatAgentMessageCard'
 import { NativeChatAssistantMessageRow } from './NativeChatAssistantMessageRow'
-import type { NativeChatMessage, NativeChatToolCallBlock } from '../../../../../../shared/native-chat/native-chat-types'
+import type {
+  NativeChatMessage,
+  NativeChatToolCallBlock
+} from '../../../../../../shared/native-chat/native-chat-types'
 import { isNativeChatOrcaCard } from '../../../../../../shared/native-chat/native-chat-orca-card'
 import { nativeChatBotMessageCardOf } from '../../../../../../shared/native-chat/bot-cards/native-chat-bot-card-kind'
 import { nativeChatMessageBotCard } from '../../native-chat-bot-cards'
-import { deriveNativeChatRowContent, nativeChatRowRendersContent } from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
+import {
+  deriveNativeChatRowContent,
+  nativeChatRowRendersContent
+} from '../../../../../../shared/native-chat/transcript/row-content/native-chat-row-content'
 import { isNativeChatThought } from '#shared/native-chat/transcript/row-content/native-chat-narration'
 import { NativeChatReasoningRow } from '../reasoning/NativeChatReasoningRow'
 import { NativeChatAutomationResultRow } from '../../automation-run/NativeChatAutomationResultRow'
@@ -34,7 +40,10 @@ import type { NativeChatDiffReveal } from '../../../../../../shared/native-chat/
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { useNativeChatRowNavigation } from '../actions/use-native-chat-row-navigation'
 import { useTranslate } from '@/i18n/use-translate'
-import { NativeChatGalleryMessageContext, nativeChatGalleryMessageId } from '../../media/images/gallery/native-chat-image-gallery-context'
+import {
+  NativeChatGalleryMessageContext,
+  nativeChatGalleryMessageId
+} from '../../media/images/gallery/native-chat-image-gallery-context'
 import { NativeChatBotFileMessageRow } from './NativeChatBotFileMessageRow'
 import { botChatFilePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import * as runs from '../../tools/runs/use-native-chat-work-run'

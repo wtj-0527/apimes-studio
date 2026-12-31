@@ -3,7 +3,7 @@ import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import type { NativeChatComposerDraftJournalSnapshot } from './native-chat-composer-draft-journal'
 
-export const JOURNAL_KEY = 'orca:nativeChatComposerDraftJournal:v1'
+export const JOURNAL_KEY = `${orcaIdPrefix()}nativeChatComposerDraftJournal:v1`
 // Older renderers rewrite the ordinary journal and drop entries they cannot read.
 export const PANE_JOURNAL_KEY = `${orcaIdPrefix()}nativeChatPaneDraftJournal:v1`
 // Bound synchronous work on unload and the output allocated to read an untrusted checkpoint.

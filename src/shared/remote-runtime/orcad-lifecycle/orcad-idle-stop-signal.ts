@@ -19,7 +19,10 @@ export function isOrcadIdleStopClose(code: number | undefined, reason?: string):
 
 /** Whether an idle stop also proves that no terminal is left; older hosts never say so. */
 export function isTerminalsEndedClose(code: number | undefined, reason?: string): boolean {
-  return code === APIMES_DAEMON_IDLE_STOP_CLOSE_CODE && reason === APIMES_DAEMON_IDLE_STOP_TERMINALS_ENDED_REASON
+  return (
+    code === APIMES_DAEMON_IDLE_STOP_CLOSE_CODE &&
+    reason === APIMES_DAEMON_IDLE_STOP_TERMINALS_ENDED_REASON
+  )
 }
 
 /** A request refused, undispatched, because its host stopped idle (or is stopping). */

@@ -1,18 +1,35 @@
 /** Journal durably before mutation so interrupted deploys can finish or recover. Release the fence only once the host is provably settled on one slot. */
-import { describeOrcadLaunchCheck, leftoverFilesAdvice, OrcadLaunchBlockedError } from './orcad-launch-blocked'
+import {
+  describeOrcadLaunchCheck,
+  leftoverFilesAdvice,
+  OrcadLaunchBlockedError
+} from './orcad-launch-blocked'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 import { randomUUID } from 'node:crypto'
 import type { OrcadDeployOptions, OrcadDeployResult } from '../install/orcad-remote-deploy'
 import { withActivatedVersion } from './orcad-activation-record'
-import { readOrcadActivationRecord, writeOrcadActivationRecord } from './orcad-activation-record-store'
+import {
+  readOrcadActivationRecord,
+  writeOrcadActivationRecord
+} from './orcad-activation-record-store'
 import { launchAndJudgeOrcadSlot } from './orcad-candidate-launch-verdict'
 import { refuseIncompleteRecount } from './orcad-update-plan'
-import { asksCandidateForLiveDaemons, awaitsCandidateDaemonProbe, censusForLockedRecord, countedLockedRecord, orcadUpdatePlanner, type OrcadUpdatePlan } from './orcad-activation-census'
+import {
+  asksCandidateForLiveDaemons,
+  awaitsCandidateDaemonProbe,
+  censusForLockedRecord,
+  countedLockedRecord,
+  orcadUpdatePlanner,
+  type OrcadUpdatePlan
+} from './orcad-activation-census'
 import { runFencedStop } from './orcad-fenced-stop'
 import { readRemoteOrcadManagedStopTarget } from '../lifecycle/orcad-managed-remote-stop'
 import { APIMES_DAEMON_UPDATE_CHATS_UNCOUNTED_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import { APIMES_DAEMON_LOG_FILENAME } from '../install/orcad-remote-host-support'
-import { APIMES_DAEMON_SNAPSHOT_SPACE_INSUFFICIENT_CODE, orcadSnapshotRoomRefusal } from '../host-state/orcad-snapshot-room'
+import {
+  APIMES_DAEMON_SNAPSHOT_SPACE_INSUFFICIENT_CODE,
+  orcadSnapshotRoomRefusal
+} from '../host-state/orcad-snapshot-room'
 import { orcadSnapshotDirName } from '../host-state/orcad-state-snapshot'
 import { captureOrcadActivationSnapshot } from './orcad-activation-snapshot-capture'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
@@ -20,12 +37,26 @@ import { computeLocalOrcadBuildHash } from '../install/orcad-local-build-hash'
 import { preflightOrcadCandidate } from './orcad-candidate-preflight'
 import type { OrcadActivationLockControl } from './orcad-activation-lock'
 import type { OrcadActivateTransaction } from './orcad-activation-transaction'
-import { createOrcadActivationTransaction, withOrcadActivationCandidateReady, withOrcadActivationStopRequest, withOrcadActivationIncumbentStopped, withOrcadActivationSnapshot } from './orcad-activation-transaction-transitions'
+import {
+  createOrcadActivationTransaction,
+  withOrcadActivationCandidateReady,
+  withOrcadActivationStopRequest,
+  withOrcadActivationIncumbentStopped,
+  withOrcadActivationSnapshot
+} from './orcad-activation-transaction-transitions'
 import { writeOrcadActivationTransaction } from './orcad-activation-transaction-store'
 import { execOrcadRemoteOr, withoutAbortSignal } from '../install/orcad-remote-runtime-control'
-import { initialOrcadActivationAdmissionCommand, parseInitialOrcadActivationAdmission } from './orcad-initial-activation-admission'
+import {
+  initialOrcadActivationAdmissionCommand,
+  parseInitialOrcadActivationAdmission
+} from './orcad-initial-activation-admission'
 import { orcadSlotDir, type OrcadSlotIdentity } from './orcad-recovery-slot'
-import { resolveTransactionIncumbent, restartAfterSnapshotFailure, restoreAfterRejectedCandidate, stopTransactionIncumbent } from './orcad-transaction-incumbent'
+import {
+  resolveTransactionIncumbent,
+  restartAfterSnapshotFailure,
+  restoreAfterRejectedCandidate,
+  stopTransactionIncumbent
+} from './orcad-transaction-incumbent'
 import { clearOrcadFailedStarts, noteOrcadFailedStart } from './orcad-failed-starts'
 import { withOrcadLogTail } from '../install/orcad-remote-log-tail'
 import { heldDataRootOwnerFromOrcadLog } from '#shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'

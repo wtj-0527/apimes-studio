@@ -1,10 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG } from '#shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
-import { APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG, APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG } from '#shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
-import { APIMES_DAEMON_WINDOWS_ENTRY_MARKER, APIMES_DAEMON_WINDOWS_RUNTIME_MARKER } from '../host-state/orcad-windows-host-script'
+import {
+  APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG,
+  APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG
+} from '#shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import {
+  APIMES_DAEMON_WINDOWS_ENTRY_MARKER,
+  APIMES_DAEMON_WINDOWS_RUNTIME_MARKER
+} from '../host-state/orcad-windows-host-script'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { readWindowsOrcadSlotEntry, readWindowsOrcadSlotRuntime, windowsOrcadLaunchCommand } from './orcad-remote-launch-windows'
-import { OrcadWindowsCommandLineError, orcadWindowsNodeCommandLine, orcadWindowsPinnedNodePath, orcadWindowsSlotOpCommand } from './orcad-remote-windows-node'
+import {
+  readWindowsOrcadSlotEntry,
+  readWindowsOrcadSlotRuntime,
+  windowsOrcadLaunchCommand
+} from './orcad-remote-launch-windows'
+import {
+  OrcadWindowsCommandLineError,
+  orcadWindowsNodeCommandLine,
+  orcadWindowsPinnedNodePath,
+  orcadWindowsSlotOpCommand
+} from './orcad-remote-windows-node'
 
 const WINDOWS_HOST = getRemoteHostPlatform('win32-x64')
 const BASE_DIR = 'C:/Users/alice/.apimes-studio-remote'

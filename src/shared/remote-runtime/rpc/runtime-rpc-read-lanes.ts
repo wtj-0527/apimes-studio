@@ -65,6 +65,11 @@ export function isLargeListRuntimeMethod(method: string): boolean {
   }
 }
 
+// Opening a bot item must not wait behind slow foreground calls or starve terminal attach.
+export function isBotItemShowRuntimeMethod(method: string): boolean {
+  return method === 'bots.items.owner.show'
+}
+
 export type LimitedRead = 'preview' | 'cloud' | undefined
 
 export function limitedRead(method: string): LimitedRead {

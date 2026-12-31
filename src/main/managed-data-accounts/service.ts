@@ -6,7 +6,10 @@ import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { isFileMissing } from '#shared/errors/errno-code'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { writeSecureFile } from '../../shared/secure-storage/secure-file'
-import type { ManagedDataAccountProvider, ManagedDataAccountsState } from '../../shared/agent-accounts/managed-account-types'
+import type {
+  ManagedDataAccountProvider,
+  ManagedDataAccountsState
+} from '../../shared/agent-accounts/managed-account-types'
 import { captureDataAccountCredentials } from './credential-capture'
 import { runProcess } from '@orca/process-host'
 import { resolveCommandOnLocalPath } from '../command-path/command-path-resolver'
@@ -15,7 +18,10 @@ import { BACKGROUND_PROBE_NO_INSTALL_ENV } from '../lib/background-probe-no-inst
 import { installedManagedAgentCommand } from '../managed-agent-cli/managed-agent-cli-registry'
 import { ManagedDataAccountProfileRemoval, OPEN_CODE_FILES_IN_USE } from './profile-removal'
 import { managedDataAccountStateSchema } from './managed-data-account-state'
-import { captureManagedDataAccountOriginalEnvironment, restoreManagedDataAccountEnvironment } from '../../shared/agent-launch/environment/managed-data-account-environment'
+import {
+  captureManagedDataAccountOriginalEnvironment,
+  restoreManagedDataAccountEnvironment
+} from '../../shared/agent-launch/environment/managed-data-account-environment'
 
 const MAX_INLINE_AUTH_BASELINES = 64
 const MAX_INLINE_AUTH_BYTES = 64 * 1024
@@ -290,8 +296,14 @@ export class ManagedDataAccountService {
       environment.XDG_CONFIG_HOME === environment.APIMES_STUDIO_DATA_ACCOUNT_CONFIG_HOME
     const selection = JSON.stringify(
       ownsMuseSelection
-        ? [environment.APIMES_STUDIO_DATA_ACCOUNT_DATA_HOME, environment.APIMES_STUDIO_DATA_ACCOUNT_CONFIG_HOME]
-        : [environment.APIMES_STUDIO_DATA_ACCOUNT_DATA_HOME, environment.APIMES_STUDIO_DATA_ACCOUNT_STATE_HOME]
+        ? [
+            environment.APIMES_STUDIO_DATA_ACCOUNT_DATA_HOME,
+            environment.APIMES_STUDIO_DATA_ACCOUNT_CONFIG_HOME
+          ]
+        : [
+            environment.APIMES_STUDIO_DATA_ACCOUNT_DATA_HOME,
+            environment.APIMES_STUDIO_DATA_ACCOUNT_STATE_HOME
+          ]
     )
     const ownsSelection = ownsOpenCodeSelection || ownsMuseSelection
     restoreManagedDataAccountEnvironment(environment, true, (reference) => {

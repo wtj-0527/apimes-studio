@@ -1,8 +1,27 @@
 import type { TypedReplyMethod } from '#shared/rpc-contract/rpc-typed-call'
 import type { RpcSendParams } from '#shared/rpc-contract/rpc-send-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
-import { AGENT_SESSION_ATTACHMENT_CHUNK_BYTES, AGENT_SESSION_ATTACHMENT_MAX_BYTES, agentSessionAttachmentAppends, agentSessionAttachmentUploadDestination, agentSessionPastedImageName, base64DecodedByteLength, type AgentSessionAttachmentPathUploadResult, type AgentSessionAttachmentUploadCommitResult, type AgentSessionAttachmentUploadProgressEvent, type AgentSessionAttachmentUploadTarget, CHAT_UPLOAD_LIMITS } from '../../../../../shared/agent-session/agent-session-attachments'
-import { AGENT_SESSION_ATTACHMENT_UPLOAD_FILE_CONCURRENCY, AGENT_SESSION_ATTACHMENT_UPLOAD_PIPELINE_WINDOW, attachmentUploadTimeoutMs, createAttachmentBatchSlotGate, createAttachmentChunkPipeline, type AttachmentBatchSlotGate } from '../../../../../shared/agent-session/agent-session-attachment-upload-pipeline'
+import {
+  AGENT_SESSION_ATTACHMENT_CHUNK_BYTES,
+  AGENT_SESSION_ATTACHMENT_MAX_BYTES,
+  agentSessionAttachmentAppends,
+  agentSessionAttachmentUploadDestination,
+  agentSessionPastedImageName,
+  base64DecodedByteLength,
+  type AgentSessionAttachmentPathUploadResult,
+  type AgentSessionAttachmentUploadCommitResult,
+  type AgentSessionAttachmentUploadProgressEvent,
+  type AgentSessionAttachmentUploadTarget,
+  CHAT_UPLOAD_LIMITS
+} from '../../../../../shared/agent-session/agent-session-attachments'
+import {
+  AGENT_SESSION_ATTACHMENT_UPLOAD_FILE_CONCURRENCY,
+  AGENT_SESSION_ATTACHMENT_UPLOAD_PIPELINE_WINDOW,
+  attachmentUploadTimeoutMs,
+  createAttachmentBatchSlotGate,
+  createAttachmentChunkPipeline,
+  type AttachmentBatchSlotGate
+} from '../../../../../shared/agent-session/agent-session-attachment-upload-pipeline'
 import { mapWithConcurrencyUntilFailure } from '../../../../../shared/concurrency/map-with-concurrency'
 import { encodeBase64Bytes } from '@/lib/base64-bytes'
 import { agentInlineImageMimeType } from '../../../../../shared/native-chat/input/composer/agent-inline-image-types'

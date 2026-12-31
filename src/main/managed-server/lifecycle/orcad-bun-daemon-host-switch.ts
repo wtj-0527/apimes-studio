@@ -1,5 +1,11 @@
 /** Tells a host whether its Bun server also runs terminals on Bun; the server reads it at each daemon start. */
-import { isOrcadBunDaemonOn, APIMES_DAEMON_BUN_DAEMON_FAILURE_FILENAME, APIMES_DAEMON_BUN_DAEMON_ON, APIMES_DAEMON_BUN_DAEMON_SWITCH_FILENAME, parseOrcadBunDaemonFailure } from '../../../shared/remote-runtime/orcad-distribution/orcad-bun-daemon-switch'
+import {
+  isOrcadBunDaemonOn,
+  APIMES_DAEMON_BUN_DAEMON_FAILURE_FILENAME,
+  APIMES_DAEMON_BUN_DAEMON_ON,
+  APIMES_DAEMON_BUN_DAEMON_SWITCH_FILENAME,
+  parseOrcadBunDaemonFailure
+} from '../../../shared/remote-runtime/orcad-distribution/orcad-bun-daemon-switch'
 import type { EventProps } from '../../../shared/telemetry/telemetry-event-classification'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { linuxServerTerminalSelection } from '../../bun-runtime/linux-server-selection'
@@ -8,7 +14,10 @@ import { removeRemoteFileCommand } from '../../ssh/remote-exec/ssh-remote-comman
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import type { OrcadHostTarget } from '../install/orcad-host-transport'
 import type { OrcadRemoteContext } from '../install/orcad-remote-context'
-import { readBoundedOrcadRemoteRecord, writeAtomicOrcadRemoteRecord } from '../install/orcad-remote-record-file'
+import {
+  readBoundedOrcadRemoteRecord,
+  writeAtomicOrcadRemoteRecord
+} from '../install/orcad-remote-record-file'
 import { APIMES_DAEMON_INSTALL_MODEL } from '../install/remote-install-model'
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
 import { computeRemoteInstallDir } from '../install/remote-versioned-install'

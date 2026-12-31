@@ -10,18 +10,35 @@ import { nativeChatBotNoteAskedItems } from '#shared/native-chat/transcript/bot-
 import type { AgentJournalMessageItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../../shared/bots/items/bot-item-mail-sender'
 import { botMailSession, botMailSessionStillCurrent } from '../../../../../bots/chats/bot-mail-chat'
-import { ownerCommentAttachmentBody, type CommentUpload } from '../../../../../bots/items/bot-item-comment-attachment-body'
+import {
+  ownerCommentAttachmentBody,
+  type CommentUpload
+} from '../../../../../bots/items/bot-item-comment-attachment-body'
 import { takeAdmittedCommentClaim } from '../../../../../bots/items/bot-item-comment-admitted-claims'
-import { claimItemMailUploads, claimTakenOverItemUploads, itemCommentUploads } from '../../../../../bots/items/bot-item-attachment-claims'
-import { getAgentSessionAttachmentClaimer, getAgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
+import {
+  claimItemMailUploads,
+  claimTakenOverItemUploads,
+  itemCommentUploads
+} from '../../../../../bots/items/bot-item-attachment-claims'
+import {
+  getAgentSessionAttachmentClaimer,
+  getAgentSessionAttachmentStore
+} from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { agentSessionAttachmentReferences } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import type { BotItemNoteBy } from '../../../../../../shared/bots/items/bot-item-note'
 import { normalizeBotItemOwner } from '../../../../../../shared/bots/items/bot-item-owner'
 import { appendBotItemNote, botItemNote } from '../../../../../bots/items/bot-item-chat-notes'
-import { botItemChangeMail, botItemMailImages, botItemMailWithoutExpiredImages } from '../../../../../bots/items/bot-items-mail-text'
+import {
+  botItemChangeMail,
+  botItemMailImages,
+  botItemMailWithoutExpiredImages
+} from '../../../../../bots/items/bot-items-mail-text'
 import type { BotItemsRemote } from '../../../../../bots/items/bot-items-ops'
 import type { BotItemMail } from '../../../../../bots/items/bot-items-schema'
-import { isBotItemChatQuestion, type BotItemChatQuestion } from '../../../../../bots/items/bot-items-input'
+import {
+  isBotItemChatQuestion,
+  type BotItemChatQuestion
+} from '../../../../../bots/items/bot-items-input'
 import { getStructuredAgentSessionHost } from '../../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { noteQuestionEdge } from '../../../../orchestration/db/messages/question-edges'
 import type { OrcaRuntimeService } from '../../../../orca-runtime'

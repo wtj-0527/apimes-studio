@@ -1,8 +1,14 @@
 import { session, type AuthInfo, type Session, type ClientRequest } from 'electron'
 import type { NetworkProxySettings } from '#shared/network/network-proxy'
-import { getElectronProxyCredentialsForChallenge, answerProxyLoginOnce } from '../../network/electron-proxy-credentials'
+import {
+  getElectronProxyCredentialsForChallenge,
+  answerProxyLoginOnce
+} from '../../network/electron-proxy-credentials'
 import { installElectronProxyRequestGuard } from '../../network/electron-proxy-request-guard'
-import { applyElectronProxySettings, getProxySessionApplicationReadiness } from '../../network/proxy-settings'
+import {
+  applyElectronProxySettings,
+  getProxySessionApplicationReadiness
+} from '../../network/proxy-settings'
 
 // Must match electron-updater's NET_SESSION_NAME partition and options (out/electronHttpExecutor.js).
 const ELECTRON_UPDATER_PARTITION = 'electron-updater'

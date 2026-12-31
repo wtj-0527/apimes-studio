@@ -3,7 +3,10 @@ import { errorMessage } from '#shared/errors/error-message'
 import { listEnvironments } from '#shared/remote-runtime/host-store/runtime-environment-store'
 import { E2EE_KEYPAIR_FILENAME } from '#shared/remote-runtime/host-store/runtime-e2ee-keypair-file'
 import type { WslHostAddResult } from '#shared/remote-runtime/wsl-hosts/wsl-host-types'
-import { getPreferredPairingOffer, type KnownRuntimeEnvironment } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import {
+  getPreferredPairingOffer,
+  type KnownRuntimeEnvironment
+} from '#shared/remote-runtime/host-catalog/runtime-environments'
 import type { OrcadHostTransport } from '../../managed-server/install/orcad-host-transport'
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { wslHostAddRefusal } from './wsl-host-add-admission'

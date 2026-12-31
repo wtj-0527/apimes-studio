@@ -2,7 +2,12 @@ import type { Worker } from 'node:worker_threads'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { applyWorkerGitEnvRecipe } from '../../../worker-thread-child-process/worker-thread-git-env'
 import { createWorkerThreadChildProcessTestEntry } from '../../../worker-thread-child-process/worker-thread-child-process-worker.test-fixtures'
-import { applyGitEnvRecipe, gitOptionalLocksDisabledEnv, nonInteractiveGitEnv, baseGitProcessEnv } from './git-process-env'
+import {
+  applyGitEnvRecipe,
+  gitOptionalLocksDisabledEnv,
+  nonInteractiveGitEnv,
+  baseGitProcessEnv
+} from './git-process-env'
 
 describe('worker-composed Git env recipe', () => {
   let entry: Awaited<ReturnType<typeof createWorkerThreadChildProcessTestEntry>>

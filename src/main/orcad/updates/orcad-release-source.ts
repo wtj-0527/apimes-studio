@@ -3,7 +3,12 @@ import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch
 import { GITHUB_RELEASE_STORAGE_HOSTS } from '../../updater/releases/github-release-storage-hosts'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
-import { releaseTagVersion, serverReleaseRepo, serverReleaseTag, serverReleaseVersion } from './server-release-identity'
+import {
+  releaseTagVersion,
+  serverReleaseRepo,
+  serverReleaseTag,
+  serverReleaseVersion
+} from './server-release-identity'
 
 export const APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV =
   'APIMES_STUDIO_TEST_ORCAD_UPDATE_RELEASE_BASE_URL'

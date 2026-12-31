@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto'
 import { chmod, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { accessSync, constants, statSync } from 'node:fs'
 import { delimiter, dirname, isAbsolute, join } from 'node:path'
-import { addClaudeTeammateModeAuto, addClaudeTeammateModeInProcess, isDirectClaudeCommand, type ClaudeAgentTeamsMode } from '#shared/agent-launch/startup/claude-agent-teams-tmux-compat'
+import {
+  addClaudeTeammateModeAuto,
+  addClaudeTeammateModeInProcess,
+  isDirectClaudeCommand,
+  type ClaudeAgentTeamsMode
+} from '#shared/agent-launch/startup/claude-agent-teams-tmux-compat'
 import { getAppEnvironment, hasAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { getOrcaCliCommandNameForPlatform } from '#shared/cli/orca-cli-command-name'
 import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'

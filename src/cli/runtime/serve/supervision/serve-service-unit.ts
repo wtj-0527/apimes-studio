@@ -3,7 +3,11 @@ import { join } from 'node:path'
 import { SERVE_LAUNCHD_LABEL_PREFIX } from '../../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { resolveServeBindValue } from '../../commands/serve-bind-flag'
 import { getOptionalServePort } from '../../commands/serve-port-flag'
-import { orcaNamePrefix, cliCommandName, orcaMarkerText } from '../../../../shared/branding/apimes-machine-names'
+import {
+  orcaNamePrefix,
+  cliCommandName,
+  orcaMarkerText
+} from '../../../../shared/branding/apimes-machine-names'
 
 export type ServeServiceManager = 'launchd' | 'systemd'
 
@@ -159,7 +163,8 @@ export function systemdQuote(value: string): string {
     : escaped
 }
 
-export const APIMES_STUDIO_SYSTEMD_UNIT_MARKER_PREFIX = '# Managed by Orca (orca-serve.service) sha256='
+export const APIMES_STUDIO_SYSTEMD_UNIT_MARKER_PREFIX =
+  '# Managed by Orca (orca-serve.service) sha256='
 
 export type ExpectedStockSystemdUnit = {
   userDataPath: string

@@ -1,7 +1,10 @@
 import React from 'react'
 import { useSyncExternalStore } from 'react'
 import { ChevronRight, Laptop, Server, UserRound } from 'lucide-react'
-import { useBotConnectorAvailable, accountConnectors } from '@/components/bots/connectors/bot-connectors'
+import {
+  useBotConnectorAvailable,
+  accountConnectors
+} from '@/components/bots/connectors/bot-connectors'
 import { BotHostSignInNotice } from '@/components/bots/connectors/BotConnectorsHostNotice'
 import { ComposioKeyControl } from '@/components/bots/composio/ComposioKeyControl'
 import { useComposioEventsHolder } from '@/components/bots/composio/composio-key-client'
@@ -27,8 +30,14 @@ import { botSettingsKey } from '@/lib/bots/settings/bot-settings-place'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { BOTS_WORK_CHOICES_RUNTIME_CAPABILITY } from '#shared/bot-runtime-capabilities'
-import { toRuntimeExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { relayedWslHostOf, subscribeRelayedWslHosts } from '../../../../../shared/remote-runtime/relay/relayed-wsl-hosts'
+import {
+  toRuntimeExecutionHostId,
+  type ExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
+import {
+  relayedWslHostOf,
+  subscribeRelayedWslHosts
+} from '../../../../../shared/remote-runtime/relay/relayed-wsl-hosts'
 import { useSharedBotHosts } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { wakeRelayedWslHost } from '@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-host-wake'
 import { SettingsSubsectionHeader, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
@@ -44,8 +53,16 @@ import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
 import { botAgentLabel } from '@/components/bots/core/bot-presentation'
 import { openBotSettingsPage } from '@/lib/bots/settings/bot-settings-open'
 import { SettingsInsetRow } from '@/components/bots/settings-view/BotSettingsRows'
-import { SETTINGS_GROUP_BLOCK_CLASS, SETTINGS_GROUP_LIST_CLASS, SettingsGroup, SettingsGroupInsetList } from '../section-layout/SettingsGroup'
-import { useConnectorPlanRow, ConnectorPlanNotice } from '@/components/bots/connector-plan/ConnectorPlanNotice'
+import {
+  SETTINGS_GROUP_BLOCK_CLASS,
+  SETTINGS_GROUP_LIST_CLASS,
+  SettingsGroup,
+  SettingsGroupInsetList
+} from '../section-layout/SettingsGroup'
+import {
+  useConnectorPlanRow,
+  ConnectorPlanNotice
+} from '@/components/bots/connector-plan/ConnectorPlanNotice'
 // Settings › Bots below the switches: each Orca account's Slack, and Linear once, then each
 // computer's own group (its Enable switch, connectors, Google and Composio key).
 
@@ -152,7 +169,9 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
       <ConnectorPlanNotice hostId={computer.hostId} />
       <ul className={SETTINGS_GROUP_LIST_CLASS}>
         {accountConnectors(access)
-          .filter((c) => (c.id !== 'telegram' && c.id !== 'lark' && c.id !== 'teams') || available(c))
+          .filter(
+            (c) => (c.id !== 'telegram' && c.id !== 'lark' && c.id !== 'teams') || available(c)
+          )
           .map((connector) => (
             <li
               key={connector.id}

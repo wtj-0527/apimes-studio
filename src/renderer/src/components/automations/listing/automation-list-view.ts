@@ -3,7 +3,11 @@ import { hostStableKey } from '../../../../../shared/automations/ownership/autom
 import type { AutomationListRow } from './automation-list-row-identity'
 import { runsOnChatAgent } from '../authoring/automation-bot-runs-in-chat'
 import type { ExternalAutomationListEntry } from '../external/external-automation-list-entries'
-import { getAutomationRowLastRunSnapshot, getExternalAutomationLastRunSnapshot, type AutomationLastRunSnapshot } from './automation-list-last-run'
+import {
+  getAutomationRowLastRunSnapshot,
+  getExternalAutomationLastRunSnapshot,
+  type AutomationLastRunSnapshot
+} from './automation-list-last-run'
 import type { Translate } from '../../../i18n/use-translate'
 import type { AutomationListBotFilter } from '../../../store/slices/ui/automations-page-location'
 import { rowOnBotHost, type AutomationListBotHost } from './automation-list-bot-host'

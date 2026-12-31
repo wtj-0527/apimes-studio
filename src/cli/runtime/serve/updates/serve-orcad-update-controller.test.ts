@@ -482,19 +482,30 @@ describe.skipIf(process.platform === 'win32')('supervised server generations', (
   it('records Bun-to-Node fallback on paired Bun early crash in foreground serve without restarting or swallowing exit code', async () => {
     const profile = await createProfile()
     const bunVersion = '0.1.0+dddddddddddd'
-    const bunDir = join(profile.userDataPath, '.apimes-studio-remote', `orcad-${bunVersion}`)
+    const bunDir = join(
+      profile.userDataPath,
+      '.apimes-studio-remote',
+      `apimes-studiod-${bunVersion}`
+    )
     await mkdir(join(bunDir, 'out', 'cli'), { recursive: true })
     for (const artifact of APIMES_DAEMON_STANDALONE_TARBALL_CORE_ARTIFACTS) {
       const target = join(bunDir, artifact)
       await mkdir(join(target, '..'), { recursive: true })
-      await writeFile(target, artifact === APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE ? '#!/bin/sh\n' : '')
+      await writeFile(
+        target,
+        artifact === APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE ? '#!/bin/sh\n' : ''
+      )
       if (artifact === APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE) {
         await chmod(target, 0o755)
       }
     }
     await writeFile(join(bunDir, '.install-complete'), '')
     await profile.writeRecord({ active: bunVersion, activeAppVersion: '1.4.300' })
-    const fallbackPath = join(profile.userDataPath, '.apimes-studio-remote', APIMES_DAEMON_RUNTIME_FALLBACK_FILENAME)
+    const fallbackPath = join(
+      profile.userDataPath,
+      '.apimes-studio-remote',
+      APIMES_DAEMON_RUNTIME_FALLBACK_FILENAME
+    )
     await writeFile(
       fallbackPath,
       JSON.stringify({

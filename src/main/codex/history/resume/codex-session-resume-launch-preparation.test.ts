@@ -72,8 +72,7 @@ async function setupSeededHomes(overrides: Partial<GlobalSettings> = {}) {
   dirsToClean.push(root)
   vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', root)
   // Preparing a home installs its hooks, whose scripts live in ~/.orca.
-  vi.stubEnv('HOME', root)
-  vi.stubEnv('USERPROFILE', root)
+  vi.stubEnv('HOME', root).stubEnv('USERPROFILE', root)
   const systemHome = join(root, '.codex')
   const homeA = join(root, 'codex-accounts', 'acc-a', 'home')
   const homeB = join(root, 'account-b')
@@ -302,7 +301,11 @@ describe('R1490 real-start Codex resume routing', () => {
           command: `codex resume ${THREAD_ID}`,
           resumeOrigin: 'saved',
           resumeProviderSession: { ...providerSession, transcriptPath },
-          env: { APIMES_STUDIO_PANE_KEY: paneKey, APIMES_STUDIO_TAB_ID: 't1', APIMES_STUDIO_WORKTREE_ID: worktreeId }
+          env: {
+            APIMES_STUDIO_PANE_KEY: paneKey,
+            APIMES_STUDIO_TAB_ID: 't1',
+            APIMES_STUDIO_WORKTREE_ID: worktreeId
+          }
         })
       return { env, starts, main, window, ptyId }
     }

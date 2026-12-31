@@ -43,6 +43,9 @@ export async function recordGroupWorker(
         groups.runtime.parts.mail.deliverPendingMessagesForHandle(handle)
       }
     }
-    groups.runtime.parts.mail.notifyMessageArrived(`${SESSION_ADDRESS_PREFIX}${bound.session}`, 'message')
+    groups.runtime.parts.mail.notifyMessageArrived(
+      `${SESSION_ADDRESS_PREFIX}${bound.session}`,
+      'message'
+    )
   }
 }

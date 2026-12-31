@@ -6,13 +6,30 @@ import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platfo
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { HOST_INSTALLATION_FILENAME } from '../../runtime/hosts/platform-probe/host-descriptor'
 import { DEVICE_REGISTRY_FILENAME } from '../../runtime/rpc/server/pairing/mobile-pairing-files'
-import { APIMES_DAEMON_LAUNCH_MACHINE_COMMAND, APIMES_DAEMON_PID_FILENAME, APIMES_DAEMON_PID_MACHINE_FILENAME, APIMES_DAEMON_READINESS_MAX_BYTES, posixPidStateShellFunction, posixProcessAliveShellFunction, posixProcessArgsShellFunction } from './orcad-remote-host-support'
+import {
+  APIMES_DAEMON_LAUNCH_MACHINE_COMMAND,
+  APIMES_DAEMON_PID_FILENAME,
+  APIMES_DAEMON_PID_MACHINE_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES,
+  posixPidStateShellFunction,
+  posixProcessAliveShellFunction,
+  posixProcessArgsShellFunction
+} from './orcad-remote-host-support'
 import { posixCurrentBootIdentityAssignment } from './remote-install-lock-boot-identity'
-import { posixEndedPidNamespaceShellFunction, posixReclaimEndedHolderShellFunction } from './orcad-ended-pid-namespace-shell'
+import {
+  posixEndedPidNamespaceShellFunction,
+  posixReclaimEndedHolderShellFunction
+} from './orcad-ended-pid-namespace-shell'
 import { openPosixLockDescriptor } from './posix-lock-descriptor'
 import { posixLaunchMutexOwnerGoneFunction } from './orcad-launch-mutex-owner'
-import { APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY, runOwnerProbeCommand } from './orcad-loopback-owner-gone-script'
-import { APIMES_DAEMON_PROBE_ANSWERS, posixRelaunchProbeVerdictCases } from './orcad-relaunch-probe-verdict'
+import {
+  APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY,
+  runOwnerProbeCommand
+} from './orcad-loopback-owner-gone-script'
+import {
+  APIMES_DAEMON_PROBE_ANSWERS,
+  posixRelaunchProbeVerdictCases
+} from './orcad-relaunch-probe-verdict'
 
 // A slot's PID marker can be empty or garbled after a crash; these shell pieces write it safely and judge it fail-closed (#51014).
 
@@ -230,7 +247,7 @@ export function posixSlotLaunchGuardCommands(args: {
         args.host.os === 'darwin'
           ? 'apimes_studio_lk_pid=$(sed -n \'s/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p\' "$apimes_studio_inst_lock" 2>/dev/null | head -n 1); case "$apimes_studio_lk_pid" in "" | 0* | *[!0-9]* | ??????????*) return 1 ;; esac; apimes_studio_pid_state "$apimes_studio_lk_pid"; [ $? -eq 1 ]; };'
           : 'apimes_studio_lk_bid=$(apimes_studio_jstr bootId "$apimes_studio_inst_lock"); apimes_studio_cur_bid=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null); [ -n "$apimes_studio_lk_bid" ] && [ -n "$apimes_studio_cur_bid" ] && [ "$apimes_studio_lk_bid" != "$apimes_studio_cur_bid" ] && return 0; ' +
-            'apimes_studio_lk_pns=$(apimes_studio_jstr linuxPidNs "$apimes_studio_inst_lock"); if [ -n "$apimes_studio_lk_pns" ]; then [ -n "$apimes_studio_pns" ] || return 1; if [ "$apimes_studio_lk_pns" != "$apimes_studio_pns" ]; then [ -n "$apimes_studio_lk_bid" ] && [ "$apimes_studio_lk_bid" = "$apimes_studio_cur_bid" ] || return 1; orcad_lk_reclaimed && return 0; [ -n "$apimes_studio_lk_mid" ] && [ -n "$apimes_studio_lmid" ] && apimes_studio_pns_ended "$apimes_studio_lk_pns"; return $?; fi; else apimes_studio_lk_host=$(apimes_studio_jstr host "$apimes_studio_inst_lock"); { [ -z "$apimes_studio_lk_host" ] || [ "$apimes_studio_lk_host" = "$apimes_studio_lnode" ]; } || return 1; case "$apimes_studio_lkm" in [0-9]*) [ "$(($(date +%s) - apimes_studio_lkm))" -ge 300 ] || return 1 ;; *) return 1 ;; esac; fi; ' +
+            'apimes_studio_lk_pns=$(apimes_studio_jstr linuxPidNs "$apimes_studio_inst_lock"); if [ -n "$apimes_studio_lk_pns" ]; then [ -n "$apimes_studio_pns" ] || return 1; if [ "$apimes_studio_lk_pns" != "$apimes_studio_pns" ]; then [ -n "$apimes_studio_lk_bid" ] && [ "$apimes_studio_lk_bid" = "$apimes_studio_cur_bid" ] || return 1; apimes_studio_lk_reclaimed && return 0; [ -n "$apimes_studio_lk_mid" ] && [ -n "$apimes_studio_lmid" ] && apimes_studio_pns_ended "$apimes_studio_lk_pns"; return $?; fi; else apimes_studio_lk_host=$(apimes_studio_jstr host "$apimes_studio_inst_lock"); { [ -z "$apimes_studio_lk_host" ] || [ "$apimes_studio_lk_host" = "$apimes_studio_lnode" ]; } || return 1; case "$apimes_studio_lkm" in [0-9]*) [ "$(($(date +%s) - apimes_studio_lkm))" -ge 300 ] || return 1 ;; *) return 1 ;; esac; fi; ' +
             'apimes_studio_lk_pid=$(sed -n \'s/.*"pid"[[:space:]]*:[[:space:]]*\\([1-9][0-9]*\\).*/\\1/p\' "$apimes_studio_inst_lock" 2>/dev/null | head -n 1); case "$apimes_studio_lk_pid" in "" | 0* | *[!0-9]* | ??????????*) return 1 ;; esac; ' +
             'apimes_studio_lk_st=$(apimes_studio_jstr linuxStartTicks "$apimes_studio_inst_lock"); case "$apimes_studio_lk_st" in *[!0-9]*) apimes_studio_lk_st= ;; esac; apimes_studio_pid_state "$apimes_studio_lk_pid"; apimes_studio_lks=$?; [ "$apimes_studio_lks" -eq 1 ] && return 0; [ "$apimes_studio_lks" -eq 0 ] && [ -n "$apimes_studio_lk_st" ] && { apimes_studio_lk_cs=$(apimes_studio_pstart "$apimes_studio_lk_pid" 2>/dev/null); [ -n "$apimes_studio_lk_cs" ] && [ "$apimes_studio_lk_cs" != "$apimes_studio_lk_st" ]; }; };'
       }`,
@@ -245,7 +262,7 @@ export function posixSlotLaunchGuardCommands(args: {
     // Single universal POSIX mutex (mkdir + host/boot/PID-scoped owner file + start-time identity + rmdir; no unmatched globs for zsh NOMATCH).
     'apimes_studio_lock_claim() { apimes_studio_oc=$(ls -1 "$1" 2>/dev/null | grep -c "^owner\\."); [ "${apimes_studio_oc:-0}" -eq 1 ] && [ -e "$1/$apimes_studio_ofile" ]; }; ' +
       'apimes_studio_pstart() { if apimes_studio_ps=$(cat "/proc/$1/stat" 2>/dev/null); then printf "%s\\n" "${apimes_studio_ps##*") "}" | { read -r _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ apimes_studio_p20 _ && printf "%s" "$apimes_studio_p20"; }; else TZ=UTC LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null; fi; }; ' +
-      `apimes_studio_guard_abort() { case "$1" in F:* | U:*) [ -e "$orcad_inst_lock" ] && [ -z "$(find "$orcad_inst_lock" -mmin +5 2>/dev/null)" ] || printf "%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$orcad_ud" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$orcad_sd" ;; esac; printf "%s\\n%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_MARKER} ${APIMES_DAEMON_LAUNCH_BLOCKED_REASON_KEY} "$1"; exit 1; }; ${posixLaunchMutexOwnerGoneFunction(args.host, fileMtimeExpr)} apimes_studio_owner_here() { [ -n "$apimes_studio_lboot" ] && { [ "$1" = "$apimes_studio_lboot" ] || { [ -n "$apimes_studio_pns" ] && [ "\${1%:*}" = "\${apimes_studio_lboot%:*}" ] && [ "\${1#*/}" = "$apimes_studio_pns" ]; }; }; }; apimes_studio_fin_boot() { [ -n "$apimes_studio_lboot" ] && [ "$apimes_studio_flk" = flock ] || return 0; apimes_studio_pbt="$apimes_studio_pid-boot.tmp.$$"; printf "%s\\n%s\\n" "$apimes_studio_lboot" "$apimes_studio_lmid" > "$apimes_studio_pbt" 2>/dev/null && command mv -f "$apimes_studio_pbt" "$apimes_studio_pid-boot" 2>/dev/null || { rm -f "$apimes_studio_pbt" 2>/dev/null; return 1; }; }; ` +
+      `apimes_studio_guard_abort() { case "$1" in F:* | U:*) [ -e "$apimes_studio_inst_lock" ] && [ -z "$(find "$apimes_studio_inst_lock" -mmin +5 2>/dev/null)" ] || printf "%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$apimes_studio_ud" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$apimes_studio_sd" ;; esac; printf "%s\\n%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_MARKER} ${APIMES_DAEMON_LAUNCH_BLOCKED_REASON_KEY} "$1"; exit 1; }; ${posixLaunchMutexOwnerGoneFunction(args.host, fileMtimeExpr)} apimes_studio_owner_here() { [ -n "$apimes_studio_lboot" ] && { [ "$1" = "$apimes_studio_lboot" ] || { [ -n "$apimes_studio_pns" ] && [ "\${1%:*}" = "\${apimes_studio_lboot%:*}" ] && [ "\${1#*/}" = "$apimes_studio_pns" ]; }; }; }; apimes_studio_fin_boot() { [ -n "$apimes_studio_lboot" ] && [ "$apimes_studio_flk" = flock ] || return 0; apimes_studio_pbt="$apimes_studio_pid-boot.tmp.$$"; printf "%s\\n%s\\n" "$apimes_studio_lboot" "$apimes_studio_lmid" > "$apimes_studio_pbt" 2>/dev/null && command mv -f "$apimes_studio_pbt" "$apimes_studio_pid-boot" 2>/dev/null || { rm -f "$apimes_studio_pbt" 2>/dev/null; return 1; }; }; ` +
       'apimes_studio_wstep() { sleep 0.05 2>/dev/null || sleep 1; }; ' +
       `${posixLaunchBootIdentityAssignment(args.host)} ${bootTimeAssignment} ${machineIdAssignment} ${localPathCheckFn} ` +
       'apimes_studio_lnode=$(uname -n 2>/dev/null || :); apimes_studio_lid=${apimes_studio_lmid:-$apimes_studio_lnode}; apimes_studio_self_start=$(apimes_studio_pstart "$$" 2>/dev/null || :); ' +

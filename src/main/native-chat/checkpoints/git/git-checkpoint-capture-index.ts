@@ -23,7 +23,7 @@ import {
   type CaptureIndexLocation,
   type CaptureIndexMeta
 } from './git-checkpoint-index-staleness'
-import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 const DIRECTORY = orcaFileName('orca-checkpoint-indexes')
 const IDLE_MS = 14 * 24 * 60 * 60 * 1000

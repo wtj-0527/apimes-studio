@@ -1,7 +1,10 @@
 // Initialize agy from a disposable folder, to ask what it can serve without starting a chat.
 
 import { agyDiscoveryFolder, agyDiscoveryHomeArgs } from './agy-discovery-home'
-import { createAcpAgentConnection, type AcpAgentConnection } from '../../acp/process/acp-agent-connection'
+import {
+  createAcpAgentConnection,
+  type AcpAgentConnection
+} from '../../acp/process/acp-agent-connection'
 import { APIMES_STUDIO_ACP_CLIENT_INFO } from '../../acp/launch/acp-client-info'
 import type { InitializeResponse } from '../../acp/generated/acp-protocol.generated'
 import { runAgentModelCatalogSession } from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'

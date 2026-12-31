@@ -14,7 +14,8 @@ it.skipIf(process.platform === 'win32')(
   'keeps a slot while an unreported daemon runs from it, then removes it',
   async () => {
     const home = realpathSync(mkdtempSync(join(tmpdir(), 'orcad-gc-')))
-    const slot = (version: string) => join(home, '.apimes-studio-remote', `apimes-studiod-${version}`)
+    const slot = (version: string) =>
+      join(home, '.apimes-studio-remote', `apimes-studiod-${version}`)
     for (const version of ['1.0.0+aaaaaaaaaaaa', '2.0.0+bbbbbbbbbbbb', '3.0.0+cccccccccccc']) {
       mkdirSync(slot(version), { recursive: true })
       writeFileSync(join(slot(version), '.install-complete'), '')

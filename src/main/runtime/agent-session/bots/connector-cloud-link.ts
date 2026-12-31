@@ -17,7 +17,7 @@ export class ConnectorCloudLink {
 
   connect(
     cloud: ConnectorCloud | null,
-    githubPrEvents: RuntimeCommands['automation']['webhooks']['githubPrEvents']
+    githubPrEvents: RuntimeCommands['automationController']['webhooks']['githubPrEvents']
   ): void {
     this.cloud = cloud
     const automation = this.automation()

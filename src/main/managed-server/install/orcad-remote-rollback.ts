@@ -9,7 +9,10 @@ import type { OrcadDaemonProtocolFacts } from '../activation/orcad-daemon-protoc
 import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
 import { sameOrcadActivationRecord } from '../activation/orcad-activation-transaction'
 import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { resolveOrcadActivationReadinessTimeout, withOrcadActivationLock } from '../activation/orcad-activation-lock'
+import {
+  resolveOrcadActivationReadinessTimeout,
+  withOrcadActivationLock
+} from '../activation/orcad-activation-lock'
 import { orcadActivationFenceRefusal } from '../activation/orcad-activation-fence-hold'
 import { APIMES_DAEMON_STARTUP_READINESS_TIMEOUT_MS } from '#shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
 import { rollbackOrcadLocked } from '../lifecycle/orcad-rollback-transition'

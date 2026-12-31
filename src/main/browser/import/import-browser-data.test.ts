@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { removeTree } from '#shared/file-write/windows-transient-lock-removal'
 import { createDefaultLocalOrcaProfile } from '#shared/orca-profiles/orca-profiles'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
-import { initializeActiveTeamProfile, observeActiveTeamSession } from '../../orca-profiles/cloud-auth/active-team-capabilities'
+import {
+  initializeActiveTeamProfile,
+  observeActiveTeamSession
+} from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { DetectedBrowser } from '../cookies/sources/browser-cookie-source-profiles'
 
 const mockState = vi.hoisted(() => ({

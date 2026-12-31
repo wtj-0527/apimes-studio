@@ -268,9 +268,9 @@ export function NativeChatPaneFileDropSurface({
     onDrop: async (prepared, { destination }) => {
       for (const failure of prepared.failures) {
         const message = getNativeFileDropRejectionMessage(failure)
-        if (destination?.notice) {
+        if (destination?.drop.notice) {
           // A count or length limit's description is itself the instruction; other refusals need their title.
-          destination.notice(
+          destination.drop.notice(
             failure.reason === 'too-many-paths' || failure.reason === 'paths-too-large'
               ? message.description
               : `${message.title} ${message.description}`.trim()

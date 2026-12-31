@@ -200,7 +200,9 @@ export class DaemonServer {
       tokenPath: () => this.endpoint.tokenPath,
       endpointLost: () => this.endpoint.lost,
       headlessTestProfile:
-        process.env.APIMES_STUDIO_E2E_HEADLESS === '1' ? process.env.APIMES_STUDIO_E2E_USER_DATA_DIR : undefined,
+        process.env.APIMES_STUDIO_E2E_HEADLESS === '1'
+          ? process.env.APIMES_STUDIO_E2E_USER_DATA_DIR
+          : undefined,
       canRetire: () => this.hasNoClients() && this.admission.inFlight === 0 && !this.handover.busy,
       onAbandoned: () => {
         this.log.log('shutdown', { reason: 'profile-folder-gone' })

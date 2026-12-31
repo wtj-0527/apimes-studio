@@ -3,8 +3,14 @@ import { isLocalFilesystemRemote, parseScpRemoteUrl } from '#shared/git/remotes/
 import { getPublicForgeProviderForHost } from '#shared/git/remotes/public-forge-host'
 import { decodeURIComponentOrOriginal } from '#shared/text/lenient-uri-decoding'
 import { localGitRuntimeDistro } from '../git/command-runner/host-routing/local-git-runtime-router'
-import { createRemoteRefProbeCache, type RemoteRefLocalGitOptions } from '../git/remotes/remote-ref-probe-cache'
-import { resolveSshConfigHostname, type SshConfigResolutionContext } from '../github/repositories/github-ssh-host-alias-resolution'
+import {
+  createRemoteRefProbeCache,
+  type RemoteRefLocalGitOptions
+} from '../git/remotes/remote-ref-probe-cache'
+import {
+  resolveSshConfigHostname,
+  type SshConfigResolutionContext
+} from '../github/repositories/github-ssh-host-alias-resolution'
 import { normalizeAzureDevOpsApiBaseUrl } from './azure-devops-api-request'
 
 export type AzureDevOpsRepoRef = {

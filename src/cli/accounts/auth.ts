@@ -2,8 +2,14 @@ import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { rejectRemoteSelectionFlags } from '../dispatch/remote-selection-flag-rejection'
-import { APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY, APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY } from '#shared/orca-account-runtime-capabilities'
-import { isOrcaAccountApprovalPrompt, type OrcaAccountServerStatus } from '#shared/orca-account-server-sign-in'
+import {
+  APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY,
+  APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
+} from '#shared/orca-account-runtime-capabilities'
+import {
+  isOrcaAccountApprovalPrompt,
+  type OrcaAccountServerStatus
+} from '#shared/orca-account-server-sign-in'
 import { type AuthInterruptSource, processInterrupts } from './auth-interrupts'
 import { assertHostCapability, driveHostSignIn } from './host-sign-in-driver'
 import { resolveInvokedCliCommand } from '../orchestration/recovery/runtime-compatibility'

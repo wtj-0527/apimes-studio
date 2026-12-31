@@ -2,7 +2,6 @@ import { CONNECTOR_TRIP_CANCELLED as CANCELLED } from './bot-connector-host-call
 import { endDesktopGitHubReturn } from './connector-return-host'
 import { tripOf, setConnectorTrip, IDLE } from './connector-connect-store'
 import type { BotSlackResult } from '../../../shared/connector-bot-slack-contract'
-import type { ConnectorConnectRedeem } from '../../../../cloud/packages/connector-contract/src/connect-messages'
 // What a connect trip's link changes on the host: its linked accounts, and the source's own state.
 import type { ConnectorConnectSource } from '../../../shared/connectors/connector-cloud-contract'
 import type { ConnectorLinkedAccount } from '#shared/connectors/connector-connect-result'
@@ -11,7 +10,7 @@ import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-hos
 import { refreshBotDiscord } from './bot-discord-state'
 import { refreshBotGitHub } from './bot-github-state'
 import { refreshBotLinear } from './bot-linear-state'
-import { refreshBotTeams } from './bot-teams-state'
+import { noteTeamsRefusal, refreshBotTeams } from './bot-teams-state'
 import { refreshConnectorLinks } from './connector-links-state'
 
 const REFRESH: Record<
@@ -42,7 +41,7 @@ export async function settle(
   hostId: ExecutionHostId,
   source: ConnectorConnectSource,
   request: number,
-  result: BotSlackResult<ConnectorConnectRedeem>
+  result: BotSlackResult<ConnectorLinkedAccount>
 ): Promise<void> {
   const trip = tripOf(hostId, source)
   if (request !== trip.latest) {
@@ -53,12 +52,15 @@ export async function settle(
   }
   if (!result.ok) {
     const error = result.error
+    if (source === 'teams') {
+      noteTeamsRefusal(hostId, error, trip.question)
+    }
     setConnectorTrip(trip, error === CANCELLED ? IDLE : { status: 'failed', error })
     if (error === CANCELLED) {
       return
     }
   } else {
-    await refreshAfterConnectorConnect(source, hostId)
+    await refreshAfterConnectorConnect(source, hostId, result.value)
     if (request !== trip.latest) {
       return
     }

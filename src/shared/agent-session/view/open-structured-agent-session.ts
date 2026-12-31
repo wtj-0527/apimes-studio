@@ -1,6 +1,13 @@
 import { workspaceKindForWorktreeId } from '../../agent-launch/contracts/workspace-launch-kind'
 import * as openFailure from './structured-session-open-failure-detail'
-import type { StructuredSessionOpenDeps, StructuredSessionOpenFailure, StructuredSessionOpenInventoryRecheck, StructuredSessionOpenResult, StructuredSessionOpenSource, StructuredSessionOpenTarget } from './structured-session-open-types'
+import type {
+  StructuredSessionOpenDeps,
+  StructuredSessionOpenFailure,
+  StructuredSessionOpenInventoryRecheck,
+  StructuredSessionOpenResult,
+  StructuredSessionOpenSource,
+  StructuredSessionOpenTarget
+} from './structured-session-open-types'
 import { HOSTS_BEFORE, isMethodMissing } from '../../older-versions/hosts-before'
 import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 

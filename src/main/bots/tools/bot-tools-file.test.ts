@@ -1,12 +1,37 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { _resetSecretStoreForTests, setSecretStore } from '#shared/secure-storage/secret-store'
-import { botToolCredentialsPath, commitBotToolOAuth, newBotToolCredentialId, readBotToolCredential, readBotToolOAuth, useBotToolCredentialsRoot } from './bot-tool-credentials'
+import {
+  botToolCredentialsPath,
+  commitBotToolOAuth,
+  newBotToolCredentialId,
+  readBotToolCredential,
+  readBotToolOAuth,
+  useBotToolCredentialsRoot
+} from './bot-tool-credentials'
 import { type BotToolsHome, addBotTool, updateBotTool } from './bot-tools-host'
 import { removeBotTool } from './bot-tools-removal'
-import { botOwnTool, botToolsPath, changeBotToolServers, readBotToolServers, writeBotToolServers, botOwnTools, changeBotToolEntries, currentBotToolsRevision, readBotToolsSnapshot } from './bot-tools-file'
+import {
+  botOwnTool,
+  botToolsPath,
+  changeBotToolServers,
+  readBotToolServers,
+  writeBotToolServers,
+  botOwnTools,
+  changeBotToolEntries,
+  currentBotToolsRevision,
+  readBotToolsSnapshot
+} from './bot-tools-file'
 import { botToolAppsOf } from '../../../shared/bots/connectors/bot-connector-entries'
 import { botToolDraftInput, draftFromServer } from '../../../shared/bots/tools/bot-tool-draft'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'

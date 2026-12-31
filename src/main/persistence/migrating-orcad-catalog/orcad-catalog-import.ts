@@ -1,21 +1,64 @@
 import { MAX_ORCAD_MIGRATION_STAGED_CATALOGS } from '#shared/orcad-migration/orcad-migration-staged-catalog-validation'
 import { APIMES_DAEMON_CATALOG_COMMIT_DOMAINS } from './catalog-commit/orcad-catalog-commit-domains'
 import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '#shared/orcad-migration/orcad-migration-manifest-validation'
-import type { OrcadMigrationCatalogAbortResult, OrcadMigrationCatalogReference, OrcadMigrationCatalogReferenceAbortResult, OrcadMigrationCatalogState, OrcadMigrationImportReceipt, OrcadMigrationManifest } from '#shared/orcad-migration/orcad-migration-manifest'
-import type { OrcadMigrationSnapshotChunkRequest, OrcadMigrationSnapshotChunkResult } from '#shared/orcad-migration/orcad-migration-scrollback'
-import type { OrcadMigrationBlobChunkRequest, OrcadMigrationBlobChunkResult, OrcadMigrationBlobDescriptor } from '#shared/orcad-migration/orcad-migration-blob-transfer'
+import type {
+  OrcadMigrationCatalogAbortResult,
+  OrcadMigrationCatalogReference,
+  OrcadMigrationCatalogReferenceAbortResult,
+  OrcadMigrationCatalogState,
+  OrcadMigrationImportReceipt,
+  OrcadMigrationManifest
+} from '#shared/orcad-migration/orcad-migration-manifest'
+import type {
+  OrcadMigrationSnapshotChunkRequest,
+  OrcadMigrationSnapshotChunkResult
+} from '#shared/orcad-migration/orcad-migration-scrollback'
+import type {
+  OrcadMigrationBlobChunkRequest,
+  OrcadMigrationBlobChunkResult,
+  OrcadMigrationBlobDescriptor
+} from '#shared/orcad-migration/orcad-migration-blob-transfer'
 import type { RepoCatalog } from '../loading-store/project-catalog/repo-catalog'
 import type { OrcadCommitDurability } from './catalog-commit/orcad-commit-durability'
 import type { StoreRuntimeState } from '../loading-store/store-runtime-state'
 import type { WriteSchedulingOperations } from '../loading-store/profile-writing/write-scheduling'
-import { applyPreparedOrcadMigrationCatalog, assertOrcadMigrationReceiptMatchesManifest, assertSameOrcadMigrationManifest, prepareOrcadMigrationCatalog, type PreparedOrcadMigrationCatalog } from './catalog-commit/orcad-catalog-records'
-import { expireOrcadMigrationStages, findOrcadMigrationImportReceipt, isLiveOrcadMigrationStage, recordOrcadMigrationImportReceipt } from './catalog-commit/orcad-catalog-receipt-ledger'
-import { abortOrcadMigrationSnapshots, assertOrcadMigrationSnapshotsReady, commitOrcadMigrationSnapshots, inspectOrcadMigrationSnapshotUploads, pruneOrcadMigrationSnapshotStaging, stageOrcadMigrationSnapshotChunk } from './terminal-history/orcad-scrollback-snapshot-transfer'
-import { abortOrcadMigrationBlobs, assertOrcadMigrationBlobSetMatches, assertOrcadMigrationBlobsReady, commitOrcadMigrationBlobs, inspectOrcadMigrationBlobUploads, pruneOrcadMigrationBlobStaging, stageOrcadMigrationBlobChunk } from './blob-transfer/orcad-migration-blob-staging'
+import {
+  applyPreparedOrcadMigrationCatalog,
+  assertOrcadMigrationReceiptMatchesManifest,
+  assertSameOrcadMigrationManifest,
+  prepareOrcadMigrationCatalog,
+  type PreparedOrcadMigrationCatalog
+} from './catalog-commit/orcad-catalog-records'
+import {
+  expireOrcadMigrationStages,
+  findOrcadMigrationImportReceipt,
+  isLiveOrcadMigrationStage,
+  recordOrcadMigrationImportReceipt
+} from './catalog-commit/orcad-catalog-receipt-ledger'
+import {
+  abortOrcadMigrationSnapshots,
+  assertOrcadMigrationSnapshotsReady,
+  commitOrcadMigrationSnapshots,
+  inspectOrcadMigrationSnapshotUploads,
+  pruneOrcadMigrationSnapshotStaging,
+  stageOrcadMigrationSnapshotChunk
+} from './terminal-history/orcad-scrollback-snapshot-transfer'
+import {
+  abortOrcadMigrationBlobs,
+  assertOrcadMigrationBlobSetMatches,
+  assertOrcadMigrationBlobsReady,
+  commitOrcadMigrationBlobs,
+  inspectOrcadMigrationBlobUploads,
+  pruneOrcadMigrationBlobStaging,
+  stageOrcadMigrationBlobChunk
+} from './blob-transfer/orcad-migration-blob-staging'
 import { withStagedAutomationRunHistory } from './catalog-commit/orcad-staged-automation-run-history'
 import { assertOrcadMigrationBlobContentsValid } from './blob-transfer/orcad-migration-blob-installers'
-import { abortOrcadMigrationCatalogByReference, committedMigrations, stagedManifests } from './catalog-commit/orcad-catalog-reference-abort'
-
+import {
+  abortOrcadMigrationCatalogByReference,
+  committedMigrations,
+  stagedManifests
+} from './catalog-commit/orcad-catalog-reference-abort'
 
 type OrcadCatalogImportRuntime = Pick<
   StoreRuntimeState,

@@ -1,5 +1,11 @@
-import { APIMES_STUDIO_IMAGE_PROTOCOL_ENV, APIMES_STUDIO_IMAGE_PROTOCOL_VALUE } from '../../../terminal/images/terminal-image-protocol'
-import { CLAUDE_HOOK_PLUGIN_DIR_ENV, CLAUDE_MANAGED_HOOK_COMMAND_PATTERN } from '../../../agent-hook-listener/providers/claude/claude-hook-plugin'
+import {
+  APIMES_STUDIO_IMAGE_PROTOCOL_ENV,
+  APIMES_STUDIO_IMAGE_PROTOCOL_VALUE
+} from '../../../terminal/images/terminal-image-protocol'
+import {
+  CLAUDE_HOOK_PLUGIN_DIR_ENV,
+  CLAUDE_MANAGED_HOOK_COMMAND_PATTERN
+} from '../../../agent-hook-listener/providers/claude/claude-hook-plugin'
 
 /**
  * Re-read account selection on every launch in Orca-routed panes with a real claude binary.

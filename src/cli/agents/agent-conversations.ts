@@ -12,11 +12,26 @@ import { sliceAtCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
 import type { RuntimeClient } from '../runtime/client'
 import { getOptionalWorktreeSelector } from '../workspace-selection/workspace-selector'
 import { normalizeAgentReference } from '../tab-reference/copied-tab-reference'
-import { annotateOmittedHostScope, formatListingHostScope, type WithAnnotatedHostScope } from '../hosts/omitted-host-scope-selectors'
-import { AGENT_READ_MAX_LIMIT, type AgentConversationRow, type AgentListResult, type AgentReadEntry, type AgentReadResult, type AgentReadTool, type AgentShowResult } from '#shared/agent-conversations/agent-conversation-contracts'
+import {
+  annotateOmittedHostScope,
+  formatListingHostScope,
+  type WithAnnotatedHostScope
+} from '../hosts/omitted-host-scope-selectors'
+import {
+  AGENT_READ_MAX_LIMIT,
+  type AgentConversationRow,
+  type AgentListResult,
+  type AgentReadEntry,
+  type AgentReadResult,
+  type AgentReadTool,
+  type AgentShowResult
+} from '#shared/agent-conversations/agent-conversation-contracts'
 import { AGENT_STATUS_STATES } from '#shared/agent-status/contracts/agent-status-types'
 import { SESSION_ADDRESS_PREFIX } from '#shared/agent-session/identity/orca-session-address-prefix'
-import { AGENT_SESSION_UNATTACHED_REFUSAL_CODE, isUnattachedAgentSessionReadRefusal } from '#shared/agent-session/failures/structured-agent-session-read-refusal'
+import {
+  AGENT_SESSION_UNATTACHED_REFUSAL_CODE,
+  isUnattachedAgentSessionReadRefusal
+} from '#shared/agent-session/failures/structured-agent-session-read-refusal'
 
 export const AGENT_CONVERSATION_HANDLERS: Record<string, CommandHandler> = {
   'agent list': async ({ flags, client, cwd, json }) => {

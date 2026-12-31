@@ -3,10 +3,32 @@ import { isValidAppVersion } from '#shared/app-lifecycle/identity/app-version'
 import { APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV } from '#shared/runtime/desktop-bun-aot-runtime'
 import { unrefTimer } from '#shared/timers/unref-timer'
 import { normalizeTagToVersion } from '#shared/updater/release-channel'
-import { releaseAssetPolicyChannelForAppVersion, type ReleaseAssetPolicyChannel } from '../remote-policies/release-asset-policy-live-update'
-import { hasBunAotDisabledAfterFailureMarker, writeBunAotDisabledAfterFailureMarker } from './bun-aot-runtime-boot'
-import { bunAotRuntimeDownloadUrl, bunAotRuntimeInstallPath, canDownloadBunAotRuntime, downloadAndVerifyBunAotBinary, isUsableBundledBunAotBinary, isUsableBunAotBinary, resolveAvailableBunAotBinary, resolveBunAotTarget, revokeAllBunAotCliMarkers, syncBunAotCliMarker } from './bun-aot-runtime-download'
-import { bindBunAotCircuitBreakerObservers, BunAotCircuitBreaker, clearBunAotCircuitBreakerObservers, FALLBACK_CIRCUIT_BREAKER_THRESHOLD } from './bun-aot-circuit-breaker'
+import {
+  releaseAssetPolicyChannelForAppVersion,
+  type ReleaseAssetPolicyChannel
+} from '../remote-policies/release-asset-policy-live-update'
+import {
+  hasBunAotDisabledAfterFailureMarker,
+  writeBunAotDisabledAfterFailureMarker
+} from './bun-aot-runtime-boot'
+import {
+  bunAotRuntimeDownloadUrl,
+  bunAotRuntimeInstallPath,
+  canDownloadBunAotRuntime,
+  downloadAndVerifyBunAotBinary,
+  isUsableBundledBunAotBinary,
+  isUsableBunAotBinary,
+  resolveAvailableBunAotBinary,
+  resolveBunAotTarget,
+  revokeAllBunAotCliMarkers,
+  syncBunAotCliMarker
+} from './bun-aot-runtime-download'
+import {
+  bindBunAotCircuitBreakerObservers,
+  BunAotCircuitBreaker,
+  clearBunAotCircuitBreakerObservers,
+  FALLBACK_CIRCUIT_BREAKER_THRESHOLD
+} from './bun-aot-circuit-breaker'
 import { BUN_AOT_STALL_TIMEOUT_MS, type BunAotRuntimeManager } from './bun-aot-runtime-manager'
 import { daemonJitSelection } from './bun-aot-staged-rollout'
 import { prestageDaemonJitRuntime } from './daemon-jit-delivery'

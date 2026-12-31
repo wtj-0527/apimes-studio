@@ -50,7 +50,7 @@ export function createDesktopOrcaAccountService(
         state.core.relayHost?.accountChanged()
         mainProcessConnectorCloud()?.accountChanged()
         // bots.list's connectorAccess follows the account's capabilities, with or without a connection.
-        state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
+        state.core.runtime?.parts.bots.notifyBotsChanged({ kinds: ['settings'] })
         demandBotSubsystemsIfSignedIn()
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
@@ -66,7 +66,7 @@ export function createDesktopOrcaAccountService(
       },
       onAfterSignOut: () => {
         mainProcessConnectorCloud()?.signOutFinished()
-        state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
+        state.core.runtime?.parts.bots.notifyBotsChanged({ kinds: ['settings'] })
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
         // A runtime RPC sign-out has no renderer caller to take the new status.

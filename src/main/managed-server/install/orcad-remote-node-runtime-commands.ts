@@ -1,12 +1,36 @@
 // POSIX shell command builders for probing and promoting the content-addressed Node runtime store.
-import { pinnedNodeRuntimeAsset, NODE_RUNTIME_PIN, nodeRuntimeExecutablePath, type NodeRuntimeTarget } from '#shared/node-runtime/node-runtime-pin'
-import { APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX, APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE, APIMES_DAEMON_RUNTIMES_DIRNAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import {
+  pinnedNodeRuntimeAsset,
+  NODE_RUNTIME_PIN,
+  nodeRuntimeExecutablePath,
+  type NodeRuntimeTarget
+} from '#shared/node-runtime/node-runtime-pin'
+import {
+  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
+  APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE,
+  APIMES_DAEMON_RUNTIMES_DIRNAME
+} from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { remoteSha256Command } from './remote-sha256-command'
-import { isWindowsRemoteHost, joinRemotePath, remoteDirname, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
+import {
+  isWindowsRemoteHost,
+  joinRemotePath,
+  remoteDirname,
+  type RemoteHostPlatform
+} from '../../ssh/remote-host/ssh-remote-platform'
 import { assertPosixOrcadHost } from './orcad-remote-host-support'
-import { REMOTE_NODE_RUNTIME_EXIT_PREFIX, REMOTE_NODE_RUNTIME_MISSING, REMOTE_NODE_RUNTIME_NOEXEC, REMOTE_NODE_RUNTIME_READY, REMOTE_NODE_RUNTIME_SELFTEST_FAILED, REMOTE_NODE_RUNTIME_VERIFIED_MARKER } from './orcad-remote-node-runtime-report'
-import { windowsNodeRuntimePresentCommand, windowsNodeRuntimeProbeCommand } from './orcad-remote-node-runtime-windows'
+import {
+  REMOTE_NODE_RUNTIME_EXIT_PREFIX,
+  REMOTE_NODE_RUNTIME_MISSING,
+  REMOTE_NODE_RUNTIME_NOEXEC,
+  REMOTE_NODE_RUNTIME_READY,
+  REMOTE_NODE_RUNTIME_SELFTEST_FAILED,
+  REMOTE_NODE_RUNTIME_VERIFIED_MARKER
+} from './orcad-remote-node-runtime-report'
+import {
+  windowsNodeRuntimePresentCommand,
+  windowsNodeRuntimeProbeCommand
+} from './orcad-remote-node-runtime-windows'
 
 const VERIFIED_MARKER = REMOTE_NODE_RUNTIME_VERIFIED_MARKER
 

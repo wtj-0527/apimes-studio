@@ -7,7 +7,10 @@ import type { DesktopCore } from './desktop-core'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { RpcDispatcher } from '../runtime/rpc/dispatcher'
-import { DESKTOP_RPC_CALLER, LOCAL_CLI_RPC_CALLER } from '../runtime/rpc/callers/rpc-caller-identity'
+import {
+  DESKTOP_RPC_CALLER,
+  LOCAL_CLI_RPC_CALLER
+} from '../runtime/rpc/callers/rpc-caller-identity'
 import { BrowserExpectedUrlMismatch } from '../../shared/browser/client-hosting/browser-expected-url'
 import { BrowserClientPageCommandError } from '../browser/client-pages/execution/browser-client-page-command-failure'
 import { startDesktopAgentHooks } from '../agent-hooks/installation/managed-agent-hook-startup'
@@ -16,20 +19,31 @@ import { shouldInstallManagedHooks } from '../startup/configure-process'
 import { installFirstWorkRenameHookSubscription } from '../agent-hooks/first-work/first-work-rename-hook-subscription'
 import { firstWorkRenameDeps } from '../agent-hooks/first-work/first-work-rename-runtime'
 import { initializeMainProcessAccountServices } from '../startup/agent-accounts/main-process-account-services'
-import { initializeMainProcessRuntime, configureRuntimeServices } from '../startup/runtime-startup/main-process-runtime-service'
+import {
+  initializeMainProcessRuntime,
+  configureRuntimeServices
+} from '../startup/runtime-startup/main-process-runtime-service'
 import { loadStoredBotGroups } from '../bots/groups/bot-group-runtime-registry'
 import { desktopAutomationService, loadBotSubsystemsForProfile } from './bot-subsystems-demand'
 import { createRendererShutdownCheckpointService } from './renderer-shutdown-checkpoint-service'
 import { setupMainProcessPlugins } from '../startup/plugin-startup/lazy-main-process-plugins'
 import { prepareWorktreeRemovalsForStore } from '../workspaces/removal/worktree-removal-records-load'
-import { registerDeferredDesktopCoreServices, scheduleDeferredMaintenance, startDeferredProviderSync, WORKTREE_TRASH_SWEEP_FALLBACK_MS } from './desktop-core-deferred-maintenance'
+import {
+  registerDeferredDesktopCoreServices,
+  scheduleDeferredMaintenance,
+  startDeferredProviderSync,
+  WORKTREE_TRASH_SWEEP_FALLBACK_MS
+} from './desktop-core-deferred-maintenance'
 import { logStartupMilestone } from '../diagnostics/startup-diagnostics'
 import { repairDuplicatePtyPanesOnStart } from '../runtime/terminal/identity/moved-pane-owner-rekey'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { installHookStatusSessionTabsRepublish } from '../agent-hooks/runtime/hook-status-session-tabs-republish'
 import { installRepoMaintenanceIdleGate } from '../workspaces/catalog/repo-maintenance-idle-gate'
 import { startSkillTransactionRecovery } from '../skills/transaction-state/lazy-skill-transaction-startup-recovery'
-import { createAutomationRunsDailyOutcomeReporter, createOrchestrationDailyOutcomeReporter } from '../telemetry/daily-outcome-reporters'
+import {
+  createAutomationRunsDailyOutcomeReporter,
+  createOrchestrationDailyOutcomeReporter
+} from '../telemetry/daily-outcome-reporters'
 import { setOrchestrationPreRetirementHook } from '../runtime/orchestration/db/maintenance/orchestration-db-maintenance'
 import { StatsCollector } from '../stats/collector'
 import { UsageWorktreeHistory } from '../usage/worktree-attribution/usage-worktree-history'
@@ -38,7 +52,11 @@ import { feedPRRefreshStats } from '../stats/pr-refresh-stats-feed'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
 import { bindCustomAcpAgentsStore } from '../acp/launch/custom-acp-launch-registry'
 import { bindCustomCliAgentsStore } from '../agent-launch/custom-cli-agent-registry'
-import type { DesktopCoreComposition, DesktopCoreNative, DesktopCorePaths } from './desktop-core-composition-types'
+import type {
+  DesktopCoreComposition,
+  DesktopCoreNative,
+  DesktopCorePaths
+} from './desktop-core-composition-types'
 import { loadOrchestrationDbClassIfPresent } from '../runtime/orchestration/db/orchestration-db-class'
 
 export type { DesktopCoreComposition, DesktopCoreNative, DesktopCorePaths }

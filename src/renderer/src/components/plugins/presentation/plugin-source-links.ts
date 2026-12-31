@@ -8,6 +8,7 @@ import {
   isSamePluginSource,
   pluginSourceLabel
 } from '../../../../../shared/plugins/catalog/plugin-marketplace'
+import { apimesOpensExternalUrl } from '#shared/branding/apimes-links'
 import { isQualifiedPluginKey } from '#shared/plugins/frames/plugin-tab-key'
 import { gitUrlPluginPublisher } from '../../../../../shared/plugins/installation/plugin-publisher-derivation'
 
@@ -90,8 +91,12 @@ export function pluginAuthorGithubUrl(entry: PluginListEntry): string | null {
 /** The plugin's public page on orca.dev. Why the key: the site redirects it to the current
  *  owner/repo address, so repository moves and shared repositories need no rules here. */
 export function pluginWebPageUrl(entry: PluginListEntry): string | null {
-  return entry.installCountEligible && isQualifiedPluginKey(entry.pluginKey)
-    ? `https://orca.dev/plugins/${entry.pluginKey}`
+  const url = `https://orca.dev/plugins/${entry.pluginKey}`
+  // APIMes fork layer: Orca's own site, which APIMes Studio never opens.
+  return entry.installCountEligible &&
+    isQualifiedPluginKey(entry.pluginKey) &&
+    apimesOpensExternalUrl(url)
+    ? url
     : null
 }
 

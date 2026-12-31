@@ -1,7 +1,10 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { buildManagedCommandHook, type HookDefinition } from '../agent-hooks/installation/configuration/hook-config-schema'
+import {
+  buildManagedCommandHook,
+  type HookDefinition
+} from '../agent-hooks/installation/configuration/hook-config-schema'
 import { createManagedCommandMatcher } from '../agent-hooks/installation/commands/managed-hook-command-matching'
 import { getSharedManagedScriptPath } from '../agent-hooks/installation/scripts/managed-hook-script-path'
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'

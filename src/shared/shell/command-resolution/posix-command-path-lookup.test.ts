@@ -32,7 +32,7 @@ describe.skipIf(process.platform === 'win32')('buildPosixCommandPathLookupScript
       { kind: 'literal', value: 'codex' },
       { skipWindowsMountDirs: true, mountTable }
     )
-    // First populate _orca_win_mounts under normal IFS (like zsh's read), then disable unquoted
+    // First populate _apimes_studio_win_mounts under normal IFS (like zsh's read), then disable unquoted
     // word splitting with IFS= (isolating zsh's default NO_SH_WORD_SPLIT on the mount walk).
     const script = [
       `PATH=${JSON.stringify(guestBin)}`,

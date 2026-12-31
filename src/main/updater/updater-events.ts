@@ -1,6 +1,4 @@
-import { registerDownloadProgress } from './updater-download-progress'
 import { app } from 'electron'
-import * as macInstall from './mac-install/updater-mac-install'
 import { compareVersions } from './releases/updater-fallback'
 import { updateInfoDaemonProtocolError } from './releases/updater-daemon-protocol-hold'
 import { fetchChangelog } from './releases/updater-changelog'
@@ -13,13 +11,16 @@ import {
   shouldIgnoreDownloadedUpdateEvent
 } from './linux-package/linux-package-downloaded-status'
 import { isExternallyManagedLinuxInstall } from './linux-package/linux-update-package-type'
-import { apimesManualInstallStatus, noteDownloadedUpdate } from './apimes-update-feed'
 import * as linuxPackageRecovery from './linux-package/linux-package-update-recovery'
 import { preExtractDownloadedAppImageUpdate } from '../cli/appimage/appimage-copy-pre-extraction'
 import { prestageBunAotRuntimeForUpdate } from '../bun-runtime/bun-aot-runtime-lifecycle'
-
-const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
-const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
+import {
+  AUTO_UPDATE_CHECK_INTERVAL_MS,
+  AUTO_UPDATE_RETRY_INTERVAL_MS
+} from './lifecycle/updater-state'
+import { registerDownloadProgress } from './updater-download-progress'
+import * as macInstall from './mac-install/updater-mac-install'
+import { apimesManualInstallStatus, noteDownloadedUpdate } from './apimes-update-feed'
 
 export function registerAutoUpdaterHandlers({
   autoUpdater,
@@ -59,6 +60,9 @@ export function registerAutoUpdaterHandlers({
   sendCheckFailureStatus,
   sendErrorStatus,
   sendStatus,
+  hasActiveDownloadAttempt,
+  publishDownloadProgress,
+  handleDownloadErrorEvent,
   publishUpdateOffer,
   scheduleAutomaticUpdateCheck,
   shouldSuppressMissingManifestPrereleaseFallbackEvent,
@@ -146,10 +150,16 @@ export function registerAutoUpdaterHandlers({
     markUpdateAvailableEventPending(attemptId)
     void (async () => {
       try {
-        const changelog =
-          isLocalBuildCheck() || isPinnedBuildCheck()
-            ? null
-            : await fetchChangelog(info.version, app.getVersion()).catch(() => null)
+        const isRoutineRelease = !isLocalBuildCheck() && !isPinnedBuildCheck()
+        const [changelog, externallyManaged] = await Promise.all([
+          isRoutineRelease
+            ? fetchChangelog(info.version, app.getVersion()).catch(() => null)
+            : Promise.resolve(null),
+          isExternallyManagedLinuxInstall({
+            version: info.version,
+            isRoutineRelease
+          }).catch(() => false)
+        ])
 
         if (!isActiveUpdateCheckAttempt(attemptId)) {
           return
@@ -161,7 +171,7 @@ export function registerAutoUpdaterHandlers({
         // A concurrent error during the fetch must not leave stale available state.
         offerAvailableVersion(info.version)
         // Dev jumps must not suppress real background checks by persisting lastUpdateCheckAt.
-        if (!isLocalBuildCheck() && !isPinnedBuildCheck()) {
+        if (isRoutineRelease) {
           if (missingManifestFallback || publishingWindowLastGoodCheck) {
             // Keep probing until the newest release finishes publishing.
             scheduleAutomaticUpdateCheck(AUTO_UPDATE_RETRY_INTERVAL_MS)
@@ -179,16 +189,13 @@ export function registerAutoUpdaterHandlers({
             version: info.version,
             changelog,
             // Tell clients this host cannot self-update before offering a download.
-            ...(isExternallyManagedLinuxInstall() ? { externallyManaged: true } : {}),
+            ...(externallyManaged ? { externallyManaged: true } : {}),
             // APIMes: an unsigned Mac build is updated by downloading the new dmg.
             ...apimesManualInstallStatus()
           },
           {
             eligible:
-              !isLocalBuildCheck() &&
-              !isPinnedBuildCheck() &&
-              !missingManifestFallback &&
-              !publishingWindowLastGoodCheck,
+              isRoutineRelease && !missingManifestFallback && !publishingWindowLastGoodCheck,
             backgroundCheck: !wasUserInitiated && !getUserInitiatedCheck()
           }
         )
@@ -243,7 +250,8 @@ export function registerAutoUpdaterHandlers({
     clearBackgroundCheckLaunchPending,
     getPendingInstallVersion,
     getCurrentStatus,
-    sendStatus
+    hasActiveDownloadAttempt,
+    publishDownloadProgress
   })
 
   autoUpdater.on('update-downloaded', (info) => {
@@ -318,11 +326,15 @@ export function registerAutoUpdaterHandlers({
     const missingManifestFallback = consumeMissingManifestPrereleaseFallbackResult()
     const wasUserInitiated = missingManifestFallback?.userInitiated ?? getUserInitiatedCheck()
     clearUserInitiatedCheck()
-    if (getCurrentStatus().state === 'checking') {
+    const current = getCurrentStatus()
+    if (current.state === 'checking') {
       void sendCheckFailureStatus(message, wasUserInitiated || undefined, 'event', err)
       return
     }
-    sendErrorStatus(message, wasUserInitiated || undefined)
+    if (handleDownloadErrorEvent(err)) {
+      return
+    }
+    sendErrorStatus(message, wasUserInitiated || undefined, err)
     if (isLocalBuildCheck() || isPinnedBuildCheck()) {
       restoreReleaseUpdateSource()
     }

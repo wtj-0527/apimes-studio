@@ -1,11 +1,23 @@
-import { providerDiagnostic, withProviderDiagnostic } from '#shared/agent-session/failures/agent-session-failure'
+import {
+  providerDiagnostic,
+  withProviderDiagnostic
+} from '#shared/agent-session/failures/agent-session-failure'
 import type { AgentSessionStartProblem } from '#shared/agent-session/failures/agent-session-start-problem'
 import { BoundedMap } from '#shared/collections/bounded-map'
 import { APIMES_STUDIO_AGENT_SESSION_SPAWN_TOKEN_ENV } from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { withProviderSpawnAbsence } from '../provider-process/provider-executable-missing'
 import { traceProviderRelayLaunchFallback } from './provider-relay-capability-fallback'
-import { providerRelayRefusalCode, providerRelayStartProblem, startProblemServerLog, type ProviderRelayRefusal } from './provider-relay-refusal'
-import type { ToolRelayFrontCaller, ToolRelayFrontGrant, ToolRelayFrontKept } from '../daemon/protocol/daemon-tool-relay-front-protocol'
+import {
+  providerRelayRefusalCode,
+  providerRelayStartProblem,
+  startProblemServerLog,
+  type ProviderRelayRefusal
+} from './provider-relay-refusal'
+import type {
+  ToolRelayFrontCaller,
+  ToolRelayFrontGrant,
+  ToolRelayFrontKept
+} from '../daemon/protocol/daemon-tool-relay-front-protocol'
 
 /**
  * A launch's daemon start, from its tool front, with what that start must hold for the agent's tools

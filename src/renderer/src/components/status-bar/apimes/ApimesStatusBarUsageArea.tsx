@@ -1,13 +1,13 @@
-import { useAppStoreFields } from '@/store/use-app-store-keys'
 // APIMes fork layer (docs/apimes/FORK.md): where the APIMes usage sits in the status bar. Like upstream's
 // usage area it takes the free width, so the segments after it stay at the right edge. Providers
 // the APIMes plans don't cover (a DeepSeek API balance, say) follow with upstream's chips.
-import React from 'react'
+import React, { useMemo } from 'react'
+import { useAppStoreFields } from '@/store/use-app-store-keys'
 
 import { selectAppRailWidth } from '@/components/app-rail/app-rail-layout'
 import { ApimesStatusBarUsage } from './ApimesStatusBarUsage'
 import { StatusBarUsageArea } from '../StatusBarUsageArea'
-import type { useStatusBarController } from '../composition/use-status-bar-controller'
+import type { StatusBarController } from '../composition/use-status-bar-controller'
 import { usageBesideApimes } from './apimes-beside-provider-usage'
 
 /** The status bar's own left padding (px-3.5) and the usage chip's (px-1.5). */
@@ -35,13 +35,13 @@ export function apimesUsageAreaInset(railWidth: number): number {
 export function ApimesStatusBarUsageArea({
   controller
 }: {
-  controller: NonNullable<ReturnType<typeof useStatusBarController>>
+  controller: StatusBarController
 }): React.JSX.Element {
   const railWidth = useAppStoreFields(
     ['settings', 'appRailPreview', 'appRailIntroStage'],
     selectAppRailWidth
   )
-  const beside = usageBesideApimes(controller)
+  const beside = useMemo(() => usageBesideApimes(controller), [controller])
   return (
     <div
       className="flex min-w-0 flex-1 items-center gap-3"
@@ -49,7 +49,7 @@ export function ApimesStatusBarUsageArea({
       data-testid="apimes-status-bar-usage-area"
     >
       <ApimesStatusBarUsage />
-      {beside ? <StatusBarUsageArea controller={beside} /> : null}
+      {beside ? <StatusBarUsageArea view={beside} menu={controller} /> : null}
     </div>
   )
 }

@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { BackendBootstrapSchema, BACKEND_CAPABILITIES, BACKEND_PUBLIC_USAGE_METHOD, UsageCallParams } from '../../shared/backend/backend-service-contract'
-import { BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD, BACKEND_RUNTIME_RPC_LIMITS } from '../../shared/backend/backend-runtime-contract'
+import {
+  BackendBootstrapSchema,
+  BACKEND_CAPABILITIES,
+  BACKEND_PUBLIC_USAGE_METHOD,
+  UsageCallParams
+} from '../../shared/backend/backend-service-contract'
+import {
+  BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD,
+  BACKEND_RUNTIME_RPC_LIMITS
+} from '../../shared/backend/backend-runtime-contract'
 import { setDesktopCoreOwnerForProcess } from '../../shared/backend/desktop-core-owner-switch'
 import { BackendPortRpc } from '../../shared/backend/backend-port-rpc'
 import { setAppEnvironment } from '../../shared/app-lifecycle/app-environment'

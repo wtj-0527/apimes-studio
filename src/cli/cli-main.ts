@@ -16,9 +16,16 @@ import { resolveOrchestrationCliExecutable } from './orchestration/recovery/orch
 import { refuseConflictingSessionCallerFlags } from './orchestration/identity/session-caller-flags'
 import { dropBorrowedPaneIdentity } from './runtime/claude-background-caller'
 import { ignoresRemoteSelection } from './dispatch/remote-selection-scope'
-import { isLocalEnvironmentSelector, LOCAL_ENVIRONMENT, refuseLocalManagementSelector } from './hosts/local-environment-selector'
+import {
+  isLocalEnvironmentSelector,
+  LOCAL_ENVIRONMENT,
+  refuseLocalManagementSelector
+} from './hosts/local-environment-selector'
 import { CLI_GLOBAL_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '#shared/cli/cli-argument-boundary'
-import { closeAdmittedEnvironmentStore, useInlineEnvironmentStoreForCli } from '../shared/remote-runtime/host-store/runtime-environment-store-execution'
+import {
+  closeAdmittedEnvironmentStore,
+  useInlineEnvironmentStoreForCli
+} from '../shared/remote-runtime/host-store/runtime-environment-store-execution'
 import * as cliArgs from './arguments/args'
 import * as hostFlags from './hosts/execution-host-flag'
 import * as flagsApi from './hosts/remote-server-selection'
@@ -91,7 +98,8 @@ export async function runCliMain(
               (CLI_GLOBAL_VALUE_FLAGS.includes(flag) &&
                 (typeof value !== 'string' || value.length === 0))
           )
-        : !cliArgs.findCommandSpec(COMMAND_SPECS, helpPath) && !cliArgs.isCommandGroup(COMMAND_SPECS, helpPath)
+        : !cliArgs.findCommandSpec(COMMAND_SPECS, helpPath) &&
+          !cliArgs.isCommandGroup(COMMAND_SPECS, helpPath)
     if (invalid) {
       process.exitCode = 1
     }

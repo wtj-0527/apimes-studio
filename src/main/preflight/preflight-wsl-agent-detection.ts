@@ -3,7 +3,13 @@ import path from 'node:path'
 import { buildPosixFallbackPathPrelude } from '#shared/shell/command-resolution/posix-version-manager-bin-dirs'
 import { buildPosixCommandPathLookupScript } from '#shared/shell/command-resolution/posix-command-path-lookup'
 import { runWslProcess } from '../wsl/execution/wsl-runner'
-import { assertWslFailureWasNotStop, mayStartPreflightWsl, notePreflightWslWorked, rethrowWslRefusal, type WslRunFailure } from './preflight-wsl-stop-check'
+import {
+  assertWslFailureWasNotStop,
+  mayStartPreflightWsl,
+  notePreflightWslWorked,
+  rethrowWslRefusal,
+  type WslRunFailure
+} from './preflight-wsl-stop-check'
 
 const WSL_AGENT_DETECTION_TIMEOUT_MS = 10000
 const DETECTION_RUN = 'agent-detection'

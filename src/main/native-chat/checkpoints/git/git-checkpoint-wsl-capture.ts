@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { copyFile, rm, stat, utimes } from 'node:fs/promises'
 import { toWindowsWslUncPath } from '#shared/file-access/wsl-paths'
-import { buildCheckpointEnv, CHECKPOINT_IDENTITY_ENV, CHECKPOINT_INDEX_CONFIG, runCheckpointGit, type CheckpointGitTarget } from './git-checkpoint-env'
+import {
+  buildCheckpointEnv,
+  CHECKPOINT_IDENTITY_ENV,
+  CHECKPOINT_INDEX_CONFIG,
+  runCheckpointGit,
+  type CheckpointGitTarget
+} from './git-checkpoint-env'
 import { isGitAutocrlfActive } from './git-checkpoint-capture-config'
 import { formatCheckpointCommitMessage } from './git-checkpoint-commit-metadata'
 import { disableLfsFilterConfigArgs, readLfsFilterNames } from './git-checkpoint-lfs-filters'
@@ -9,7 +15,7 @@ import { stageCheckpointFilesLfsSafe } from './git-checkpoint-lfs-stage'
 import { hasFlaggedIndexEntries, resolveHeadCommit } from './git-checkpoint-repo-probe'
 import { captureHeadCheckpoint, resolveCleanHead } from './git-checkpoint-seed'
 import { readWslRepositoryPaths } from './git-checkpoint-wsl-paths'
-import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 /** Capture a checkpoint inside WSL using a guest scratch index seeded from the user's index when safe. */
 export async function captureWslCheckpoint(

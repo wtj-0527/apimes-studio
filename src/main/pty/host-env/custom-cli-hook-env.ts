@@ -30,7 +30,9 @@ export function applyCustomCliHookPresetEnv(
 ): void {
   delete baseEnv.APIMES_STUDIO_CUSTOM_HOOK_PATH
   const agentId =
-    typeof opts.launchAgent === 'string' ? opts.launchAgent : baseEnv.APIMES_STUDIO_CUSTOM_CLI_AGENT_ID
+    typeof opts.launchAgent === 'string'
+      ? opts.launchAgent
+      : baseEnv.APIMES_STUDIO_CUSTOM_CLI_AGENT_ID
   if (!opts.agentStatusHooksEnabled || typeof agentId !== 'string') {
     return
   }

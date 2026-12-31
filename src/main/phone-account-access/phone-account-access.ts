@@ -1,14 +1,24 @@
 // This computer, for phones signed in to the same Orca account: it registers with Orca Cloud, and
 // answers a phone that asks to open it with a pairing code only that phone can read.
 import * as z from 'zod'
-import { computerOpenPath, ComputerRegisterSchema, THIS_COMPUTER_PATH, type ComputerRegisterRequest, type PendingComputerOpen } from '#shared/connector-computer-contract'
+import {
+  computerOpenPath,
+  ComputerRegisterSchema,
+  THIS_COMPUTER_PATH,
+  type ComputerRegisterRequest,
+  type PendingComputerOpen
+} from '#shared/connector-computer-contract'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
 import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import type { ConnectorFailure } from '../connector-cloud/connector-cloud-request'
 import type { InviteWakeEvent } from '../connector-cloud/connector-invite-wake'
 import type { ConnectorRuntimeKind } from '../connector-cloud/connector-machine'
 import { connectorRetryDelayMs } from '../connector-cloud/connector-outbox'
-import { isTeamFeatureBlocked, onTeamCapabilitiesInvalidated, getActiveCloudCapabilities } from '../orca-profiles/cloud-auth/active-team-capabilities'
+import {
+  isTeamFeatureBlocked,
+  onTeamCapabilitiesInvalidated,
+  getActiveCloudCapabilities
+} from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { isBackgroundRefreshSuspended, onSystemResume } from '../power/system-power-lifecycle'
 import type { MobilePairingOffer } from '../runtime/rpc/server/runtime-rpc-pairing-types'
 import type { AccountPhone } from '../runtime/rpc/server/pairing/device-entry'

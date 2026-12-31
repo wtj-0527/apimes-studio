@@ -163,7 +163,7 @@ export function notRunningWslCliStatus(
 function buildWslInteropCheckCommand(powerShellPath: string): string {
   const quotedPowerShellPath = quotePosixShellDoubleQuotedApostrophe(powerShellPath)
   // Resolve via wslpath so custom [automount] roots and non-C: Windows installs work without appendWindowsPath.
-  return `command -v wslpath >/dev/null 2>&1 && { command -v powershell.exe >/dev/null 2>&1 || { orca_ps=$(wslpath -u ${quotedPowerShellPath} 2>/dev/null) && [ -n "$orca_ps" ] && [ -f "$orca_ps" ] && [ -x "$orca_ps" ]; }; } && printf yes || printf no`
+  return `command -v wslpath >/dev/null 2>&1 && { command -v powershell.exe >/dev/null 2>&1 || { apimes_studio_ps=$(wslpath -u ${quotedPowerShellPath} 2>/dev/null) && [ -n "$apimes_studio_ps" ] && [ -f "$apimes_studio_ps" ] && [ -x "$apimes_studio_ps" ]; }; } && printf yes || printf no`
 }
 
 export async function resolveReadyWslCliState(args: {

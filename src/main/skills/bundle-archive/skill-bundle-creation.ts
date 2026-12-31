@@ -2,11 +2,28 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { AGENT_PLUGIN_MANIFEST_PATH, AGENT_PLUGIN_SCHEMA_V1, APIMES_STUDIO_SKILL_BUNDLE_MANIFEST_PATH, computeSkillBundleDigest, parseAgentPluginManifest, parseSkillBundleManifest, type AgentPluginManifestV1, type SkillBundleEntry, type SkillBundleManifestV1 } from '#shared/skills/packages/skill-bundle-manifest'
-import { computeSkillPackageDigest, validateSkillPackageName } from '#shared/skills/packages/skill-package-manifest'
+import {
+  AGENT_PLUGIN_MANIFEST_PATH,
+  AGENT_PLUGIN_SCHEMA_V1,
+  APIMES_STUDIO_SKILL_BUNDLE_MANIFEST_PATH,
+  computeSkillBundleDigest,
+  parseAgentPluginManifest,
+  parseSkillBundleManifest,
+  type AgentPluginManifestV1,
+  type SkillBundleEntry,
+  type SkillBundleManifestV1
+} from '#shared/skills/packages/skill-bundle-manifest'
+import {
+  computeSkillPackageDigest,
+  validateSkillPackageName
+} from '#shared/skills/packages/skill-package-manifest'
 import { summarizeSkillMarkdown } from '#shared/skills/discovery/skill-metadata'
 import { extractSkillBundleArchive } from './skill-bundle-extraction'
-import { observedSkillPackagesMatch, observeSkillPackage, type ObservedSkillPackage } from '../package-archive/skill-package-identity'
+import {
+  observedSkillPackagesMatch,
+  observeSkillPackage,
+  type ObservedSkillPackage
+} from '../package-archive/skill-package-identity'
 import { writeSkillTarGzip, type SkillTarWriteEntry } from '../package-archive/skill-package-tar'
 import { startSkillPhaseOperation } from '../observability/skill-operation-observability'
 import { copyPath } from '#shared/copy-path'

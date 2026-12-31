@@ -1,7 +1,7 @@
 import type { RuntimeMobileSessionTabsResult } from '#shared/remote-runtime/session-graph/runtime-session-contracts'
 import {
   isMissingHostSurfaceError,
-  isRecoverablePaneBindingError
+  isRecoverablePaneReadError
 } from '../attachment/remote-terminal-errors'
 import type { PaneHostCalls } from '../host/pane-host-calls'
 import type { RemoteRuntimePtyRecoveryState } from '../recovery/remote-runtime-pty-recovery-state'
@@ -44,7 +44,7 @@ export class PaneWaitOnOpen {
         }
         return found
       } catch (error) {
-        if (!isRecoverablePaneBindingError(error) || !isCurrent()) {
+        if (!isRecoverablePaneReadError(error) || !isCurrent()) {
           throw error
         }
         if (recoveryEpoch !== undefined && !this.recovery.isCurrent(recoveryEpoch)) {

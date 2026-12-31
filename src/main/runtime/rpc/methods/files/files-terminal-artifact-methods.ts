@@ -1,7 +1,12 @@
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { defineMethod } from '../../core'
 import { remoteFileContentBudget } from './files-remote-content-budget'
-import { TerminalArtifactFile, TerminalArtifactFileChunk, TerminalArtifactFileRead, TerminalArtifactFileWrite } from '../../../../../shared/rpc-contract/filesystem/files-terminal-artifact-params'
+import {
+  TerminalArtifactFile,
+  TerminalArtifactFileChunk,
+  TerminalArtifactFileRead,
+  TerminalArtifactFileWrite
+} from '../../../../../shared/rpc-contract/filesystem/files-terminal-artifact-params'
 import { peerRange } from './peer-range'
 import { replyFileChunk } from './file-chunk-binary-reply-sender'
 

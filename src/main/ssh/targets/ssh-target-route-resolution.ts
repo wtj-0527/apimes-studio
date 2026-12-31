@@ -2,15 +2,28 @@ import { createHash } from 'node:crypto'
 import { normalize } from 'node:path'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import type { SshConfigHost } from '../config/ssh-config-parser'
-import { resolveWithSshG, runSshG, sshGArgsForHost, type SshResolvedConfig } from '../config/ssh-g-config-resolution'
+import {
+  resolveWithSshG,
+  runSshG,
+  sshGArgsForHost,
+  type SshResolvedConfig
+} from '../config/ssh-g-config-resolution'
 import { resolveEffectiveSshEndpoint } from '../connection/ssh-connect-config'
-import { isIdentitiesOnlyInEffect, isImplicitDefaultIdentityList, resolveIdentityFilePaths } from '../authentication/ssh-auth-resolution'
+import {
+  isIdentitiesOnlyInEffect,
+  isImplicitDefaultIdentityList,
+  resolveIdentityFilePaths
+} from '../authentication/ssh-auth-resolution'
 import { isPlainShellWord } from '../../../shared/shell/launch/shell-argument-quoting'
 import { resolveSshConfigHomePath } from '../config/ssh-config-path-expansion'
 import { resolveEffectiveProxy } from '../system-transport/ssh-proxy-command'
 import { sshRouteKey, type SshRoute } from './ssh-target-identity'
 import { mayUserSshConfigClaimAlias } from '../config/ssh-config-alias-claim'
-import { appendSshTargetDestinationArgs, explicitSshUsername, isOpenSshConfigBackedTarget } from '../system-transport/system-ssh-args'
+import {
+  appendSshTargetDestinationArgs,
+  explicitSshUsername,
+  isOpenSshConfigBackedTarget
+} from '../system-transport/system-ssh-args'
 
 export type SshConfigResolver = (
   alias: string,

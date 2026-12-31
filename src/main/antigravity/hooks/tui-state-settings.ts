@@ -7,9 +7,18 @@ import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { createManagedCommandMatcher } from '../../agent-hooks/installation/commands/managed-hook-command-matching'
 import { wrapPosixHookCommand } from '../../agent-hooks/installation/commands/posix-hook-command'
 import { wrapWindowsGuardedBatchHookCommand } from '../../agent-hooks/installation/commands/windows-guarded-cmd-hook-command'
-import { parseHooksJsonText, type HooksJsonSnapshot } from '../../agent-hooks/installation/configuration/hooks-json-read'
-import { readHooksJsonRemoteWithRaw, writeHooksJsonRemote } from '../../agent-hooks/installation/configuration/hooks-json-remote'
-import { withHooksJsonPathLock, writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
+import {
+  parseHooksJsonText,
+  type HooksJsonSnapshot
+} from '../../agent-hooks/installation/configuration/hooks-json-read'
+import {
+  readHooksJsonRemoteWithRaw,
+  writeHooksJsonRemote
+} from '../../agent-hooks/installation/configuration/hooks-json-remote'
+import {
+  withHooksJsonPathLock,
+  writeHooksJsonAsync
+} from '../../agent-hooks/installation/configuration/hooks-json-write-async'
 import { HOOK_PARENT_CAPTURE } from '../../agent-hooks/installation/scripts/hook-process-capture'
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
 import { restoreManagedScript } from '../../agent-hooks/installation/scripts/managed-hook-script-refresh'

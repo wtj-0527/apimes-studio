@@ -8,7 +8,10 @@ import { getCanonicalUserDataPath } from '../../../persistence/loading-store/use
 import type { CrossStoreParentRef } from '#shared/worktree/lineage-types'
 import type { WorkspaceBotOwner } from '#shared/worktree/types'
 import { SESSION_ADDRESS_PREFIX } from '#shared/agent-session/identity/orca-session-address-prefix'
-import { resolveDispatchCallerWorktreeId, type DispatchCallerWorkspaceRuntime } from '../../rpc/methods/orchestration/orchestration-caller-workspace'
+import {
+  resolveDispatchCallerWorktreeId,
+  type DispatchCallerWorkspaceRuntime
+} from '../../rpc/methods/orchestration/orchestration-caller-workspace'
 
 const sessionIdOf = (from: string): string | undefined =>
   from.startsWith(SESSION_ADDRESS_PREFIX) ? from.slice(SESSION_ADDRESS_PREFIX.length) : undefined

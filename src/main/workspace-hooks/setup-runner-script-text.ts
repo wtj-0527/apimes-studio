@@ -1,5 +1,9 @@
 import { iterateLfScriptLines, normalizeCrlfScriptLineEndings } from './setup-runner-script-lines'
-import { posixDevcontainerSetup, windowsDevcontainerSetup, type DevcontainerSetup } from './devcontainer-setup'
+import {
+  posixDevcontainerSetup,
+  windowsDevcontainerSetup,
+  type DevcontainerSetup
+} from './devcontainer-setup'
 import { WINDOWS_RUNNER_MSYS_PATHCONV_RESTORE } from '#shared/agent-launch/startup/setup-runner-command'
 import { orcaMarkerText } from '../../shared/branding/apimes-machine-names'
 import * as scriptHeader from '../../shared/workspace-setup/setup-script-shebang'

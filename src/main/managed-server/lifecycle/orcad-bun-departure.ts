@@ -1,17 +1,34 @@
 /** Moves an SSH host off a Bun server that keeps dying or stopped answering, onto the Node slot installed beside it. */
-import { orcadRuntimePairOf, orcadSlotToRun } from '../../../shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
+import {
+  orcadRuntimePairOf,
+  orcadSlotToRun
+} from '../../../shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
 import { readOrcadActivationTransaction } from '../activation/orcad-activation-transaction-store'
-import { orcadSlotDir, slotProvenStopped, type OrcadSlotOptions } from '../activation/orcad-recovery-slot'
+import {
+  orcadSlotDir,
+  slotProvenStopped,
+  type OrcadSlotOptions
+} from '../activation/orcad-recovery-slot'
 import { stopOrcadSlotKillingStuckBun } from '../activation/orcad-slot-stop'
-import { moveOrcadRecordToNode, noteOrcadBunFailure, readOrcadRuntimeFallbackState } from '../activation/orcad-runtime-fallback-store'
+import {
+  moveOrcadRecordToNode,
+  noteOrcadBunFailure,
+  readOrcadRuntimeFallbackState
+} from '../activation/orcad-runtime-fallback-store'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
-import { APIMES_DAEMON_PID_FILENAME, APIMES_DAEMON_READINESS_FILENAME } from '../install/orcad-remote-host-support'
+import {
+  APIMES_DAEMON_PID_FILENAME,
+  APIMES_DAEMON_READINESS_FILENAME
+} from '../install/orcad-remote-host-support'
 import { orcadNodeSlotRuntimeCommand } from '../install/orcad-remote-runtime'
 import { withReclaimableOrcadFence } from './orcad-managed-wake'
-import { orcadStopFreedTheHost, type OrcadStopOutcome } from '../install/orcad-remote-process-control'
+import {
+  orcadStopFreedTheHost,
+  type OrcadStopOutcome
+} from '../install/orcad-remote-process-control'
 import { stopNeverReadyOrcadSlot } from '../activation/orcad-interrupted-start'
 import { findHungUnpublishedServer } from './orcad-never-published-server'
 import { preflightInstalledOrcad } from '../install/orcad-remote-preflight'

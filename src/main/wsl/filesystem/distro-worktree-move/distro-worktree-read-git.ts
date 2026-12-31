@@ -25,7 +25,7 @@ const MAX_MESSAGE_LENGTH = 300
 const FOLDER_VARIABLE = 'APIMES_STUDIO_WORKTREE_FOLDER'
 const GIT_PRINTED_AN_ERROR = 97
 /** What follows on stderr is Git's, not the profile's. */
-const GIT_MESSAGE_MARKER = '__ORCA_GIT_MESSAGE__'
+const GIT_MESSAGE_MARKER = '__APIMES_STUDIO_GIT_MESSAGE__'
 
 const GIT_ENV = Object.entries({
   ...UNTRANSLATED_GIT_OUTPUT_ENV,
@@ -122,13 +122,13 @@ async function loginGitEnvironment(distro: string): Promise<WslGitReadEnvironmen
  */
 const gitScript = (git: string, args: readonly string[]): string =>
   [
-    `{ orca_errors=$(${GIT_ENV} command ${quotePosixShell(git)} -C "$${FOLDER_VARIABLE}" ${[...GIT_DISABLE_FSMONITOR_CONFIG_ARGS, ...args].map(quotePosixShell).join(' ')} 2>&1 >&3 3>&-); } 3>&1`,
-    'orca_code=$?',
-    'if [ -n "$orca_errors" ]; then',
-    `  printf '%s\\n' ${GIT_MESSAGE_MARKER} "$orca_errors" >&2`,
-    `  [ "$orca_code" -ne 0 ] || orca_code=${GIT_PRINTED_AN_ERROR}`,
+    `{ apimes_studio_errors=$(${GIT_ENV} command ${quotePosixShell(git)} -C "$${FOLDER_VARIABLE}" ${[...GIT_DISABLE_FSMONITOR_CONFIG_ARGS, ...args].map(quotePosixShell).join(' ')} 2>&1 >&3 3>&-); } 3>&1`,
+    'apimes_studio_code=$?',
+    'if [ -n "$apimes_studio_errors" ]; then',
+    `  printf '%s\\n' ${GIT_MESSAGE_MARKER} "$apimes_studio_errors" >&2`,
+    `  [ "$apimes_studio_code" -ne 0 ] || apimes_studio_code=${GIT_PRINTED_AN_ERROR}`,
     'fi',
-    '(exit "$orca_code")'
+    '(exit "$apimes_studio_code")'
   ].join('\n')
 
 function firstGitMessage(stderr: string): string | null {

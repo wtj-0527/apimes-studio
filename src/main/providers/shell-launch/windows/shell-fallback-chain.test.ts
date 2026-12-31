@@ -131,8 +131,12 @@ describe('Windows PowerShell spawn chain startup command', () => {
     })
 
     expect(attempts.map((attempt) => attempt.spawnEnv)).toEqual([
-      { APIMES_STUDIO_POWERSHELL_STARTUP_COMMAND: `gemini --prompt-interactive 'say "hi" ${task}'` },
-      { APIMES_STUDIO_POWERSHELL_STARTUP_COMMAND: `gemini --prompt-interactive 'say \\"hi\\" ${task}'` },
+      {
+        APIMES_STUDIO_POWERSHELL_STARTUP_COMMAND: `gemini --prompt-interactive 'say "hi" ${task}'`
+      },
+      {
+        APIMES_STUDIO_POWERSHELL_STARTUP_COMMAND: `gemini --prompt-interactive 'say \\"hi\\" ${task}'`
+      },
       undefined
     ])
     for (const attempt of attempts.slice(0, 2)) {

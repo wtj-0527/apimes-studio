@@ -1,6 +1,14 @@
 // Who can ask the bot, every connector at once: each workspace's, server's, account's or org's own whole list.
 import { Plug } from 'lucide-react'
-import type { Bot, BotDiscordServer, BotLarkApp, BotLinear, BotPluginAccount, BotTeamsLink, BotTelegramLink } from '../../../../../shared/bot-types'
+import type {
+  Bot,
+  BotDiscordServer,
+  BotLarkApp,
+  BotLinear,
+  BotPluginAccount,
+  BotTeamsLink,
+  BotTelegramLink
+} from '../../../../../shared/bot-types'
 import type { ConnectorGitHubInstallation } from '../../../../../shared/connector-bot-github-contract'
 import { BotNoConnectors } from '../../settings/bots/BotConnectorsSection'
 import { type BotConnectorEntry, useBotConnectorEntries } from '../connectors/bot-connector-entries'
@@ -156,8 +164,8 @@ export function BotWhoCanAskPage({ bot }: { bot: Bot }): React.JSX.Element {
       entry.kind === 'teams' ||
       entry.kind === 'telegram' ||
       entry.kind === 'lark' ||
-      (entry.kind === 'plugin' ||
-      entry.kind === 'github' && bot.github !== null)
+      entry.kind === 'plugin' ||
+      (entry.kind === 'github' && bot.github !== null)
   )
   if (entries.length === 0) {
     return <BotNoConnectors bot={bot} />

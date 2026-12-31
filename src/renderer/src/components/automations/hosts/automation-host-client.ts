@@ -5,7 +5,11 @@ import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
 import type { BotReadAuthority } from '@/components/bots/hosts/bot-read-authority'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { prepareAutomationLaunchSetup, rethrowRerunError } from './automation-capability-probe'
-import type { Automation, AutomationCreateInput, AutomationUpdateInput } from '../../../../../shared/automations/automation-definition'
+import type {
+  Automation,
+  AutomationCreateInput,
+  AutomationUpdateInput
+} from '../../../../../shared/automations/automation-definition'
 import { canonicalAutomationSchedule } from '../../../../../shared/automations/scheduling/automation-schedule-canonical-form'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'

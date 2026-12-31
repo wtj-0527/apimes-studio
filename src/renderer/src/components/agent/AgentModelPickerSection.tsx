@@ -8,6 +8,9 @@ import type { AgentPickerChoice } from './agent-picker-search-rows'
 import type { AgentDedicatedChoices } from '#shared/agent-launch/choices/agent-launch-choices'
 import type { AgentPickerEntry } from '#shared/agent-launch/picker/agent-launch-picker'
 import type { AgentModelJump } from './use-agent-model-rail'
+import { FavoriteRow } from './ModelFavorites'
+import { AgentModelAccountNotes, AgentModelAccountTabs } from './apimes/AgentModelAccountTabs'
+import type { AgentModelAccounts, AgentModelFavorite } from './apimes/agent-model-accounts'
 
 export type AgentModelPickerRow = {
   key: string
@@ -23,6 +26,8 @@ export type AgentModelPickerRow = {
   setup?: { entry: AgentPickerEntry; patch?: AgentDedicatedChoices | null }
   /** What the card says for a bot, whose own settings hold its model. */
   bot?: AgentPickerChoice['bot']
+  /** APIMes: its pin, where the host keeps favorites. */
+  favorite?: AgentModelFavorite
   onSelect: (close: boolean) => void
 }
 
@@ -38,6 +43,8 @@ export type AgentModelPickerSectionContent = {
   onFold?: () => void
   /** Its places on the rail: itself, or each of its agents. */
   jumps?: AgentModelJump[]
+  /** APIMes: the agent's account tabs; `rows` are the open tab's. */
+  accounts?: AgentModelAccounts
 }
 
 const SKELETON_WIDTHS = ['46%', '58%', '40%', '52%']
@@ -107,70 +114,78 @@ export function AgentModelPickerSection({
           ) : null}
         </div>
       ) : null}
+      {section.accounts ? <AgentModelAccountTabs accounts={section.accounts} /> : null}
       <CommandGroup
         variant="lane"
         className={section.reservedHeight ? 'min-h-[8.5rem]' : undefined}
       >
         {section.rows.map((row) => (
-          <CommandItem
+          <FavoriteRow
             key={row.key}
-            ref={row.key === shownKey ? shownRef : undefined}
-            value={row.key}
-            selection="palette"
-            density="lane"
-            disabled={disabled || row.disabled}
-            data-jump={row.key}
-            data-current={row.current}
-            aria-current={row.current || undefined}
-            aria-expanded={row.toggles && row.toggles === 'open'}
-            // Focus stays in the search field, so the arrows keep moving through the list.
-            onMouseDown={(event) => event.preventDefault()}
-            onSelect={() => onSelect(row)}
+            client={row.favorite?.client}
+            modelKey={row.favorite?.modelKey ?? ''}
+            frequent={row.favorite?.frequent}
           >
-            {row.icon ?? (row.toggles === 'open' ? <ChevronUp /> : <ChevronDown />)}
-            <span
-              className="flex min-w-0 flex-1 items-baseline justify-between gap-2"
-              title={[row.label, section.title, row.detail].filter(Boolean).join(' · ')}
+            <CommandItem
+              ref={row.key === shownKey ? shownRef : undefined}
+              value={row.key}
+              selection="palette"
+              density="lane"
+              disabled={disabled || row.disabled}
+              data-jump={row.key}
+              data-current={row.current}
+              aria-current={row.current || undefined}
+              aria-expanded={row.toggles && row.toggles === 'open'}
+              // Focus stays in the search field, so the arrows keep moving through the list.
+              onMouseDown={(event) => event.preventDefault()}
+              onSelect={() => onSelect(row)}
             >
-              {/* The source gives way first: variants of one model differ at the end of the name. */}
+              {row.icon ?? (row.toggles === 'open' ? <ChevronUp /> : <ChevronDown />)}
               <span
-                className={cn(
-                  'shrink-0 truncate',
-                  row.detail ? 'max-w-4/5' : 'max-w-full',
-                  row.toggles && !row.icon && 'text-muted-foreground'
-                )}
+                className="flex min-w-0 flex-1 items-baseline justify-between gap-2"
+                title={[row.label, section.title, row.detail].filter(Boolean).join(' · ')}
               >
-                {row.label}
+                {/* The source gives way first: variants of one model differ at the end of the name. */}
+                <span
+                  className={cn(
+                    'shrink-0 truncate',
+                    row.detail ? 'max-w-4/5' : 'max-w-full',
+                    row.toggles && !row.icon && 'text-muted-foreground'
+                  )}
+                >
+                  {row.label}
+                </span>
+                {row.detail ? (
+                  <span className="min-w-0 truncate text-right text-xs text-muted-foreground">
+                    {row.detail}
+                  </span>
+                ) : null}
               </span>
-              {row.detail ? (
-                <span className="min-w-0 truncate text-right text-xs text-muted-foreground">
-                  {row.detail}
+              {row.legacy ? (
+                <span
+                  data-legacy-tag=""
+                  className="shrink-0 rounded-[4px] bg-foreground/7 px-[5px] py-px text-[10.5px] leading-[14px] text-muted-foreground"
+                >
+                  {t('agentPicker.legacyTag', 'Legacy')}
                 </span>
               ) : null}
-            </span>
-            {row.legacy ? (
-              <span
-                data-legacy-tag=""
-                className="shrink-0 rounded-[4px] bg-foreground/7 px-[5px] py-px text-[10.5px] leading-[14px] text-muted-foreground"
-              >
-                {t('agentPicker.legacyTag', 'Legacy')}
+              {/* Kept on every row, so a check never rewraps one. */}
+              <span className="flex size-3.5 shrink-0 items-center justify-center">
+                {row.current ? (
+                  <Check className="size-3.5 text-muted-foreground" />
+                ) : row.toggles && row.icon ? (
+                  row.toggles === 'open' ? (
+                    <ChevronUp className="size-3.5 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="size-3.5 text-muted-foreground" />
+                  )
+                ) : null}
               </span>
-            ) : null}
-            {/* Kept on every row, so a check never rewraps one. */}
-            <span className="flex size-3.5 shrink-0 items-center justify-center">
-              {row.current ? (
-                <Check className="size-3.5 text-muted-foreground" />
-              ) : row.toggles && row.icon ? (
-                row.toggles === 'open' ? (
-                  <ChevronUp className="size-3.5 text-muted-foreground" />
-                ) : (
-                  <ChevronDown className="size-3.5 text-muted-foreground" />
-                )
-              ) : null}
-            </span>
-          </CommandItem>
+            </CommandItem>
+          </FavoriteRow>
         ))}
         {skeletonCount > 0 ? <SkeletonRows count={skeletonCount} rowClassName="px-1.5" /> : null}
+        {section.accounts ? <AgentModelAccountNotes accounts={section.accounts} /> : null}
       </CommandGroup>
     </div>
   )

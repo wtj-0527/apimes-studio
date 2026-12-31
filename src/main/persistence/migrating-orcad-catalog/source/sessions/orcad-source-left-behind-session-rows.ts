@@ -6,7 +6,10 @@ import { ownedEditorFileId } from '#shared/workspace-session/workspace-session-p
 import { holdsUnsavedText } from '#shared/workspace-session/repeated-editor-files'
 import { isHostBoundOpenFile } from '../worktrees/orcad-source-draft-rename'
 import { isOrcadSourceTabHost } from './orcad-source-workspace-session-eligibility'
-import { orcadMigrationOwnerMatchesScope, type OrcadMigrationSourceScope } from '../catalog/orcad-source-scope'
+import {
+  orcadMigrationOwnerMatchesScope,
+  type OrcadMigrationSourceScope
+} from '../catalog/orcad-source-scope'
 import { orcaPartitionName } from '../../../../../shared/branding/apimes-machine-names'
 
 /** Filter an export copy; retain unsupported rows in the source profile for downgrade. */

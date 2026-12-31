@@ -146,7 +146,10 @@ describe('restoreDaemonWslHookRelays', () => {
       platform: () => 'win32',
       remoteHooksEnabled: () => true,
       managedHookSettings: () => ({ agentStatusHooksEnabled: hooksEnabled }),
-      hookCoordsEnv: () => ({ APIMES_STUDIO_AGENT_HOOK_PORT: '12345', APIMES_STUDIO_AGENT_HOOK_TOKEN: 'tok' }),
+      hookCoordsEnv: () => ({
+        APIMES_STUDIO_AGENT_HOOK_PORT: '12345',
+        APIMES_STUDIO_AGENT_HOOK_TOKEN: 'tok'
+      }),
       blockedForExec,
       spawnRelay
     })

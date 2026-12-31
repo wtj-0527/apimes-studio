@@ -1,16 +1,16 @@
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, join, resolve, dirname } from 'node:path'
 import { lstat } from '../../../filesystem/asar-transparent-fs'
 import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-containment'
 import { classifyImportSource } from './filesystem-import-source-stat'
-import { deconflictCopyName } from '../../../../shared/file-import/import-copy-name'
-import type { ImportItemResult } from '../../../../shared/file-import/filesystem-import-result'
-import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
-import { errorMessage } from '../../../../shared/errors/error-message'
+import { deconflictCopyName } from '#shared/file-import/import-copy-name'
+import type { ImportItemResult } from '#shared/file-import/filesystem-import-result'
+import { errorMessage } from '#shared/errors/error-message'
 import {
   copyLocalFileNoFollow,
   preScanForSymlinks,
   recursiveCopyDir
 } from './filesystem-import-local-tree-copy'
+import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
 import { assertWindowsUsableEntryName } from '../../../filesystem/windows-entry-name'
 import {
   canHardLinkBeside,
@@ -33,31 +33,37 @@ export async function importOneSource(
   }
   const isDir = classified.stat.isDirectory()
 
-  // Reject symlinks before creating destinations to avoid partially copied trees.
-  if (isDir) {
-    const hasSymlink = await preScanForSymlinks(resolvedSource)
-    if (hasSymlink) {
+  // Any error here fails this item only, so the rest of the drop still arrives.
+  try {
+    // Reject symlinks before creating destinations to avoid partially copied trees.
+    if (isDir && (await preScanForSymlinks(resolvedSource))) {
       return { sourcePath, status: 'skipped', reason: 'symlink' }
     }
-  }
 
-  const originalName = basename(resolvedSource)
-  const nextFreePath = async (): Promise<string> =>
-    join(
-      destDir,
-      await deconflictCopyName(
-        originalName,
-        (n) => nameExists(destDir, n).then((exists) => exists || reservedNames.has(n)),
-        { isDirectory: isDir }
+    const originalName = basename(resolvedSource)
+    const nextFreePath = async (): Promise<string> =>
+      join(
+        destDir,
+        await deconflictCopyName(
+          originalName,
+          (n) => nameExists(destDir, n).then((exists) => exists || reservedNames.has(n)),
+          { isDirectory: isDir }
+        )
       )
-    )
-  let destPath = await nextFreePath()
+    let destPath = await nextFreePath()
 
-  try {
     if (isDir) {
       await noteWhatMayBeLeft(destPath, recursiveCopyDir(resolvedSource, destPath))
     } else {
       destPath = await importFile(resolvedSource, destPath, nextFreePath)
+    }
+
+    return {
+      sourcePath,
+      status: 'imported',
+      destPath,
+      kind: isDir ? 'directory' : 'file',
+      renamed: basename(destPath) !== originalName
     }
   } catch (error) {
     return {
@@ -65,14 +71,6 @@ export async function importOneSource(
       status: 'failed',
       reason: errorMessage(error)
     }
-  }
-
-  return {
-    sourcePath,
-    status: 'imported',
-    destPath,
-    kind: isDir ? 'directory' : 'file',
-    renamed: basename(destPath) !== originalName
   }
 }
 

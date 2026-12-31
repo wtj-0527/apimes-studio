@@ -13,6 +13,7 @@ import {
   ownItemCount
 } from '../structured-agent-session-item-retention'
 import { foldStructuredAgentSubagentRosterPage } from '../structured-agent-session-subagent-roster'
+import { admitsAgentSessionBatch } from './structured-agent-session-batch-admission'
 import type { StructuredAgentSessionState } from './structured-agent-session-reducer'
 
 /** Rows strictly between two sequences that a snapshot skipped over, or that may have changed since. */
@@ -137,14 +138,16 @@ export function fillHistoryGap(
       (item) => item.sequence >= floor && item.sequence < gap.before && !listed.has(item.itemId)
     )
     .map((item) => item.itemId)
-  const items = mergeItems(state.items, page.items, dropped)
+  const order =
+    page.liveCursor && !admitsAgentSessionBatch(state, page.liveCursor) ? 'stale' : 'current'
+  const items = mergeItems(state.items, page.items, dropped, order)
   const historyGaps = state.historyGaps!.flatMap((held, index) =>
     index !== at ? [held] : done ? [] : [{ ...held, before: floor }]
   )
   return {
     ...state,
     items,
-    submissions: mergeSubmissions(state.submissions, page.submissions, items),
+    submissions: mergeSubmissions(state.submissions, page.submissions, items, order),
     subagentRoster: foldStructuredAgentSubagentRosterPage(state.subagentRoster, page),
     hasOlder: agentSessionHasOlderTranscript(items, state.hasOlder),
     ...retainedLimits(state, items),

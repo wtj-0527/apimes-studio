@@ -1,6 +1,10 @@
 import { translate } from '@/i18n/i18n'
 import { wslBridgeOfflineRefusalText } from '@/runtime/errors/wsl-bridge-offline-refusal-text'
-import { AGENT_SESSION_FAILURE_COPY as COPY, type AgentSessionFailureCopyId, type AgentSessionFailureCopyValues } from '../../../../../shared/agent-session/failures/agent-session-failure-copy'
+import {
+  AGENT_SESSION_FAILURE_COPY as COPY,
+  type AgentSessionFailureCopyId,
+  type AgentSessionFailureCopyValues
+} from '../../../../../shared/agent-session/failures/agent-session-failure-copy'
 
 export const START_FAILURE_PIECES = {
   codexProviderHistoryUnavailable: () =>

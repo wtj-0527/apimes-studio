@@ -1,10 +1,21 @@
-import { SESSION_ADDRESS_PREFIX, sessionAddressBody } from '#shared/agent-session/identity/orca-session-address-prefix'
-import { isOrcaSessionId, parseOrcaSessionAddress, type OrcaSessionId } from '#shared/agent-session/identity/orca-session-address'
+import {
+  SESSION_ADDRESS_PREFIX,
+  sessionAddressBody
+} from '#shared/agent-session/identity/orca-session-address-prefix'
+import {
+  isOrcaSessionId,
+  parseOrcaSessionAddress,
+  type OrcaSessionId
+} from '#shared/agent-session/identity/orca-session-address'
 import { isTerminalHandle } from '#shared/terminal/terminal-handle-prefix'
 import type { AgentSessionConversationView } from '#shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import { AGENT_CONVERSATION_REFUSAL_CODES as CODES } from '#shared/agent-conversations/agent-conversation-contracts'
 import { lookupOrcaAgentSession } from '../orchestration/mailbox/routing/structured-session-mail-address'
-import { conversationRecordReader, readAgentSessionRecordStore, type AgentSessionRecordReader } from '../orchestration/addressing/session-lineage/structured-session-lineage'
+import {
+  conversationRecordReader,
+  readAgentSessionRecordStore,
+  type AgentSessionRecordReader
+} from '../orchestration/addressing/session-lineage/structured-session-lineage'
 import { canonicalOrcaSessionId } from '../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import type { AgentSessionRecordStore } from '../agent-session/records/agent-session-record-store'

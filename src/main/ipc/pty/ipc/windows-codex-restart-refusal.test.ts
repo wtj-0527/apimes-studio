@@ -9,7 +9,10 @@ import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import { getLocalPtyProvider } from '../../../providers/pty/registry'
 import { DaemonPtyInventoryObservation } from '../../../daemon/providers/adapter/daemon-pty-inventory-observation'
 import { createCodexSessionResumeLaunchPreparation } from '../../../codex/history/resume/codex-session-resume-launch-preparation'
-import { CODEX_WINDOWS_RESTART_KEPT_RUNNING, CODEX_WINDOWS_RESTART_UNAVAILABLE } from '../../../pty/host-env/codex-resume'
+import {
+  CODEX_WINDOWS_RESTART_KEPT_RUNNING,
+  CODEX_WINDOWS_RESTART_UNAVAILABLE
+} from '../../../pty/host-env/codex-resume'
 import * as writerLocks from '../../../codex/history/shared-store/codex-thread-writer-locks'
 
 it.each(['original writer is unproven', 'destination lock folder is a file'])(

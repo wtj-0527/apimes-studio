@@ -1,4 +1,8 @@
-import { BotCodeWorkSchema, BotQuestionsSchema, BotWorkChoicesSchema } from '../settings/bot-work-choices'
+import {
+  BotCodeWorkSchema,
+  BotQuestionsSchema,
+  BotWorkChoicesSchema
+} from '../settings/bot-work-choices'
 import * as z from 'zod'
 import { BotImportedFromSchema } from '../create/bot-import'
 import { BotSharedFromSchema } from '../sharing/bot-shared-from'
@@ -12,7 +16,11 @@ import { BotOfferAnswerSchema } from '../requests/bot-offer-answers'
 import { BotCancelledWaitSchema } from '../automations/bot-cancelled-waits'
 import { BotAvatarColorSchema } from '../avatars/bot-avatar-color'
 import { BotStoredOutfitSchema } from '../avatars/bot-avatar-outfit'
-import { BotSharePeopleFields, BotSharesSchema, botItemActivityMarksSchema } from '../sharing/bot-team-shares'
+import {
+  BotSharePeopleFields,
+  BotSharesSchema,
+  botItemActivityMarksSchema
+} from '../sharing/bot-team-shares'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { DISCORD_SNOWFLAKE_PATTERN } from '../../connector-bot-discord-contract'
 import { BOT_AGENTS, BotAgentSchema, type BuiltInBotAgent } from './bot-agents'
@@ -99,7 +107,10 @@ export const BOT_MAX_REMOVED_INSTALLATIONS = 100
 /** The bot answers on GitHub, in every installation of Orca's one shared GitHub app the owner's link can see but the removed ones. */
 export const BotGitHubSchema = lazyZodSchema(() =>
   z.object({
-    removedInstallationIds: z.array(z.string().min(1)).max(BOT_MAX_REMOVED_INSTALLATIONS).optional(),
+    removedInstallationIds: z
+      .array(z.string().min(1))
+      .max(BOT_MAX_REMOVED_INSTALLATIONS)
+      .optional(),
     /** By installation, the repositories (numeric ids) it answers and wakes in; an installation
      *  missing here is all of its repositories. */
     repos: z

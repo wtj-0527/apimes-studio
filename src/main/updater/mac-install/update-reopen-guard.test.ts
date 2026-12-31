@@ -183,7 +183,7 @@ describe('decideMacUpdateReopenGuard', () => {
     rmSync(fixture.parkPath, { force: true })
     let now = fixture.baseNow
     const parked = await parkServeSupervisorsForInstall(fixture.execPath, [], {
-      macUserDataRoot: fixture.macUserDataRoot,
+      roots: { primary: fixture.macUserDataRoot, alternate: null },
       listBlockers: async () => [],
       now: () => now
     })
@@ -218,7 +218,7 @@ describe('decideMacUpdateReopenGuard', () => {
     rmSync(fixture.parkPath, { force: true })
     const userDataDir = join(fixture.root, 'External Drive', 'orca data')
     await parkServeSupervisorsForInstall(fixture.execPath, [], {
-      macUserDataRoot: fixture.macUserDataRoot,
+      roots: { primary: fixture.macUserDataRoot, alternate: null },
       listBlockers: async () => [],
       now: () => fixture.baseNow
     })
@@ -253,7 +253,7 @@ describe('decideMacUpdateReopenGuard', () => {
     vi.setSystemTime(fixture.baseNow)
 
     const parked = await parkServeSupervisorsForInstall(fixture.execPath, [], {
-      macUserDataRoot: fixture.macUserDataRoot,
+      roots: { primary: fixture.macUserDataRoot, alternate: null },
       listBlockers: async () => [],
       now: () => Date.now()
     })
@@ -341,7 +341,7 @@ describe('decideMacUpdateReopenGuard', () => {
   it('admits ordinary install-on-quit and non-desktopRestart commits without stamping committedAt', async () => {
     rmSync(fixture.parkPath, { force: true })
     const parked = await parkServeSupervisorsForInstall(fixture.execPath, [], {
-      macUserDataRoot: fixture.macUserDataRoot,
+      roots: { primary: fixture.macUserDataRoot, alternate: null },
       listBlockers: async () => [],
       now: () => fixture.baseNow
     })
@@ -359,7 +359,7 @@ describe('decideMacUpdateReopenGuard', () => {
     rmSync(fixture.parkPath, { force: true })
     await commitServeSupervisorParkOnQuit(
       fixture.execPath,
-      fixture.macUserDataRoot,
+      { primary: fixture.macUserDataRoot, alternate: null },
       () => fixture.baseNow
     )
     expect(decideMacUpdateReopenGuard(fixture.input())).toBe('continue')
@@ -509,13 +509,17 @@ describe('decideMacUpdateReopenGuard', () => {
     expect(decideMacUpdateReopenGuard(fixture.input({ platform: 'linux' }))).toBe('continue')
     expect(decideMacUpdateReopenGuard(fixture.input({ isPackaged: false }))).toBe('continue')
     expect(
-      decideMacUpdateReopenGuard(fixture.input({ env: { APIMES_STUDIO_E2E_USER_DATA_DIR: '/tmp/e2e' } }))
+      decideMacUpdateReopenGuard(
+        fixture.input({ env: { APIMES_STUDIO_E2E_USER_DATA_DIR: '/tmp/e2e' } })
+      )
     ).toBe('continue')
-    expect(decideMacUpdateReopenGuard(fixture.input({ env: { APIMES_STUDIO_DAEMON_SIDECAR: '1' } }))).toBe(
-      'continue'
-    )
     expect(
-      decideMacUpdateReopenGuard(fixture.input({ env: { APIMES_STUDIO_BROWSER_SIDECAR_OWNER: '1' } }))
+      decideMacUpdateReopenGuard(fixture.input({ env: { APIMES_STUDIO_DAEMON_SIDECAR: '1' } }))
+    ).toBe('continue')
+    expect(
+      decideMacUpdateReopenGuard(
+        fixture.input({ env: { APIMES_STUDIO_BROWSER_SIDECAR_OWNER: '1' } })
+      )
     ).toBe('continue')
     expect(decideMacUpdateReopenGuard(fixture.input({ argv: [fixture.execPath, '--serve'] }))).toBe(
       'continue'

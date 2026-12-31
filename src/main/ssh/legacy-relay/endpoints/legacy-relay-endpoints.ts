@@ -3,7 +3,11 @@ import type { SshConnection } from '../../connection/ssh-connection'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { RELAY_REMOTE_DIR } from '../../../managed-server/install/remote-install-root'
 import { APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { NODE_RUNTIME_ASSETS, NODE_RUNTIME_COMPAT_ASSETS, NODE_RUNTIME_PIN } from '#shared/node-runtime/node-runtime-pin'
+import {
+  NODE_RUNTIME_ASSETS,
+  NODE_RUNTIME_COMPAT_ASSETS,
+  NODE_RUNTIME_PIN
+} from '#shared/node-runtime/node-runtime-pin'
 import { SHORT_RELAY_SOCKET_DIR_PREFIX } from './relay-socket-path-limit'
 import { execCommand } from '../../remote-exec/remote-exec-command'
 import { readRelayDaemonRuntimes } from './ssh-relay-endpoint-runtime'
@@ -12,8 +16,16 @@ import { probeRelayEndpointIncumbent } from './ssh-relay-endpoint-incumbent'
 import { readRemoteHomeCommand } from '../../remote-exec/ssh-remote-commands'
 import { resolveRemoteNodePath } from '../../remote-host/node-toolchain/ssh-remote-node-resolution'
 import { detectRemoteHostPlatform } from '../../remote-host/ssh-remote-platform-detection'
-import { isWindowsRemoteHost, normalizeRemoteHome, validateRemoteHome, type RemoteHostPlatform } from '../../remote-host/ssh-remote-platform'
-import { parseWindowsRelayInventory, windowsRelayInventoryCommand } from './ssh-host-relay-windows-inventory'
+import {
+  isWindowsRemoteHost,
+  normalizeRemoteHome,
+  validateRemoteHome,
+  type RemoteHostPlatform
+} from '../../remote-host/ssh-remote-platform'
+import {
+  parseWindowsRelayInventory,
+  windowsRelayInventoryCommand
+} from './ssh-host-relay-windows-inventory'
 import { windowsCensusNodePath } from './ssh-host-relay-windows-census'
 import { windowsRelayConnectCommand } from './ssh-relay-windows-launch-command'
 

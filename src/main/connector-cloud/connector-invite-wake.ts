@@ -1,9 +1,17 @@
 import type { z } from 'zod'
-import { CONNECTOR_WAKE_CLOSE_CODE, ConnectorWakeOfferSchema } from '../../../cloud/packages/connector-contract/src/wake-messages'
+import {
+  CONNECTOR_WAKE_CLOSE_CODE,
+  ConnectorWakeOfferSchema
+} from '../../../cloud/packages/connector-contract/src/wake-messages'
 import { mainSessionFetch } from '../network/main-session-fetch'
 import type { OrcaCloudWakeToken } from '../orca-profiles/cloud-session/profile-cloud-session-exchange'
 import { OrcaCloudRequestError } from '../orca-profiles/cloud-auth/profile-cloud-client'
-import { requestConnector, SIGNED_OUT, UNREADABLE_ANSWER, type ConnectorResult } from './connector-cloud-request'
+import {
+  requestConnector,
+  SIGNED_OUT,
+  UNREADABLE_ANSWER,
+  type ConnectorResult
+} from './connector-cloud-request'
 import { ConnectorWakeChannel } from './polling/connector-wake-channel'
 import type { ConnectorWakeTokenResult } from './connector-transport'
 import type { ConnectorWakeSocketFactory } from './polling/connector-wake-socket'

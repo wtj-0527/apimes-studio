@@ -1,21 +1,34 @@
 import type { BrowserWindowConstructorOptions } from 'electron'
 import { formatBrowserClientHostIdArgument } from '../../shared/browser/client-hosting/browser-client-host-id-argument'
 import { formatHiddenWindowFramePumpArgument } from '../../shared/app-lifecycle/windows/hidden-window-frame-pump'
-import { formatWindowMaterialArgument, type WindowMaterial } from '../../shared/app-lifecycle/windows/window-material'
-import { formatWindowKeyArgument, formatWindowKindArgument, type PreloadWindowKind } from '../../shared/window-ownership/window-identity-arguments'
+import {
+  formatWindowMaterialArgument,
+  type WindowMaterial
+} from '../../shared/app-lifecycle/windows/window-material'
+import {
+  formatWindowKeyArgument,
+  formatWindowKindArgument,
+  type PreloadWindowKind
+} from '../../shared/window-ownership/window-identity-arguments'
 import { isDesktopCoreOwnerBackend } from '#shared/backend/desktop-core-owner-switch'
 import { getBrowserClientHostId } from '../browser/client-hosts/lifecycle/browser-client-host-id'
 import { isSignInRequiredByManagedPolicy } from '../orca-profiles/managed-policy/managed-policy-state'
 import { mainProcessState as state } from '../startup/main-process-state'
 import { isTelemetryEnabled, telemetrySettings } from '../telemetry/client'
 import { isHealthSampled } from '../telemetry/event-sampling'
-import { TITLEBAR_CSS_CENTER, TRAFFIC_LIGHT_RADIUS, TRAFFIC_LIGHT_X } from './main-window/main-window-visual-lifecycle'
+import {
+  TITLEBAR_CSS_CENTER,
+  TRAFFIC_LIGHT_RADIUS,
+  TRAFFIC_LIGHT_X
+} from './main-window/main-window-visual-lifecycle'
 import { windowMaterialOptions } from './presentation/window-material-options'
 import { nativeTitleBarOptions } from './presentation/window-title-bar-overlay'
 import { sharedPreloadWindowArguments } from './shared-preload-window-arguments'
-import { formatWindowControlsArgument, type WindowControlStyle } from '../../shared/app-lifecycle/windows/apimes-window-controls'
+import {
+  formatWindowControlsArgument,
+  type WindowControlStyle
+} from '../../shared/app-lifecycle/windows/apimes-window-controls'
 // BrowserWindow options shared by every full desktop window: main and the secondary windows.
-
 
 export function fullWindowChromeOptions(
   windowMaterial: WindowMaterial,

@@ -1,13 +1,31 @@
-import { APIMES_STUDIO_SIGN_IN_CHANNELS, APIMES_STUDIO_ACCOUNT_SESSION_CHANNELS, APIMES_STUDIO_ACCOUNT_DELETION_CHANNELS } from '#shared/backend/backend-orca-profiles-ipc-channels'
+import {
+  APIMES_STUDIO_SIGN_IN_CHANNELS,
+  APIMES_STUDIO_ACCOUNT_SESSION_CHANNELS,
+  APIMES_STUDIO_ACCOUNT_DELETION_CHANNELS
+} from '#shared/backend/backend-orca-profiles-ipc-channels'
 import type { Store } from '../../persistence/loading-store/store'
-import type { OrcaCloudSignInProgress, OrcaProfileListResult } from '../../../shared/orca-profiles/orca-profiles'
+import type {
+  OrcaCloudSignInProgress,
+  OrcaProfileListResult
+} from '../../../shared/orca-profiles/orca-profiles'
 import { getOrcaProfileListState } from '../../apimes-profiles/profile-index-store'
 import { isMultiProfileUiEnabled } from '../../orca-profiles/profile-ui-scope'
 import type { OrcaAccountService } from '../../orca-profiles/orca-account-service'
 import { onOrcaCloudSessionInvalidated } from '../../orca-profiles/cloud-session/profile-cloud-session-invalidation'
-import { broadcastOrcaProfileAuthStatusChanged, broadcastOrcaProfileSignInProgressChanged, broadcastTeamPolicyChanges } from './orca-profile-auth-status-broadcast'
-import { getOrcaCloudSignInProgress, onOrcaCloudSignInProgressChanged } from '../../orca-profiles/cloud-auth/profile-cloud-sign-in-progress'
-import { registerLazyIpcGroup, type IpcHandleListener, type IpcHandleRegistrar } from '../lazy-ipc-group'
+import {
+  broadcastOrcaProfileAuthStatusChanged,
+  broadcastOrcaProfileSignInProgressChanged,
+  broadcastTeamPolicyChanges
+} from './orca-profile-auth-status-broadcast'
+import {
+  getOrcaCloudSignInProgress,
+  onOrcaCloudSignInProgressChanged
+} from '../../orca-profiles/cloud-auth/profile-cloud-sign-in-progress'
+import {
+  registerLazyIpcGroup,
+  type IpcHandleListener,
+  type IpcHandleRegistrar
+} from '../lazy-ipc-group'
 import type { RegisterOrcaProfileHandlersOptions } from './orca-profile-action-handlers'
 
 const APIMES_STUDIO_PROFILE_ACTION_IPC_CHANNELS = [

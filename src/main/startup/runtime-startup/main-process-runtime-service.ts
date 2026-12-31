@@ -1,9 +1,19 @@
-import { desktopWorkspaceSleepPlatform, installDesktopWorkspaceVmWaker } from '../../runtime/construction/desktop-workspace-services'
+import {
+  desktopWorkspaceSleepPlatform,
+  installDesktopWorkspaceVmWaker
+} from '../../runtime/construction/desktop-workspace-services'
 import { forgetServersExcept } from '../../runtime/workspace-layout/remote-server-removed-servers'
-import { setAfterRuntimeEnvironmentRemoval, setForgetRemovedRuntimeEnvironments, setBeforeRuntimeEnvironmentRemoval } from '../../runtime/environments/catalog/runtime-environment-removal-hooks'
+import {
+  setAfterRuntimeEnvironmentRemoval,
+  setForgetRemovedRuntimeEnvironments,
+  setBeforeRuntimeEnvironmentRemoval
+} from '../../runtime/environments/catalog/runtime-environment-removal-hooks'
 import { wireRecipeWorkspaceRemoval } from '../../ephemeral-vm/recipe-workspace-removal-wiring'
 import { wireGitHubIssueLinkTitleFill } from '../../github/workspace-links/github-issue-link-title-wiring'
-import { applySessionSearchSettingsChange, installChildSessionSearchService } from '../../ai-vault-search/session-search-enablement'
+import {
+  applySessionSearchSettingsChange,
+  installChildSessionSearchService
+} from '../../ai-vault-search/session-search-enablement'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
 import { sessionSearchScopeCatalogFromStore } from '../../ai-vault-search/scope/session-search-store-scope-catalog'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
@@ -16,7 +26,10 @@ import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-path
 import type { Store } from '../../persistence/loading-store/store'
 import type { StatsCollector } from '../../stats/collector'
 import type { DesktopCore } from '../../core-desktop/desktop-core'
-import { daemonOwnsFreshPersistentPtys, canRecoverPersistentLocalPtys } from '../../daemon/providers/lifecycle/daemon-provider-state'
+import {
+  daemonOwnsFreshPersistentPtys,
+  canRecoverPersistentLocalPtys
+} from '../../daemon/providers/lifecycle/daemon-provider-state'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { createOrchestrationEnvironmentTransport } from '../../runtime/environments/requests/orchestration-environment-transport'
 import { createRemoteServerLayoutTransport } from '../../runtime/environments/workspace-layout/remote-server-layout-transport'
@@ -36,7 +49,12 @@ import { installLegacyJournalRetirementReporting } from '../../native-chat/agent
 import { providePairedDesktopComputerName } from '../../runtime/environments/connections/paired-desktop-account-declaration'
 import type { RuntimeDesktopHostPorts } from '../../host/runtime-desktop-host-ports'
 import { fullAppWindows, onAppWindowsChanged } from '../../window/app-window-registry'
-import { attachSharedRuntimeHostPorts, bindSharedRuntimeAgentHooks, configureSharedCloudServices, createSharedOrcaRuntime } from '../../backend/shared-runtime-construction'
+import {
+  attachSharedRuntimeHostPorts,
+  bindSharedRuntimeAgentHooks,
+  configureSharedCloudServices,
+  createSharedOrcaRuntime
+} from '../../backend/shared-runtime-construction'
 import { redeclarePairedDesktopAccounts } from '../../runtime/environments/connections/runtime-environment-request-connections'
 
 export type DesktopRuntimeServiceDeps = {

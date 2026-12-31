@@ -1,11 +1,28 @@
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import type { BrowserWebAuthnAccountResponse } from '#shared/browser/prompts/browser-webauthn-account'
-import { BROWSER_PASSKEY_REQUEST_CANCEL_PAGE_CHANNEL, BROWSER_PASSKEY_REQUEST_LIST_CHANNEL, type BrowserPasskeyRequestChangedEvent } from '#shared/browser/prompts/browser-passkey-request'
-import type { BrowserPagePromptResponse, BrowserPagePromptResult } from '#shared/browser/prompts/browser-page-prompt'
-import { cancelBrowserPasskeyRequestsForPage, listBrowserPasskeyRequestsForRenderer } from '../../browser/webauthn/browser-passkey-requests'
+import {
+  BROWSER_PASSKEY_REQUEST_CANCEL_PAGE_CHANNEL,
+  BROWSER_PASSKEY_REQUEST_LIST_CHANNEL,
+  type BrowserPasskeyRequestChangedEvent
+} from '#shared/browser/prompts/browser-passkey-request'
+import type {
+  BrowserPagePromptResponse,
+  BrowserPagePromptResult
+} from '#shared/browser/prompts/browser-page-prompt'
+import {
+  cancelBrowserPasskeyRequestsForPage,
+  listBrowserPasskeyRequestsForRenderer
+} from '../../browser/webauthn/browser-passkey-requests'
 import { respondToBrowserWebAuthnAccountRequest } from '../../browser/webauthn/browser-webauthn-account-picker'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
-import { BROWSER_PASSKEY_HANDOFF_OUTCOME_CHANNEL, BROWSER_PASSKEY_HANDOFF_PLAN_CHANNEL, BROWSER_PASSKEY_HANDOFF_SOURCE_CHANNEL, type BrowserPasskeyHandoffOutcome, type BrowserPasskeyHandoffPlan, type BrowserPasskeyHandoffSource } from '#shared/browser/prompts/browser-passkey-handoff'
+import {
+  BROWSER_PASSKEY_HANDOFF_OUTCOME_CHANNEL,
+  BROWSER_PASSKEY_HANDOFF_PLAN_CHANNEL,
+  BROWSER_PASSKEY_HANDOFF_SOURCE_CHANNEL,
+  type BrowserPasskeyHandoffOutcome,
+  type BrowserPasskeyHandoffPlan,
+  type BrowserPasskeyHandoffSource
+} from '#shared/browser/prompts/browser-passkey-handoff'
 
 // Lazy: most sessions never hand a passkey sign-in to another browser.
 const loadPasskeyHandoff = () => import('../../browser/webauthn/browser-passkey-handoff')

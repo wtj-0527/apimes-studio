@@ -1,9 +1,18 @@
-import { planManagedOrcadAutoUpdate, type ManagedOrcadAutoUpdateSkip } from './orcad-managed-update-decision'
+import {
+  planManagedOrcadAutoUpdate,
+  type ManagedOrcadAutoUpdateSkip
+} from './orcad-managed-update-decision'
 import { OrcadCrashLoopError } from '../orcad-managed-crash-loop'
 import { materializeOrcadArtifact } from '../../../orcad/artifact-slots/orcad-artifact-materializer'
-import { OrcadArtifactsUnavailableError, OrcadHostUnsupportedError } from '../../../orcad/diagnostics/orcad-host-unavailable'
+import {
+  OrcadArtifactsUnavailableError,
+  OrcadHostUnsupportedError
+} from '../../../orcad/diagnostics/orcad-host-unavailable'
 import { findIncompleteManagedOrcadMigration } from '../orcad-managed-migration-status'
-import { APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE, APIMES_DAEMON_ACTIVATION_RECOVERY_REQUIRED_CODE } from '../../activation/orcad-activation-fence-hold'
+import {
+  APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE,
+  APIMES_DAEMON_ACTIVATION_RECOVERY_REQUIRED_CODE
+} from '../../activation/orcad-activation-fence-hold'
 import { managedOrcadSlot, resolveLinkedOrcadContext } from '../orcad-managed-runtime-context'
 import { withReclaimableOrcadFence } from '../orcad-managed-wake'
 import type { OrcadSlotOptions } from '../../activation/orcad-recovery-slot'

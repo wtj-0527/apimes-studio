@@ -29,7 +29,9 @@ export function useStaleFileListReload({
       return
     }
     const names = new Set(files)
-    const onChange = (event: WindowEventMap[typeof APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT]): void => {
+    const onChange = (
+      event: WindowEventMap[typeof APIMES_STUDIO_WORKTREE_FILE_CHANGE_EVENT]
+    ): void => {
       for (const { kind, absolutePath } of event.detail.payload.events) {
         const path = relativePathInsideRoot(rootPath, absolutePath)
         // An atomic save creates a listed path, and a new file can arrive as an update.

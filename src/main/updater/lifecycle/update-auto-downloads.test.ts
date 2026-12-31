@@ -70,7 +70,10 @@ function make(impl: Impl, opts?: Opts) {
   u.settings.connect({ getAutomaticUpdateMode: () => 'auto', ...opts })
   u.quitTimeInstall.setSupported(true)
   registerAutoUpdaterHandlers(createUpdaterHandlerContext(u.feed.autoUpdater(), u))
-  ;[installSpy, errSpy] = [vi.spyOn(u.installs, 'request'), vi.spyOn(u.status, 'sendError')]
+  ;[installSpy, errSpy] = [
+    vi.spyOn(u.installs, 'request').mockReturnValue({ accepted: true }),
+    vi.spyOn(u.status, 'sendError')
+  ]
 }
 function makeDefer(next: Impl, opts?: Opts) {
   let [rej, calls] = [(_e: Error) => {}, 0]
@@ -86,8 +89,9 @@ afterEach(() => {
 })
 it('handles background completion, macOS Squirrel errors, retries, and manual/notify reveal', async () => {
   await (make(ok), step())
-  const dlSt = { ...done, automaticDownload: true }
-  run(pub(done), eq([n(installSpy), st(), outcomes], [0, dlSt, [bgOut('succeeded', 'none')]]))
+  // The fork installs an automatic download once idle.
+  const dlSt = { ...done, automaticDownload: true, installing: true }
+  run(pub(done), eq([n(installSpy), st(), outcomes], [1, dlSt, [bgOut('succeeded', 'none')]]))
   await (make(ok), step())
   const p100 = { ...d0, percent: 100 }
   run(u!.macStaging.start('1.6.0'), pub(p100), match(st(), p100), u!.macStaging.finish())
@@ -137,7 +141,7 @@ it('enforces stall watchdog on duplicate/late progress and resets on differentia
   )
   run(make(never), offer(), prog(80 * MIB, 80 * MIB, 80), adv(60_000), prog(0, 0, 0))
   ;[1, 2, 3, 4, 5, 6].map((i) => run(adv(60_000), prog(2 * MIB, i * 2 * MIB, i * 2)))
-  eq([tokens[0]?.cancelled, st()], [false, { ...d0, percent: 12, automaticDownload: true }])
+  eq([tokens[0]?.cancelled, st()], [false, { ...d0, percent: 80, automaticDownload: true }])
   run(adv(m4), prog(0, 12 * MIB, 12), adv(60_000))
   eq([tokens[0]?.cancelled, st(), outcomes], [true, autoAvail(), [stalled]])
 })

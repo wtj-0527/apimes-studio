@@ -7,8 +7,14 @@ import type { PairedRuntimeConnection } from '#shared/remote-runtime/pairing/pai
 import { runtimeRelayEndpoint } from '#shared/remote-runtime/pairing/runtime-relay-endpoint'
 import { NODE_RELAY_CLIENT_PLATFORM } from '#shared/remote-runtime/relay/client/node/node-relay-client-platform'
 import type { SharedHostLinkEntry } from '#shared/remote-runtime/relay/client/shared-host-relay-link'
-import { relayControlChannelOpener, relayDialing } from '../../environments/connections/runtime-environment-relay-link'
-import type { startShareHostBehindCappedCell, TestShare } from './share-host-behind-capped-cell.test-fixtures'
+import {
+  relayControlChannelOpener,
+  relayDialing
+} from '../../environments/connections/runtime-environment-relay-link'
+import type {
+  startShareHostBehindCappedCell,
+  TestShare
+} from './share-host-behind-capped-cell.test-fixtures'
 import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
 
 export type ShareHost = Awaited<ReturnType<typeof startShareHostBehindCappedCell>>

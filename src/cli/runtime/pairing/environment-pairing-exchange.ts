@@ -5,7 +5,7 @@ import { sendRemoteRuntimeRequestOnSocket } from '../../../shared/remote-runtime
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
-import { assertRuntimeCompatible } from '../connection/remote-runtime-compat-gate'
+import { assertRuntimeCompatible } from '../connection/assert-runtime-compatible'
 import { RuntimeClientError } from '../connection/types'
 
 // `environment add` works offline; a short probe keeps an unreachable host from stalling it.

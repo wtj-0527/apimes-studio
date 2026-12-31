@@ -2,14 +2,37 @@
 // the other clients to re-read.
 import { join } from 'node:path'
 import type { McpHostList, McpServer } from '../../../../../shared/mcp-servers/mcp-servers'
-import { McpServerAdd, McpServerConnect, McpServerProblems, McpServerProblemsCancel, McpServerSessions, McpServerSetAgentEnabled, McpServerSetSharedProcess, McpServerSetWorkspaces, McpServerTarget, McpServerUpdate, McpServersList } from '../../../../../shared/rpc-contract/mcp-servers-params'
+import {
+  McpServerAdd,
+  McpServerConnect,
+  McpServerProblems,
+  McpServerProblemsCancel,
+  McpServerSessions,
+  McpServerSetAgentEnabled,
+  McpServerSetSharedProcess,
+  McpServerSetWorkspaces,
+  McpServerTarget,
+  McpServerUpdate,
+  McpServersList
+} from '../../../../../shared/rpc-contract/mcp-servers-params'
 import { botToolProblems } from '../../../../bots/tools/bot-tools-host'
 import { listProjectBoundBotHomeKeys } from '../../../../bots/workspaces/bot-project-session-context'
 import { botToolsEpoch } from '../../../../bots/tools/bot-tools-revision'
-import { cancelHostListHealthChecks, joinHostListHealthCheck } from '../../../../mcp-servers/mcp-host-list-health-checks'
+import {
+  cancelHostListHealthChecks,
+  joinHostListHealthCheck
+} from '../../../../mcp-servers/mcp-host-list-health-checks'
 import { resolveBotToolInput } from '../../../../bots/tools/bot-tool-details'
 import { MCP_HOST_LIST_RELAY_OWNER } from '../../../../bots/tool-relay/bot-tool-relay'
-import { readMcpHostList, mcpServerDetails, removeMcpServer, setMcpServerAgentEnabled, setMcpServerSharedProcess, setMcpServerWorkspaces, updateMcpServer } from '../../../../mcp-servers/mcp-host-list'
+import {
+  readMcpHostList,
+  mcpServerDetails,
+  removeMcpServer,
+  setMcpServerAgentEnabled,
+  setMcpServerSharedProcess,
+  setMcpServerWorkspaces,
+  updateMcpServer
+} from '../../../../mcp-servers/mcp-host-list'
 import { mcpServerProblemTargets } from '../../../../mcp-servers/mcp-host-list-launch'
 import { addMcpServers } from '../../../../mcp-servers/mcp-host-list-add'
 import { mcpHostListFolder } from '../../../../mcp-servers/mcp-host-list-folder'

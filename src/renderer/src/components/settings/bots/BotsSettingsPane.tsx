@@ -19,7 +19,11 @@ import { getWorkspaceCleanupSettingsSearchParts } from '../workspace-cleanup/wor
 import { useBotSettingsAccounts, useBotSettingsComputers } from './bot-settings-computers'
 import { BotAccountGroup, BotComputerGroup } from './BotSettingsGroups'
 import { BotWorkChoiceDefaultRows } from './BotWorkChoiceRows'
-import { itemFileLimitMiB, ITEM_FILE_MAX_MIB, ITEM_FILE_DEFAULT_MIB } from '../../../../../shared/bots/item-file-limit'
+import {
+  itemFileLimitMiB,
+  ITEM_FILE_MAX_MIB,
+  ITEM_FILE_DEFAULT_MIB
+} from '../../../../../shared/bots/item-file-limit'
 
 /** The bots switch and this computer's bot settings, then each Orca account and each computer with bots. */
 export function BotsSettingsPane({

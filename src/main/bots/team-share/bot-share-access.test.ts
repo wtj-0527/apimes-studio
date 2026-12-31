@@ -75,7 +75,11 @@ describe('teammate access from the share list', () => {
     const named = { ...alice, shareId: 's-2', accountId: 'acct-dana', name: 'Dana', acceptedAt: 2 }
     const shared = makeTestBot({ id: 'bot-1', shares: [joined, named] })
     const scope = { kind: 'bot-share' as const, botId: 'bot-1', accountId: 'acct-dana' }
-    const runtime = { bots: { list: () => [shared] } }
+    const runtime = {
+      parts: {
+        bots: { records: { list: () => [shared], shareRoles: { roleOf: () => undefined } } }
+      }
+    }
     onTestFinished(() => installOrcaServerSignIn(null))
     const listed = (account: { displayName: string | null; email: string }) => {
       installOrcaServerSignIn(

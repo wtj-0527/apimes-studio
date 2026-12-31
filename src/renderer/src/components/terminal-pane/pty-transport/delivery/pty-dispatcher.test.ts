@@ -4,8 +4,16 @@ import { useAppStore } from '@/store/index'
 import { ptyDataHandlers } from '../shutdown/pty-shutdown-data-suspension'
 import { registerTerminalPaneRecoveryInstance } from '../../render-health/recovery/terminal-pane-recovery'
 import { ensurePtyDispatcher } from './pty-dispatcher'
-import { ackPtyData, deliverPtyDataWithDeferredAck, getProcessedPtyCharTotals } from './terminal-pty-ack-gate'
-import { recordPtyDataReceived, getTerminalDeliveryWatchdogDiagnostics, stopTerminalDeliveryWatchdog } from './terminal-delivery-watchdog'
+import {
+  ackPtyData,
+  deliverPtyDataWithDeferredAck,
+  getProcessedPtyCharTotals
+} from './terminal-pty-ack-gate'
+import {
+  recordPtyDataReceived,
+  getTerminalDeliveryWatchdogDiagnostics,
+  stopTerminalDeliveryWatchdog
+} from './terminal-delivery-watchdog'
 
 it('resets credit on every new port and recovers mounted panes only on restart', async () => {
   vi.useFakeTimers()

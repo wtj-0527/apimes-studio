@@ -317,7 +317,6 @@ Associez-la à l'app de bureau pour surveiller et piloter vos agents depuis votr
 
 - **Discord :** Rejoignez la communauté sur **[Discord](https://discord.gg/fzjDKHxv8Q)**.
 - **Twitter / X :** Suivez **[@orca_build](https://x.com/orca_build)** pour les news et annonces.
-- **WeChat :** [Rejoignez le groupe WeChat de la communauté Orca](https://orca.dev/wechat). Si le groupe est complet, revenez dans 24 heures.
 - **Feedback &amp; idées :** On ship vite. Il manque quelque chose ? [Demandez une feature](https://github.com/wtj-0527/apimes-studio-feedback/issues/new/choose).
 - **Confidentialité :** Voir la [doc confidentialité &amp; télémétrie](https://orca.dev/docs/telemetry) pour ce qu'Orca collecte en anonyme et comment désactiver la télémétrie.
 - **Soutenez-nous :** [Mettez une star](https://github.com/stablyai/orca) sur ce repo pour suivre nos ships quotidiens.

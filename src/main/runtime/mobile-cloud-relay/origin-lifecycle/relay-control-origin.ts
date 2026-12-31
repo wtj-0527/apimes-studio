@@ -4,10 +4,19 @@ import { RelayControlClient } from '../control-channel/relay-control-client'
 import type { RelayHostCloseReason } from '#shared/remote-runtime/relay/relay-host-close-reason'
 import type { RelayAssignment } from '../director/relay-http-client'
 import { RelayDataAttachHealth } from './relay-data-attach-health'
-import { RelayControlFailover, type ControlResume, type OpenedControl } from './relay-control-failover'
+import {
+  RelayControlFailover,
+  type ControlResume,
+  type OpenedControl
+} from './relay-control-failover'
 import { RelayObservedOpens } from './relay-observed-opens'
 import { RelayPreActivationOpens } from './relay-pre-activation-opens'
-import { CONTROL_RACE_DEGRADED_STAGGER_MS, CONTROL_RACE_STAGGER_MS, openRacedControl, type ControlRaceLeg } from './relay-control-race'
+import {
+  CONTROL_RACE_DEGRADED_STAGGER_MS,
+  CONTROL_RACE_STAGGER_MS,
+  openRacedControl,
+  type ControlRaceLeg
+} from './relay-control-race'
 import { refreshServerClock } from '../../../network/server-clock'
 import type * as Protocol from '../control-channel/relay-control-protocol'
 

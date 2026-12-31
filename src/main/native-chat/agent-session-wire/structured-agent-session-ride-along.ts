@@ -2,15 +2,33 @@
 // Ahead of all that, what this message alone needs said, on every send of a person's message.
 
 import { isBotGroupMemberSession } from '../../../shared/bots/groups/bot-group'
-import { AGENT_JOURNAL_THREAD_SCOPE, type AgentJournalMessageItem, type AgentJournalSubmission } from '../../../shared/agent-session/journal/agent-session-journal-types'
-import { agentSessionSendCarriesStoppedHistory, agentSessionSendDeliversStoppedHistory, isPromptCommand } from '../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
+import {
+  AGENT_JOURNAL_THREAD_SCOPE,
+  type AgentJournalMessageItem,
+  type AgentJournalSubmission
+} from '../../../shared/agent-session/journal/agent-session-journal-types'
+import {
+  agentSessionSendCarriesStoppedHistory,
+  agentSessionSendDeliversStoppedHistory,
+  isPromptCommand
+} from '../../../shared/agent-session/lifecycle/stopping/agent-session-stopped-history'
 import type { AgentJournalTurnScope } from '../../../shared/agent-session/journal/agent-session-journal-turn-scope'
 import type { AgentSessionHandoverContext } from './host/structured-agent-session-host-types'
 import { agentSessionInstructionsContext } from '../../runtime/agent-session/records/agent-session-instructions-receipt'
 import type { BoundedMap } from '../../../shared/collections/bounded-map'
 import type { AutomationResultNote } from '../../../shared/bots/automations/bot-automation-result-note'
-import { automationResultsRideAlong, carriedAutomationResults, markAutomationResultsRead, sendCarriesRideAlong, withRideAlong } from './structured-agent-session-automation-results'
-import { markReplacementCaughtUp, readReplacementCatchUp, owedHistoryCatchUp } from './structured-agent-session-replacement-catch-up'
+import {
+  automationResultsRideAlong,
+  carriedAutomationResults,
+  markAutomationResultsRead,
+  sendCarriesRideAlong,
+  withRideAlong
+} from './structured-agent-session-automation-results'
+import {
+  markReplacementCaughtUp,
+  readReplacementCatchUp,
+  owedHistoryCatchUp
+} from './structured-agent-session-replacement-catch-up'
 import { usageLimitedWorkflowNotes } from './recovery/structured-agent-session-usage-limit-workflows'
 import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { applyApimesAgentBrandOutsideQuotes } from '../../../shared/branding/apimes-agent-text-brand'

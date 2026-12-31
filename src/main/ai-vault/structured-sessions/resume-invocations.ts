@@ -1,4 +1,8 @@
-import { sessionHistoryBinaryNames, type StructuredAgentResumeInvocation, type StructuredAgentSessionHistory } from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
+import {
+  sessionHistoryBinaryNames,
+  type StructuredAgentResumeInvocation,
+  type StructuredAgentSessionHistory
+} from '../../native-chat/conversation-adoption/structured-agent-cli-conversations'
 import type { StructuredAgentRuntimeMetadata } from '../../runtime/agent-session/installation/structured-agent-runtime-registration-types'
 import { STRUCTURED_AGENT_RUNTIME_METADATA } from '../../runtime/agent-session/installation/structured-agent-runtime-metadata'
 import type { StructuredAgentId } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'

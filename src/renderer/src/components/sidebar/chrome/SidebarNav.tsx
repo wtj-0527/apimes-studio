@@ -10,7 +10,11 @@ import { usePairedMobileDevices } from '@/components/mobile/paired-mobile-device
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME, useHighlightedNavPage } from './sidebar-nav-controls'
+import {
+  HideSidebarMenu,
+  SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME,
+  useHighlightedNavPage
+} from './sidebar-nav-controls'
 import { WorktreeJumpPalette } from '@/components/worktree-jump/worktree-jump-palette-preload'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'

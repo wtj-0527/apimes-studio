@@ -1,6 +1,9 @@
 /** Windows sees only wsl.exe and bridge bash lacks OSC 7; inherited APIMES_STUDIO_PANE_KEY identifies shell folders inside the guest. */
 import { isShellProcess } from '#shared/agent-status/process/shell-process-detection'
-import { isWslDistroRunning, wasWslDistroLastSeenRunningSettled } from '../discovery/wsl-background-distro-gate'
+import {
+  isWslDistroRunning,
+  wasWslDistroLastSeenRunningSettled
+} from '../discovery/wsl-background-distro-gate'
 import { runWslProcess } from './wsl-runner'
 
 type WslGuestProcessRow = {

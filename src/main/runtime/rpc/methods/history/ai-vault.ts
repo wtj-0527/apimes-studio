@@ -149,7 +149,7 @@ export const AI_VAULT_METHODS = [
           throw new Error('Chat directory unavailable')
         }
         const workspaces = new Set(params.shareWorkspaces)
-        const db = runtime.getOrchestrationDb()
+        const db = runtime.parts.orchestration.getOrchestrationDb()
         const visible = new Set(host.deps.store.listVisibleSessionIds())
         const sessions = host.deps.store
           .listConversations()
@@ -176,11 +176,13 @@ export const AI_VAULT_METHODS = [
             ]
           })
           .sort((a, b) => b.used - a.used)
-        return {
+        const directory: unknown = {
           sessions: limitShareChats(sessions, 500, (row) => row.worker),
           issues: [],
           shareDirectory: true
         }
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only a caller that sends shareWorkspaces gets this shape, and it parses the reply itself.
+        return directory as RpcResultByMethod['aiVault.listSessions']
       }
       let result
       try {

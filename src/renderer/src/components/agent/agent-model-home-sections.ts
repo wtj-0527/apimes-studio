@@ -6,6 +6,14 @@ import {
 } from './AgentModelPickerSection'
 import { pickerModelName, rowDetail } from './agent-launch-model-label'
 import { agentStartBlocked, agentUnavailableLabel } from './agent-model-start-detail'
+import {
+  agentModelFavorite,
+  agentModelShownId,
+  agentModelSource,
+  agentModelTab,
+  type AgentModelFavorites
+} from './apimes/agent-model-accounts'
+import type { ModelTab } from '#shared/apimes/apimes/apimes-model-favorites'
 import { AGENT_SETTINGS_CHOICE, type AgentPickerChoice } from './agent-picker-search-rows'
 import { savedModelLabel } from '#shared/agent-session/options/model-catalog/model-id-label'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
@@ -18,6 +26,7 @@ import {
   agentPickerListsModels,
   agentPickerModelRowKey
 } from '#shared/agent-launch/picker/agent-launch-picker-groups'
+import { agentPickerModels } from '#shared/agent-launch/picker/agent-launch-picker-catalog'
 
 /** A choice of model, or of the agent's own default without one. */
 export type AgentModelPick = (entry: AgentPickerEntry, model?: string) => void
@@ -71,6 +80,9 @@ export function agentModelHomeSections({
   choiceRow,
   onToggle,
   onPick,
+  tabs,
+  favorites,
+  onTab,
   t
 }: {
   entries: readonly AgentPickerEntry[]
@@ -90,23 +102,44 @@ export function agentModelHomeSections({
   choiceRow: (choice: AgentPickerChoice) => Row
   onToggle: (group: string, firstNew?: string) => void
   onPick: AgentModelPick
+  /** APIMes: the account tab the user opened for an agent. */
+  tabs?: ReadonlyMap<TuiAgent, ModelTab>
+  favorites?: AgentModelFavorites
+  onTab?: (agent: TuiAgent, tab: ModelTab) => void
   t: Translate
 }): Section[] {
   const isCurrent = (agent: TuiAgent, model?: string): boolean =>
     current?.agent === agent && current.model === model
   const isIn = (entry: AgentPickerEntry): boolean => current?.agent === entry.agent
-  const modelRows = (entry: AgentPickerEntry, models: readonly AgentPickerModel[]): Row[] => {
-    const named = models.map((model) => ({ model, ...pickerModelName(entry, model) }))
+  /** `mixed`: the rows are of both accounts, so each names its own. */
+  const modelRows = (
+    entry: AgentPickerEntry,
+    models: readonly AgentPickerModel[],
+    mixed: boolean,
+    frequent = false
+  ): Row[] => {
+    const named = models.map((model) => ({
+      model,
+      source: mixed ? agentModelSource(entry, model) : undefined,
+      ...pickerModelName(entry, model)
+    }))
     const seen = new Map<string, number>()
-    const nameKey = (name: string, provider?: string): string => JSON.stringify([name, provider])
-    for (const { name, provider } of named) {
-      seen.set(nameKey(name, provider), (seen.get(nameKey(name, provider)) ?? 0) + 1)
+    const nameKey = (...parts: (string | undefined)[]): string => JSON.stringify(parts)
+    for (const { name, provider, source } of named) {
+      const key = nameKey(name, provider, source)
+      seen.set(key, (seen.get(key) ?? 0) + 1)
     }
-    return named.map(({ model, name, provider }) => ({
+    return named.map(({ model, name, provider, source }) => ({
       ...agentRow(entry),
       key: agentPickerModelRowKey(entry.agent, model.id),
       label: name,
-      detail: rowDetail((seen.get(nameKey(name, provider)) ?? 0) > 1 ? model.id : provider),
+      detail: rowDetail(
+        source,
+        (seen.get(nameKey(name, provider, source)) ?? 0) > 1
+          ? agentModelShownId(entry.agent, model.id)
+          : provider
+      ),
+      favorite: agentModelFavorite(entry, model, favorites, frequent),
       legacy: model.isLegacy,
       current: isCurrent(entry.agent, model.id),
       setup: { entry, patch: { model: model.id } },
@@ -123,35 +156,52 @@ export function agentModelHomeSections({
     onSelect: () => onPick(entry)
   })
   /** `inLine`: under the agent's own row, which already has the agent's key. */
-  const listedRows = (entry: AgentPickerEntry, inLine = false, maxRows?: number): Row[] => {
+  const listedRows = (
+    entry: AgentPickerEntry,
+    inLine = false,
+    maxRows?: number,
+    account?: ReturnType<typeof agentModelTab>
+  ): Row[] => {
+    if (account?.tab === 'frequent') {
+      return modelRows(entry, account.models, true, true)
+    }
     const keptModel = kept?.agent === entry.agent ? kept.model : undefined
-    const { top: baseTop, more: baseMore } = agentPickerGroupModels(entry, keptModel)
+    const { top: baseTop, more: baseMore } = agentPickerGroupModels(
+      entry,
+      keptModel,
+      account?.models
+    )
+    // Every account's models: one on another tab is still listed.
+    const all = account ? agentPickerModels(entry) : [...baseTop, ...baseMore]
     const open = expanded.has(entry.agent)
     const known = [...baseTop, ...baseMore]
     // The agent's own pick, where neither its list nor a saved pick says which model that is.
     const offersDefault =
       startModels.get(entry.agent) === undefined &&
       (inLine ||
-        !known.some((model) => model.isDefault) ||
+        !all.some((model) => model.isDefault) ||
         (kept?.agent === entry.agent && !kept.model))
     // Saved picks the list lacks; one that was picked on opening keeps its row, so nothing moves up.
     const unlisted = [...new Set([keptModel, isIn(entry) ? current?.model : undefined])].filter(
-      (id): id is string => id !== undefined && !known.some((model) => model.id === id)
+      (id): id is string => id !== undefined && !all.some((model) => model.id === id)
     )
-    const prefix: Row[] = [
-      ...(known.length && (offersDefault || isCurrent(entry.agent))
-        ? [{ ...defaultRow(entry), ...(inLine ? { key: `default:${entry.agent}` } : {}) }]
-        : []),
-      ...unlisted.map((model): Row => ({
-        ...agentRow(entry),
-        key: agentPickerModelRowKey(entry.agent, model),
-        label: savedModelLabel(entry.agent, model),
-        detail: undefined,
-        current: isCurrent(entry.agent, model),
-        setup: { entry, patch: { model } },
-        onSelect: () => onPick(entry, model)
-      }))
-    ]
+    const prefix: Row[] =
+      account?.home === false
+        ? []
+        : [
+            ...(all.length && (offersDefault || isCurrent(entry.agent))
+              ? [{ ...defaultRow(entry), ...(inLine ? { key: `default:${entry.agent}` } : {}) }]
+              : []),
+            ...unlisted.map((model): Row => ({
+              ...agentRow(entry),
+              key: agentPickerModelRowKey(entry.agent, model),
+              label: savedModelLabel(entry.agent, agentModelShownId(entry.agent, model)),
+              detail: undefined,
+              current: isCurrent(entry.agent, model),
+              setup: { entry, patch: { model } },
+              onSelect: () => onPick(entry, model)
+            }))
+          ]
     const capped =
       maxRows !== undefined && prefix.length + baseTop.length + (baseMore.length ? 1 : 0) > maxRows
     // A group that started pending keeps its reserved row count until the user expands it.
@@ -164,7 +214,7 @@ export function agentModelHomeSections({
         : { top: baseTop, hiddenCount: baseMore.length, firstHidden: baseMore[0]?.id }
     return [
       ...prefix,
-      ...modelRows(entry, open ? known : top),
+      ...modelRows(entry, open ? known : top, !account),
       ...(hiddenCount || (open && capped)
         ? [
             {
@@ -185,19 +235,42 @@ export function agentModelHomeSections({
   }
   const group = (entry: AgentPickerEntry): Section => {
     const reserved = pendingGroups?.has(entry.agent) === true
-    const rows = listedRows(entry, false, reserved ? PENDING_GROUP_ROWS : undefined)
+    const starting = kept?.agent === entry.agent ? kept.model : undefined
+    const account = agentModelTab(
+      entry,
+      tabs?.get(entry.agent),
+      starting ?? startModels.get(entry.agent),
+      favorites?.get(entry.agent)
+    )
+    const rows = listedRows(entry, false, reserved ? PENDING_GROUP_ROWS : undefined, account)
     // Its heading folds it, which stays in view however long the list.
     const fold = rows.at(-1)?.toggles === 'open' ? rows.pop() : undefined
-    const loading = !agentPickerListsModels(entry) && entry.catalogRead === 'pending'
+    const listsModels = agentPickerListsModels(entry)
+    const loading = !listsModels && entry.catalogRead === 'pending'
+    // APIMes's models need no sign-in to the agent's own account.
+    const unavailable =
+      account?.tab === 'apimes' &&
+      account.models.length &&
+      entry.catalog.unavailable?.reason === 'notSignedIn'
+        ? undefined
+        : entry.catalog.unavailable
     return {
       key: entry.agent,
       // A host can keep an agent's list after its sign-in ran out.
       title: rowDetail(
         entry.label,
-        rows.length ? agentUnavailableLabel(entry.catalog.unavailable, t) : undefined
+        rows.length ? agentUnavailableLabel(unavailable, t) : undefined
       ),
-      rows: rows.length || loading ? rows : [agentRow(entry)],
+      rows: rows.length || loading || (account && listsModels) ? rows : [agentRow(entry)],
       loading,
+      accounts: account && {
+        agent: entry.agent,
+        active: account.tab,
+        favorites: favorites?.get(entry.agent),
+        missing: account.missing,
+        empty: !loading && !account.models.some((model) => !model.hidden),
+        onChange: (tab) => onTab?.(entry.agent, tab)
+      },
       reservedHeight: reserved || loading,
       onFold: fold && (() => fold.onSelect(false)),
       jumps: [{ key: entry.agent, label: entry.label, icon: entry.agent }]
@@ -265,5 +338,8 @@ export function agentModelHomeSections({
       }))
     },
     { key: 'blank', rows: blankTerminal ? [choiceRow(blankTerminal)] : [] }
-  ].filter((section) => section.rows.length > 0 || ('loading' in section && section.loading))
+  ].filter(
+    (section) =>
+      section.rows.length > 0 || 'accounts' in section || ('loading' in section && section.loading)
+  )
 }

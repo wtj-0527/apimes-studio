@@ -1,6 +1,5 @@
-import React, { useState } from 'react'
-import { Download, FolderPlus, LayoutTemplate, Link2, MailCheck, Plus, Users } from 'lucide-react'
-import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
+import React from 'react'
+import { Download, FolderPlus, LayoutTemplate, Link2, Plus, Users, MailCheck } from 'lucide-react'
 import { BotFaceIcon } from '@/components/icons/BotFaceIcon'
 import { Button } from '@/components/ui/button'
 import {
@@ -13,9 +12,13 @@ import {
 import { MenuItemBlockedReason } from '@/components/ui/menu-item-blocked-reason'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import { useSharedBotsNeedEmail } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { openBotShareLink } from '../sharing/bot-share-receive-open'
 import { openBotTemplates } from '../templates/bot-templates-open'
+import { useState } from 'react'
+import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
+import { useSharedBotsNeedEmail } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 
 const VerifyEmailDialog = lazy(() =>
   import('../sharing/VerifyEmailDialog').then((module) => ({ default: module.VerifyEmailDialog }))
@@ -43,6 +46,10 @@ export function BotSidebarNewMenu({
   const t = useTranslate()
   const needsEmail = useSharedBotsNeedEmail()
   const [verifying, setVerifying] = useState(false)
+  const unified = useAppStoreKey(
+    'settings',
+    (settings) => !isSecondaryAppWindow() && settings?.experimentalUnifiedSidebar === true
+  )
   const newBotLabel = t('bots.section.newBot', 'New bot')
   const groupLabel = onNewFolder
     ? t('bots.folders.newChat', 'New group chat')
@@ -58,13 +65,13 @@ export function BotSidebarNewMenu({
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
-                variant="ghost"
+                variant={unified ? 'ghost-muted' : 'ghost'}
                 size="icon-xs"
                 className="shrink-0 @max-[11rem]/bots-sidebar:-mr-1"
                 data-bot-new-menu=""
                 aria-label={newLabel}
               >
-                <Plus className="size-3" />
+                <Plus className={unified ? 'size-3.5' : 'size-3'} />
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>

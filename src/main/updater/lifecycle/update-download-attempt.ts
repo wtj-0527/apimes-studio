@@ -15,6 +15,10 @@ export type ActiveDownload = {
   localBuild: boolean
   pinnedBuild: boolean
   waitingForPriorTransfer: boolean
+  /** APIMes: the offer it started from, shown again after a cancel. */
+  from: UpdateStatus
+  /** APIMes: the card stopped it, for good or to start it over. */
+  cancelled: 'stop' | 'retry' | null
   lastTransferred: number
   lastPercent: number
   stallTimer: ReturnType<typeof setTimeout> | null
@@ -29,9 +33,11 @@ export function createActiveDownload(params: {
   localBuild: boolean
   pinnedBuild: boolean
   waitingForPriorTransfer: boolean
+  from: UpdateStatus
 }): ActiveDownload {
   return {
     ...params,
+    cancelled: null,
     lastTransferred: 0,
     lastPercent: 0,
     stallTimer: null,

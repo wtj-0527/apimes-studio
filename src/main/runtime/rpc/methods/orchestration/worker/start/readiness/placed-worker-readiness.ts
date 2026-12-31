@@ -12,8 +12,16 @@ import { persistWorkerSetupWaitOutcome, type WorkerSetupStageArgs } from './work
 import { continueWorkerStartInBackground } from './awaiting-worker-start-receipt'
 import { tearDownFailedWorkerStart } from './failed-worker-start-teardown'
 import { isRefusedOverDraft, readHandOverHold } from './reused-terminal-person-hold'
-import { readinessStillPending, workerPanePtyId, type WorkerReadinessWaitArgs } from './worker-start-background-readiness'
-import { watchStructuredWorkerSetup, type StructuredWorkerSetupGate, type StructuredWorkerSetupWatch } from './worker-start-structured-setup-gate'
+import {
+  readinessStillPending,
+  workerPanePtyId,
+  type WorkerReadinessWaitArgs
+} from './worker-start-background-readiness'
+import {
+  watchStructuredWorkerSetup,
+  type StructuredWorkerSetupGate,
+  type StructuredWorkerSetupWatch
+} from './worker-start-structured-setup-gate'
 import { applyApimesBrand } from '../../../../../../../../shared/branding/apimes-brand'
 
 type PlacedWorkerReadiness = {

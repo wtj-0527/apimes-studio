@@ -1,16 +1,39 @@
 import type { ChildProcess, Serializable, SpawnOptions } from 'node:child_process'
 import { isDesktopCoreOwnerBackend } from '#shared/backend/desktop-core-owner-switch'
-import { decodeStructuredValue, encodeStructuredValue } from '../../../../shared/runtime/structured-json-codec'
-import { getAppEnvironment, hasAppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
-import { isBunAotExecutable, isBunCompiledExecutable } from '../../../../shared/runtime/bun-compiled-executable'
-import { desktopAppResourcesPathEnv, resolveDesktopBunAotRuntimePath } from '../../../../shared/runtime/desktop-bun-aot-runtime'
-import { firstNonEmptyEnv, normalizeProxyUrl, PROXY_ENV_KEYS, PROXY_ENVIRONMENT_KEYS, SYSTEM_PROXY_LOOPBACK_BYPASS, withDefaultHttpProxyScheme, withExplicitProxyPort } from '../../../../shared/network/network-proxy'
+import {
+  decodeStructuredValue,
+  encodeStructuredValue
+} from '../../../../shared/runtime/structured-json-codec'
+import {
+  getAppEnvironment,
+  hasAppEnvironment
+} from '../../../../shared/app-lifecycle/app-environment'
+import {
+  isBunAotExecutable,
+  isBunCompiledExecutable
+} from '../../../../shared/runtime/bun-compiled-executable'
+import {
+  desktopAppResourcesPathEnv,
+  resolveDesktopBunAotRuntimePath
+} from '../../../../shared/runtime/desktop-bun-aot-runtime'
+import {
+  firstNonEmptyEnv,
+  normalizeProxyUrl,
+  PROXY_ENV_KEYS,
+  PROXY_ENVIRONMENT_KEYS,
+  SYSTEM_PROXY_LOOPBACK_BYPASS,
+  withDefaultHttpProxyScheme,
+  withExplicitProxyPort
+} from '../../../../shared/network/network-proxy'
 import { deleteEnvKeys } from '../../../../shared/runtime/install-sibling-require'
 import { buildOrcaInternalChildArgs } from '../../../../shared/runtime/orcad-internal-child'
 import { prependOrcaCliDirToChildPath } from '../../../cli/launchers/orca-cli-child-path'
 import { removeChromiumDisabledSessionBus } from '../../../pty/shell-startup/chromium-session-bus-env'
 import { PLUGIN_HOST_STRUCTURED_IPC_ENV } from '../../../../shared/plugins/workers/plugin-host-protocol'
-import { PLUGIN_WORKER_PARENT_WATCHDOG_ENV, PLUGIN_WORKER_PARENT_WATCHDOG_FD } from '../child-runtime/plugin-worker-parent-watchdog'
+import {
+  PLUGIN_WORKER_PARENT_WATCHDOG_ENV,
+  PLUGIN_WORKER_PARENT_WATCHDOG_FD
+} from '../child-runtime/plugin-worker-parent-watchdog'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { profileStateRoot } from '../../../bots/core/profile-state-root'

@@ -1,11 +1,42 @@
 import { projectStructuredAgentSessionMessages } from '@/runtime/native-chat/session-read/structured-agent-session-message-projection'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mocks, SESSION, target, deferredCalls, submission, okSubmission, refusedSend, flush, send, sendCalls, phases } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender.test-fixture'
-import { STRUCTURED_AGENT_SESSION_SEND_BUDGET_MS, runtimes, keepUnsent, returnUnissuedStructuredAgentSessionUploads } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-send-runtime'
+import {
+  mocks,
+  SESSION,
+  target,
+  deferredCalls,
+  submission,
+  okSubmission,
+  refusedSend,
+  flush,
+  send,
+  sendCalls,
+  phases
+} from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender.test-fixture'
+import {
+  STRUCTURED_AGENT_SESSION_SEND_BUDGET_MS,
+  runtimes,
+  keepUnsent,
+  returnUnissuedStructuredAgentSessionSends
+} from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-send-runtime'
 import { returnStructuredAgentSessionSendIfLost } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-lost-send-return'
 import { registerStructuredAgentSessionLostSendReturn } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-send-dispatch'
-import { reserveStructuredAgentSessionSend, resetStructuredAgentSessionSendsForTests, sendStructuredAgentSessionMessage, settleStructuredAgentSessionSendsFromJournal, stopStructuredAgentSessionSends, resendUnsentStructuredAgentSessionMessage } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender'
-import { getStructuredAgentSessionPendingSends, getStructuredAgentSessionSendNotice, holdStructuredAgentSessionSends, structuredAgentSessionSendOut, subscribeToStructuredAgentSessionPendingSends, publishStructuredAgentSessionSends } from '@/lib/agent-session/messaging/structured-agent-session-pending-sends'
+import {
+  reserveStructuredAgentSessionSend,
+  resetStructuredAgentSessionSendsForTests,
+  sendStructuredAgentSessionMessage,
+  settleStructuredAgentSessionSendsFromJournal,
+  stopStructuredAgentSessionSends,
+  resendUnsentStructuredAgentSessionMessage
+} from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender'
+import {
+  getStructuredAgentSessionPendingSends,
+  getStructuredAgentSessionSendNotice,
+  holdStructuredAgentSessionSends,
+  structuredAgentSessionSendOut,
+  subscribeToStructuredAgentSessionPendingSends,
+  publishStructuredAgentSessionSends
+} from '@/lib/agent-session/messaging/structured-agent-session-pending-sends'
 import { noteStructuredAgentSessionFence } from '@/lib/agent-session/messaging/structured-agent-session-send-attempt'
 import { getStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner'
 import { deleteQueuedMessageCard } from '@/components/native-chat/queue/structured-agent-session-sending-queued-cards'
@@ -14,8 +45,6 @@ import { connectedRuntimeStatus } from '@/runtime/rpc/testing/paired-runtime-env
 import { useAppStore } from '@/store/index'
 import { agentJournalSubmissionKey } from '../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import { recoverUnsentCopies } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-unsent-copies'
-
-
 
 describe('structured agent session message sender', () => {
   beforeEach(() => {
@@ -339,7 +368,7 @@ describe('structured agent session message sender', () => {
     const sent = send('never taken')
     const [entry] = getStructuredAgentSessionPendingSends(SESSION)
     keepUnsent(entry!, target)
-    returnUnissuedStructuredAgentSessionUploads()
+    returnUnissuedStructuredAgentSessionSends()
     expect(mocks.handBack.mock.calls.map((call) => call[1])).toEqual([sent.clientMessageId])
     await recoverUnsentCopies(SESSION)
     expect(mocks.handBack).toHaveBeenCalledTimes(1)

@@ -3,14 +3,26 @@ import { mkdirSync, readFileSync, realpathSync, writeFileSync, type Dirent } fro
 import { readdir, rm } from 'node:fs/promises'
 import { join, resolve, sep } from 'node:path'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
-import { removeTree, WINDOWS_RM_MAX_RETRIES, WINDOWS_RM_RETRY_DELAY_MS } from '../../../shared/file-write/windows-transient-lock-removal'
+import {
+  removeTree,
+  WINDOWS_RM_MAX_RETRIES,
+  WINDOWS_RM_RETRY_DELAY_MS
+} from '../../../shared/file-write/windows-transient-lock-removal'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { parseWslUncPath, toWindowsWslPath } from '../../../shared/file-access/wsl-paths'
 import { runWslProcess } from '../../wsl/execution/wsl-runner'
-import type { CodexAccountAddTarget, ManagedCodexHomeLocation } from '../account-management/codex-account-service-types'
+import type {
+  CodexAccountAddTarget,
+  ManagedCodexHomeLocation
+} from '../account-management/codex-account-service-types'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
 import { MERGE_PENDING_SUFFIX, removeDirectoryLink } from '../../filesystem/merged-directory-link'
-import { CODEX_DATABASE_FILE, HISTORY_CLEANUP_MANIFEST, PRE_SHARE_DATABASES_DIR, SET_ASIDE_ROLLOUTS_DIR } from '../../codex/history/shared-store/codex-account-history-cleanup-manifest'
+import {
+  CODEX_DATABASE_FILE,
+  HISTORY_CLEANUP_MANIFEST,
+  PRE_SHARE_DATABASES_DIR,
+  SET_ASIDE_ROLLOUTS_DIR
+} from '../../codex/history/shared-store/codex-account-history-cleanup-manifest'
 import { endCodexHomeWrites } from '../../codex/trust/project-trust/codex-project-trust-worker-client'
 import { ManagedCodexHomeTemporarilyUnavailableError } from './host-codex-managed-home-ownership'
 import type { CodexManagedHomePath } from './codex-managed-home-path'

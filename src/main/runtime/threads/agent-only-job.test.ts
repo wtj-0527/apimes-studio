@@ -142,7 +142,7 @@ describe('whether closing a terminal ends only its agent', () => {
       '/bin/bash --rcfile /Users/u/Library/Application Support/orca/1/shell-ready/bash/rcfile',
       'bash -O globstar',
       'pwsh -NoLogo -NoExit -EncodedCommand JABf',
-      '/usr/bin/fish -l -C function __orca_shell_ready_marker; end'
+      '/usr/bin/fish -l -C function __apimes_studio_shell_ready_marker; end'
     ]
     expect(prompts.filter((root) => !under(root))).toEqual([])
     const scripts = [

@@ -1,7 +1,18 @@
-import { isRecoverableRemoteRuntimeConnectionError, toRemoteRuntimeClientErrorLike } from '#shared/remote-runtime/remote-runtime-client-error-classification'
+import {
+  isRecoverableRemoteRuntimeConnectionError,
+  toRemoteRuntimeClientErrorLike
+} from '#shared/remote-runtime/remote-runtime-client-error-classification'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { BROWSER_UNAVAILABLE_ERROR_CODE } from '#shared/remote-runtime/session-graph/runtime-session-contracts'
-import { type RemoteBrowserStreamMessage, remoteBrowserConnectionLostNotice, remoteBrowserStreamLostNotice, remoteBrowserStreamRestartFailedNotice, remoteBrowserStreamUnsupportedNotice, remoteBrowserStreamUnreachableNotice, remoteBrowserServiceUnavailableNotice } from './remote-browser-stream-status'
+import {
+  type RemoteBrowserStreamMessage,
+  remoteBrowserConnectionLostNotice,
+  remoteBrowserStreamLostNotice,
+  remoteBrowserStreamRestartFailedNotice,
+  remoteBrowserStreamUnsupportedNotice,
+  remoteBrowserStreamUnreachableNotice,
+  remoteBrowserServiceUnavailableNotice
+} from './remote-browser-stream-status'
 import { translate } from '@/i18n/i18n'
 
 // Why: a missing capability never appears mid-connection; tagged so a reworded message can't restore infinite retry.

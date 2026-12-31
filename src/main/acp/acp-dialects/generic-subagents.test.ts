@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { GENERIC_ACP_DIALECT } from './acp-dialect'
-import { APIMES_STUDIO_CHILD_SESSION_CAPABILITY, APIMES_STUDIO_CHILD_UPDATE_METHOD } from './generic-subagents'
+import {
+  APIMES_STUDIO_CHILD_SESSION_CAPABILITY,
+  APIMES_STUDIO_CHILD_UPDATE_METHOD
+} from './generic-subagents'
 import { AcpTimelineTranslator } from '../timeline/acp-timeline-translator'
 
 describe('GENERIC_ACP_DIALECT subagents view support', () => {

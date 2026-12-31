@@ -1,14 +1,45 @@
 // A bot's Slack app, the account's Slack config grants and its Linear and GitHub links, as the
 // signed-in account sees them in Orca Cloud.
 import { z } from 'zod'
-import { BOT_SLACK_DESKTOP_ERRORS, ConnectorBotSlackAppResponse, ConnectorBotSlackHandOffResponse, ConnectorBotSlackMembersResponse, slackMembersIncludeBots, ConnectorBotSlackPostAsResponse, ConnectorBotSlackStateResponse, ConnectorBotSlackViaOrcaResponse, type SlackAdminRequest, ConnectorSlackGrantResponse, BOT_SLACK_SIGN_IN_OFF, type BotSlackResult, type ConnectorBotAvatarRequest, type ConnectorBotSlackPostAsRequest } from '../../shared/connector-bot-slack-contract'
-import { BOT_LINEAR_OFF, ConnectorLinearMembersResponse, ConnectorLinearState } from '../../shared/connector-bot-linear-contract'
+import {
+  BOT_SLACK_DESKTOP_ERRORS,
+  ConnectorBotSlackAppResponse,
+  ConnectorBotSlackHandOffResponse,
+  ConnectorBotSlackMembersResponse,
+  slackMembersIncludeBots,
+  ConnectorBotSlackPostAsResponse,
+  ConnectorBotSlackStateResponse,
+  ConnectorBotSlackViaOrcaResponse,
+  type SlackAdminRequest,
+  ConnectorSlackGrantResponse,
+  BOT_SLACK_SIGN_IN_OFF,
+  type BotSlackResult,
+  type ConnectorBotAvatarRequest,
+  type ConnectorBotSlackPostAsRequest
+} from '../../shared/connector-bot-slack-contract'
+import {
+  BOT_LINEAR_OFF,
+  ConnectorLinearMembersResponse,
+  ConnectorLinearState
+} from '../../shared/connector-bot-linear-contract'
 import { discordCloudAnswer, discordCloudClient } from './connector-discord-cloud-client'
 import { connectStartFields, type ConnectStartOptions } from './connector-connect-start'
 import { teamsAnswer, teamsCloudClient } from './connector-teams-cloud-client'
-import { ConnectorAccessRequest, ConnectorAccessRequestList, type BotAccessDecision } from '../../shared/connector-bot-access-contract'
-import { CONNECTOR_PATHS, type ConnectorConnectSource } from '../../shared/connectors/connector-cloud-contract'
-import { ConnectorConnectRedeemRequestSchema, ConnectorConnectRedeemSchema, ConnectorConnectStartRequestSchema, ConnectorConnectStartSchema } from '../../../cloud/packages/connector-contract/src/connect-messages'
+import {
+  ConnectorAccessRequest,
+  ConnectorAccessRequestList,
+  type BotAccessDecision
+} from '../../shared/connector-bot-access-contract'
+import {
+  CONNECTOR_PATHS,
+  type ConnectorConnectSource
+} from '../../shared/connectors/connector-cloud-contract'
+import {
+  ConnectorConnectRedeemRequestSchema,
+  ConnectorConnectRedeemSchema,
+  ConnectorConnectStartRequestSchema,
+  ConnectorConnectStartSchema
+} from '../../../cloud/packages/connector-contract/src/connect-messages'
 import type { SlackPerson } from '#shared/rpc-contract/bots-connector-setup-params'
 import { botsCloudAnswer as answer, offAnswer } from './bots-cloud-answer'
 import { connectorLinksClient } from './connector-links-cloud-client'

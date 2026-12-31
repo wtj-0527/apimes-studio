@@ -15,7 +15,10 @@ import { removeInheritedNoColor } from '../../pty/shell-startup/terminal-color-e
 import { stampInheritedTmuxEnv } from '../../pty/shell-startup/inherited-tmux-env'
 import { resolvePathEnvKey } from '../../pty/environment/windows-path-segment-merge'
 import { dropInheritedOrcaHistFile } from '../../pty/history/worktree-history-file-path'
-import { gitCredentialPromptGuardEnv, mergeGitConfigEnvProtocol } from '../../../shared/git/commands/git-credential-prompt-env'
+import {
+  gitCredentialPromptGuardEnv,
+  mergeGitConfigEnvProtocol
+} from '../../../shared/git/commands/git-credential-prompt-env'
 import { TERMINAL_GIT_CREDENTIAL_GUARD_POLICY_ENV } from '#shared/git/commands/terminal-git-credential-guard'
 import { APIMES_STUDIO_IMAGE_PROTOCOL_ENV } from '../../../shared/terminal/images/terminal-image-protocol'
 import { expandWindowsPathEnvironmentVariables } from '../../../shared/shell/launch/windows-environment-expansion'

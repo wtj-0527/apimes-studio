@@ -1,10 +1,3 @@
-import {
-  fillHistoryGap,
-  historyGapsWithin,
-  keepHistoryBehindSnapshot,
-  type StructuredAgentSessionHistoryGap
-} from './structured-agent-session-history-gaps'
-import { withOlderStructuredAgentSessionPage } from './structured-agent-session-older-page'
 import { trimStructuredAgentSessionHistory } from './structured-agent-session-history-retention'
 import {
   hostClockField,
@@ -60,13 +53,21 @@ import { queuePublicationRetainingMail } from './retain-queued-mail-blocks'
 import {
   actionablePromptIdsAfterStructuredAgentSessionBatch,
   hostWorkingAfterStructuredAgentSessionBatch,
-  latestTurnAfterStructuredAgentSessionBatch
+  latestTurnAfterStructuredAgentSessionBatch,
+  withUnloadedPreviousTurn
 } from '../structured-agent-session-live-turn'
 import {
   foldStructuredAgentSubagentRoster,
   NO_STRUCTURED_AGENT_SUBAGENT_ROSTER,
   type StructuredAgentSubagentRoster
 } from '../structured-agent-session-subagent-roster'
+import {
+  fillHistoryGap,
+  historyGapsWithin,
+  keepHistoryBehindSnapshot,
+  type StructuredAgentSessionHistoryGap
+} from './structured-agent-session-history-gaps'
+import { withOlderStructuredAgentSessionPage } from './structured-agent-session-older-page'
 
 /** Sample hostNow/receivedAt to convert host turn starts into client-clock anchors when attaching mid-turn. */
 export type StructuredAgentHostClock = {
@@ -301,7 +302,12 @@ export function reduceStructuredAgentSession(
     error: undefined,
     readRefusal: undefined,
     commands: event.commands !== undefined ? event.commands : state.commands,
-    latestTurn: latestTurnAfterStructuredAgentSessionBatch(state.latestTurn, event),
+    latestTurn: withUnloadedPreviousTurn(
+      state.latestTurn,
+      latestTurnAfterStructuredAgentSessionBatch(state.latestTurn, event),
+      event.batch.items,
+      items
+    ),
     actionablePromptIds: actionablePromptIdsAfterStructuredAgentSessionBatch(
       state.actionablePromptIds,
       event

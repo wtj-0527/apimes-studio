@@ -3,9 +3,20 @@
 // another's or as Orca, then Orca's notes for the agent (where it was asked, an automation the
 // message matched).
 // The chat shows only the message (connectorMessageShownText).
-import type { ConnectorAsker, ConnectorContextItem, ConnectorEarlierOwn } from './connectors/connector-cloud-contract'
-import { CONNECTOR_SOURCE_NAMES, type ConnectorSource } from './connectors/external-conversation-link'
-import { discordPlaceOf, slackThreadOf, threadReadCommand } from './connectors/connector-thread-read'
+import type {
+  ConnectorAsker,
+  ConnectorContextItem,
+  ConnectorEarlierOwn
+} from './connectors/connector-cloud-contract'
+import {
+  CONNECTOR_SOURCE_NAMES,
+  type ConnectorSource
+} from './connectors/external-conversation-link'
+import {
+  discordPlaceOf,
+  slackThreadOf,
+  threadReadCommand
+} from './connectors/connector-thread-read'
 import { TEAMS_ID_PATTERN } from './connector-bot-teams-contract'
 import type { NativeChatBlock } from './native-chat/native-chat-types'
 import { fenceQuotedText, joinQuotedParts } from './quoted-text-fence'

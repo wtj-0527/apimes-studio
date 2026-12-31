@@ -1,8 +1,18 @@
-import { ipcMain, BrowserWindow, systemPreferences, type IpcMainEvent, type IpcMainInvokeEvent, type MessagePortMain } from 'electron'
+import {
+  ipcMain,
+  BrowserWindow,
+  systemPreferences,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent,
+  type MessagePortMain
+} from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import { abortWhenRendererGone } from './renderer-requests/renderer-lifetime-abort'
 import { dictationTermsFor } from '#shared/speech/dictation/dictation-dictionary'
-import { dictationTextSettingsFor, type DictationCleanupResult } from '#shared/speech/dictation/dictation-cleanup'
+import {
+  dictationTextSettingsFor,
+  type DictationCleanupResult
+} from '#shared/speech/dictation/dictation-cleanup'
 import { findSpeechEngineModulesDir } from '../speech/stt-worker-paths'
 import { SPEECH_MODEL_CATALOG, suggestHostSpeechModel } from '../speech/model-catalog'
 import { deleteLocalSpeechModel } from '../speech/speech-model-deletion'

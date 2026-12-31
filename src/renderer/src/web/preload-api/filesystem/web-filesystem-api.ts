@@ -11,11 +11,29 @@ import { toRuntimeWorktreeSelector } from '../../../runtime/rpc/targets/runtime-
 import { createWebFileMutationMethods } from './web-file-mutation-methods'
 import { createWebRuntimeFilePreviewGrant } from './web-media-preview-grant'
 import { RUNTIME_CONNECTION_CHANGED_MESSAGE } from '../../runtime/client/web-runtime-request-registry'
-import { callRuntimeResult, type WebRuntimeEnvelopeCaller, type WebRuntimeResultCaller } from '../../runtime/client/web-runtime-calls'
-import { getClientForEnvironment, requireActiveEnvironment, requireActiveEnvironmentOrNull, runtimeCallQueuePool, updateEnvironmentFromResponse, webRuntimeState } from '../../runtime/client/web-runtime-session'
-import { isMissingPathError, resolveRuntimeFilePath } from '../workspaces/web-runtime-worktree-catalog'
+import {
+  callRuntimeResult,
+  type WebRuntimeEnvelopeCaller,
+  type WebRuntimeResultCaller
+} from '../../runtime/client/web-runtime-calls'
+import {
+  getClientForEnvironment,
+  requireActiveEnvironment,
+  requireActiveEnvironmentOrNull,
+  runtimeCallQueuePool,
+  updateEnvironmentFromResponse,
+  webRuntimeState
+} from '../../runtime/client/web-runtime-session'
+import {
+  isMissingPathError,
+  resolveRuntimeFilePath
+} from '../workspaces/web-runtime-worktree-catalog'
 import { noopUnsubscribe } from '../web-storage'
-import { abortWebAgentSessionAttachmentUpload, onWebAgentSessionAttachmentUploadProgress, uploadBrowserFilesToWebAgentSessionAttachments } from '../agents/web-agent-session-attachment-upload'
+import {
+  abortWebAgentSessionAttachmentUpload,
+  onWebAgentSessionAttachmentUploadProgress,
+  uploadBrowserFilesToWebAgentSessionAttachments
+} from '../agents/web-agent-session-attachment-upload'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 
 export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {

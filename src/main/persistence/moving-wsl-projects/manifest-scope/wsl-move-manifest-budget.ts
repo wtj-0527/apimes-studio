@@ -3,9 +3,16 @@
  * abort carries it whole, and a reset that cannot carry it can only ask the host by identity.
  * Capping it when the move is recorded keeps new moves out of that gap entirely.
  */
-import type { OrcadMigrationCatalogPayload, OrcadMigrationDormantStatePayload, OrcadMigrationManifest } from '#shared/orcad-migration/orcad-migration-manifest'
+import type {
+  OrcadMigrationCatalogPayload,
+  OrcadMigrationDormantStatePayload,
+  OrcadMigrationManifest
+} from '#shared/orcad-migration/orcad-migration-manifest'
 import { isPaneSleepRecord } from '#shared/agent-session/lifecycle/agent-session-resume'
-import type { WslMoveManifestPart, WslMoveTooLargeSize } from '#shared/wsl-move/wsl-move-driver-types'
+import type {
+  WslMoveManifestPart,
+  WslMoveTooLargeSize
+} from '#shared/wsl-move/wsl-move-driver-types'
 import { APIMES_DAEMON_MIGRATION_MANIFEST_TOO_LARGE } from '../../../managed-server/migration/catalog/orcad-migration-payload-capacity'
 import { APIMES_DAEMON_MIGRATION_REQUEST_PARAMS_BUDGET_BYTES } from '../../../managed-server/migration/catalog/orcad-migration-request-budget'
 

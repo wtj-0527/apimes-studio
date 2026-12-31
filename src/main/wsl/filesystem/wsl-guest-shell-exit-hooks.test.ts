@@ -200,7 +200,7 @@ describe.skipIf(!has('zsh'))('a bridge pane whose login shell is zsh', () => {
         ...chosen
       }
     })
-    expect(stdout).toContain('homes: /orca/codex /user/opencode user:__orca_prompt_mark\n')
+    expect(stdout).toContain('homes: /orca/codex /user/opencode user:__apimes_studio_prompt_mark\n')
   })
 })
 

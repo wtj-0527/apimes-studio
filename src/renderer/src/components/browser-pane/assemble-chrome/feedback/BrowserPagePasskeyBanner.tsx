@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMountedRef } from '@/hooks/useMountedRef'
+import { CollapsePresence } from '@/components/ui/collapse'
 import { useTranslate } from '@/i18n/use-translate'
 import { useBrowserAgentDrivesAnyPage } from '@/lib/browser/agent-activity/browser-agent-activity-state'
 import { browserCookieImportFailureText } from '@/lib/browser/cookies/browser-cookie-import-error-copy'
@@ -15,6 +16,7 @@ import { BrowserPasskeyHandoffBanner } from './BrowserPasskeyHandoffBanner'
 import { BrowserPasskeyRequestBanner } from './BrowserPasskeyRequestBanner'
 import {
   setBrowserPasskeyHandoff,
+  startBrowserPasskeyHandoff,
   useBrowserPasskeyHandoff,
   type BrowserPasskeyHandoff,
   type BrowserPasskeyHandoffPhase
@@ -51,7 +53,7 @@ function pageAddress(rawUrl: string): string {
   }
 }
 
-export function BrowserPagePasskeyBanner(props: PasskeyBannerProps): React.JSX.Element | null {
+export function BrowserPagePasskeyBanner(props: PasskeyBannerProps): React.JSX.Element {
   const { browserPageId, pageUrl, resolveOpenExternal } = props
   const passkeyRequest = useBrowserPasskeyRequest(browserPageId)
   const handoff = useBrowserPasskeyHandoff(browserPageId)
@@ -94,14 +96,13 @@ export function BrowserPagePasskeyBanner(props: PasskeyBannerProps): React.JSX.E
       />
     )
   }
-  if (!passkeyRequest || dismissedRequestId === passkeyRequest.requestId) {
-    return null
-  }
-
-  const { requestId, origin } = passkeyRequest
-  const requestUrl = resolveBrowserPasskeyExternalUrl(pageUrl, origin)
-  const canOpen = resolveOpenExternal(requestUrl) ?? resolveOpenExternal(pageUrl)
-  const openExternal = async (): Promise<void> => {
+  const canOpen = (origin: string): boolean =>
+    (resolveOpenExternal(resolveBrowserPasskeyExternalUrl(pageUrl, origin)) ??
+      resolveOpenExternal(pageUrl)) !== null
+  const openExternal = async ({
+    requestId,
+    origin
+  }: BrowserPasskeyRequestNotice): Promise<void> => {
     setOpeningRequestId(requestId)
     const plan = await window.api.browser
       .planPasskeyHandoff({ browserPageId, requestId })
@@ -118,26 +119,30 @@ export function BrowserPagePasskeyBanner(props: PasskeyBannerProps): React.JSX.E
       return
     }
     if (plan.signInImport) {
-      setBrowserPasskeyHandoff(browserPageId, {
+      startBrowserPasskeyHandoff(browserPageId, {
         pageUrl,
         returnUrl: plan.returnUrl,
-        openedAt: Date.now(),
-        signInImport: plan.signInImport,
-        phase: { kind: 'waiting' }
+        signInImport: plan.signInImport
       })
     }
     open()
   }
 
   return (
-    <BrowserPasskeyRequestBanner
-      origin={origin}
-      cancelling={cancellingRequestId === requestId}
-      opening={openingRequestId === requestId}
-      onCancelPasskey={() => cancelPasskey(passkeyRequest)}
-      onOpenExternal={canOpen ? () => void openExternal() : null}
-      onDismiss={() => setDismissedRequestId(requestId)}
-    />
+    <CollapsePresence
+      value={dismissedRequestId === passkeyRequest?.requestId ? null : passkeyRequest}
+    >
+      {(request) => (
+        <BrowserPasskeyRequestBanner
+          origin={request.origin}
+          cancelling={cancellingRequestId === request.requestId}
+          opening={openingRequestId === request.requestId}
+          onCancelPasskey={() => cancelPasskey(request)}
+          onOpenExternal={canOpen(request.origin) ? () => void openExternal(request) : null}
+          onDismiss={() => setDismissedRequestId(request.requestId)}
+        />
+      )}
+    </CollapsePresence>
   )
 }
 

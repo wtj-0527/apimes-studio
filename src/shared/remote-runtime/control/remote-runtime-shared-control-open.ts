@@ -1,17 +1,35 @@
 import { prepareOpenRefusal } from './remote-runtime-shared-control-hold'
 import { errorMessage } from '#shared/errors/error-message'
 import { runWithRemoteRuntimeOneLinksWithheld } from './remote-runtime-one-link'
-import type { RemoteRuntimeSharedControlConnectionOptions, SharedControlSocketCloseCause } from './remote-runtime-shared-control-types'
+import type {
+  RemoteRuntimeSharedControlConnectionOptions,
+  SharedControlSocketCloseCause
+} from './remote-runtime-shared-control-types'
 import type WebSocket from 'ws'
 import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'
 import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { remoteRuntimeUnavailableError } from '../requests/remote-runtime-request-frames'
-import { isOrcadIdleStopClose, isTerminalsEndedClose, APIMES_DAEMON_IDLE_STOP_CLOSE_CODE, RUNTIME_IDLE_STOPPED_ERROR_CODE, RUNTIME_IDLE_STOPPED_MESSAGE } from '../orcad-lifecycle/orcad-idle-stop-signal'
-import { openRemoteRuntimeWebSocket, type RemoteRuntimeWebSocket } from '../requests/remote-runtime-request-websocket'
+import {
+  isOrcadIdleStopClose,
+  isTerminalsEndedClose,
+  APIMES_DAEMON_IDLE_STOP_CLOSE_CODE,
+  RUNTIME_IDLE_STOPPED_ERROR_CODE,
+  RUNTIME_IDLE_STOPPED_MESSAGE
+} from '../orcad-lifecycle/orcad-idle-stop-signal'
+import {
+  openRemoteRuntimeWebSocket,
+  type RemoteRuntimeWebSocket
+} from '../requests/remote-runtime-request-websocket'
 import { formatSharedControlCloseMessage } from './remote-runtime-shared-control-protocol'
-import { startRemoteRuntimeSocketLiveness, type RemoteRuntimeSocketLivenessOptions } from '../remote-runtime-socket-liveness'
+import {
+  startRemoteRuntimeSocketLiveness,
+  type RemoteRuntimeSocketLivenessOptions
+} from '../remote-runtime-socket-liveness'
 import type { RemoteRuntimeSealedFrame } from '../remote-runtime-sealed-frame'
-import type { AuthenticatedRuntimeChannelEvents, AuthenticatedRuntimeChannelOpener } from './remote-runtime-authenticated-channel'
+import type {
+  AuthenticatedRuntimeChannelEvents,
+  AuthenticatedRuntimeChannelOpener
+} from './remote-runtime-authenticated-channel'
 
 export function openSharedControlSocket(
   connection: PairedRuntimeConnection,

@@ -1,8 +1,18 @@
 // `orca bot connectors`: what a bot can use where, merged live from desktop connectors and Orca Cloud.
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../../../../shared/schema/lazy-zod-schema'
-import { botLarkApps, botPluginAccounts, botTelegramBots, type Bot } from '../../../../../../shared/bot-types'
-import { botConnectorServices, type BotConnectorWorkspace, type BotConnectorsView, type LocalChatConnectorState } from '../../../../../../shared/bots/connectors/bot-connectors-view'
+import {
+  botLarkApps,
+  botPluginAccounts,
+  botTelegramBots,
+  type Bot
+} from '../../../../../../shared/bot-types'
+import {
+  botConnectorServices,
+  type BotConnectorWorkspace,
+  type BotConnectorsView,
+  type LocalChatConnectorState
+} from '../../../../../../shared/bots/connectors/bot-connectors-view'
 import { listsTeams } from '#shared/connector-cloud-features'
 import { CONNECTOR_SOURCE_NAMES } from '../../../../../../shared/connectors/external-conversation-link'
 import { BotConnectors } from '../../../../../../shared/rpc-contract/bots-look-around-params'
@@ -12,7 +22,10 @@ import { resolveGoogleConnect } from '../../../../../google/google-connect-slot'
 import { readGoogleDefaultAccount } from '../../../../../google/google-credential-store'
 import { botOfSession } from '../../../../../bots/chats/bot-session-tabs'
 import { larkConnectorOn } from '../../../../../lark/lark-switch'
-import { listLocalChatActions, type LocalChatActionRuntime } from '../../../../../local-connectors/chat-actions'
+import {
+  listLocalChatActions,
+  type LocalChatActionRuntime
+} from '../../../../../local-connectors/chat-actions'
 import { ownerPostTarget } from '../../../../../local-connectors/post-to-owner'
 import { telegramConnectorOn } from '../../../../../telegram/telegram-switch'
 import type { BotMessagingHosts } from '../../../../agent-session/bots/bot-removal'
@@ -255,7 +268,7 @@ export const BOT_CONNECTORS_METHOD = defineMethod({
         cloudHasTeams ? bot : { ...bot, teamsCompanies: undefined },
         {
           gh,
-          cloudUnavailable: connectorServiceOff(runtime.getConnectorCloud()),
+          cloudUnavailable: connectorServiceOff(runtime.parts.bots.getConnectorCloud()),
           server: orcaSignInServer(runtime.parts.host),
           cloudFailure:
             capabilities instanceof Error

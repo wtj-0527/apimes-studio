@@ -1,4 +1,5 @@
 import type { RefObject } from 'react'
+import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { structuredAgentSessionDraftScopeKey } from '@/store/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
@@ -22,6 +23,7 @@ export function NativeChatStructuredDockFooter({
   setupFailedInCard,
   composerStopControls,
   steerHead,
+  editNewestQueued,
   transport,
   notices,
   messages,
@@ -37,6 +39,7 @@ export function NativeChatStructuredDockFooter({
   setupFailedInCard: boolean
   composerStopControls: Partial<ComposerProps>
   steerHead: ComposerProps['steerHead']
+  editNewestQueued: ComposerProps['editNewestQueued']
   transport: ComposerProps['structuredTransport']
   notices: ComposerProps['notices']
   messages: NonNullable<ComposerProps['recallSource']>['messages']
@@ -47,7 +50,16 @@ export function NativeChatStructuredDockFooter({
   return (
     <>
       <NativeChatDockStandaloneJoinedCardSlot />
-      {composerShown && <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />}
+      {composerShown && (
+        <RecoverableRenderErrorBoundary
+          boundaryId="native-chat.install-slot"
+          surface="terminal-workbench"
+          compact
+          resetKey={pane.sessionId}
+        >
+          <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />
+        </RecoverableRenderErrorBoundary>
+      )}
       {composerShown ? (
         <ApimesModelPickerSetupContext.Provider value={setup ?? null}>
           <NativeChatComposer
@@ -60,6 +72,7 @@ export function NativeChatStructuredDockFooter({
             {...composerStopControls}
             unavailableHint={install.unavailableHint}
             steerHead={limitHeld ? undefined : steerHead}
+            editNewestQueued={editNewestQueued}
             structuredTransport={transport}
             notices={notices}
             recallSource={{ messages, withoutImageMarkers: true }}

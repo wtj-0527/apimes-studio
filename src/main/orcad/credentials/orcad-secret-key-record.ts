@@ -1,9 +1,22 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { linkSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs'
+import {
+  linkSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import process from 'node:process'
-import { bestEffortFsyncDirectorySync, hardenExistingSecureFile, writeSecureFile } from '#shared/secure-storage/secure-file'
+import {
+  bestEffortFsyncDirectorySync,
+  hardenExistingSecureFile,
+  writeSecureFile
+} from '#shared/secure-storage/secure-file'
 import { restrictWindowsFile } from '#shared/secure-storage/secure-path-windows-acl'
 import { APIMES_DAEMON_MASTER_KEY_BYTES } from './orcad-secret-sealing'
 import { isProcessAlive } from '../../daemon/endpoint/identity/daemon-process-inspection'

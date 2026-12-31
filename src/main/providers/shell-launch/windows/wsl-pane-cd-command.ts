@@ -15,34 +15,34 @@ const HOME_FALLBACK = 'cd "$HOME" 2>/dev/null || cd /'
  * mounts network drives itself. The kernel writes a space in a mount's folder as \040.
  */
 function onDriveFunction(letter: string): string {
-  return `orca_unescape() {
-  orca_todo=$1 orca_text=
+  return `apimes_studio_unescape() {
+  apimes_studio_todo=$1 apimes_studio_text=
   while :; do
-    case "$orca_todo" in *\\\\[0-7][0-7][0-7]*) ;; *) break ;; esac
-    orca_text=$orca_text\${orca_todo%%\\\\*} orca_todo=\${orca_todo#*\\\\}
-    orca_char=$(printf "\\\\\${orca_todo%"\${orca_todo#???}"}x")
-    orca_text=$orca_text\${orca_char%x} orca_todo=\${orca_todo#???}
+    case "$apimes_studio_todo" in *\\\\[0-7][0-7][0-7]*) ;; *) break ;; esac
+    apimes_studio_text=$apimes_studio_text\${apimes_studio_todo%%\\\\*} apimes_studio_todo=\${apimes_studio_todo#*\\\\}
+    apimes_studio_char=$(printf "\\\\\${apimes_studio_todo%"\${apimes_studio_todo#???}"}x")
+    apimes_studio_text=$apimes_studio_text\${apimes_studio_char%x} apimes_studio_todo=\${apimes_studio_todo#???}
   done
-  orca_text=$orca_text$orca_todo
+  apimes_studio_text=$apimes_studio_text$apimes_studio_todo
 }
-orca_on_drive() {
-  orca_mount=$(while read -r orca_key orca_value; do
-    [ "$orca_key" != mnt_id: ] || echo "$orca_value"
+apimes_studio_on_drive() {
+  apimes_studio_mount=$(while read -r apimes_studio_key apimes_studio_value; do
+    [ "$apimes_studio_key" != mnt_id: ] || echo "$apimes_studio_value"
   done 2>/dev/null 9<. </proc/self/fdinfo/9)
-  while read -r orca_id orca_parent orca_device orca_root orca_point orca_rest; do
-    [ "$orca_id" = "$orca_mount" ] || continue
-    orca_rest=\${orca_rest#* - }
-    case "$orca_rest" in "cifs "*|"smb3 "*)
-      orca_unescape "$orca_point"
-      orca_point=$orca_text
-      orca_real=$(cd "$1" && pwd -P)
-      [ "$orca_real" = "$1" ] || case "$orca_real/" in "$orca_point"/*) return 0 ;; esac
-      [ "$orca_point" = "$1" ]; return ;;
+  while read -r apimes_studio_id apimes_studio_parent apimes_studio_device apimes_studio_root apimes_studio_point apimes_studio_rest; do
+    [ "$apimes_studio_id" = "$apimes_studio_mount" ] || continue
+    apimes_studio_rest=\${apimes_studio_rest#* - }
+    case "$apimes_studio_rest" in "cifs "*|"smb3 "*)
+      apimes_studio_unescape "$apimes_studio_point"
+      apimes_studio_point=$apimes_studio_text
+      apimes_studio_real=$(cd "$1" && pwd -P)
+      [ "$apimes_studio_real" = "$1" ] || case "$apimes_studio_real/" in "$apimes_studio_point"/*) return 0 ;; esac
+      [ "$apimes_studio_point" = "$1" ]; return ;;
     esac
-    case "$orca_rest" in "drvfs "*|"virtiofs "*|"9p "*aname=drvfs*) ;; *) return 1 ;; esac
+    case "$apimes_studio_rest" in "drvfs "*|"virtiofs "*|"9p "*aname=drvfs*) ;; *) return 1 ;; esac
     [ "$(pwd -P)" = "$PWD" ] || return 0
-    [ "$orca_root" = / ] || return 1
-    case "\${orca_rest#* }" in [${letter}${letter.toUpperCase()}]:*) ;; [A-Za-z]:*) return 1 ;; esac
+    [ "$apimes_studio_root" = / ] || return 1
+    case "\${apimes_studio_rest#* }" in [${letter}${letter.toUpperCase()}]:*) ;; [A-Za-z]:*) return 1 ;; esac
     return 0
   done 2>/dev/null </proc/self/mountinfo
   return 0
@@ -67,12 +67,12 @@ export function buildWslPaneCdCommand(cwd: string | null): string {
   const defaultPath = toLinuxPath(cwd)
   const tail = defaultPath.slice(`/mnt/${letter}`.length) || '/'
   return `{ ${onDriveFunction(letter)}
-orca_other=
-orca_open() { cd "$1$2" 2>/dev/null || return 1; orca_on_drive "$1" || { orca_other=$PWD; return 1; }; }
-{ apimes_studio_drive=$(wslpath -u '${upper}:\\' 2>/dev/null) && case "$apimes_studio_drive" in /*) ;; *) false ;; esac && orca_open "\${apimes_studio_drive%/}" ${quotePosixShell(tail)}; } ||
-orca_open /mnt/${letter} ${quotePosixShell(tail)} || {
-  if [ -n "$orca_other" ]; then
-    printf '%s\\n' "Orca did not open $orca_other: in this WSL distro it is not the folder on your Windows drive ${upper}:. Starting in your home folder." >&2
+apimes_studio_other=
+apimes_studio_open() { cd "$1$2" 2>/dev/null || return 1; apimes_studio_on_drive "$1" || { apimes_studio_other=$PWD; return 1; }; }
+{ apimes_studio_drive=$(wslpath -u '${upper}:\\' 2>/dev/null) && case "$apimes_studio_drive" in /*) ;; *) false ;; esac && apimes_studio_open "\${apimes_studio_drive%/}" ${quotePosixShell(tail)}; } ||
+apimes_studio_open /mnt/${letter} ${quotePosixShell(tail)} || {
+  if [ -n "$apimes_studio_other" ]; then
+    printf '%s\\n' "APIMes Studio did not open $apimes_studio_other: in this WSL distro it is not the folder on your Windows drive ${upper}:. Starting in your home folder." >&2
   else
     echo "${orcaMarkerText('Orca')} could not open the project folder in this WSL distro; starting in your home folder." >&2
   fi

@@ -1,10 +1,22 @@
 import { join, posix as pathPosix } from 'node:path'
 import { resolveKiroHomeDir } from '#shared/agent-launch/environment/kiro-home'
-import { createManagedCommandMatcher, hasNonEmptySiblingArgs, hookDefinitionHasManagedCommand, removeManagedCommands } from '../agent-hooks/installation/commands/managed-hook-command-matching'
+import {
+  createManagedCommandMatcher,
+  hasNonEmptySiblingArgs,
+  hookDefinitionHasManagedCommand,
+  removeManagedCommands
+} from '../agent-hooks/installation/commands/managed-hook-command-matching'
 import { getSharedManagedScriptPath } from '../agent-hooks/installation/scripts/managed-hook-script-path'
-import { MANAGED_HOOK_TIMEOUT_MILLISECONDS, MANAGED_HOOK_TIMEOUT_SECONDS, type HookDefinition } from '../agent-hooks/installation/configuration/hook-config-schema'
+import {
+  MANAGED_HOOK_TIMEOUT_MILLISECONDS,
+  MANAGED_HOOK_TIMEOUT_SECONDS,
+  type HookDefinition
+} from '../agent-hooks/installation/configuration/hook-config-schema'
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'
-import { wrapWindowsBatchHookCommand, wrapWindowsDirectCmdHookCommand } from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
+import {
+  wrapWindowsBatchHookCommand,
+  wrapWindowsDirectCmdHookCommand
+} from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 

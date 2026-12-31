@@ -1,6 +1,10 @@
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
-import { MAIN_WINDOW_KEY, claimedBotHomesOf, workspaceIdentityOf } from '#shared/window-ownership/window-claims'
+import {
+  MAIN_WINDOW_KEY,
+  claimedBotHomesOf,
+  workspaceIdentityOf
+} from '#shared/window-ownership/window-claims'
 import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { onTeamFeatureBlockChanged } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import type { RuntimeEvents } from '../runtime/events/runtime-events-contract'

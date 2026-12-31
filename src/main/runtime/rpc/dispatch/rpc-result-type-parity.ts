@@ -8,7 +8,10 @@ type HostResults = {
 }
 
 /** Callers that ask for raw or peer-sent bytes read those replies themselves. */
-type OptInChunkReply = 'files.readChunk' | 'files.readTerminalArtifactChunk'
+type OptInChunkReply =
+  | 'files.readChunk'
+  | 'files.readTerminalArtifactChunk'
+  | 'agentSessionAttachment.readTextChunk'
 
 type MismatchedResult = {
   [Name in Exclude<keyof RpcResultByMethod, OptInChunkReply>]: Name extends keyof HostResults

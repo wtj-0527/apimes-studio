@@ -4,10 +4,26 @@ import { randomBytes } from 'node:crypto'
 import { serveLoopbackCallback } from '../orca-profiles/cloud-auth/loopback-callback'
 import { orcaCallbackSuccessPage } from '../orca-profiles/cloud-auth/profile-cloud-callback-page'
 import type { BotSlackResult } from '../../shared/connector-bot-slack-contract'
-import type { ConnectorLinkedAccount, ConnectorTripResult } from '#shared/connectors/connector-connect-result'
-import { CONNECT_ACCOUNT_CHANGED, CONNECT_REPLACED, type ConnectorConnectSource } from '../../shared/connectors/connector-cloud-contract'
-import { CONNECTOR_CONNECT_CODE_PATTERN, CONNECTOR_CONNECT_LOOPBACK_PATH, type ConnectorConnectError, type ConnectorConnectRedeem } from '../../../cloud/packages/connector-contract/src/connect-messages'
-import { createConnectLoginKey, openConnectLogin, type ConnectLogin } from '../../../cloud/packages/connector-contract/src/connect-login-seal'
+import type {
+  ConnectorLinkedAccount,
+  ConnectorTripResult
+} from '#shared/connectors/connector-connect-result'
+import {
+  CONNECT_ACCOUNT_CHANGED,
+  CONNECT_REPLACED,
+  type ConnectorConnectSource
+} from '../../shared/connectors/connector-cloud-contract'
+import {
+  CONNECTOR_CONNECT_CODE_PATTERN,
+  CONNECTOR_CONNECT_LOOPBACK_PATH,
+  type ConnectorConnectError,
+  type ConnectorConnectRedeem
+} from '../../../cloud/packages/connector-contract/src/connect-messages'
+import {
+  createConnectLoginKey,
+  openConnectLogin,
+  type ConnectLogin
+} from '../../../cloud/packages/connector-contract/src/connect-login-seal'
 import { englishTranslate } from '../../shared/i18n/english-translate'
 import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import type { botsCloudClient } from './bots-cloud-client'
@@ -147,9 +163,6 @@ export async function redeemConnectorFallback(
   const redeemed = await client.redeemConnect(source, result)
   // Cancelled or replaced meanwhile: a newer trip keeps its return, and its login is not overwritten.
   const current = fallbacks.get(source) === fallback
-  if (fallbacks.get(source) !== fallback) {
-    return { ok: false, error: FLOW_ERRORS.cancelled }
-  }
   if (redeemed.ok && current) {
     endFallback(source, null)
   }

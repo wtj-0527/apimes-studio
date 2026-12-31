@@ -5,11 +5,13 @@ import { SqliteIdleShrinkTimer } from '../../sqlite/row-cache/sqlite-idle-shrink
 import { hardenSqliteDatabaseFiles } from '../../sqlite/harden-database-files'
 import * as OrcaAddress from '#shared/agent-session/identity/orca-session-address'
 import { errorMessage } from '#shared/errors/error-message'
-import { type AgentProviderKey, AGENT_IDENTITY_SCHEMA_VERSION as SCHEMA_VERSION } from './agent-provider-key'
+import {
+  type AgentProviderKey,
+  AGENT_IDENTITY_SCHEMA_VERSION as SCHEMA_VERSION
+} from './agent-provider-key'
 import * as Protocol from './agent-identity-worker-protocol'
 import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
 import { escapeRegex } from '#shared/text/regex-escaping'
-
 
 installWorkerSendLedger('orca-agent-identity')
 

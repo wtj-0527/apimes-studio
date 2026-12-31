@@ -41,7 +41,10 @@ import {
   type OrcadSlotProcess
 } from '../install/orcad-never-ready-process'
 import { execOrcadRemote } from '../install/orcad-remote-runtime-control'
-import { APIMES_DAEMON_FENCE_OWNER_FILENAME, runWithOrcadFence } from './orcad-activation-fence-scope'
+import {
+  APIMES_DAEMON_FENCE_OWNER_FILENAME,
+  runWithOrcadFence
+} from './orcad-activation-fence-scope'
 
 const describeOnPosix = process.platform === 'win32' ? describe.skip : describe
 let root = ''

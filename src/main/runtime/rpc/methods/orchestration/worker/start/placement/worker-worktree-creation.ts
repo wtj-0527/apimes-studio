@@ -5,11 +5,19 @@ import { suggestCreatureNameForPaths } from '../../../../../../../../shared/work
 import type { OrcaRuntimeService } from '../../../../../../orca-runtime'
 import type { WorkspaceLookupsPart } from '../../../../../../workspaces/catalog/workspace-lookups-part'
 import type { OrchestrationDb } from '../../../../../../orchestration/db/orchestration-db'
-import { formatUnattendedSetupSkipWarning, readUnattendedSetupTrustContext, resolveUnattendedSetupLaunch } from '../../../../../../../workspace-hooks/effective-hook-config'
+import {
+  formatUnattendedSetupSkipWarning,
+  readUnattendedSetupTrustContext,
+  resolveUnattendedSetupLaunch
+} from '../../../../../../../workspace-hooks/effective-hook-config'
 import { joinWorkerStartWarnings } from '../launch/worker-launch-preferences'
 import { OrchestrationError } from '../../../../../../orchestration/orchestration-error'
 import { wasCreatedWorktreeSetupSkipped } from '../../../../../../../workspace-hooks/created-worktree-setup-trust'
-import { folderWorkspaceKey, parseWorkspaceKey, type WorkspaceKey } from '../../../../../../../../shared/workspace/identity/workspace-scope'
+import {
+  folderWorkspaceKey,
+  parseWorkspaceKey,
+  type WorkspaceKey
+} from '../../../../../../../../shared/workspace/identity/workspace-scope'
 import type { WorkerEffect, WorkerSetupReceipt } from './worker-placement-topology'
 import type { CrossStoreParentRef } from '../../../../../../../../shared/worktree/lineage-types'
 import type { CreateWorktreeResult } from '#shared/worktree/create-types'
@@ -19,7 +27,6 @@ import { repoWorktreeHostScope } from '../../../../../../orchestration/terminal-
 import { isWorkspaceSelectorNotFound } from '../../../../../../workspaces/catalog/workspace-selector-candidates'
 import { SESSION_ADDRESS_PREFIX } from '../../../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 /** Create PTY worktrees agent-first; structured workers create sessions afterwards without startup agents. Setup/default tabs/lineage stay identical. */
-
 
 /** The repo a new worker worktree is created in, and its parent for `new-child`. */
 export type WorkerWorktreeCreationTarget = {

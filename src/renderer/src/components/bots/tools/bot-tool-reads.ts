@@ -1,11 +1,24 @@
 import { readHostBots } from '@/lib/bot-catalog'
 import { botRefKey, callBotRpc, type BotRef } from '@/lib/bot-hosts'
-import { sameBotToolSettings, type BotToolProblem, type BotTools, type ListedBotOwnTool } from '#shared/bot-tools'
+import {
+  sameBotToolSettings,
+  type BotToolProblem,
+  type BotTools,
+  type ListedBotOwnTool
+} from '#shared/bot-tools'
 import { isBotAppTool } from '../../../../../shared/bots/connectors/bot-connector-entries'
 import { onBotsChanged } from '@/lib/bots-changed-window-event'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { botChangeConcerns, type BotChangeKind, type BotChangeScope } from '../../../../../shared/bots/core/bot-change-scope'
-import { nextToolsRevision, notifyToolReaders, toolsRevision } from '@/lib/bots/settings/bot-tools-revision'
+import {
+  botChangeConcerns,
+  type BotChangeKind,
+  type BotChangeScope
+} from '../../../../../shared/bots/core/bot-change-scope'
+import {
+  nextToolsRevision,
+  notifyToolReaders,
+  toolsRevision
+} from '@/lib/bots/settings/bot-tools-revision'
 
 type Problems = Record<string, BotToolProblem>
 

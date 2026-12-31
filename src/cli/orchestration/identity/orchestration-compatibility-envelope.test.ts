@@ -55,8 +55,10 @@ describe('the session a connector call names', () => {
       'worktree.rm'
     ]) {
       expect(
-        new OrchestrationRequestEvidence({ APIMES_STUDIO_AGENT_SESSION_ID: CHAT }).envelopeFor(method, opts)
-          .orchestrationCompatibilityEvidence
+        new OrchestrationRequestEvidence({ APIMES_STUDIO_AGENT_SESSION_ID: CHAT }).envelopeFor(
+          method,
+          opts
+        ).orchestrationCompatibilityEvidence
       ).toEqual({ agentSessionId: CHAT })
       expect(
         new OrchestrationRequestEvidence({

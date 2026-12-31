@@ -1,12 +1,33 @@
-import { useCallback, useRef, useState, type MouseEventHandler, type PointerEventHandler, type RefObject } from 'react'
+import {
+  useCallback,
+  useRef,
+  useState,
+  type MouseEventHandler,
+  type PointerEventHandler,
+  type RefObject
+} from 'react'
 import { flushSync } from 'react-dom'
-import { formatNativeChatQuote, nativeChatSelectionText, shadowTreeSelection } from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
+import {
+  formatNativeChatQuote,
+  nativeChatSelectionText,
+  shadowTreeSelection
+} from '../../../../../../shared/native-chat/input/quotes/native-chat-quote-selection'
 import { readNativeChatTranscriptSelection } from '../../selection-quotes/native-chat-transcript-selection'
 import { Clipboard, Copy, Image as ImageIcon, SquareTerminal } from 'lucide-react'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut
+} from '@/components/ui/dropdown-menu'
 import { DropdownMenuPointAnchor } from '@/components/ui/dropdown-menu-point-anchor'
 import { useTranslate } from '@/i18n/use-translate'
-import { copyNativeChatImage, readNativeChatCopyImage, type NativeChatCopyImage } from '../../media/images/native-chat-image-copy'
+import {
+  copyNativeChatImage,
+  readNativeChatCopyImage,
+  type NativeChatCopyImage
+} from '../../media/images/native-chat-image-copy'
 import { isMacPlatform } from '@/lib/keyboard/native-chat-shortcut'
 import { formatOptionalPrimaryShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -19,8 +40,17 @@ import { NativeChatStructuredPaneMenuItems } from './NativeChatStructuredPaneMen
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import { isPaneHeaderButtonsTarget } from '@/components/pane-header/PaneHeaderButtons'
 import { AgentSessionContextCopyMenuItem } from '@/components/terminal-pane/clipboard/AgentSessionContextCopyMenuItem'
-import { noNativeChatContextMenuTarget, readNativeChatContextMenuTarget, type NativeChatContextMenuTarget, type NativeChatLinkContextResolver } from './native-chat-context-menu-target'
-import { NativeChatContextMenuTargetItems, NativeChatFindMenuItem, NativeChatSelectionCopyMenuItem } from './NativeChatContextMenuItems'
+import {
+  noNativeChatContextMenuTarget,
+  readNativeChatContextMenuTarget,
+  type NativeChatContextMenuTarget,
+  type NativeChatLinkContextResolver
+} from './native-chat-context-menu-target'
+import {
+  NativeChatContextMenuTargetItems,
+  NativeChatFindMenuItem,
+  NativeChatSelectionCopyMenuItem
+} from './NativeChatContextMenuItems'
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
 import type { NativeChatMessageListHandle } from '../../messages/actions/use-native-chat-reveal-latest'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'

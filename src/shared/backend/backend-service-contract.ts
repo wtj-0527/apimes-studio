@@ -5,10 +5,12 @@ export {
   BACKEND_CAPABILITIES,
   BACKEND_CONNECTION_CHANGED,
   BACKEND_PORT_DELIVERY,
+  BACKEND_PORT_DISCONNECTED_MESSAGE,
   BACKEND_PORT_REQUEST,
   BACKEND_PUBLIC_USAGE_METHOD,
   BACKEND_STALL_REPORT,
   BACKEND_UTILITY_PROCESS_NAME,
+  LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE,
   backendBootstrapRequirements,
   type AutomationUsageClient,
   type AutomationUsageInput,
@@ -29,11 +31,6 @@ export {
   type UsageProviderKey
 } from './backend-service-constants'
 
-// IPC forwarding and secret recovery match this transport error before display branding.
-export const LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE =
-  'Orca disconnected. Try again after it reconnects.'
-export const BACKEND_PORT_DISCONNECTED_MESSAGE =
-  'APIMes Studio disconnected. Try again after it reconnects.'
 /** Main reports the renderer page a port serves; the document never names itself. */
 export const BackendDocumentRoleSchema = lazyZodSchema(() => z.enum(['main', 'space', 'popout']))
 export const BackendDocumentWindowKindSchema = lazyZodSchema(() =>

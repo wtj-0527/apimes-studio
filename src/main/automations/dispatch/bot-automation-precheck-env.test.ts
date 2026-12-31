@@ -108,7 +108,10 @@ describe('the chat a bot automation precheck runs as', () => {
       id: 'a1',
       bot: target,
       executionTargetType: 'local',
-      precheck: { command: 'node -p "process.env.APIMES_STUDIO_AGENT_SESSION_ID"', timeoutSeconds: 20 }
+      precheck: {
+        command: 'node -p "process.env.APIMES_STUDIO_AGENT_SESSION_ID"',
+        timeoutSeconds: 20
+      }
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only these reads are reached.
     const store = {

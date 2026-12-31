@@ -1,5 +1,9 @@
 // Direct: small reads, status, streams. Changes and large content: main.
-import { backendRoleMessages } from './backend-service-constants'
+import {
+  BACKEND_PORT_DISCONNECTED_MESSAGE,
+  LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE,
+  backendRoleMessages
+} from './backend-service-constants'
 import type { BACKEND_GIT_IPC_INVOKE_CHANNELS } from './backend-filesystem-ipc-channels'
 
 export const BACKEND_RUNTIME_CORE_IPC_INVOKE_METHOD = 'runtime-ipc.invoke'
@@ -30,7 +34,8 @@ export function isDocumentInvokeChannel(channel: unknown): boolean {
 
 const unavailableMessages = new Set([
   ...Object.values(backendRoleMessages('runtime')),
-  'Orca disconnected. Try again after it reconnects.'
+  BACKEND_PORT_DISCONNECTED_MESSAGE,
+  LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
 ])
 
 export function coreIpcError(error: unknown): unknown {

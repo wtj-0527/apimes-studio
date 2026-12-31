@@ -165,7 +165,7 @@ export async function actAsBot(request: ActRequest, context: RpcContext, turn?: 
   if (proactiveCard && args.postAt !== undefined) {
     throw new ConnectorActError('connector_invalid_request', 'Cards cannot be scheduled with --at.')
   }
-  if (connectorServiceOff(runtime.getConnectorCloud())) {
+  if (connectorServiceOff(runtime.parts.bots.getConnectorCloud())) {
     const reason = 'This build lacks Slack, GitHub and Linear connectors for event wake-ups.'
     throw new ConnectorActError('connector_not_connected', reason)
   }

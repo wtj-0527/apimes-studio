@@ -1,14 +1,29 @@
 // GC only orcad-owned slots; pin active, rollback, live-daemon and journal versions, skipping collection when recovery state is unreadable.
 import type { OrcadHostTransport } from '../orcad-host-transport'
-import { execCommand, isUnconfirmedSshCommandTermination } from '../../../ssh/remote-exec/remote-exec-command'
+import {
+  execCommand,
+  isUnconfirmedSshCommandTermination
+} from '../../../ssh/remote-exec/remote-exec-command'
 import { APIMES_DAEMON_INSTALL_MODEL } from '../remote-install-model'
 import { gcOldRemoteInstallVersions } from './remote-install-gc'
-import { orcadGcPinnedDirNames, orcadInstallDirNames, type OrcadActivationRecord } from '../../activation/orcad-activation-record'
-import { APIMES_DAEMON_NEVER_LAUNCHED, orcadLivenessAnswerBlocksGc, orcadLivenessProbeCommand } from '../orcad-remote-launch'
+import {
+  orcadGcPinnedDirNames,
+  orcadInstallDirNames,
+  type OrcadActivationRecord
+} from '../../activation/orcad-activation-record'
+import {
+  APIMES_DAEMON_NEVER_LAUNCHED,
+  orcadLivenessAnswerBlocksGc,
+  orcadLivenessProbeCommand
+} from '../orcad-remote-launch'
 import { gcRemoteNodeRuntimeStore } from './remote-node-runtime-store-gc'
 import { orcadRuntimePartnerPins } from '../../activation/orcad-runtime-fallback-store'
 import { readOrcadGcTransactionPins } from '../../activation/orcad-gc-transaction-pins'
-import { isWindowsRemoteHost, joinRemotePath, type RemoteHostPlatform } from '../../../ssh/remote-host/ssh-remote-platform'
+import {
+  isWindowsRemoteHost,
+  joinRemotePath,
+  type RemoteHostPlatform
+} from '../../../ssh/remote-host/ssh-remote-platform'
 import { RELAY_REMOTE_DIR } from '../remote-install-root'
 import { orcadWindowsHomeOpCommand } from '../orcad-remote-windows-node'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'

@@ -16,6 +16,7 @@ import {
   SettingsGroupScrollRows
 } from '@/components/settings/section-layout/SettingsGroup'
 import { BotAppBrandLogo } from '@/components/bots/apps/BotAppBrandLogo'
+import { isUnhostedConnector } from '#shared/bots/connectors/unhosted-connectors'
 import { BOT_CONNECTORS } from '@/components/bots/connectors/bot-connectors'
 import {
   CONNECTOR_LINK_SOURCES,
@@ -277,7 +278,9 @@ export function LinkedAccountsList({
   const title = t('settings.linkedAccounts.title', 'Linked accounts')
   const linksBySource = useMemo(() => Map.groupBy(links, (link) => link.source), [links])
   // Teams has no Link button ("It's me" there does it), so without a link there is nothing to show.
-  const sources = offered.filter((source) => source !== 'teams' || linksBySource.has(source))
+  const sources = offered.filter(
+    (source) => !isUnhostedConnector(source) && (source !== 'teams' || linksBySource.has(source))
+  )
   // One row per link, or one placeholder row for a service with none or a sign-in waiting.
   const rowCount = sources.reduce((count, source) => {
     const linked = linksBySource.get(source)?.length ?? 0

@@ -3,8 +3,15 @@ import { redactString } from '#shared/observability/redactor'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { APIMES_DAEMON_LOG_FILENAME } from './orcad-remote-host-support'
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
-import { isWindowsRemoteHost, joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { orcadWindowsSlotOpCommand, readOrcadWindowsEncodedAnswer } from './orcad-remote-windows-node'
+import {
+  isWindowsRemoteHost,
+  joinRemotePath,
+  type RemoteHostPlatform
+} from '../../ssh/remote-host/ssh-remote-platform'
+import {
+  orcadWindowsSlotOpCommand,
+  readOrcadWindowsEncodedAnswer
+} from './orcad-remote-windows-node'
 import { APIMES_DAEMON_WINDOWS_LOG_TAIL_MARKER } from '../host-state/orcad-windows-host-script'
 import type { OrcadRemoteExecTarget } from './orcad-remote-runtime-control'
 

@@ -1,9 +1,15 @@
 import type { AgentSessionAccountKind } from '../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentModelCatalogSuccess } from '../../native-chat/agent-model-catalog/agent-model-catalog-entry'
 import { CLAUDE_AUTH_ENV_VARS } from '../../claude-accounts/runtime-auth/environment'
-import { isCompleteClaudeModelListing, listedModels } from '../structured/launch/claude-structured-model-catalog'
+import {
+  isCompleteClaudeModelListing,
+  listedModels
+} from '../structured/launch/claude-structured-model-catalog'
 import { claudeCatalogSignedOut } from './claude-model-catalog-signed-out'
-import { claudeFastModeSupport, wireClaudeModels } from '../structured/launch/claude-structured-catalog-listing'
+import {
+  claudeFastModeSupport,
+  wireClaudeModels
+} from '../structured/launch/claude-structured-catalog-listing'
 import { readClaudeSettingsApplied } from '../structured/launch/claude-structured-session-options'
 import { asPlainRecord } from '#shared/validation/plain-record'
 import { withClaudeOwnEndpointModels } from '../../apimes/apimes/apimes-claude-own-endpoint'

@@ -126,7 +126,9 @@ describe.skipIf(BASHES.length === 0).each(BASH_CASES)('bash wrapper ready marker
     writeFileSync(codex, '#!/bin/sh\n[ "$1" = --help ] || echo "ARGS:$*:"\n')
     chmodSync(codex, 0o755)
     const resumeIn = (codexHome: string): string =>
-      run(`PATH="${home}:$PATH"\n`, 'codex resume abc\nexit 0\n', { APIMES_STUDIO_CODEX_HOME: codexHome })
+      run(`PATH="${home}:$PATH"\n`, 'codex resume abc\nexit 0\n', {
+        APIMES_STUDIO_CODEX_HOME: codexHome
+      })
 
     expect(resumeIn(join(home, '.codex'))).toContain('ARGS:resume abc:')
     const forced = 'ARGS:-c cli_auth_credentials_store=file resume abc:'
@@ -136,7 +138,10 @@ describe.skipIf(BASHES.length === 0).each(BASH_CASES)('bash wrapper ready marker
     expect(resumeIn(account)).toContain('ARGS:resume abc:')
     writeFileSync(join(account, '.apimes-studio-managed-home'), 'a1\n')
     expect(resumeIn(account)).toContain(forced)
-    renameSync(join(account, '.apimes-studio-managed-home'), join(account, '.apimes-studio-managed-home-linked'))
+    renameSync(
+      join(account, '.apimes-studio-managed-home'),
+      join(account, '.apimes-studio-managed-home-linked')
+    )
     expect(resumeIn(account)).toContain(forced)
   })
 })

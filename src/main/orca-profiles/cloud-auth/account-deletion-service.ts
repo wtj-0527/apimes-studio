@@ -1,12 +1,30 @@
 import { mainSessionFetch } from '../../network/main-session-fetch'
-import type { AccountDeletionPreviewResult, DesktopAccountDeletionStartResult } from '#shared/orca-profiles/account-deletion'
+import type {
+  AccountDeletionPreviewResult,
+  DesktopAccountDeletionStartResult
+} from '#shared/orca-profiles/account-deletion'
 import { errorMessage } from '#shared/errors/error-message'
-import { ensureActiveOrcaProfile, type ActiveOrcaProfileState } from '../../apimes-profiles/profile-index-store'
-import { runWithFreshOrcaCloudSession, type CloudSessionOperationResult } from '../cloud-session/profile-cloud-session-refresh'
-import { getOrcaCloudAuthConfig, isOrcaCloudDevAuthEnabled, type OrcaCloudAuthConfig } from './profile-cloud-auth-config'
+import {
+  ensureActiveOrcaProfile,
+  type ActiveOrcaProfileState
+} from '../../apimes-profiles/profile-index-store'
+import {
+  runWithFreshOrcaCloudSession,
+  type CloudSessionOperationResult
+} from '../cloud-session/profile-cloud-session-refresh'
+import {
+  getOrcaCloudAuthConfig,
+  isOrcaCloudDevAuthEnabled,
+  type OrcaCloudAuthConfig
+} from './profile-cloud-auth-config'
 import { OrcaCloudRequestError } from './profile-cloud-client'
 import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-store'
-import { AccountDeletionRequestError, fetchOrcaAccountDeletionPreview, startOrcaAccountDeletion, type AccountDeletionStartResponse } from './account-deletion-client'
+import {
+  AccountDeletionRequestError,
+  fetchOrcaAccountDeletionPreview,
+  startOrcaAccountDeletion,
+  type AccountDeletionStartResponse
+} from './account-deletion-client'
 
 function shouldRetryAfterAccessTokenRefresh(error: unknown): boolean {
   return (

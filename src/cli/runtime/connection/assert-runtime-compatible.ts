@@ -1,19 +1,16 @@
-import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
-import { RuntimeClientError } from './types'
 import {
   describeRuntimeCompatBlock,
-  evaluateRuntimeCompat
+  evaluateRuntimeStatusCompat
 } from '../../../shared/remote-runtime/protocol/protocol-compat'
-import * as versions from '../../../shared/remote-runtime/protocol/protocol-version'
-export function assertRuntimeCompatible(status: RuntimeStatus): void {
-  const verdict = evaluateRuntimeCompat({
-    clientProtocolVersion: versions.RUNTIME_PROTOCOL_VERSION,
-    minCompatibleServerProtocolVersion: versions.MIN_COMPATIBLE_RUNTIME_SERVER_VERSION,
-    serverProtocolVersion: status.runtimeProtocolVersion ?? status.protocolVersion,
-    serverMinCompatibleClientProtocolVersion:
-      status.minCompatibleRuntimeClientVersion ?? status.minCompatibleMobileVersion
-  })
+import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
+import { RuntimeClientError } from './types'
+
+export function assertRuntimeCompatible(status: Partial<RuntimeStatus>, server: string): void {
+  const verdict = evaluateRuntimeStatusCompat(status)
   if (verdict.kind === 'blocked') {
-    throw new RuntimeClientError('incompatible_runtime', describeRuntimeCompatBlock(verdict))
+    throw new RuntimeClientError(
+      'incompatible_runtime',
+      describeRuntimeCompatBlock(verdict, server)
+    )
   }
 }

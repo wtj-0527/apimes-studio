@@ -7,7 +7,10 @@ import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
 import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { setThisComputerKey, tellComputerKey } from '../../phone-account-access/this-computer-key'
 import { publishSystemResume, publishSystemSuspend } from '../../power/system-power-lifecycle'
-import { connectorAccountCloudCall, desktopConnectorTokenMint } from '../../connector-cloud/connector-token-mint'
+import {
+  connectorAccountCloudCall,
+  desktopConnectorTokenMint
+} from '../../connector-cloud/connector-token-mint'
 import { readRelayAuthContext } from '../../runtime/mobile-cloud-relay/authentication/relay-auth-context'
 import { exchangeWithAccessTokenRetry } from '../../runtime/mobile-cloud-relay/session-lifecycle/relay-renewal-origin'
 import { DesktopRelayService } from '../../runtime/mobile-cloud-relay/desktop-relay-service'
@@ -16,7 +19,10 @@ import { readCloudSession, signInCloudSession } from './profile-cloud-session-ow
 import { readFreshOrcaCloudSession } from './profile-cloud-session-refresh'
 import { forgetAmbiguousRefreshAttempt } from './profile-cloud-refresh-replay-guard'
 import { orcaCloudSessionKey } from './profile-cloud-session-store'
-import { LocalStatefulCloudServer, SLEEP_FIXTURE_USER } from './local-stateful-cloud-server.test-fixture'
+import {
+  LocalStatefulCloudServer,
+  SLEEP_FIXTURE_USER
+} from './local-stateful-cloud-server.test-fixture'
 
 const EXPIRED_AT = 1_000
 

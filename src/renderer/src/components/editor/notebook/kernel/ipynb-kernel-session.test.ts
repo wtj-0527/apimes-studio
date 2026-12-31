@@ -1,14 +1,24 @@
 // @vitest-environment happy-dom
 
 import { afterEach, expect, it, vi } from 'vitest'
-import type { KernelFrameEvent, KernelStartResult } from '../../../../../../shared/editor/notebooks/notebook-kernel-types'
+import type {
+  KernelFrameEvent,
+  KernelStartResult
+} from '../../../../../../shared/editor/notebooks/notebook-kernel-types'
 import { BACKEND_CONNECTION_CHANGED } from '../../../../../../shared/backend/backend-service-constants'
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { beginEditorPathMove, settleEditorPathMove } from '@/lib/editor/file-operations/editor-path-move-inflight'
+import {
+  beginEditorPathMove,
+  settleEditorPathMove
+} from '@/lib/editor/file-operations/editor-path-move-inflight'
 import { handOffRenamedNotebookKernels } from '@/lib/editor/notebook/ipynb-kernel-rename'
 import { interruptKernel, runCells, selectEnvironment, trustNotebook } from './ipynb-kernel-session'
-import { getSession, notebookBinding, setEnvironment } from '@/lib/editor/notebook/ipynb-kernel-store'
+import {
+  getSession,
+  notebookBinding,
+  setEnvironment
+} from '@/lib/editor/notebook/ipynb-kernel-store'
 
 const {
   startKernel,

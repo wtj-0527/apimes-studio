@@ -4,11 +4,18 @@ import { unlinkSync } from 'node:fs'
 import { lstat, mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import type { ProcessLivenessVerdict } from '../../daemon/endpoint/identity/daemon-incarnation-evidence-types'
-import { parseLinuxStartTicks, readBootIdentity } from '../../agent-hooks/installation/locking/managed-hook-owner-identity'
+import {
+  parseLinuxStartTicks,
+  readBootIdentity
+} from '../../agent-hooks/installation/locking/managed-hook-owner-identity'
 import { isBunStandaloneRuntime } from '#shared/runtime/bun-compiled-executable'
 import { APIMES_STUDIO_APP_RESOURCES_PATH_ENV } from '#shared/runtime/desktop-bun-aot-runtime'
 import { APPIMAGE_NODE_RUNTIME_SEGMENTS } from '#shared/desktop-distribution/appimage/appimage-node-runtime'
-import { resolveAppImageGenerationOfExecutable, type AppImageGenerationLocation, isAppImageCacheKey } from '#shared/desktop-distribution/appimage/appimage-cache-identity'
+import {
+  resolveAppImageGenerationOfExecutable,
+  type AppImageGenerationLocation,
+  isAppImageCacheKey
+} from '#shared/desktop-distribution/appimage/appimage-cache-identity'
 import { hasErrorCode, isFileMissing } from '#shared/errors/errno-code'
 import { APIMES_STUDIO_APPIMAGE_GENERATION_ROOT_ENV } from './appimage-running-generation'
 import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'

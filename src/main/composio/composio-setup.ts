@@ -1,8 +1,15 @@
 // Composio setup in a bot's chat. The owner starts it from Add connector; the bot explains and asks
 // Orca for the card it needs; the owner's clicks reach the bot as hidden card answers, never bubbles.
 import type { BotHomeOf } from '#shared/bots/chats/bot-home-of'
-import { composioUserOfBot, type ComposioAppSignIn, type ComposioConnection } from '../../shared/composio/composio-apps'
-import type { ComposioSetupApp, ComposioSetupCardRef } from '../../shared/composio/composio-setup-card'
+import {
+  composioUserOfBot,
+  type ComposioAppSignIn,
+  type ComposioConnection
+} from '../../shared/composio/composio-apps'
+import type {
+  ComposioSetupApp,
+  ComposioSetupCardRef
+} from '../../shared/composio/composio-setup-card'
 import type { COMPOSIO_SETUP_STARTED_FROM } from '../../shared/rpc-contract/bots-composio-params'
 import type { ComposioBots } from './composio-bots'
 import { applyApimesAgentBrand, agentText } from '#shared/branding/apimes-brand'

@@ -1,4 +1,7 @@
-import { APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV, APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '#shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import {
+  APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
+  APIMES_STUDIO_SCRUB_SAFE_PANE_ENV
+} from '#shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { getAppEnvironment, hasAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { prependOrcaCliDirToChildPath } from '../cli/launchers/orca-cli-child-path'
 import { getManagedWslCliDir, getWslCliCommandName } from '../cli/wsl/wsl-managed-cli'

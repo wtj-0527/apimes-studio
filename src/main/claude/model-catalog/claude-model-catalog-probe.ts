@@ -1,15 +1,31 @@
 import { claudeModelCatalogInputStamp } from './claude-model-catalog-inputs'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
-import { CLAUDE_CLI_FLAG_PROBE_KILL_AFTER_MS, CLAUDE_ULTRACODE_ANY_LEVEL, type ClaudeCliLaunch } from '../cli-capabilities/claude-cli-flag-support'
-import { assertStructuredAgentResolutionCurrent, type StructuredAgentResolutionOperation } from '../../native-chat/agent-launch/structured-agent-command-resolution'
-import { buildClaudeModelListArgs, CLAUDE_MODEL_LIST_STDIN } from '../../../shared/agent-session/options/model-catalog/claude-model-list-probe'
+import {
+  CLAUDE_CLI_FLAG_PROBE_KILL_AFTER_MS,
+  CLAUDE_ULTRACODE_ANY_LEVEL,
+  type ClaudeCliLaunch
+} from '../cli-capabilities/claude-cli-flag-support'
+import {
+  assertStructuredAgentResolutionCurrent,
+  type StructuredAgentResolutionOperation
+} from '../../native-chat/agent-launch/structured-agent-command-resolution'
+import {
+  buildClaudeModelListArgs,
+  CLAUDE_MODEL_LIST_STDIN
+} from '../../../shared/agent-session/options/model-catalog/claude-model-list-probe'
 import { requireLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import { runClaudeBackgroundAttempts } from '../../../shared/text-generation/launch/claude-background-run-isolation'
-import { claudeLaunchExternalAuth, claudeRoutesElsewhere } from '../structured/startup/claude-external-auth'
+import {
+  claudeLaunchExternalAuth,
+  claudeRoutesElsewhere
+} from '../structured/startup/claude-external-auth'
 import { withoutByteOrderMark } from '#shared/text/byte-order-mark'
 import { parseJsonObject } from '../../ai-vault/parsing/session-json-object'
 import { knownCliVersion } from '../../agent-cli-update/agent-cli-installed-version'
-import { installedManagedAgentCommand, installedManagedAgentVersion } from '../../managed-agent-cli/managed-agent-cli-registry'
+import {
+  installedManagedAgentCommand,
+  installedManagedAgentVersion
+} from '../../managed-agent-cli/managed-agent-cli-registry'
 import { withPublishedClaudeModels } from './claude-published-models'
 import { listedModels } from '../structured/launch/claude-structured-model-catalog'
 import { readClaudeCatalogObservation } from './claude-model-catalog-observation'
@@ -17,16 +33,37 @@ import { readClaudeControlResponses } from '../sdk-transport/claude-control-resp
 import { claudeStructuredLaunchArgs } from '../structured/launch/claude-structured-launch-args'
 import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
 import type { ClaudeLoginCheck } from '../../claude-accounts/runtime-auth/claude-login-renewal-due'
-import { claudeListingLogin, claudeUsesOwnLogin, holdListingWithoutOwnLogin, skipWhileLoginRenewalDue } from './claude-listing-login-check'
+import {
+  claudeListingLogin,
+  claudeUsesOwnLogin,
+  holdListingWithoutOwnLogin,
+  skipWhileLoginRenewalDue
+} from './claude-listing-login-check'
 import { claudeConfigDirEnvPatch } from '../structured/launch/claude-config-dir-pin'
-import { envWithPathRelativeTo, catalogListingDirectory } from '../../../shared/shell/command-resolution/node-cli-command-resolution'
-import { resolveClaudeStructuredInvocation, type ClaudeStructuredLaunchPartDeps } from '../structured/launch/claude-structured-launch-resolution'
+import {
+  envWithPathRelativeTo,
+  catalogListingDirectory
+} from '../../../shared/shell/command-resolution/node-cli-command-resolution'
+import {
+  resolveClaudeStructuredInvocation,
+  type ClaudeStructuredLaunchPartDeps
+} from '../structured/launch/claude-structured-launch-resolution'
 import { CLAUDE_DEFAULT_SETTING_SOURCES } from '../structured/launch/claude-discovery-options'
-import { claudeChildHomePath, resolveClaudeChildEnvSources, type ClaudeEnvDeps } from '../structured/launch/claude-structured-child-env'
-import type { AgentModelCatalogProgress, AgentModelCatalogProbe, AgentModelCatalogLookup } from '../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
+import {
+  claudeChildHomePath,
+  resolveClaudeChildEnvSources,
+  type ClaudeEnvDeps
+} from '../structured/launch/claude-structured-child-env'
+import type {
+  AgentModelCatalogProgress,
+  AgentModelCatalogProbe,
+  AgentModelCatalogLookup
+} from '../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
 import type { AgentModelCatalogSuccess } from '../../native-chat/agent-model-catalog/agent-model-catalog-entry'
-import { AgentModelCatalogProbeError, runAgentModelCatalogListing } from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
-
+import {
+  AgentModelCatalogProbeError,
+  runAgentModelCatalogListing
+} from '../../native-chat/agent-model-catalog/agent-model-catalog-probe-runner'
 
 export type ClaudeModelCatalogProbeDeps = ClaudeEnvDeps &
   Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy' | 'cliFlags'> & {
@@ -263,7 +300,9 @@ export function createClaudeModelCatalogProbe(
               {
                 site: 'claude-model-catalog-probe',
                 // The listing runs from the account folder; relative PATH entries still mean the chat's.
-                inheritedEnv: launchDirectory ? envWithPathRelativeTo(listingEnv, launchDirectory) : listingEnv,
+                inheritedEnv: launchDirectory
+                  ? envWithPathRelativeTo(listingEnv, launchDirectory)
+                  : listingEnv,
                 signal,
                 timeoutMs: null,
                 onOutput: (chunk) => {

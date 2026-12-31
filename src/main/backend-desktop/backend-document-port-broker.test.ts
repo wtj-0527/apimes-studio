@@ -5,10 +5,19 @@ import { describe, expect, it, vi } from 'vitest'
 import { BackendDocumentPeers } from '../backend/backend-document-peers'
 import { BackendDocumentSenderLifecycle } from '../backend/backend-document-sender-lifecycle'
 import { requestTerminalTabCloseFromRenderer } from '../window/renderer-relays/terminal-tab-close-request-relay'
-import { createBackendCoreIpcHost, createBackendSyntheticSenderRegistry } from '../backend/backend-core-ipc-host'
+import {
+  createBackendCoreIpcHost,
+  createBackendSyntheticSenderRegistry
+} from '../backend/backend-core-ipc-host'
 import { BackendPortRpc, type BackendPort } from '#shared/backend/backend-port-rpc'
-import { BACKEND_PORT_REQUEST, type BackendDocumentAdmission } from '#shared/backend/backend-service-contract'
-import { acquireBackendPort, type BackendPortIpcRenderer } from '../../preload/backend/acquire-backend-port'
+import {
+  BACKEND_PORT_REQUEST,
+  type BackendDocumentAdmission
+} from '#shared/backend/backend-service-contract'
+import {
+  acquireBackendPort,
+  type BackendPortIpcRenderer
+} from '../../preload/backend/acquire-backend-port'
 import { BackendDocumentPortBroker } from './backend-document-port-broker'
 import type { MessagePortMain, UtilityProcess, WebContents, WebFrameMain } from 'electron'
 

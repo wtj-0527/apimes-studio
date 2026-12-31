@@ -1,4 +1,7 @@
-import { APIMES_DAEMON_WSL_HOLDER_BLOCKED_FILENAME, APIMES_DAEMON_WSL_HOLDER_RELEASE_FILENAME } from '#shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
+import {
+  APIMES_DAEMON_WSL_HOLDER_BLOCKED_FILENAME,
+  APIMES_DAEMON_WSL_HOLDER_RELEASE_FILENAME
+} from '#shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
 import { buildWslExecArgs } from '#shared/shell/wsl/wsl-login-shell-command'
 import { spawnDetachedWithoutInheritance } from '@orca/process-host/isolated-detached-spawn'
 import { resolveWslInteropSpawnCwd } from '../execution/wsl-interop-spawn-directory'

@@ -4,11 +4,25 @@ import { initializeAppProviderOwnerScope } from '../../daemon/process-scopes/ter
 import { recordCodexMigrationPtySpawn } from '../../codex/history/backfill/desktop-codex-session-migration'
 import { app } from 'electron'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
-import { registerDesktopDaemonRetry, reportDaemonError, withManualRetry } from './desktop-daemon-retry'
+import {
+  registerDesktopDaemonRetry,
+  reportDaemonError,
+  withManualRetry
+} from './desktop-daemon-retry'
 import { getLocalPtyProvider } from '../../providers/pty/registry'
 import { hasInProcessTerminalSessions } from '../../providers/pty/kill-all'
-import { getHostDaemonLaunchSignal, isHostQuitPending, isHostStoppingOrShuttingDown } from '../../host/host-shutdown-state'
-import { getDaemonEndpointFacts, getDaemonLifecycleEpoch, getDaemonProvider, listLiveDaemonPtyIds, type DeferredDaemonInitContext } from '../../daemon/providers/lifecycle/daemon-provider-state'
+import {
+  getHostDaemonLaunchSignal,
+  isHostQuitPending,
+  isHostStoppingOrShuttingDown
+} from '../../host/host-shutdown-state'
+import {
+  getDaemonEndpointFacts,
+  getDaemonLifecycleEpoch,
+  getDaemonProvider,
+  listLiveDaemonPtyIds,
+  type DeferredDaemonInitContext
+} from '../../daemon/providers/lifecycle/daemon-provider-state'
 import { RetiredMacPrimaryBlockedError } from '../../daemon/executable-host/macos/macos-retired-primary'
 import { initDaemonPtyProvider } from '../../daemon/providers/lifecycle/daemon-provider-init'
 import { repairExistingDaemonHistoryDirPermissions } from '../../daemon/launch/daemon-launch-paths'
@@ -19,7 +33,10 @@ import { resolveTerminalSpawnAdmissionMode } from '../../daemon/admission/termin
 import { reconcileCodexPaneAccountsWithLivePtys } from '../../codex/configuration/homes/codex-pane-account-registry'
 import { inspectRecordedRetainedCodexPanes } from '../../codex/configuration/homes/codex-retained-pane-inspection'
 import type { CodexPaneHomeRoute } from '../../codex/configuration/homes/codex-pane-account-registry-types'
-import { applyHookSettings, hookServerSettings } from '../../agent-hooks/installation/agent-hook-host-settings'
+import {
+  applyHookSettings,
+  hookServerSettings
+} from '../../agent-hooks/installation/agent-hook-host-settings'
 import { pendingAgentHookBirthProof } from '../../agent-hooks/installation/agent-hook-birth-proof'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { createLocalTmuxManagedPtyResolver } from '../../agent-hooks/observations/local-tmux-managed-pty'

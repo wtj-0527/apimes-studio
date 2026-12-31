@@ -132,12 +132,18 @@ describe('doc-preview retention subresource invalidation', () => {
       ])
       trackDocPreviewCommit(guest, pageUrl)
       expect(
-        (await handleDocPreviewRequest(new Request(`apimes-studio-preview://${grant.id}/docs/styles.css`)))
-          .status
+        (
+          await handleDocPreviewRequest(
+            new Request(`apimes-studio-preview://${grant.id}/docs/styles.css`)
+          )
+        ).status
       ).toBe(200)
       expect(
-        (await handleDocPreviewRequest(new Request(`apimes-studio-preview://${grant.id}/docs/data.json`)))
-          .status
+        (
+          await handleDocPreviewRequest(
+            new Request(`apimes-studio-preview://${grant.id}/docs/data.json`)
+          )
+        ).status
       ).toBe(200)
       await initialStats
 
@@ -145,8 +151,11 @@ describe('doc-preview retention subresource invalidation', () => {
       const refreshedData = host.nextStat('docs/data.json')
       stats.set('docs/data.json', { mtime: 1500, size: 30 })
       expect(
-        (await handleDocPreviewRequest(new Request(`apimes-studio-preview://${grant.id}/docs/data.json`)))
-          .status
+        (
+          await handleDocPreviewRequest(
+            new Request(`apimes-studio-preview://${grant.id}/docs/data.json`)
+          )
+        ).status
       ).toBe(200)
       await refreshedData
 

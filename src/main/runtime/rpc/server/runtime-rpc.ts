@@ -1,10 +1,10 @@
 // Why: the single security boundary for the bundled CLI — auth-token enforcement, metadata publication, transport orchestration.
 import type { BotShareProvisionPhoneParams } from '../../../../shared/bots/sharing/bot-share-phone'
-import type { PhoneApprovals } from '../../../phone-account-access/phone-approvals'
 import type { DesktopPairingNotification } from '../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import {
   APIMES_DAEMON_IDLE_STOP_CLOSE_CODE,
   APIMES_DAEMON_IDLE_STOP_CLOSE_REASON,
+  APIMES_DAEMON_IDLE_STOP_TERMINALS_ENDED_REASON,
   APIMES_DAEMON_STOPPING_CLOSE_CODE,
   APIMES_DAEMON_STOPPING_CLOSE_REASON
 } from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-stop-signal'
@@ -32,6 +32,7 @@ import type {
   OrcaRuntimeRpcServerOptions
 } from './runtime-rpc-pairing-types'
 import { createRuntimeRpcParts, type RuntimeRpcParts } from './runtime-rpc-parts'
+import type { PhoneApprovals } from '../../../phone-account-access/phone-approvals'
 
 export type RuntimeRpcClientActivity = {
   openConnections: number
@@ -42,26 +43,34 @@ export type RuntimeRpcClientActivity = {
 /** The runtime's RPC server: its public face, over the parts that listen, admit, pair and dispatch. */
 export class OrcaRuntimeRpcServer implements BotShareDevices {
   protected readonly parts: RuntimeRpcParts
+  private startEnded = false
   private readonly runtime: OrcaRuntimeRpcServerOptions['runtime']
 
   async publishedComputerName() {
-    await this.runtime.machineNameReady()
-    return this.runtime.readMachineName().slice(0, 64)
+    await this.runtime.parts.host.machineNameReady()
+    return this.runtime.parts.host.readMachineName().slice(0, 64)
   }
 
   constructor(options: OrcaRuntimeRpcServerOptions) {
     const { runtime, userDataPath } = options
     this.runtime = runtime
     this.parts = createRuntimeRpcParts(options)
-    runtime.configureNotificationDismissalStore(userDataPath)
-    runtime.setHasPairedRemoteClients?.(this.parts.identity.hasPairedRemoteClients)
+    runtime.parts.events.mobileNotifications.configureDismissalStore(userDataPath)
+    runtime.parts.host.setHasPairedRemoteClients(this.parts.identity.hasPairedRemoteClients)
     // Its share device store owns teammates' devices; the share list and connector reach them here.
-    runtime.botShareDevices = this
+    runtime.parts.host.botShareDevices = this
     this.parts.sharingCutoff.follow()
   }
 
   start(): Promise<void> {
-    return this.parts.lifecycle.start()
+    return this.parts.lifecycle.start().finally(() => {
+      this.startEnded = true
+    })
+  }
+
+  /** Whether a missing device list is final for now: it could not be loaded, or never will be. */
+  pairedDevicesSettled(): boolean {
+    return this.startEnded || this.getDeviceRegistry() !== null
   }
 
   stop(): Promise<void> {
@@ -76,12 +85,16 @@ export class OrcaRuntimeRpcServer implements BotShareDevices {
     }
   }
 
-  /** Refuses every later message undispatched; 4410 promises nothing unanswered ran, else 1012. */
-  fenceForIdleStop(): void {
+  /** Refuses every later message undispatched; 4410 promises nothing unanswered ran, else 1012.
+   *  Only the reason tells that no terminal is left: older desktops redial after a 1012. */
+  fenceForIdleStop(terminalsGone: boolean): void {
     const clean = this.parts.admission.fenceForIdleStop()
+    const idleReason = terminalsGone
+      ? APIMES_DAEMON_IDLE_STOP_TERMINALS_ENDED_REASON
+      : APIMES_DAEMON_IDLE_STOP_CLOSE_REASON
     this.parts.sockets.current?.closeAllConnections(
       clean ? APIMES_DAEMON_IDLE_STOP_CLOSE_CODE : APIMES_DAEMON_STOPPING_CLOSE_CODE,
-      clean ? APIMES_DAEMON_IDLE_STOP_CLOSE_REASON : APIMES_DAEMON_STOPPING_CLOSE_REASON
+      clean ? idleReason : APIMES_DAEMON_STOPPING_CLOSE_REASON
     )
   }
 
@@ -227,7 +240,7 @@ export class OrcaRuntimeRpcServer implements BotShareDevices {
 
   /** The phones waiting for a person here; read by the app's own window, never over RPC. */
   phoneApprovals(): PhoneApprovals | null {
-    return this.runtime.phoneAccess?.approvals ?? null
+    return this.runtime.parts.bots.phoneAccess?.approvals ?? null
   }
 
   endAccountPhones(removedSessionIds?: readonly string[]): void {

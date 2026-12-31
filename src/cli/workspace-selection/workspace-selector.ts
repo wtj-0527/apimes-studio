@@ -5,7 +5,11 @@ import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { assertLocalCwdWorktreeSelector } from '../hosts/local-environment-selector'
 import { isLaunchedByAnotherRuntime } from '../runtime/connection/runtime-source-fence'
-import { getOptionalStringFlag, getPresentStringFlag, getRequiredStringFlag } from '../arguments/flags'
+import {
+  getOptionalStringFlag,
+  getPresentStringFlag,
+  getRequiredStringFlag
+} from '../arguments/flags'
 import { callerWslFolder } from './caller-cwd-containment'
 import { readEnclosingWorkspaceCatalog } from './enclosing-workspace-catalog'
 import { SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
@@ -14,7 +18,18 @@ import type { ExecutionHostId } from '../../shared/execution-host/execution-host
 import type { CatalogRow } from './workspace-catalog-row'
 import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
 import { parseWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
-import { getCallerExecutionHostId, getCallerWorkspaceIds, hasEnclosingOwnerTie, selectWorktreeCreateCwdContext, selectEnclosingWorktreeSelectionOnHost, selectCallerTerminalWorkspace, selectWorktreeIdOnHost, selectorPurpose, type WorkspaceSelectionPurpose, type HostScopedWorktreeSelection } from './caller-host-worktree-selection'
+import {
+  getCallerExecutionHostId,
+  getCallerWorkspaceIds,
+  hasEnclosingOwnerTie,
+  selectWorktreeCreateCwdContext,
+  selectEnclosingWorktreeSelectionOnHost,
+  selectCallerTerminalWorkspace,
+  selectWorktreeIdOnHost,
+  selectorPurpose,
+  type WorkspaceSelectionPurpose,
+  type HostScopedWorktreeSelection
+} from './caller-host-worktree-selection'
 
 export function buildCurrentWorktreeSelector(cwd: string): string {
   return `path:${resolvePath(cwd)}`

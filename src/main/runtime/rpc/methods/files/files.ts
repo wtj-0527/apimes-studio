@@ -1,14 +1,26 @@
 import type { z } from 'zod'
-import { BOT_FOLDER_READ, confinedFolderRead, confinedPathsExist, projectFolderLinkOptions } from './files-bot-folder-read'
+import {
+  BOT_FOLDER_READ,
+  confinedFolderRead,
+  confinedPathsExist,
+  projectFolderLinkOptions
+} from './files-bot-folder-read'
 import { notShared, defineMethod } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
 import { FILE_WATCH_METHOD } from './files-watch-method'
 import { FILE_MUTATION_METHODS } from './files-mutation-methods'
 import { dirListingPageCache } from './files-read-dir-page'
 import { FILE_STAGED_SAVE_METHODS } from './files-staged-save-methods'
-import { assertDirListingWithinRemoteBudget, remoteFileContentBudget } from './files-remote-content-budget'
+import {
+  assertDirListingWithinRemoteBudget,
+  remoteFileContentBudget
+} from './files-remote-content-budget'
 import { limitQuickOpenSearchReplyBySerializedBytes } from '../../../../../shared/quick-open/quick-open-transport-budget'
-import { FileOpen, FileRead, WorktreeSelector } from '../../../../../shared/rpc-contract/filesystem/files-target-params'
+import {
+  FileOpen,
+  FileRead,
+  WorktreeSelector
+} from '../../../../../shared/rpc-contract/filesystem/files-target-params'
 import { FILE_TERMINAL_ARTIFACT_METHODS } from './files-terminal-artifact-methods'
 import { FILE_SEARCH_METHODS } from './files-search-methods'
 import { MEMBER_OWN, MEMBER_SCOPED } from '../../callers/rpc-method-callers'
@@ -18,7 +30,7 @@ import * as paramsSchema from '../../../../../shared/rpc-contract/filesystem/fil
 
 type FileOpenParams = z.infer<typeof FileOpen>
 type FileReadParams = z.infer<typeof FileRead>
-type FilePathsExistParams = z.infer<typeof FilePathsExist>
+type FilePathsExistParams = z.infer<typeof paramsSchema.FilePathsExist>
 
 export const FILE_METHODS = [
   defineMethod({

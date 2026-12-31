@@ -1,6 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { constants, createReadStream, createWriteStream } from 'node:fs'
-import { access, chmod, mkdir, open, readFile, rename, rm, statfs, writeFile } from 'node:fs/promises'
+import {
+  access,
+  chmod,
+  mkdir,
+  open,
+  readFile,
+  rename,
+  rm,
+  statfs,
+  writeFile
+} from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -10,12 +20,25 @@ import { runProcess } from '@orca/process-host'
 import { DAEMON_JIT_RUNTIME_NAME } from '#shared/runtime/desktop-bun-aot-runtime'
 import { buildOrcaInternalChildArgs } from '#shared/runtime/orcad-internal-child'
 import { normalizeTagToVersion } from '#shared/updater/release-channel'
-import { pickAllowedEnv, RUNTIME_ENV_ALLOWLIST } from '../ai-vault/scan-service/session-scanner-service-env'
+import {
+  pickAllowedEnv,
+  RUNTIME_ENV_ALLOWLIST
+} from '../ai-vault/scan-service/session-scanner-service-env'
 import { describeBinary } from './bun-aot-first-run-scan'
 import { fetchChecksumText, parseSha256Line } from './bun-aot-runtime-checksum'
 import { bunAotRuntimeInstallPath, releaseAssetUrl } from './bun-aot-runtime-download'
-import { BunAotDownloadError, DEFAULT_READ_IDLE_TIMEOUT_MS, streamBinaryWithRetries, throwIfAborted } from './bun-aot-runtime-stream'
-import { isUnfinishedCheck, keepDownload, takeKeptDownload, type KeptDownload } from './daemon-jit-unfinished-check'
+import {
+  BunAotDownloadError,
+  DEFAULT_READ_IDLE_TIMEOUT_MS,
+  streamBinaryWithRetries,
+  throwIfAborted
+} from './bun-aot-runtime-stream'
+import {
+  isUnfinishedCheck,
+  keepDownload,
+  takeKeptDownload,
+  type KeptDownload
+} from './daemon-jit-unfinished-check'
 import { errorMessage } from '../../shared/errors/error-message'
 
 const MIB = 1024 * 1024

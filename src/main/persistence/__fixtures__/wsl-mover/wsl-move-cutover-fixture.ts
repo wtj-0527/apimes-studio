@@ -1,6 +1,11 @@
 import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '#shared/orcad-migration/orcad-migration-manifest-validation'
 import type { OrcadMigrationDormantStatePayload } from '#shared/orcad-migration/orcad-migration-manifest'
-import { wslMoveCutoverVersionFor, wslMoveJournalKey, type WslMoveCutover, type WslMoveCutoverPhase } from '#shared/wsl-move/wsl-move-cutover'
+import {
+  wslMoveCutoverVersionFor,
+  wslMoveJournalKey,
+  type WslMoveCutover,
+  type WslMoveCutoverPhase
+} from '#shared/wsl-move/wsl-move-cutover'
 import { computeOrcadMigrationManifestSha256 } from '../../../orcad/migration/orcad-migration-manifest-digest'
 
 export function wslMoveCutoverFixture(

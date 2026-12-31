@@ -1,12 +1,26 @@
 // A content-addressed Node script avoids cmd/PowerShell quoting and EDR-scored encoded execution; base64 replies survive console code pages.
 import { createHash } from 'node:crypto'
+import { APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_BUILD_HASH_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-build-identity'
 import { APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
-import { APIMES_DAEMON_STOP_REQUEST_FILENAME, APIMES_DAEMON_STOP_REQUESTS_CAPABILITY } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import {
+  APIMES_DAEMON_STOP_REQUEST_FILENAME,
+  APIMES_DAEMON_STOP_REQUESTS_CAPABILITY
+} from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 import { APIMES_DAEMON_STDIO_BRIDGE_FUNCTION } from '../lifecycle/stdio-bridge/orcad-stdio-bridge-script'
-import { APIMES_DAEMON_WINDOWS_FENCE_PRELUDE, APIMES_DAEMON_WINDOWS_HOST_FENCE_OPS } from './orcad-windows-host-fence-ops'
-import { APIMES_DAEMON_WINDOWS_HOST_STATE_OPS, type OrcadWindowsHostStateOp } from './orcad-windows-host-state-ops'
-import { APIMES_DAEMON_READINESS_FILENAME, APIMES_DAEMON_READINESS_MAX_BYTES, APIMES_DAEMON_WINDOWS_PROCESS_FILENAME } from '../install/orcad-remote-host-support'
+import {
+  APIMES_DAEMON_WINDOWS_FENCE_PRELUDE,
+  APIMES_DAEMON_WINDOWS_HOST_FENCE_OPS
+} from './orcad-windows-host-fence-ops'
+import {
+  APIMES_DAEMON_WINDOWS_HOST_STATE_OPS,
+  type OrcadWindowsHostStateOp
+} from './orcad-windows-host-state-ops'
+import {
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES,
+  APIMES_DAEMON_WINDOWS_PROCESS_FILENAME
+} from '../install/orcad-remote-host-support'
 import * as artifacts from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 
 export const APIMES_DAEMON_RECORD_ABSENT_MARKER = '__APIMES_DAEMON_RECORD_ABSENT__'

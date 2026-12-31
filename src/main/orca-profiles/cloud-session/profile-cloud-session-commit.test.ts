@@ -197,7 +197,9 @@ describe('commitExchangedCloudSession', () => {
     expect((await saving).status).toBe('cancelled')
     expect((await leaving).auth.state).toBe('local')
     expect(storedRefreshToken()).toBeNull()
-    expect((await revokedTokens()).sort()).toEqual(['a-token', 'b-token'])
+    await vi.waitFor(async () =>
+      expect((await revokedTokens()).sort()).toEqual(['a-token', 'b-token'])
+    )
   })
 
   it('retries a failed session load before revoking the saved account on sign-out', async () => {
@@ -217,7 +219,7 @@ describe('commitExchangedCloudSession', () => {
     })
     expect((await loadDesktopSession(profileId, userDataPath))?.status).toBe('unreadable')
     expect((await signOutCurrentOrcaProfile(userDataPath)).auth.state).toBe('local')
-    expect(await revokedTokens()).toEqual(['a-token'])
+    await vi.waitFor(async () => expect(await revokedTokens()).toEqual(['a-token']))
   })
 
   it('retains the rotation across a lost sealing reply without writing plaintext', async () => {

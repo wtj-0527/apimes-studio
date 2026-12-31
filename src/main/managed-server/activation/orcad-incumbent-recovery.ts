@@ -3,13 +3,32 @@ import { execOrcadStateMutation } from '../host-state/orcad-state-mutation-exec'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
-import { APIMES_DAEMON_STATE_SNAPSHOT_DIR, type OrcadActivationRecord } from './orcad-activation-record'
+import {
+  APIMES_DAEMON_STATE_SNAPSHOT_DIR,
+  type OrcadActivationRecord
+} from './orcad-activation-record'
 import type { OrcadActivateTransaction, OrcadSnapshotVerdict } from './orcad-activation-transaction'
-import type { OrcadCandidateProcess, OrcadCandidateStop } from './orcad-foreground-candidate-process'
-import { clearOrcadStateSnapshotMembersCommand, compareOrcadStateSnapshotCommand, orcadSnapshotIsUnchanged, parseOrcadSnapshotRestore, restoreOrcadStateSnapshotCommand } from '../host-state/orcad-state-snapshot'
+import type {
+  OrcadCandidateProcess,
+  OrcadCandidateStop
+} from './orcad-foreground-candidate-process'
+import {
+  clearOrcadStateSnapshotMembersCommand,
+  compareOrcadStateSnapshotCommand,
+  orcadSnapshotIsUnchanged,
+  parseOrcadSnapshotRestore,
+  restoreOrcadStateSnapshotCommand
+} from '../host-state/orcad-state-snapshot'
 import { execOrcadRemote } from '../install/orcad-remote-runtime-control'
 import type { OrcadSlotProcess } from '../install/orcad-never-ready-process'
-import { dataRootOwnerAdmission, ensureOrcadSlotServing, launchOrcadSlot, quiesceInterruptedOrcadSlot, type OrcadSlotIdentity, type OrcadSlotOptions } from './orcad-recovery-slot'
+import {
+  dataRootOwnerAdmission,
+  ensureOrcadSlotServing,
+  launchOrcadSlot,
+  quiesceInterruptedOrcadSlot,
+  type OrcadSlotIdentity,
+  type OrcadSlotOptions
+} from './orcad-recovery-slot'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import { APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE } from '#shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 

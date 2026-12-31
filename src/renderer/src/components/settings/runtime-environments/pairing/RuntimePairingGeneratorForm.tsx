@@ -2,7 +2,11 @@ import { Link2, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '../../../ui/button'
 import { parseServerShareAddress } from '#shared/remote-runtime/pairing/server-share-address'
 import { GeneratedUrlRow, UnavailableUrlRow } from './RuntimePairingGeneratedUrlRows'
-import { runtimePairingReachForIntent, type RuntimePairingIntent, type RuntimePairingInterface } from './runtime-pairing-link-state'
+import {
+  runtimePairingReachForIntent,
+  type RuntimePairingIntent,
+  type RuntimePairingInterface
+} from './runtime-pairing-link-state'
 import type { RuntimePairingReach } from '#shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { RuntimePairingLinkExpiry } from './use-runtime-pairing-link-expiry'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'

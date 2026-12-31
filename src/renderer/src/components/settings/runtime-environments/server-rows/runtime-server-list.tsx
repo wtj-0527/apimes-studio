@@ -51,7 +51,8 @@ type RuntimeServerListProps = {
   onConnect: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onDisconnect: (environment: PublicKnownRuntimeEnvironment) => void
   onSwitchLocal?: () => Promise<boolean>
-  onRemove: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
+  onRemove: (environment: PublicKnownRuntimeEnvironment, clearDefault?: boolean) => Promise<boolean>
+  canClearDefault?: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onMakeDefault: (
     environment: PublicKnownRuntimeEnvironment,
     trigger: HTMLButtonElement | null
@@ -78,6 +79,7 @@ export function RuntimeServerList({
   onDisconnect,
   onSwitchLocal,
   onRemove,
+  canClearDefault,
   onMakeDefault,
   onCheckForUpdates,
   onRecheck,
@@ -127,6 +129,7 @@ export function RuntimeServerList({
           onDisconnect,
           onSwitchLocal,
           onRemove,
+          canClearDefault,
           onMakeDefault,
           onCheckForUpdates,
           onRefreshSshTargets: () => void reload().catch(() => {}),

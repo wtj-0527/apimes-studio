@@ -1,7 +1,10 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
 import type { ParseError } from 'jsonc-parser'
 import type { SFTPWrapper } from 'ssh2'
-import type { AgentHookInstallState, AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
+import type {
+  AgentHookInstallState,
+  AgentHookInstallStatus
+} from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { errorMessage } from '../../shared/errors/error-message'
 import { buildWindowsAgentHookPostCommand } from '../agent-hooks/installation/commands/windows-agent-hook-post-command'
@@ -9,13 +12,42 @@ import { hooksJsonErrorStatus } from '../agent-hooks/installation/configuration/
 import { writeHooksJson } from '../agent-hooks/installation/configuration/hooks-json-write'
 import { writeManagedScript } from '../agent-hooks/installation/scripts/managed-hook-script-write'
 import { refreshManagedScriptIfPresent } from '../agent-hooks/installation/scripts/managed-hook-script-refresh'
-import { readTextFileRemote, writeTextFileRemoteAtomic } from '../agent-hooks/installation/remote/hook-text-files-remote'
+import {
+  readTextFileRemote,
+  writeTextFileRemoteAtomic
+} from '../agent-hooks/installation/remote/hook-text-files-remote'
 import { writeManagedScriptRemote } from '../agent-hooks/installation/scripts/managed-script-write-remote'
-import { buildPosixHookPayloadCapture, buildPosixHookSpoolLines, buildWindowsCmdPaneEarlyExitLine } from '../agent-hooks/installation/scripts/hook-stdin-contract'
+import {
+  buildPosixHookPayloadCapture,
+  buildPosixHookSpoolLines,
+  buildWindowsCmdPaneEarlyExitLine
+} from '../agent-hooks/installation/scripts/hook-stdin-contract'
 import { buildPosixAgentHookPostCommand } from '../agent-hooks/installation/scripts/hook-post-command'
-import { buildMuseManagedHooksFile, getMuseConfigPath, getMuseManagedCommand, getMuseManagedCommandMatcher, getMuseManagedHooksPath, getMuseManagedScriptPath, getMuseRemoteConfigPath, getMuseRemoteManagedCommand, getMuseRemoteManagedHooksPath, MUSE_HOOK_EVENTS, readManagedMuseHookEvents, refreshMuseManagedHooksFile } from './hook-settings'
-import { hasOrcaEnvVars, MUSE_MANAGED_HOOK_ENV_VARS, parseMuseSettingsText, readMuseSettingsSource, serializeMuseSettings } from './hook-config-json'
-import { managedMuseAccountConfigHomes, readManagedMuseAccountConfigHomes } from './muse-managed-account-env'
+import {
+  buildMuseManagedHooksFile,
+  getMuseConfigPath,
+  getMuseManagedCommand,
+  getMuseManagedCommandMatcher,
+  getMuseManagedHooksPath,
+  getMuseManagedScriptPath,
+  getMuseRemoteConfigPath,
+  getMuseRemoteManagedCommand,
+  getMuseRemoteManagedHooksPath,
+  MUSE_HOOK_EVENTS,
+  readManagedMuseHookEvents,
+  refreshMuseManagedHooksFile
+} from './hook-settings'
+import {
+  hasOrcaEnvVars,
+  MUSE_MANAGED_HOOK_ENV_VARS,
+  parseMuseSettingsText,
+  readMuseSettingsSource,
+  serializeMuseSettings
+} from './hook-config-json'
+import {
+  managedMuseAccountConfigHomes,
+  readManagedMuseAccountConfigHomes
+} from './muse-managed-account-env'
 import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 // Muse allowlists hook environment variables; persist Orca coordinates to preserve attribution.

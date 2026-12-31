@@ -6,7 +6,18 @@ import { dirname, join } from 'node:path'
 import { quoteWindowsArgument } from '@orca/process-host/windows-command-line'
 import { isBunCompiledExecutable } from '#shared/runtime/bun-compiled-executable'
 import { deleteEnvKeys } from '#shared/runtime/install-sibling-require'
-import { formatWindowsBreakawayLaunchReport, WINDOWS_BREAKAWAY_ENV_FLAG, WINDOWS_BREAKAWAY_EXIT_CODES, WINDOWS_BREAKAWAY_LAUNCH_FLAG, WINDOWS_BREAKAWAY_PROCESS_FILE_FLAG, WINDOWS_BREAKAWAY_STDERR_FLAG, WINDOWS_BREAKAWAY_STDERR_KEEP_PREVIOUS_FLAG, WINDOWS_BREAKAWAY_STDOUT_FLAG, type WindowsBreakawayLaunchContract, type WindowsBreakawayLaunchReport } from '#shared/remote-runtime/orcad-lifecycle/windows-breakaway-launch'
+import {
+  formatWindowsBreakawayLaunchReport,
+  WINDOWS_BREAKAWAY_ENV_FLAG,
+  WINDOWS_BREAKAWAY_EXIT_CODES,
+  WINDOWS_BREAKAWAY_LAUNCH_FLAG,
+  WINDOWS_BREAKAWAY_PROCESS_FILE_FLAG,
+  WINDOWS_BREAKAWAY_STDERR_FLAG,
+  WINDOWS_BREAKAWAY_STDERR_KEEP_PREVIOUS_FLAG,
+  WINDOWS_BREAKAWAY_STDOUT_FLAG,
+  type WindowsBreakawayLaunchContract,
+  type WindowsBreakawayLaunchReport
+} from '#shared/remote-runtime/orcad-lifecycle/windows-breakaway-launch'
 import { APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 
 /** Both bundles stage the addon under this name beside their entry script. */

@@ -2,10 +2,19 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { computeSkillPackageDigest, parseSkillPackageManifest, validateSkillPackageName, type SkillPackageManifestV1 } from '#shared/skills/packages/skill-package-manifest'
+import {
+  computeSkillPackageDigest,
+  parseSkillPackageManifest,
+  validateSkillPackageName,
+  type SkillPackageManifestV1
+} from '#shared/skills/packages/skill-package-manifest'
 import { summarizeSkillMarkdown } from '#shared/skills/discovery/skill-metadata'
 import { startSkillPhaseOperation } from '../observability/skill-operation-observability'
-import { observedSkillPackagesMatch, observeSkillPackage, type ObservedSkillPackage } from './skill-package-identity'
+import {
+  observedSkillPackagesMatch,
+  observeSkillPackage,
+  type ObservedSkillPackage
+} from './skill-package-identity'
 import { extractSkillPackageArchive } from './skill-package-extraction'
 import { writeSkillTarGzip, type SkillTarWriteEntry } from './skill-package-tar'
 import { copyPath } from '#shared/copy-path'

@@ -5,19 +5,37 @@ import { randomUUID } from 'node:crypto'
 import { assertRuntimeEnvironmentNotReconciling } from '../../../shared/remote-runtime/host-catalog/runtime-environment-reconciliation-record'
 import { listEnvironments } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { addManagedOrcadEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-managed-orcad-store'
-import { getOrcadSshDeployment, redactRuntimeEnvironment } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
-import { APIMES_DAEMON_MANAGED_REMOTE_PORT, type OrcadManagedDeferral, type OrcadManagedDeployResult } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import {
+  getOrcadSshDeployment,
+  redactRuntimeEnvironment
+} from '../../../shared/remote-runtime/host-catalog/runtime-environments'
+import {
+  APIMES_DAEMON_MANAGED_REMOTE_PORT,
+  type OrcadManagedDeferral,
+  type OrcadManagedDeployResult
+} from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import { getManagedOrcadFenceEnvironmentId } from '../../../shared/remote-runtime/ssh/managed-orcad-ssh-owner'
 import { runTargetLifecycle } from '../../ssh/targets/ssh-target-lifecycle-queue'
 import { materializeOrcadArtifact } from '../../orcad/artifact-slots/orcad-artifact-materializer'
-import { closeOrcadManagedTunnel, ensureOrcadManagedTunnel, startOrcadManagedTunnel } from './orcad-managed-tunnel'
+import {
+  closeOrcadManagedTunnel,
+  ensureOrcadManagedTunnel,
+  startOrcadManagedTunnel
+} from './orcad-managed-tunnel'
 import { recoverInterruptedOrcadActivation } from '../activation/orcad-activation-recovery'
-import { createOrcadConnectStateReader, APIMES_DAEMON_CONNECT_STATE_READ, orcadConnectStateHints } from '../activation/orcad-connect-state-snapshot'
+import {
+  createOrcadConnectStateReader,
+  APIMES_DAEMON_CONNECT_STATE_READ,
+  orcadConnectStateHints
+} from '../activation/orcad-connect-state-snapshot'
 import { wakeAlreadyActiveOrcad } from './orcad-already-active-wake'
 import { readOrcadActivationRecord } from '../activation/orcad-activation-record-store'
 import { resolveOrcadRemoteContext, type OrcadRemoteContext } from '../install/orcad-remote-context'
 import { holdWslForSshUpgrade } from '../../wsl/execution/wsl-ssh-upgrade-hold'
-import { adoptRunningOrcadVersion, type OrcadRunningAdoption } from '../activation/orcad-running-version-adoption'
+import {
+  adoptRunningOrcadVersion,
+  type OrcadRunningAdoption
+} from '../activation/orcad-running-version-adoption'
 import { readLocalFullVersion } from '../install/remote-versioned-install'
 import { APIMES_DAEMON_ACTIVATION_POLICY_REFUSED_CODE } from '../activation/orcad-installed-activation'
 import type { OrcadDeployOptions } from '../install/orcad-remote-deploy'
@@ -28,8 +46,13 @@ import { resolveOrcadMigrationFence } from '../../ssh/migration-source/orcad-mig
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import { findCollidingEnvironmentName } from '../../../shared/remote-runtime/host-catalog/runtime-environment-name-collision'
 import { deployedOrcadTunnelChecks } from './orcad-managed-tunnel-identity'
-import { isForceableOrcadDeferral, managedOrcadDeployPolicy, managedOrcadSlot, probeManagedOrcadReadiness, requireManagedOrcadInfrastructure } from './orcad-managed-runtime-context'
-
+import {
+  isForceableOrcadDeferral,
+  managedOrcadDeployPolicy,
+  managedOrcadSlot,
+  probeManagedOrcadReadiness,
+  requireManagedOrcadInfrastructure
+} from './orcad-managed-runtime-context'
 
 export async function createManagedOrcadEnvironment(
   userDataPath: string,

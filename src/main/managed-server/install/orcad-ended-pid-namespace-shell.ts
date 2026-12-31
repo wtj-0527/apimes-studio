@@ -54,18 +54,18 @@ export function posixEndedPidNamespaceShellFunction(host: RemoteHostPlatform): s
 }
 
 /**
- * `orcad_lk_reclaimed`: the slot's own server proved that a same-boot lock's holder in another PID
+ * `apimes_studio_lk_reclaimed`: the slot's own server proved that a same-boot lock's holder in another PID
  * namespace (a killed container) is dead, and cleared exactly the lock it checked. The guard asks it
  * instead of judging, so both agree, and no launch marker changes before that answer. Only a REFUSED
  * socket is worth asking about, and a Node slot without the command would start serving.
  */
 export function posixReclaimEndedHolderShellFunction(host: RemoteHostPlatform): string[] {
-  const reclaim = `${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} ${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} "$orcad_ud" --yes`
+  const reclaim = `${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} ${APIMES_DAEMON_STALE_LOCK_DATA_ROOT_FLAG} "$apimes_studio_ud" --yes`
   return host.os === 'darwin'
     ? []
     : [
-        'orcad_lk_reclaimed() { [ "${orcad_leg_probe:-$orcad_ns_probe}" = REFUSED ] || return 1; ' +
-          `( unset BUN_BE_BUN BUN_OPTIONS; if [ -x "$orcad_standalone" ]; then "$orcad_standalone" ${reclaim}; ` +
-          `else grep -qF -- ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} "$orcad_server" && orcad_pick_rt && "$orcad_runtime" "$orcad_launcher" ${reclaim}; fi ) >/dev/null 2>&1 </dev/null; };`
+        'apimes_studio_lk_reclaimed() { [ "${apimes_studio_leg_probe:-$apimes_studio_ns_probe}" = REFUSED ] || return 1; ' +
+          `( unset BUN_BE_BUN BUN_OPTIONS; if [ -x "$apimes_studio_standalone" ]; then "$apimes_studio_standalone" ${reclaim}; ` +
+          `else grep -qF -- ${APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG} "$apimes_studio_server" && apimes_studio_pick_rt && "$apimes_studio_runtime" "$apimes_studio_launcher" ${reclaim}; fi ) >/dev/null 2>&1 </dev/null; };`
       ]
 }

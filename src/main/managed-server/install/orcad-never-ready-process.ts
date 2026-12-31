@@ -17,7 +17,7 @@ type SlotServer = { host: RemoteHostPlatform; remoteInstallDir: string; nodePath
 
 // Linux counts from boot, so a clock change cannot age a process there; macOS has only wall-clock times.
 const STARTED_FUNCTION =
-  'orcad_started() { if orcad_ps=$(cat "/proc/$1/stat" 2>/dev/null); then orcad_ps=${orcad_ps##*") "}; set -- $orcad_ps; echo "${20}"; ' +
+  'apimes_studio_started() { if apimes_studio_ps=$(cat "/proc/$1/stat" 2>/dev/null); then apimes_studio_ps=${apimes_studio_ps##*") "}; set -- $apimes_studio_ps; echo "${20}"; ' +
   'else set -- $(TZ=UTC0 LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null); echo "$*"; fi; };'
 
 /** Prints `<pid>`, its start time and its age (either may be empty), or nothing unless the PID file names this slot's live server. */
@@ -31,11 +31,11 @@ export function orcadSlotProcessCommand(slot: SlotServer): string {
     'case "$pid" in "" | 0* | 1 | *[!0-9]* ) exit 0;; esac;',
     posixSlotServerIdentityShell(slot.host, slot.remoteInstallDir, slot.nodePath),
     STARTED_FUNCTION,
-    'orcad_ma=$(orcad_args "$pid") && orcad_matches_args "$orcad_ma" || exit 0;',
-    'orcad_s=$(orcad_started "$pid"); echo "$pid"; echo "$orcad_s";',
-    'if read -r orcad_up orcad_rest 2>/dev/null < /proc/uptime; then',
-    'orcad_hz=$(getconf CLK_TCK 2>/dev/null) || orcad_hz=100;',
-    'case "$orcad_s" in "" | *[!0-9]*) ;; *) echo "$((${orcad_up%%.*} - orcad_s / orcad_hz))";; esac;',
+    'apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma" || exit 0;',
+    'apimes_studio_s=$(apimes_studio_started "$pid"); echo "$pid"; echo "$apimes_studio_s";',
+    'if read -r apimes_studio_up apimes_studio_rest 2>/dev/null < /proc/uptime; then',
+    'apimes_studio_hz=$(getconf CLK_TCK 2>/dev/null) || apimes_studio_hz=100;',
+    'case "$apimes_studio_s" in "" | *[!0-9]*) ;; *) echo "$((${apimes_studio_up%%.*} - apimes_studio_s / apimes_studio_hz))";; esac;',
     'else ps -o etime= -p "$pid" 2>/dev/null; fi; exit 0'
   ].join(' ')
 }
@@ -73,16 +73,16 @@ export function stopNeverReadyOrcadCommand(
     posixSlotServerIdentityShell(slot.host, slot.remoteInstallDir, slot.nodePath),
     STARTED_FUNCTION,
     `pid=${String(target.pid)};`,
-    'orcad_alive "$pid" || { echo ALREADY_EXITED; exit 0; };',
-    'case "$orcad_stat" in "" | [Tt]*) echo UNKNOWN; exit 0;; esac;',
-    'orcad_ma=$(orcad_args "$pid") && orcad_matches_args "$orcad_ma" || { echo UNKNOWN; exit 0; };',
-    `[ "$(orcad_started "$pid")" = ${quotePosixShell(target.startedAt)} ] || { echo UNKNOWN; exit 0; };`,
+    'apimes_studio_alive "$pid" || { echo ALREADY_EXITED; exit 0; };',
+    'case "$apimes_studio_stat" in "" | [Tt]*) echo UNKNOWN; exit 0;; esac;',
+    'apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma" || { echo UNKNOWN; exit 0; };',
+    `[ "$(apimes_studio_started "$pid")" = ${quotePosixShell(target.startedAt)} ] || { echo UNKNOWN; exit 0; };`,
     // Last, so a server that became ready meanwhile is never signalled.
     `if head -c ${String(APIMES_DAEMON_READINESS_MAX_BYTES)} ${readiness} 2>/dev/null | grep -q orca_server_ready; then echo UNKNOWN; exit 0; fi;`,
     `kill -${signal} "$pid" 2>/dev/null || { echo SIGNAL_FAILED; exit 0; };`,
     'echo SIGNALED;',
-    `orcad_gone() { orcad_alive "$pid" || { echo ${signal === 'KILL' ? 'KILLED' : 'STOPPED'}; exit 0; }; };`,
-    `i=0; while [ "$i" -lt ${String(waitSeconds)} ]; do orcad_gone; sleep 1; i=$((i + 1)); done; orcad_gone;`,
+    `apimes_studio_gone() { apimes_studio_alive "$pid" || { echo ${signal === 'KILL' ? 'KILLED' : 'STOPPED'}; exit 0; }; };`,
+    `i=0; while [ "$i" -lt ${String(waitSeconds)} ]; do apimes_studio_gone; sleep 1; i=$((i + 1)); done; apimes_studio_gone;`,
     'echo STILL_RUNNING'
   ].join(' ')
 }

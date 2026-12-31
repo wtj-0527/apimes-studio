@@ -3,7 +3,10 @@ import { APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV } from '#shared/runtime/deskt
 import type { NodeRuntimeTarget } from '#shared/node-runtime/node-runtime-pin'
 import type { Store } from '../persistence/loading-store/store'
 import { readInstallId } from '../telemetry/install-id'
-import { bunAotRolloutBucket, getActiveBunAotRolloutPolicy } from './bun-aot-rollout-policy-live-update'
+import {
+  bunAotRolloutBucket,
+  getActiveBunAotRolloutPolicy
+} from './bun-aot-rollout-policy-live-update'
 import { getActiveStagedHelperPolicy } from './bun-aot-staged-rollout'
 
 /**

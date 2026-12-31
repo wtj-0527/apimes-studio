@@ -1,17 +1,36 @@
 // `bots.items.*`: a bot's items over RPC. Reads take `--bot` (whose list) or the calling chat's or
 // run's bot; writes live in write-methods, the owner's panel in owner-methods.
 import { botOfCaller } from '../../../../../bots/access/bot-of-caller'
-import { BOT_ITEM_LIMITS, BOT_ITEM_OPEN_STATUSES, BOT_ITEM_STATUSES, botItemEventId, isOpenBotItemStatus, parseBotItemEventId, type BotItemStatus } from '../../../../../../shared/bots/items/bot-items'
+import {
+  BOT_ITEM_LIMITS,
+  BOT_ITEM_OPEN_STATUSES,
+  BOT_ITEM_STATUSES,
+  botItemEventId,
+  isOpenBotItemStatus,
+  parseBotItemEventId,
+  type BotItemStatus
+} from '../../../../../../shared/bots/items/bot-items'
 import type { RuntimeBotsPart } from '../../../../agent-session/runtime-bots-part'
 import type { Bot } from '../../../../../../shared/bot-types'
-import { BotItemsList, BotItemsOwnerReassign, BotItemsReassign, BotItemsShow } from '../../../../../../shared/rpc-contract/bots-items-params'
+import {
+  BotItemsList,
+  BotItemsOwnerReassign,
+  BotItemsReassign,
+  BotItemsShow
+} from '../../../../../../shared/rpc-contract/bots-items-params'
 import { noteBotItemWrite } from '../../../../../bots/items/bot-item-chat-notes'
-import { claimSelfTakenItemUploads, claimShownCommentUploads } from '../../../../../bots/items/bot-item-attachment-claims'
+import {
+  claimSelfTakenItemUploads,
+  claimShownCommentUploads
+} from '../../../../../bots/items/bot-item-attachment-claims'
 import { BotItemError } from '../../../../../bots/items/bot-item-error'
 import { botItemListScope } from '../../../../../bots/items/bot-item-access'
 import { botHomeFolder } from '../../../../../bots/workspaces/bot-home'
 import { assertBotItemVersion } from '../../../../../bots/items/bot-items-edits'
-import type { BotItemReassignTarget, BotItemRecord } from '../../../../../bots/items/bot-items-schema'
+import type {
+  BotItemReassignTarget,
+  BotItemRecord
+} from '../../../../../bots/items/bot-items-schema'
 import { assertBotItemOwnerWrite } from '../../../../../bots/items/bot-items-tables'
 import { CHAT_OPEN_TARGET } from './chat-open-target'
 import { botHomeMailSession } from '../../../../../bots/chats/bot-mail-chat'
@@ -25,10 +44,21 @@ import { attendedChatOf, itemsAccess, itemsReader, itemsWriter } from './items-c
 import { assertItemsOfBot, ownerActor } from './owner-person'
 import { BOT_ITEMS_OWNER_METHODS } from './owner-methods'
 import { BOT_ITEMS_WRITE_METHODS } from './write-methods'
-import { lostItemOf, botNamed, pageSize, parseCursor, parseItemLink, resolveItem, writerOf } from './write-support'
+import {
+  lostItemOf,
+  botNamed,
+  pageSize,
+  parseCursor,
+  parseItemLink,
+  resolveItem,
+  writerOf
+} from './write-support'
 import { botChatAddress } from '../../orchestration/messaging/bot-chat-address'
 import * as waiting from './waiting-compat'
-import { SESSION_ADDRESS_PREFIX, sessionAddressBody } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
+import {
+  SESSION_ADDRESS_PREFIX,
+  sessionAddressBody
+} from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
 
 const LIST = defineMethod({
   name: 'bots.items.list',
@@ -179,7 +209,10 @@ async function runReassign(
     }
   }
   if (out.unchanged) {
-    const [shown] = waiting.botItemsForClient(await runtime.parts.bots.botItems.views([item]), context)
+    const [shown] = waiting.botItemsForClient(
+      await runtime.parts.bots.botItems.views([item]),
+      context
+    )
     return { item: shown!, eventId: null, unchanged: true as const }
   }
   const updated = (await store.get(item.uid)) ?? item
@@ -198,7 +231,10 @@ async function runReassign(
   runtime.parts.bots.botItems.changed(
     moved ? [{ uid: updated.uid, ownerBotId: prev }, updated] : [updated]
   )
-  const [shown] = waiting.botItemsForClient(await runtime.parts.bots.botItems.views([updated]), context)
+  const [shown] = waiting.botItemsForClient(
+    await runtime.parts.bots.botItems.views([updated]),
+    context
+  )
   if (writerSessionId && out.eventId !== null) {
     await noteBotItemWrite(store, writerSessionId, updated, out.eventId, shown!.links)
   }

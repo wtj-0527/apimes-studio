@@ -12,7 +12,7 @@ export const MODEL_FAVORITE_METHODS = [
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: ModelFavoritesRead,
     handler: ({ agent }, { runtime }) =>
-      modelFavorites(runtime.getUIState().modelFavoritesV1, agent)?.reply
+      modelFavorites(runtime.parts.commands.getUIState().modelFavoritesV1, agent)?.reply
   }),
   defineMethod({
     name: 'ui.mutateModelFavorites',
@@ -21,12 +21,12 @@ export const MODEL_FAVORITE_METHODS = [
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: ModelFavoritesWrite,
     handler: (params, { runtime }) => {
-      const all = runtime.getUIState().modelFavoritesV1
+      const all = runtime.parts.commands.getUIState().modelFavoritesV1
       const result = modelFavorites(all, params.agent, params)
       if (!result) {
         throw new InvalidArgumentError('Too many pinned models')
       }
-      runtime.updateUIState({ modelFavoritesV1: result.store })
+      runtime.parts.commands.updateUIState({ modelFavoritesV1: result.store })
       return result.reply
     }
   })

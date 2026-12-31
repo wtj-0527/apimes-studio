@@ -22,7 +22,13 @@ import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { CollapsedSidebarHeaderWidthContext } from './app-shell/chrome/CollapsedSidebarHeaderSpacer'
 import { WindowControls } from './app-shell/chrome/WindowControls'
 import { TitleBarOverlaySync } from './app-shell/chrome/TitleBarOverlaySync'
-import { MAC_TRAFFIC_LIGHTS_WIDTH, WINDOW_CONTROLS_HEIGHT, WINDOW_CONTROLS_WIDTH, hasCustomWindowControls, supportsLinuxTilingWindowMode } from './app-shell/chrome/app-window-chrome'
+import {
+  MAC_TRAFFIC_LIGHTS_WIDTH,
+  WINDOW_CONTROLS_HEIGHT,
+  WINDOW_CONTROLS_WIDTH,
+  hasCustomWindowControls,
+  supportsLinuxTilingWindowMode
+} from './app-shell/chrome/app-window-chrome'
 import { useAppChromeLayout, type AppChromeLayout } from './app-shell/chrome/use-app-chrome-layout'
 import { useWindowControlsOverlay } from './app-shell/chrome/use-window-controls-overlay'
 import { useAppSessionPersistence } from './app-shell/storage/use-app-session-persistence'
@@ -32,7 +38,10 @@ import { startNativeChatDraftLoad } from './components/native-chat/drafts/native
 import { runWslMoveRendererStoreRewrites } from './lib/workspace/persistence/wsl-move-renderer-store-rewrites'
 import { runWslDriveUncRendererStoreRewrites } from './lib/workspace/persistence/wsl-drive-unc-renderer-store-rewrites'
 import { useDocumentAppearance } from './app-shell/appearance/use-document-appearance'
-import { useFloatingWorkspacePanel, type FloatingWorkspacePanelState } from './components/floating-terminal/workspace/use-floating-workspace-panel'
+import {
+  useFloatingWorkspacePanel,
+  type FloatingWorkspacePanelState
+} from './components/floating-terminal/workspace/use-floating-workspace-panel'
 import { useGlobalKeybindings } from '@/app-shell/app-commands/use-global-keybindings'
 import { useOnboardingAndFeatureTips } from './app-shell/startup/use-onboarding-and-feature-tips'
 import { usePersistedUIWriter } from './app-shell/storage/use-persisted-ui-writer'

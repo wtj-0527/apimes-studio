@@ -1,7 +1,10 @@
 // Feishu/Lark is on by default, signed in or not. Orca Cloud can still turn it off for an account
 // by sending the flag as false, so the connector can be switched off without a release.
 import { APIMES_STUDIO_CLOUD_LARK_CONNECTOR_FLAG } from '#shared/orca-profiles/orca-cloud-capabilities'
-import { isActiveCloudFlagOff, onTeamCapabilitiesInvalidated } from '../orca-profiles/cloud-auth/active-team-capabilities'
+import {
+  isActiveCloudFlagOff,
+  onTeamCapabilitiesInvalidated
+} from '../orca-profiles/cloud-auth/active-team-capabilities'
 
 export function larkConnectorOn(): boolean {
   return !isActiveCloudFlagOff(APIMES_STUDIO_CLOUD_LARK_CONNECTOR_FLAG)

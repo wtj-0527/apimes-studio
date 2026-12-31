@@ -125,9 +125,10 @@ function runHostCheck(script: string): Promise<string> {
 vi.mock('../../ssh/remote-exec/remote-exec-command', async (original) => ({
   ...(await original<typeof ExecCommandModule>()),
   execCommand: async (_conn: unknown, command: string) => {
-    const check = /"\$orcad_runtime" -e '(const (?:http|fs) = [\s\S]+? (?:ask|look)\(\);)' '/u.exec(
-      command
-    )?.[1]
+    const check =
+      /"\$apimes_studio_runtime" -e '(const (?:http|fs) = [\s\S]+? (?:ask|look)\(\);)' '/u.exec(
+        command
+      )?.[1]
     if (check) {
       return runHostCheck(check.replaceAll(`'\\''`, `'`))
     }

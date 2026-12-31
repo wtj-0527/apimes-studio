@@ -4,9 +4,18 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { HOOK_REQUEST_SLOWLORIS_MS } from '../../../shared/agent-hook-listener/listener-limits'
 import { translateCustomStatusHookBody } from '#shared/agent-hook-listener/custom-status-hook'
 import { mergeAgentHookRequestHeaders } from '../../../shared/agent-hook-listener/hook-envelope'
-import { isHookRequestPayloadTooLargeError, readRequestBody } from '../../../shared/agent-hook-listener/request-body'
-import { resolveCustomHookRoute, resolveHookSource } from '../../../shared/agent-hook-listener/source-routing'
-import { type createHookTransportInterferenceTracker, isHookRequestTruncatedError } from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
+import {
+  isHookRequestPayloadTooLargeError,
+  readRequestBody
+} from '../../../shared/agent-hook-listener/request-body'
+import {
+  resolveCustomHookRoute,
+  resolveHookSource
+} from '../../../shared/agent-hook-listener/source-routing'
+import {
+  type createHookTransportInterferenceTracker,
+  isHookRequestTruncatedError
+} from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
 import type { HookListenerState } from '../../../shared/agent-hook-listener/listener-state'
 import type { AgentHookEventPayload } from '../../../shared/agent-hook-listener/listener-event'
 import type { AgentHookSource } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
@@ -14,7 +23,10 @@ import type { AgentHookResultRetryScheduler } from '../results/agent-hook-result
 import { hookBodyEnv, hookBodyVersion } from '../publication/agent-hook-envelope-build'
 import { bindOpenCodeTuiSession } from '../../../shared/agent-hook-listener/opencode-session-registry'
 import type { RelayProviderHookNormalization } from '../status/agent-hook-provider-normalization'
-import { relayHookRootAcquisition, type RelayHookAdmissionOptions } from '../status/agent-hook-event-admission'
+import {
+  relayHookRootAcquisition,
+  type RelayHookAdmissionOptions
+} from '../status/agent-hook-event-admission'
 import { CLAUDE_AGENT_VIEW_PATH } from '../../../shared/agent-hook-listener/providers/claude/view/claude-agent-view'
 import { withPrefetchedAntigravityTranscriptReads } from '../../../shared/agent-hook-listener/providers/antigravity/antigravity-transcript-prefetch-scope'
 import { withStopTranscriptReadsSkipped } from '../../../shared/agent-hook-listener/transcript-lines'

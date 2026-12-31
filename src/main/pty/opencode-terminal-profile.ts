@@ -7,7 +7,11 @@ const profiles = new WeakMap<object, string>()
 
 export function recordOpenCodeTerminalProfile(owner: object, env?: Record<string, string>): void {
   const home = env?.APIMES_STUDIO_DATA_ACCOUNT_DATA_HOME
-  if (home && env.APIMES_STUDIO_DATA_ACCOUNT_PROVIDER === 'opencode' && home === env.XDG_DATA_HOME) {
+  if (
+    home &&
+    env.APIMES_STUDIO_DATA_ACCOUNT_PROVIDER === 'opencode' &&
+    home === env.XDG_DATA_HOME
+  ) {
     restoreOpenCodeTerminalProfile(owner, basename(dirname(home)))
   }
 }

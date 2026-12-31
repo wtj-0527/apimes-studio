@@ -1,6 +1,8 @@
 import type { SetupTrustMismatch } from '../../../../../shared/worktree/create-types'
 import type { RuntimeEnvironmentSshBucket } from '../../../store/slices/ssh/runtime-environment-ssh'
-import React, { useRef } from 'react'
+import React from 'react'
+import { useRef } from 'react'
+import { CollapsePresence } from '@/components/ui/collapse'
 import { RailPageBody, RAIL_PAGE_GUTTER_X, RailPageScroll } from '@/components/rail-page/RailPage'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import type {
@@ -8,7 +10,6 @@ import type {
   ExternalAutomationJob,
   ExternalAutomationManager
 } from '../../../../../shared/automations/external/external-automation'
-
 import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
@@ -48,7 +49,10 @@ import {
   offersAutomationTemplates,
   resolveAutomationListEmptyState
 } from './automation-list-empty-state'
-import type { AutomationListSearchCounts } from './use-automation-list-search'
+import {
+  useAutomationSearchSelection,
+  type AutomationListSearchCounts
+} from './use-automation-list-search'
 import { automationHostFilterMenu } from '../hosts/automation-host-filter-entries'
 import type { AutomationHostCatalogView } from '../hosts/use-automation-host-catalog'
 import type { AutomationHostRecoveryAction } from '../hosts/automation-host-status-descriptors'
@@ -169,6 +173,14 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
     repoMap,
     hostLabelById
   })
+  useAutomationSearchSelection({
+    searchActive: searchCounts.searchActive,
+    visibleItems,
+    selectedRowKey,
+    selectedExternalKey,
+    selectAutomationRow,
+    selectExternalKey
+  })
   useAutomationListFocusRecovery({
     rowKeys,
     containerRef: listRef,
@@ -250,6 +262,7 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
   const resolution = hostCatalog.resolution
   const filterActive = isAutomationListFilterActive(pills)
   const emptyStateInput = { resolution, ...searchCounts, filterActive }
+  const showFilterPills = filterActive || legacyScopeStableKey !== null
   const emptyState = resolveAutomationListEmptyState(emptyStateInput, t)
   const selectLocalRow = React.useCallback(
     (rowKey: string) => {
@@ -312,20 +325,22 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
         }
       />
       <div className={RAIL_PAGE_GUTTER_X}>
-        {notice}
-        {filterActive || legacyScopeStableKey !== null ? (
-          <div className="flex flex-wrap items-center gap-1.5 py-2">
-            <AutomationListFilterPills
-              filter={listFilter}
-              onChange={onListFilterChange}
-              hostLabel={props.computerScoped ? null : hostFilterMenu.selectedLabel}
-              onClearHost={() => {
-                onListFilterChange({ ...listFilter, hostStableKeys: [] })
-                onSelectHost({ kind: 'all' })
-              }}
-            />
-          </div>
-        ) : null}
+        <CollapsePresence value={notice || null}>{(shown) => shown}</CollapsePresence>
+        <CollapsePresence value={showFilterPills ? listFilter : null}>
+          {(shownFilter) => (
+            <div className="flex flex-wrap items-center gap-1.5 py-2">
+              <AutomationListFilterPills
+                filter={shownFilter}
+                onChange={onListFilterChange}
+                hostLabel={props.computerScoped ? null : hostFilterMenu.selectedLabel}
+                onClearHost={() => {
+                  onListFilterChange({ ...listFilter, hostStableKeys: [] })
+                  onSelectHost({ kind: 'all' })
+                }}
+              />
+            </div>
+          )}
+        </CollapsePresence>
         <AutomationHostFilterNotice
           resolution={hostCatalog.resolution}
           onRecover={(action) => onRecoverHost(action)}

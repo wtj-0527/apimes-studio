@@ -32,8 +32,8 @@ vi.mock('@orca/process-host', async (importOriginal) => ({
   ...(await importOriginal<typeof ProcessHost>()),
   runProcess: async (spec: { args?: readonly string[] }) => {
     const line = (spec.args ?? []).join(' ')
-    const probes = line.includes('__ORCA_WSL_CAPTURE_BEGIN_')
-    const nonce = /__ORCA_WSL_CAPTURE_BEGIN_\s+([A-Za-z0-9_]+)__/.exec(line)?.[1]
+    const probes = line.includes('__APIMES_STUDIO_WSL_CAPTURE_BEGIN_')
+    const nonce = /__APIMES_STUDIO_WSL_CAPTURE_BEGIN_\s+([A-Za-z0-9_]+)__/.exec(line)?.[1]
     wsl.fishRuns += probes ? 0 : 1
     vi.advanceTimersByTime(50)
     const code = probes ? wsl.probe() : wsl.fish()
@@ -43,7 +43,7 @@ vi.mock('@orca/process-host', async (importOriginal) => ({
       timedOut: false,
       stdout:
         probes && code === 0
-          ? `__ORCA_WSL_CAPTURE_BEGIN_${nonce}__/usr/bin\0/home/u\0/usr/bin/env__ORCA_WSL_CAPTURE_END_${nonce}__`
+          ? `__APIMES_STUDIO_WSL_CAPTURE_BEGIN_${nonce}__/usr/bin\0/home/u\0/usr/bin/env__APIMES_STUDIO_WSL_CAPTURE_END_${nonce}__`
           : '',
       stderr: ''
     }

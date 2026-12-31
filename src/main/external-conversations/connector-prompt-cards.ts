@@ -2,6 +2,7 @@
 // when the prompt is answered in Orca, superseded, or its turn ends. The card is recorded before it
 // is posted, so one whose prompt settles mid-post is closed as soon as the post returns.
 import type { ConnectorPrompt } from '../../shared/connectors/connector-cloud-contract'
+import { applyApimesBrand } from '#shared/branding/apimes-brand'
 import { isAsyncQuestionPrompt } from './external-conversation-chat-prompts'
 import type { ConversationEvent } from './external-conversation-events'
 
@@ -26,20 +27,22 @@ export function connectorPromptText(
 ): { masked: boolean; text: string; how: string } {
   const masked = prompt.raisedBy === 'orca' && !isDirect
   const text = masked
-    ? 'Needs attention in Orca.'
+    ? applyApimesBrand('Needs attention in Orca.')
     : prompt.kind === 'approval'
       ? prompt.summary
         ? `${prompt.tool}\n\n${prompt.summary}`
         : `Approve ${prompt.tool}?`
       : prompt.kind === 'unsupported'
-        ? (prompt.text ?? 'Needs attention in Orca.')
+        ? (prompt.text ?? applyApimesBrand('Needs attention in Orca.'))
         : prompt.header
           ? `${prompt.header}\n\n${prompt.question}`
           : prompt.question
   // In a group a message that is no reply may never reach the assistant.
   const typed = isDirect ? 'Type your answer here.' : 'Reply to this message to answer.'
   const how =
-    prompt.kind === 'unsupported' && prompt.byReply ? typed : 'Answer in Orca to continue.'
+    prompt.kind === 'unsupported' && prompt.byReply
+      ? typed
+      : applyApimesBrand('Answer in Orca to continue.')
   return { masked, text, how }
 }
 

@@ -4,9 +4,16 @@ import type { ProviderRelayInfo } from '../daemon/protocol/daemon-provider-relay
 import type { DaemonEndpointIdentity } from '../daemon/protocol/daemon-hello-protocol'
 import type { DaemonClient } from '../daemon/transport/client/daemon-client'
 import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
-import { DEADLINE_PASSED, createSettleNotifier, monotonicNow } from '#shared/concurrency/deadline-settle-notifier'
+import {
+  DEADLINE_PASSED,
+  createSettleNotifier,
+  monotonicNow
+} from '#shared/concurrency/deadline-settle-notifier'
 import { loadLibprocAddon } from '#shared/process-observation/darwin/libproc-addon'
-import { readFreshNativeTable, registerNativeRequest } from '#shared/process-observation/darwin/libproc-native-reads'
+import {
+  readFreshNativeTable,
+  registerNativeRequest
+} from '#shared/process-observation/darwin/libproc-native-reads'
 import { APIMES_DAEMON_WSL_HOST_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { inspectProcessSignal } from '../daemon/endpoint/identity/daemon-process-inspection'
 import { readProcessStartTimeMs } from '../runtime/agent-session/ownership/agent-session-process-identity-probe'

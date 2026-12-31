@@ -142,7 +142,7 @@ export async function grantOpensReadOnly(
 }
 
 /** Older hosts' grants go stale on any host-side change and can't be renewed, so their tabs stay read-only. */
-async function hostSavesGrantedFiles(environmentId: string): Promise<boolean> {
+export async function hostSavesGrantedFiles(environmentId: string): Promise<boolean> {
   try {
     return await runtimeEnvironmentSupportsCapability(
       environmentId,

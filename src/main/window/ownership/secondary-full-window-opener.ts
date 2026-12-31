@@ -1,19 +1,33 @@
-import type { BrowserWindow } from 'electron';
+import type { BrowserWindow } from 'electron'
 import { app } from 'electron'
 import { clampEditorFontZoomLevel } from '../../../shared/editor/editor-font-zoom'
 import type { KeybindingOverrides } from '../../../shared/keybindings/types'
 import { resolveNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
-import { pickWindowChromeLayoutUIState, snapshotWindowChromeUIState } from '../../../shared/ui-chrome/window-chrome-ui-state'
+import {
+  pickWindowChromeLayoutUIState,
+  snapshotWindowChromeUIState
+} from '../../../shared/ui-chrome/window-chrome-ui-state'
 import { MAIN_WINDOW_KEY, type WindowFolds } from '../../../shared/window-ownership/window-claims'
-import type { WindowBoundsRect, WindowDropPoint } from '../../../shared/window-ownership/window-ownership-contracts'
+import type {
+  WindowBoundsRect,
+  WindowDropPoint
+} from '../../../shared/window-ownership/window-ownership-contracts'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { translateMain } from '../../i18n/main-i18n'
 import { openAppWindow } from '../app-window-factory'
 import { appWindowByKey, focusedFullWindow } from '../app-window-registry'
 import { resolveMainWindowZoomLevel } from '../secondary-window-zoom'
 import { appWindowList } from '../window-list/app-window-list-coordinator'
-import { minimumSizeForAppWindowKind, type SecondaryAppWindowKind } from '../window-list/window-list-types'
-import { DEFAULT_SECONDARY_WINDOW_SIZE, resolveDisplayWorkAreaForBounds, resolveInitialSecondaryWindowBounds, resolveInitialSecondaryWindowChromeUI } from './secondary-window-initial-bounds'
+import {
+  minimumSizeForAppWindowKind,
+  type SecondaryAppWindowKind
+} from '../window-list/window-list-types'
+import {
+  DEFAULT_SECONDARY_WINDOW_SIZE,
+  resolveDisplayWorkAreaForBounds,
+  resolveInitialSecondaryWindowBounds,
+  resolveInitialSecondaryWindowChromeUI
+} from './secondary-window-initial-bounds'
 import { installSecondaryWindowQuitCloseLifecycle } from './secondary-window-quit-close'
 import { watchBrowserWindowReadiness } from '../../browser/guest-lifecycle/browser-main-window-readiness'
 import { mainProcessState } from '../../startup/main-process-state'

@@ -5,9 +5,15 @@ import { orcadStandaloneExecutable } from '../../../shared/remote-runtime/orcad-
 import { pinnedNodeRuntimeAsset } from '../../../shared/node-runtime/node-runtime-pin'
 import { ensureRemoteOrcadNodeRuntime } from './orcad-remote-node-runtime'
 import { recordedRemoteNodeRuntimeProbeCommand } from './orcad-remote-node-runtime-recorded-probe'
-import { isSshCommandExitError, isUnconfirmedSshCommandTermination } from '../../ssh/remote-exec/remote-exec-command'
+import {
+  isSshCommandExitError,
+  isUnconfirmedSshCommandTermination
+} from '../../ssh/remote-exec/remote-exec-command'
 import type { OrcadHostTransport } from './orcad-host-transport'
-import { APIMES_DAEMON_INSTALL_MODEL, APIMES_DAEMON_STANDALONE_INSTALL_MODEL } from './remote-install-model'
+import {
+  APIMES_DAEMON_INSTALL_MODEL,
+  APIMES_DAEMON_STANDALONE_INSTALL_MODEL
+} from './remote-install-model'
 import type { InstallLockWait } from './remote-install-lock'
 import { INSTALL_LOCK_FENCE_EXIT_CODE } from './remote-install-lock-holder-commands'
 import { LOCAL_INSTALL_OWNER_PREFIX } from './remote-install-local-gate'
@@ -17,8 +23,16 @@ import { APIMES_DAEMON_FENCE_OWNER_FILENAME } from '../activation/orcad-activati
 import { forgetHeldOrcadFence, rememberHeldOrcadFence } from '../activation/orcad-held-fence-tokens'
 import { exitedOwnLockProof } from '../activation/orcad-exited-own-lock'
 import { orcadWindowsBaseDir } from './orcad-remote-windows-node'
-import { OrcadInstallHolderLostError, OrcadInstallTakenOverError, publishRemoteOrcadInstall } from './orcad-remote-stage-install'
-import { fenceLocalInstall, publishLocalOrcadInstall, referenceLocalNodeRuntime } from './orcad-local-install'
+import {
+  OrcadInstallHolderLostError,
+  OrcadInstallTakenOverError,
+  publishRemoteOrcadInstall
+} from './orcad-remote-stage-install'
+import {
+  fenceLocalInstall,
+  publishLocalOrcadInstall,
+  referenceLocalNodeRuntime
+} from './orcad-local-install'
 import { combineInstallSignals } from './remote-install-transport'
 import { isRemoteInstallComplete } from './remote-versioned-install'
 import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
@@ -39,7 +53,12 @@ export async function installOrcadBundle(
   )
   const cachedReuse = options.replaceInstalled
     ? 'install-both'
-    : await reuse.checkCachedSlotReuseBeforeLock(options, remoteDir, isStandaloneSlot, operationSignal)
+    : await reuse.checkCachedSlotReuseBeforeLock(
+        options,
+        remoteDir,
+        isStandaloneSlot,
+        operationSignal
+      )
   if (cachedReuse === 'reused') {
     return 'reused'
   }

@@ -1,4 +1,9 @@
-import { LOCAL_EXECUTION_HOST_ID, normalizeExecutionHostId, parseExecutionHostId, type ExecutionHostId } from '#shared/execution-host/execution-host'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  normalizeExecutionHostId,
+  parseExecutionHostId,
+  type ExecutionHostId
+} from '#shared/execution-host/execution-host'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
 import type { RuntimeClientEvent } from '#shared/remote-runtime/session-graph/runtime-client-events'
 import type { ItemGoneEvent } from '#shared/window-ownership/window-claim-mutations'

@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { DocPreviewGrantHandle } from '@/lib/browser/documents/doc-preview-grants'
-import { createDocPreviewLocationRestore, recordDocPreviewInPageHash, recordDocPreviewLocation, resolveCommittedDocPreviewDocument, resolveRestoredDocPreviewUrl } from './doc-preview-committed-document'
+import {
+  createDocPreviewLocationRestore,
+  recordDocPreviewInPageHash,
+  recordDocPreviewLocation,
+  resolveCommittedDocPreviewDocument,
+  resolveRestoredDocPreviewUrl
+} from './doc-preview-committed-document'
 
 const grantId = 'a'.repeat(32)
 const otherGrantId = 'b'.repeat(32)
@@ -57,7 +63,10 @@ describe('remembered doc-preview location restoration', () => {
   it('restores a same-grant location and hash updates while rejecting cross-grant, traversal, and pushState path rewrites', () => {
     const grant = makeGrant()
     expect(
-      recordDocPreviewLocation(grant, `apimes-studio-preview://${grantId}/docs/q3%20report.html?tab=1#chart`)
+      recordDocPreviewLocation(
+        grant,
+        `apimes-studio-preview://${grantId}/docs/q3%20report.html?tab=1#chart`
+      )
     ).toBe(true)
     expect(resolveRestoredDocPreviewUrl(grant)).toBe(
       `apimes-studio-preview://${grantId}/docs/q3%20report.html?tab=1#chart`
@@ -76,11 +85,14 @@ describe('remembered doc-preview location restoration', () => {
 
     // pushState changing path or query, cross-grant URLs, and encoded traversals are rejected.
     expect(
-      recordDocPreviewInPageHash(grant, `apimes-studio-preview://${grantId}/docs/private.html?tab=1#slide/3`)
+      recordDocPreviewInPageHash(
+        grant,
+        `apimes-studio-preview://${grantId}/docs/private.html?tab=1#slide/3`
+      )
     ).toBe(false)
-    expect(recordDocPreviewLocation(grant, `apimes-studio-preview://${otherGrantId}/docs/other.html`)).toBe(
-      false
-    )
+    expect(
+      recordDocPreviewLocation(grant, `apimes-studio-preview://${otherGrantId}/docs/other.html`)
+    ).toBe(false)
     expect(
       recordDocPreviewLocation(grant, `apimes-studio-preview://${grantId}/..%2f..%5csecrets.html`)
     ).toBe(false)

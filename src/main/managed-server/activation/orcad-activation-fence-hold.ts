@@ -1,5 +1,9 @@
 /** Retry live fences later, clear abandoned bare fences, and require recovery for interrupted journaled state. */
-import { orcadActivationFenceExists, withStaleOrcadActivationRecoveryLock, type OrcadActivationLockOptions } from './orcad-activation-lock'
+import {
+  orcadActivationFenceExists,
+  withStaleOrcadActivationRecoveryLock,
+  type OrcadActivationLockOptions
+} from './orcad-activation-lock'
 import { readOrcadActivationTransaction } from './orcad-activation-transaction-store'
 import { orcadActivationFenceLockDir } from './orcad-activation-transaction'
 import { isRelayInstallLockStale } from '../install/remote-install-lock'

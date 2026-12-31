@@ -13,7 +13,12 @@ import { whenBotSubsystemsLoaded } from '../../runtime/construction/bot-subsyste
 import { remoteCliBrowserScopeWorkspaceId } from '../../runtime/desktop-browser-bridge/remote-cli-browser-scope'
 import { mainProcessState as state } from '../main-process-state'
 import { installChatAppAccounts } from '../plugin-startup/install-chat-app-accounts'
-import { isMainProcessCloudFenced, mainProcessConnectorCloud, refreshSharedBotHosts, setMainProcessSharedBotHosts } from './cloud-lifecycle'
+import {
+  isMainProcessCloudFenced,
+  mainProcessConnectorCloud,
+  refreshSharedBotHosts,
+  setMainProcessSharedBotHosts
+} from './cloud-lifecycle'
 
 /**
  * The desktop's or Electron `orca serve`'s connector, as this process's own Orca account.
@@ -89,7 +94,7 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
       hostKey: runtime.parts.host.botShareDevices?.getE2EEPublicKey() ?? null
     }),
     onOwnKeyReady: (listener) => runtime.parts.bots.onBotShareHostKeyReady(listener),
-    accountCall: () => runtime.botCloudAuth,
+    accountCall: () => runtime.parts.bots.botCloudAuth,
     refreshAccount: async () => state.core.orcaAccount?.refreshAuth()
   })
   setMainProcessSharedBotHosts(sharedBotHosts)

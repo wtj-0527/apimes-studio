@@ -3,13 +3,24 @@ import { BROWSER_BLANK_URL } from '#shared/browser/browser-blank-page'
 import { botShareUsable } from '#shared/bots/sharing/bot-team-shares'
 import { folderWorkspaceKey, workspaceKeyOfRow } from '#shared/workspace/identity/workspace-scope'
 import type { Bot } from '#shared/bot-types'
-import { botOwnerOf, type BotWorkspacePlaceStore } from '../../../bots/workspaces/bot-workspace-place'
+import {
+  botOwnerOf,
+  type BotWorkspacePlaceStore
+} from '../../../bots/workspaces/bot-workspace-place'
 import { knownHostInstallationId } from '../../hosts/platform-probe/host-descriptor'
 import { getCanonicalUserDataPath } from '../../../persistence/loading-store/user-data-path'
-import { assertClientOpenableUrl, canPlacePairedPage, createBrowserPageOnPairedHost, DEFAULT_BROWSER_PROFILE_ID, type BrowserClientPageOpeningHost } from './browser-client-page-opening'
+import {
+  assertClientOpenableUrl,
+  canPlacePairedPage,
+  createBrowserPageOnPairedHost,
+  DEFAULT_BROWSER_PROFILE_ID,
+  type BrowserClientPageOpeningHost
+} from './browser-client-page-opening'
 import { activeBrowserDesktopDeviceIdsForRegistry } from '../../browser-host/leases/browser-host-lease-controllers'
-import type { ReadBrowserWorkspace, RuntimeBrowserCommandHost } from '../commands/browser-command-contracts'
-
+import type {
+  ReadBrowserWorkspace,
+  RuntimeBrowserCommandHost
+} from '../commands/browser-command-contracts'
 
 type SharedBotStore = Omit<BotWorkspacePlaceStore, 'getBots'> & {
   getBots?: () => readonly Pick<Bot, 'id' | 'folderWorkspaceId' | 'shares'>[]

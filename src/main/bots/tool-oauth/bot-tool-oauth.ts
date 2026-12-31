@@ -8,7 +8,10 @@ import { z } from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import type { AuthorizationServerMetadata } from '@modelcontextprotocol/sdk/shared/auth.js'
 import { canSeal } from '../tools/bot-tool-credential-envelope'
-import { botToolCredentialsTransaction, type BotToolOAuthRecord } from '../tools/bot-tool-credentials'
+import {
+  botToolCredentialsTransaction,
+  type BotToolOAuthRecord
+} from '../tools/bot-tool-credentials'
 import type { BotToolDiscoveryOptions } from './bot-tool-oauth-discovery'
 import { secureOAuthFetch, type OAuthFetch } from './secure-oauth-fetch'
 import type { AddressLookup } from './oauth-endpoint-address'

@@ -1,4 +1,4 @@
-import type { CancellationToken, autoUpdater as electronUpdaterAutoUpdater } from 'electron-updater'
+import type { autoUpdater as electronUpdaterAutoUpdater } from 'electron-updater'
 import { createUpdaterRangeSession } from './lifecycle/electron-updater-proxy-session'
 
 export type ElectronAutoUpdater = typeof electronUpdaterAutoUpdater & {
@@ -13,10 +13,4 @@ export function loadElectronAutoUpdater(): ElectronAutoUpdater {
     updater.httpExecutor.createRangeSession = createUpdaterRangeSession
   }
   return updater
-}
-
-/** APIMes: a token that cancels an in-flight update download (loaded lazily like the updater). */
-export function createUpdateCancellationToken(): CancellationToken {
-  const updater: { CancellationToken: new () => CancellationToken } = require('electron-updater')
-  return new updater.CancellationToken()
 }

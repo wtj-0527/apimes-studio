@@ -11,7 +11,7 @@ const byRuntime = new WeakMap<OrcaRuntimeService, BotHeldActions>()
 /** One action as the bot through the connector; a failure to reach it reads as a refusal. */
 export function runtimeActionSend(runtime: OrcaRuntimeService): HeldActionSend {
   return async (request) => {
-    const cloud = runtime.getConnectorCloud()
+    const cloud = runtime.parts.bots.getConnectorCloud()
     if (!cloud) {
       return {
         ok: false,
@@ -35,7 +35,7 @@ export function runtimeHeldActions(runtime: OrcaRuntimeService): BotHeldActions 
   if (!held) {
     held = new BotHeldActions(
       new BotHeldActionsStore(heldActionsFile(getProfileUserDataPath())),
-      () => runtime.botItems.store(),
+      () => runtime.parts.bots.botItems.store(),
       runtimeActionSend(runtime)
     )
     byRuntime.set(runtime, held)

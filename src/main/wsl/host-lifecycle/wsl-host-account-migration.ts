@@ -3,7 +3,10 @@ import { encodePairingOffer } from '#shared/remote-runtime/pairing/pairing'
 import type { PairingOffer } from '#shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { resolveEnvironmentPairingOffer } from '#shared/remote-runtime/host-store/runtime-environment-store'
 import { refreshWslHostPairing } from '#shared/remote-runtime/host-store/runtime-environment-wsl-host-store'
-import { pinnableWslLinuxUser, type WslHostDeploymentRecord } from '#shared/remote-runtime/host-store/wsl-host-deployment-store'
+import {
+  pinnableWslLinuxUser,
+  type WslHostDeploymentRecord
+} from '#shared/remote-runtime/host-store/wsl-host-deployment-store'
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { createWslOrcadHostTransport } from '../orcad/wsl-orcad-host-transport'
 import { pinWslHostLinuxUser, withWslHostLinuxUser } from '../orcad/wsl-orcad-host-user'

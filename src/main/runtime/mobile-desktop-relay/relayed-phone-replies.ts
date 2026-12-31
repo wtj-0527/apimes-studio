@@ -1,6 +1,9 @@
 import { RELAY_REQUEST_NOT_FORWARDED } from '#shared/remote-runtime/relay/mobile-desktop-relay-contract'
 import { withRelayedHostedPageCapabilities } from '#shared/browser/runtime/page-hosting-runtime-capabilities'
-import { readTerminalStreamFrameId, writeTerminalStreamFrameId } from '#shared/terminal/stream/terminal-stream-protocol'
+import {
+  readTerminalStreamFrameId,
+  writeTerminalStreamFrameId
+} from '#shared/terminal/stream/terminal-stream-protocol'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
 

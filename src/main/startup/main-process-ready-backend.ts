@@ -1,4 +1,7 @@
-import { BACKEND_MAIN_WINDOW_LOADED, BACKEND_PROFILE_OWNER } from '#shared/backend/backend-service-constants'
+import {
+  BACKEND_MAIN_WINDOW_LOADED,
+  BACKEND_PROFILE_OWNER
+} from '#shared/backend/backend-service-constants'
 import { registerBackendNotifications } from '../ipc/notifications/backend-notification-bridge'
 import { app, powerMonitor, session, type BrowserWindow } from 'electron'
 import { AGENT_STATUS_BACKEND_READY } from '../../shared/agent-status/contracts/agent-status-ipc-payload'
@@ -20,12 +23,19 @@ import { registerLazyWorkspaceSpaceWindowHandlers } from '../ipc/register-core-h
 import { registerRendererShutdownCheckpointHandler } from '../ipc/renderer-shutdown-checkpoint'
 import { registerSettingsGetSyncHandler } from '../ipc/settings/settings-get-sync-handler'
 import { scheduleWindowsToastActivatorRegistration } from '../ipc/notifications/windows-toast-activator-registration'
-import { forwardSystemPowerSignalsToBackend, forwardWslSignalsToBackend, setDesktopSettingsSnapshotHandler } from '../ipc/runtime-client/backend-desktop-host-actions'
+import {
+  forwardSystemPowerSignalsToBackend,
+  forwardWslSignalsToBackend,
+  setDesktopSettingsSnapshotHandler
+} from '../ipc/runtime-client/backend-desktop-host-actions'
 import { createBackendNativeUiWrites } from '../ipc/runtime-client/backend-native-ui-writes'
 import { createBackendShutdownCheckpointService } from '../ipc/runtime-client/backend-shutdown-checkpoint'
 import { installBackendWindowGraphLifecycle } from '../ipc/runtime-client/backend-window-graph-lifecycle'
 import { installBackendWorktreeVisibility } from '../ipc/runtime-client/backend-worktree-visibility'
-import { installBackendNativeSettingsEffects, registerBackendUiChromeBridge } from '../ipc/runtime-client/backend-ui-chrome-bridge'
+import {
+  installBackendNativeSettingsEffects,
+  registerBackendUiChromeBridge
+} from '../ipc/runtime-client/backend-ui-chrome-bridge'
 import { createBackendCoreIpcForwarder } from '../ipc/runtime-client/backend-core-ipc-forwarding'
 import { registerBackendRepoPickers } from '../ipc/repos/repo-folder-picker-handlers'
 import { createBackendRuntimeForwarder } from '../ipc/runtime-client/backend-runtime-forwarding'
@@ -50,7 +60,11 @@ import { registerBackendNativeIpc } from './backend-native-ipc'
 import { startBackendBrowserStartup } from './backend-browser-startup'
 import { startBackendTeamCapabilities } from './backend-team-capabilities'
 import { installBackendTrayAndQuit } from './backend-tray-and-quit'
-import { clearDesktopCoreOwnerPendingBootOnCleanQuit, disableDesktopCoreOwnerAfterBackendUnavailable, markDesktopCoreOwnerBackendReady } from './desktop-core-owner-store'
+import {
+  clearDesktopCoreOwnerPendingBootOnCleanQuit,
+  disableDesktopCoreOwnerAfterBackendUnavailable,
+  markDesktopCoreOwnerBackendReady
+} from './desktop-core-owner-store'
 import { updateGpuAccelerationAboutPanel } from './gpu-recovery/gpu-lifecycle'
 import { mainProcessState as state } from './main-process-state'
 import { abortMainProcessQuit } from './quit/main-process-quit'

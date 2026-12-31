@@ -1,4 +1,16 @@
-import { closeSync, constants as fsConstants, copyFileSync, fstatSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  closeSync,
+  constants as fsConstants,
+  copyFileSync,
+  fstatSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { historyFileSignature, type BrowserHistorySource } from '../browser-history-source'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'

@@ -396,7 +396,7 @@ it('stamps what the owner types in a teammate’s workspace as his own', () => {
 
 it('names the owner to teammates as they read his messages, saving nothing older builds would refuse', async () => {
   const r = await rig()
-  vi.spyOn(r.runtime, 'readMachineName').mockReturnValue('Studio Mac')
+  vi.spyOn(r.runtime.parts.host, 'readMachineName').mockReturnValue('Studio Mac')
   const signIn = (displayName: string | null) =>
     installOrcaServerSignIn(
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the owner's name reads only status().

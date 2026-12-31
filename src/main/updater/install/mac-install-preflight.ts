@@ -3,8 +3,14 @@ import { getMacUpdateRunningInstances } from '../mac-install/macos-update-runnin
 import { setMacInstallPreflightInProgress } from '../mac-install/updater-mac-install'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { updaterCodedMessage } from '#shared/updater/updater-failure-copy'
-import { recoverMacBrowserSidecars, describeMacUpdateBlockers } from '../mac-install/mac-browser-sidecar-recovery'
-import { parkServeSupervisorsForInstall, serveInstallRefusalMessage } from '../lifecycle/serve-supervisor-install-park'
+import {
+  recoverMacBrowserSidecars,
+  describeMacUpdateBlockers
+} from '../mac-install/mac-browser-sidecar-recovery'
+import {
+  parkServeSupervisorsForInstall,
+  serveInstallRefusalMessage
+} from '../lifecycle/serve-supervisor-install-park'
 import type { UpdateStatusPublisher } from '../lifecycle/update-status-publisher'
 import type { UpdaterSettings } from '../lifecycle/updater-settings'
 import type { InstallHandoff } from './install-handoff'

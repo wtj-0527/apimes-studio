@@ -108,13 +108,13 @@ export function createPairingParts(host: PairingPartsHost) {
   })
   const delegatedPhones = new DelegatedPhoneSync({ identity, desktopClients, removeDevices })
   const shareIdOf = (grant: BotShareGrant): string | null =>
-    runtime.bots
+    runtime.parts.bots.records
       .list()
       .find((bot) => bot.id === grant.botId)
       ?.shares?.find((share) => share.kind === 'account' && share.accountId === grant.accountId)
       ?.shareId ?? null
   const shareDirect = new ShareDirectPermits({
-    cloud: () => runtime.getConnectorCloud(),
+    cloud: () => runtime.parts.bots.getConnectorCloud(),
     shareIdOf,
     end: (accountId) => sockets.close(({ device }) => device.botShare?.accountId === accountId),
     allowed: () => desktopLinks.allowsPeer?.() ?? true,
@@ -133,8 +133,8 @@ export function createPairingParts(host: PairingPartsHost) {
     shareIdOf,
     relayDemandChanged: () => relayPairing.demandChanged(),
     teammateReached: (grant) =>
-      void noteBotShareReached(runtime.bots, grant, Date.now()).catch((error: unknown) =>
-        console.warn('[bots] could not clear a share notice', error)
+      void noteBotShareReached(runtime.parts.bots.records, grant, Date.now()).catch(
+        (error: unknown) => console.warn('[bots] could not clear a share notice', error)
       ),
     forgetNavigationState: (deviceId) => runtime.parts.tabs.forgetClientNavigationState(deviceId),
     settleRemovedClient

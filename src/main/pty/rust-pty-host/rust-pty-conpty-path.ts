@@ -1,6 +1,9 @@
 import { access } from 'node:fs/promises'
 import { dirname, isAbsolute, join } from 'node:path'
-import { installSiblingRequire, APIMES_STUDIO_APP_RESOURCES_PATH_ENV } from '#shared/runtime/install-sibling-require'
+import {
+  installSiblingRequire,
+  APIMES_STUDIO_APP_RESOURCES_PATH_ENV
+} from '#shared/runtime/install-sibling-require'
 
 const conptyDllCache = new Map<string, Promise<string | undefined>>()
 let requireFromWire: NodeRequire | undefined

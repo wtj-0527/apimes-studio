@@ -5,11 +5,23 @@ import { searchKeywords } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
 import { getAccountsGeminiSearchEntries } from './accounts-gemini-search'
-import { ACCOUNTS_COPILOT_SECTION_ID, getAccountsCopilotSearchEntries } from './accounts-copilot-search'
-import { ACCOUNTS_DEEPSEEK_SECTION_ID, getAccountsDeepSeekSearchEntries } from './accounts-deepseek-search'
-import { ACCOUNTS_MINIMAX_SECTION_ID, getAccountsMiniMaxSearchEntries } from './accounts-minimax-search'
+import {
+  ACCOUNTS_COPILOT_SECTION_ID,
+  getAccountsCopilotSearchEntries
+} from './accounts-copilot-search'
+import {
+  ACCOUNTS_DEEPSEEK_SECTION_ID,
+  getAccountsDeepSeekSearchEntries
+} from './accounts-deepseek-search'
+import {
+  ACCOUNTS_MINIMAX_SECTION_ID,
+  getAccountsMiniMaxSearchEntries
+} from './accounts-minimax-search'
 import { getRunningSessionSwitchSearchEntries } from './running-session-switch-search'
-import { ACCOUNTS_ZCODE_SECTION_ID, getAccountsZcodePlanSearchEntries } from './accounts-zcode-plan-search'
+import {
+  ACCOUNTS_ZCODE_SECTION_ID,
+  getAccountsZcodePlanSearchEntries
+} from './accounts-zcode-plan-search'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { getApimesAccountsPaneSearchEntries } from './apimes-accounts-search'
 

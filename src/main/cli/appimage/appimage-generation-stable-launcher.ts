@@ -1,6 +1,9 @@
 import { dirname, join } from 'node:path'
 import { resolveAppImageGenerationOfExecutable } from '#shared/desktop-distribution/appimage/appimage-cache-identity'
-import { isAppImageStableLauncherReady, resolveAppImageStableLauncherPath } from './appimage-stable-launcher'
+import {
+  isAppImageStableLauncherReady,
+  resolveAppImageStableLauncherPath
+} from './appimage-stable-launcher'
 import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 // Generation services lack $APPIMAGE; register the stable launcher so later pruning cannot break it.

@@ -1,10 +1,35 @@
-import { EVENT_ONLY_SCHEDULE, hostAnswersThreads, isConnectorTrigger, THREAD_REPLIES_UNSUPPORTED, type AutomationEventTrigger } from '../../shared/automation-event-triggers'
-import type { Automation, AutomationBotResultsTo, AutomationBotRunsIn, AutomationBotTarget } from '../../shared/automations/automation-definition'
+import {
+  EVENT_ONLY_SCHEDULE,
+  hostAnswersThreads,
+  isConnectorTrigger,
+  THREAD_REPLIES_UNSUPPORTED,
+  type AutomationEventTrigger
+} from '../../shared/automation-event-triggers'
+import type {
+  Automation,
+  AutomationBotResultsTo,
+  AutomationBotRunsIn,
+  AutomationBotTarget
+} from '../../shared/automations/automation-definition'
 import { BOT_AGENTS, BOT_HELD_BACK_AGENTS, isBotAgent, type Bot } from '../../shared/bot-types'
-import { botAutomationSetup, chatRunAgentSetupRefusal } from '../../shared/bots/settings/bot-agent-setup'
-import { botEventTriggerRefusal, WEBHOOK_PLAN_REQUIRED, WEBHOOK_PLAN_REQUIRED_MESSAGE } from '../../shared/bot-event-sources'
+import {
+  botAutomationSetup,
+  chatRunAgentSetupRefusal
+} from '../../shared/bots/settings/bot-agent-setup'
+import {
+  botEventTriggerRefusal,
+  WEBHOOK_PLAN_REQUIRED,
+  WEBHOOK_PLAN_REQUIRED_MESSAGE
+} from '../../shared/bot-event-sources'
 import type { HandlerContext } from '../dispatch/dispatch'
-import { getOptionalNonNegativeIntegerFlag, getOptionalStringFlag, getOptionalStringFlagAllowingEmpty, getPresentStringFlag, getPromptFlag, getRequiredStringFlag } from '../arguments/flags'
+import {
+  getOptionalNonNegativeIntegerFlag,
+  getOptionalStringFlag,
+  getOptionalStringFlagAllowingEmpty,
+  getPresentStringFlag,
+  getPromptFlag,
+  getRequiredStringFlag
+} from '../arguments/flags'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { findBot } from '../bots/bot-client'
 import { applyBotAgentSetupEdit, type BotAgentSetupEdit } from '../bots/bot-agent-setup-edit'
@@ -16,7 +41,7 @@ import { callerChat } from './automation-caller-chat'
 import { automationItemFlag, linkAutomationToItem } from './automation-item-link'
 import { BOT_CHAT_ID_PREFIX } from '../../shared/bots/chats/bot-chat-row'
 import type { AutomationOnce } from '../../shared/automation-once'
-import type { HostBot } from '../bots/bot'
+import type { HostBot } from '../bots/bot-client'
 
 // A bot brings its own folder and session, so these flags have nothing to set.
 const NOT_WITH_BOT_FLAGS = [

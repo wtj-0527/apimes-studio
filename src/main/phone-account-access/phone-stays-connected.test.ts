@@ -1,6 +1,14 @@
 // A phone that a computer opened by sign-in, over real encrypted connections and real signatures: how
 // long it stays connected, beside one paired by QR code. Orca Cloud is a stand-in.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
+import {
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  existsSync,
+  mkdirSync,
+  renameSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as realDelay } from 'node:timers/promises'
@@ -13,7 +21,11 @@ import { ShareAcceptDelivery } from '#shared/connector-share-contract'
 import { acceptBotShare } from '../bots/sharing/bot-team-share-deliveries'
 import { withTeamSharingOn } from '../bots/team-share/team-sharing-switch.test-fixture'
 import { openBotTeamShareOffer, openComputerCode } from '#shared/bots/sharing/bot-team-share-seal'
-import { THIS_COMPUTER_PATH, type ComputerOpenAnswer, type PendingComputerOpen } from '#shared/connector-computer-contract'
+import {
+  THIS_COMPUTER_PATH,
+  type ComputerOpenAnswer,
+  type PendingComputerOpen
+} from '#shared/connector-computer-contract'
 import { createDefaultLocalOrcaProfile } from '#shared/orca-profiles/orca-profiles'
 import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '#shared/orca-profiles/orca-cloud-capabilities'
 import { RemoteRuntimeSharedControlConnection } from '#shared/remote-runtime/control/remote-runtime-shared-control-connection'
@@ -22,7 +34,10 @@ import { pairedRuntimeConnectionFromOffer } from '#shared/remote-runtime/pairing
 import { EXCHANGE_PAIRING_TICKET_METHOD } from '#shared/remote-runtime/pairing/ticket-exchange-capability'
 import { decodePairingOffer } from '#shared/remote-runtime/pairing/pairing'
 import type { InviteWakeEvent } from '../connector-cloud/connector-invite-wake'
-import { initializeActiveTeamProfile, observeActiveTeamSession } from '../orca-profiles/cloud-auth/active-team-capabilities'
+import {
+  initializeActiveTeamProfile,
+  observeActiveTeamSession
+} from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { RelayRevokeOutbox } from '../runtime/mobile-cloud-relay/pairing/relay-revoke-outbox'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { BotShareDeviceStore } from '../runtime/rpc/server/pairing/bot-share-device-store'
@@ -35,7 +50,17 @@ import { PhoneAccountAccess } from './phone-account-access'
 import { PhonePassVerifier } from './phone-pass-verifier'
 import { relayPairingStandIn } from './relay-pairing.test-fixture'
 import { TeammatePhones } from './teammate-phones'
-import { AUTH, auth, authFetch, b64, pass, phone, resetAuth, secondKey, thief } from './phone-pass.test-fixture'
+import {
+  AUTH,
+  auth,
+  authFetch,
+  b64,
+  pass,
+  phone,
+  resetAuth,
+  secondKey,
+  thief
+} from './phone-pass.test-fixture'
 
 const NOW = 1_800_000_000_000
 const MINUTE_MS = 60_000
@@ -663,7 +688,7 @@ describe('a phone opened by sign-in, once connected', () => {
       const freed: string[] = []
       let cloudUp = false
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: freeing a place only calls the cloud.
-      vi.spyOn(runtime, 'getConnectorCloud').mockReturnValue({
+      vi.spyOn(runtime.parts.bots, 'getConnectorCloud').mockReturnValue({
         call: async (path: string, _body: unknown, _schema: unknown, { method }: RequestInit) => {
           if (method !== 'DELETE') {
             return { ok: false, status: 503, error: null }
@@ -671,7 +696,7 @@ describe('a phone opened by sign-in, once connected', () => {
           freed.push(`${method} ${path}`)
           return cloudUp ? { ok: true } : { ok: false, status: 503, error: null }
         }
-      } as unknown as ReturnType<typeof runtime.getConnectorCloud>)
+      } as unknown as ReturnType<typeof runtime.parts.bots.getConnectorCloud>)
       const ended = await acceptPhone({}, key)
       const second = await acceptPhone({ sid: 'rtf_second' })
       const computer = await accept({})

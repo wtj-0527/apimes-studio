@@ -12,7 +12,12 @@ import { LandingSetupIssues } from './LandingSetupIssues'
 import { useLandingOrcaStarState, type LandingStarState } from './landing-github-star-state'
 import { openProjectWindowCreateComposer } from '@/lib/workspace/creation/project-window-create-target'
 import { isProjectWindow } from '@/lib/workspace/ownership/window-ownership-client'
-import { LANDING_ACTION_BUTTON_CLASS, LandingBrand, LandingShortcutList, type LandingShortcutItem } from './landing-layout'
+import {
+  LANDING_ACTION_BUTTON_CLASS,
+  LandingBrand,
+  LandingShortcutList,
+  type LandingShortcutItem
+} from './landing-layout'
 import { appStoreActions } from '@/store/actions'
 import { apimesShowsUpstreamCommunity } from '../../../../../shared/branding/apimes-links'
 

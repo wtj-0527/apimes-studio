@@ -2,7 +2,10 @@
 import { isBotTeamPausedRefusal } from '#shared/bots/sharing/bot-share-role'
 import { DeliverAgainError } from '../../../connector-cloud/connector-deliver-again'
 import { randomUUID } from 'node:crypto'
-import type { ConnectorDelivery, ConnectorDeliveryResult } from '#shared/connectors/connector-cloud-contract'
+import type {
+  ConnectorDelivery,
+  ConnectorDeliveryResult
+} from '#shared/connectors/connector-cloud-contract'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '#shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '#shared/remote-runtime/remote-runtime-client-capabilities'
 import { deliverBotShareHeldMessage } from '../../../bots/team-share/bot-share-held-messages'

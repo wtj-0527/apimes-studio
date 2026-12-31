@@ -9,7 +9,11 @@ import { noteUserFilePick } from '@/lib/workspace/activation/workspace-switch-us
 import { notifyEditorFileChosen } from './editor-file-chosen'
 import { isTabShownElsewhere } from './open-in-window-showing-file'
 import { applyOpenFileToState, type OpenFileApplyScratch } from './open-file-apply'
-import { afterPendingGroupOpens, afterPendingTab, pendingTabGroupId } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
+import {
+  afterPendingGroupOpens,
+  afterPendingTab,
+  pendingTabGroupId
+} from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import type { EditorSlice } from '../types/editor-slice'
 import type { OpenFile } from '../types/open-file'
 import type { OpenFileOptions } from '../types/editor-files-slice'
@@ -18,7 +22,10 @@ import { resolveEditorPreviewIntent } from '../tabs/editor-preview-tab-setting'
 import { resolveEditorOpenTargetGroupId } from '../tabs/editor-open-target-group'
 import { editorFileAliasCandidates, findEditorFileAlias } from './local-editor-file-alias'
 import type { AppStoreGet, AppStoreSet } from '../../../types'
-import { askBeforeOpen, openAnsweredWithDefaultApp } from '@/store/plugins/file-editors/open-file-question'
+import {
+  askBeforeOpen,
+  openAnsweredWithDefaultApp
+} from '@/store/plugins/file-editors/open-file-question'
 import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
 import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
 

@@ -1,37 +1,56 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mascotAvatar, uploadAvatar } from '../../../../shared/bot-avatar'
 import type { Bot } from '../../../../shared/bot-types'
+import { withBotSharesEmailed } from '../../../../shared/bots/sharing/bot-team-shares'
 import { setMainHttpClient } from '../../../network/http-client'
 import { BOT_TEAM_SHARES_METHODS } from './bots/sharing/team-shares'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
 
 withTeamSharingOn()
 
+// Its shares reached the cloud, so their invites may be emailed.
+const HOLDS_EVERY_SHARE = {
+  plan: { access: () => null },
+  signedInAccount: () => 'owner',
+  sharesHeld: async (shareIds: string[]) => shareIds
+}
+
+function savedBot(bot: Partial<Bot>) {
+  return {
+    list: () => [bot],
+    update: async (_id: string, edit: (saved: Partial<Bot>) => Partial<Bot>) => {
+      bot = { ...bot, ...edit(bot) }
+      return bot
+    },
+    shareEmailed: async (_id: string, shareId: string, at: number) => {
+      bot = { ...bot, shares: withBotSharesEmailed(bot.shares ?? [], new Set([shareId]), at) }
+    }
+  }
+}
+
 describe('bots.teamShares.add', () => {
   afterEach(() => setMainHttpClient(null))
   it('emails invites one at a time, so the cloud never refuses one as a concurrent send', async () => {
-    let bot: Partial<Bot> = { id: 'b1', name: 'Ada', shares: [] }
     let inFlight = 0
     let most = 0
     const add = BOT_TEAM_SHARES_METHODS.find((method) => method.name === 'bots.teamShares.add')!
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only these runtime fields.
     const context = {
       runtime: {
-        getConnectorCloud: () => null,
-        bots: {
-          update: async (_id: string, edit: (saved: Partial<Bot>) => Partial<Bot>) => {
-            bot = { ...bot, ...edit(bot) }
-            return bot
+        parts: {
+          bots: {
+            getConnectorCloud: () => HOLDS_EVERY_SHARE,
+            records: savedBot({ id: 'b1', name: 'Ada', shares: [] }),
+            // The cloud answers a second send that overlaps the first with 429: not sent.
+            botCloudAuth: async () => {
+              inFlight += 1
+              most = Math.max(most, inFlight)
+              await Promise.resolve()
+              await Promise.resolve()
+              inFlight -= 1
+              return { status: 'ok', value: inFlight === 0 }
+            }
           }
-        },
-        // The cloud answers a second send that overlaps the first with 429: not sent.
-        botCloudAuth: async () => {
-          inFlight += 1
-          most = Math.max(most, inFlight)
-          await Promise.resolve()
-          await Promise.resolve()
-          inFlight -= 1
-          return { status: 'ok', value: inFlight === 0 }
         }
       }
     } as unknown as Parameters<typeof add.handler>[1]
@@ -62,7 +81,6 @@ describe('bots.teamShares.add', () => {
       },
       proxySession: () => null
     })
-    let bot: Partial<Bot> = { id: 'b1', name: 'Research helper', avatar, shares: [] }
     const add = BOT_TEAM_SHARES_METHODS.find((method) => method.name === 'bots.teamShares.add')!
     const resend = BOT_TEAM_SHARES_METHODS.find(
       (method) => method.name === 'bots.teamShares.resend'
@@ -70,18 +88,16 @@ describe('bots.teamShares.add', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only these runtime fields.
     const context = {
       runtime: {
-        getConnectorCloud: () => null,
-        bots: {
-          list: () => [bot],
-          update: async (_id: string, edit: (saved: Partial<Bot>) => Partial<Bot>) => {
-            bot = { ...bot, ...edit(bot) }
-            return bot
+        parts: {
+          bots: {
+            getConnectorCloud: () => HOLDS_EVERY_SHARE,
+            records: savedBot({ id: 'b1', name: 'Research helper', avatar, shares: [] }),
+            botCloudAuth: async <T>(op: (token: string, url: string) => Promise<T>) => ({
+              status: 'ok' as const,
+              value: await op('token-1', 'https://auth.example')
+            })
           }
-        },
-        botCloudAuth: async <T>(op: (token: string, url: string) => Promise<T>) => ({
-          status: 'ok' as const,
-          value: await op('token-1', 'https://auth.example')
-        })
+        }
       }
     } as unknown as Parameters<typeof add.handler>[1]
 
@@ -116,7 +132,7 @@ it('refuses a teammate’s invite, removal or resend in the handler too, the sha
   const update = vi.fn()
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only these context fields before refusing.
   const context = {
-    runtime: { bots: { update, list: () => [] } },
+    runtime: { parts: { bots: { records: { update, list: () => [] } } } },
     callerScope: { kind: 'bot-share', botId: 'b1', accountId: 'a1', workspaceTier: true }
   } as unknown as Parameters<(typeof BOT_TEAM_SHARES_METHODS)[number]['handler']>[1]
   for (const [name, params] of [
@@ -136,7 +152,7 @@ it('refuses the owner’s invite, removal or resend while sharing is off, the sh
   const update = vi.fn()
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only these context fields before refusing.
   const context = {
-    runtime: { bots: { update, list: () => [] } },
+    runtime: { parts: { bots: { records: { update, list: () => [] } } } },
     callerScope: { kind: 'desktop' }
   } as unknown as Parameters<(typeof BOT_TEAM_SHARES_METHODS)[number]['handler']>[1]
   for (const [name, params] of [

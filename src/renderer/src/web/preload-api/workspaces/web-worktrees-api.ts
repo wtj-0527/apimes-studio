@@ -5,13 +5,25 @@ import { WORKTREE_CREATE_TIMEOUT_MS } from '#shared/worktree/creation/worktree-c
 import type { WorkspaceAttachment } from '../../../../../shared/worktree/types'
 import type { WorkspaceAttachmentMutation } from '../../../../../shared/workspace-attachments/workspace-attachment-mutation'
 import { getLegacyWorkspaceReviewSelectionUpdates } from '../../../../../shared/workspace-attachments/workspace-attachment-legacy'
-import { WORKTREE_LINKED_ITEMS_RUNTIME_CAPABILITY, WORKTREE_LINKED_ITEMS_DELTA_RUNTIME_CAPABILITY } from '../../../../../shared/workspace-attachments/workspace-attachment-capabilities'
+import {
+  WORKTREE_LINKED_ITEMS_RUNTIME_CAPABILITY,
+  WORKTREE_LINKED_ITEMS_DELTA_RUNTIME_CAPABILITY
+} from '../../../../../shared/workspace-attachments/workspace-attachment-capabilities'
 import type { PreloadApi } from '../../../../../preload/api-types'
 import { readRetiredNameRegistryForRepo } from '../../../../../shared/worktree/naming/retired-name-cache'
 import { EMPTY_RETIRED_NAME_REGISTRY } from '../../../../../shared/worktree/naming/retired-name-registry'
 import { toRuntimeWorktreeSelector } from '../../../runtime/rpc/targets/runtime-worktree-selector'
-import { getRemoteRuntimeStatus, callRuntimeResult, callRuntimeResultWithOwner, withRuntimeWorktreeOwner } from '../../runtime/client/web-runtime-calls'
-import { invalidateRuntimeWorktreeCaches, requireActiveEnvironment, assertActiveEnvironment } from '../../runtime/client/web-runtime-session'
+import {
+  getRemoteRuntimeStatus,
+  callRuntimeResult,
+  callRuntimeResultWithOwner,
+  withRuntimeWorktreeOwner
+} from '../../runtime/client/web-runtime-calls'
+import {
+  invalidateRuntimeWorktreeCaches,
+  requireActiveEnvironment,
+  assertActiveEnvironment
+} from '../../runtime/client/web-runtime-session'
 import { callRuntimeDetectedWorktrees } from './web-runtime-worktree-catalog'
 import { createWebWorktreeRemovalCalls } from './web-worktree-removal-calls'
 import { noopUnsubscribe } from '../web-storage'

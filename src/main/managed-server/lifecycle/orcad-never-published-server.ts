@@ -4,7 +4,10 @@ import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import type { OrcadSlotOptions } from '../activation/orcad-recovery-slot'
 import type { OrcadSlotProcess } from '../install/orcad-never-ready-process'
-import { APIMES_DAEMON_PID_FILENAME, APIMES_DAEMON_READINESS_FILENAME } from '../install/orcad-remote-host-support'
+import {
+  APIMES_DAEMON_PID_FILENAME,
+  APIMES_DAEMON_READINESS_FILENAME
+} from '../install/orcad-remote-host-support'
 import { orcadNodeSlotRuntimeCommand } from '../install/orcad-remote-runtime'
 
 // Looks, not elapsed time: a host that slept through the watch showed nothing.
@@ -55,7 +58,7 @@ export async function findHungUnpublishedServer(
     .join(' ')
   const output = await execCommand(
     options.conn,
-    `${orcadNodeSlotRuntimeCommand(options.host, nodeDir)}"$orcad_runtime" -e ${quotePosixShell(script)} ${files}`,
+    `${orcadNodeSlotRuntimeCommand(options.host, nodeDir)}"$apimes_studio_runtime" -e ${quotePosixShell(script)} ${files}`,
     { signal: options.signal, timeoutMs: LOOKS * LOOK_EVERY_MS + 45_000 }
   )
   const hung = /^HUNG (\d+) (\d+)$/u.exec(output.trim())

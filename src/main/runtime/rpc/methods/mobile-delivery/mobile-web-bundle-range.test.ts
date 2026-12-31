@@ -4,15 +4,36 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD, MOBILE_WEB_BUNDLE_CHUNK_BYTES as RANGE_BYTES, MOBILE_WEB_BUNDLE_PACK_STREAM_METHOD, MOBILE_WEB_BUNDLE_RANGE_METHOD, MobileWebBundleBrotliRangeResultSchema, MobileWebBundleRangeResultSchema, type MobileWebBundleRangeResult, MOBILE_WEB_BUNDLE_PACK_METHOD, MobileWebBundlePackResultSchema } from '#shared/mobile-web-bundle/bundle-rpc-contract'
-import { decodeMobileWebBundlePackFrame, MobileWebBundlePackEncoding, MobileWebBundlePackRecordReader, type MobileWebBundlePackRecord } from '#shared/mobile-web-bundle/pack-stream-protocol'
+import {
+  MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD,
+  MOBILE_WEB_BUNDLE_CHUNK_BYTES as RANGE_BYTES,
+  MOBILE_WEB_BUNDLE_PACK_STREAM_METHOD,
+  MOBILE_WEB_BUNDLE_RANGE_METHOD,
+  MobileWebBundleBrotliRangeResultSchema,
+  MobileWebBundleRangeResultSchema,
+  type MobileWebBundleRangeResult,
+  MOBILE_WEB_BUNDLE_PACK_METHOD,
+  MobileWebBundlePackResultSchema
+} from '#shared/mobile-web-bundle/bundle-rpc-contract'
+import {
+  decodeMobileWebBundlePackFrame,
+  MobileWebBundlePackEncoding,
+  MobileWebBundlePackRecordReader,
+  type MobileWebBundlePackRecord
+} from '#shared/mobile-web-bundle/pack-stream-protocol'
 import type { RpcResponse } from '../../core'
 import type { RpcDispatcher } from '../../dispatcher'
 import { resetMobileWebBundleAssetVerdictsForTests } from './mobile-web-bundle-asset-reader'
 import { resetMobileWebBundleReadAdmissionForTests } from './mobile-web-bundle-read-admission'
-import { installMobileWebBundleAppPath, mobileWebBundleDispatcher, mobileWebBundleFiller, sha256Hex, writeSyntheticMobileWebBundle, type SyntheticAsset, type SyntheticMobileWebBundle } from './mobile-web-bundle.test-fixture'
-
-
+import {
+  installMobileWebBundleAppPath,
+  mobileWebBundleDispatcher,
+  mobileWebBundleFiller,
+  sha256Hex,
+  writeSyntheticMobileWebBundle,
+  type SyntheticAsset,
+  type SyntheticMobileWebBundle
+} from './mobile-web-bundle.test-fixture'
 
 let scratch: string
 let dispatcher: RpcDispatcher

@@ -1,8 +1,21 @@
 import type { Session } from 'electron'
 import type { NetworkProxySettings } from '#shared/network/network-proxy'
-import type { ExtraUsageBalance, ProviderRateLimits, UsageRateLimitFailureKind } from '#shared/agent-usage/rate-limits/rate-limit-types'
-import { clearOpenCodeSessionCookies, createOpenCodeRequestSession, OPENCODE_BASE_URL } from './opencode-go-request-session'
-import { isOpenCodeGoExplicitNoAccessPayload, makeOpenCodeGoZenBalance, parseOpenCodeGoBillingStatusPayload, parseOpenCodeGoStatusPayload } from './opencode-go-status-parsing'
+import type {
+  ExtraUsageBalance,
+  ProviderRateLimits,
+  UsageRateLimitFailureKind
+} from '#shared/agent-usage/rate-limits/rate-limit-types'
+import {
+  clearOpenCodeSessionCookies,
+  createOpenCodeRequestSession,
+  OPENCODE_BASE_URL
+} from './opencode-go-request-session'
+import {
+  isOpenCodeGoExplicitNoAccessPayload,
+  makeOpenCodeGoZenBalance,
+  parseOpenCodeGoBillingStatusPayload,
+  parseOpenCodeGoStatusPayload
+} from './opencode-go-status-parsing'
 import { classifyThrownUsageRequestError } from '../usage-request-failure-kind'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
 import { randomUUID } from 'node:crypto'

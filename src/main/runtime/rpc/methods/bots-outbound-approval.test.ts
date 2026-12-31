@@ -12,8 +12,10 @@ function contextFor(caller: RpcContext['caller']) {
     ...BOT,
     ...edit(BOT)
   }))
-  const runtime = { bots: { assertEnabled: () => {}, list: () => [BOT], update } }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the method reads only runtime.bots and caller.
+  const runtime = {
+    parts: { bots: { records: { assertEnabled: () => {}, list: () => [BOT], update } } }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the method reads only the bot records and caller.
   return { update, context: { runtime, caller } as unknown as RpcContext }
 }
 

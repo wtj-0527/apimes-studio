@@ -35,7 +35,7 @@ export function installOrcadConnector(
         // Records of which Slack drawing each bot shows get one bounded last try before exit.
         await Promise.all([
           runtime.parts.bots.records.slackIcons.shownRecords.finalSave(),
-          runtime.phoneAccess?.phones.finalSave()
+          runtime.parts.bots.phoneAccess?.phones.finalSave()
         ])
       })
       runtime.parts.bots.getConnectorCloud()?.connect()

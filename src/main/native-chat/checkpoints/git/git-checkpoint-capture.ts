@@ -45,7 +45,7 @@ import { captureHeadCheckpoint, resolveCleanHead, seedCaptureIndex } from './git
 import { commitCheckpointTree, writeCheckpointTree } from './git-checkpoint-tree'
 import { CheckpointUnreadFileError } from './git-checkpoint-unread-files'
 import { captureWslCheckpoint } from './git-checkpoint-wsl-capture'
-import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 const WORKSPACE_FILES_MAX_BUFFER = 16 * 1024 * 1024
 const CHECKPOINT_RECOVERY_MAX_CANDIDATES = 128

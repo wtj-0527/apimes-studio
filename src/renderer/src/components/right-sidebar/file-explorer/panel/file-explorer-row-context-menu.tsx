@@ -1,5 +1,8 @@
 import { useWorkspaceMemberReason } from '@/lib/bots/use-bot-member-limit'
-import { canWriteFileExplorerNode } from '@/lib/files/explorer/file-explorer-types'
+import {
+  canWriteFileExplorerNode,
+  fileExplorerOwnerReadOnly
+} from '@/lib/files/explorer/file-explorer-types'
 import { preventSecondaryMenuSelection } from '@/components/ui/prevent-secondary-menu-selection'
 import React, { useCallback, useRef } from 'react'
 import {

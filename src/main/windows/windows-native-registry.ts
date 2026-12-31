@@ -1,7 +1,11 @@
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { isBunCompiledExecutable } from '#shared/runtime/bun-compiled-executable'
-import { installSiblingDir, installSiblingRequire, APIMES_STUDIO_APP_RESOURCES_PATH_ENV } from '#shared/runtime/install-sibling-require'
+import {
+  installSiblingDir,
+  installSiblingRequire,
+  APIMES_STUDIO_APP_RESOURCES_PATH_ENV
+} from '#shared/runtime/install-sibling-require'
 
 export type WindowsNativeRegistryValue = {
   name?: unknown

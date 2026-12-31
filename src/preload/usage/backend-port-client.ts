@@ -1,12 +1,27 @@
-import { demuxBackendPort, isDirectMethod, type BackendStreamFrame } from '#shared/backend/backend-terminal-port-contract'
+import {
+  demuxBackendPort,
+  isDirectMethod,
+  type BackendStreamFrame
+} from '#shared/backend/backend-terminal-port-contract'
 import { ipcRenderer } from 'electron'
 import { BackendPortRpcCore as BackendPortRpc } from '#shared/backend/backend-port-rpc-core'
-import { BACKEND_CONNECTION_CHANGED, BACKEND_DOCUMENT_RPC_LIMITS, BACKEND_STALL_REPORT, type BackendConnectionPurpose, type BackendConnectionStatus, type BackendConnectionListener } from '#shared/backend/backend-service-constants'
-import { BACKEND_DOCUMENT_IPC_ARGUMENT, APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND } from '#shared/backend/desktop-core-owner-switch'
+import {
+  BACKEND_CONNECTION_CHANGED,
+  BACKEND_DOCUMENT_RPC_LIMITS,
+  BACKEND_STALL_REPORT,
+  type BackendConnectionPurpose,
+  type BackendConnectionStatus,
+  type BackendConnectionListener
+} from '#shared/backend/backend-service-constants'
+import {
+  BACKEND_DOCUMENT_IPC_ARGUMENT,
+  APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND
+} from '#shared/backend/desktop-core-owner-switch'
 import { adaptRendererPort, acquireBackendPort } from '../backend/acquire-backend-port'
 
 export const documentIpcEnabled =
-  APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND && process.argv.includes(BACKEND_DOCUMENT_IPC_ARGUMENT)
+  APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND &&
+  process.argv.includes(BACKEND_DOCUMENT_IPC_ARGUMENT)
 let connection: BackendPortRpc | undefined
 let transport: ReturnType<typeof demuxBackendPort> | undefined
 let lastIncarnation: string | undefined

@@ -1,12 +1,20 @@
 import { SHARE_SCOPED } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { botShareScopedView } from '../../../../../bots/team-share/bot-share-scoped-view'
 import { viewedAnswer } from '../../../../../bots/team-share/bot-share-connector-views'
-import { BotDiscordDefaultBot, BotDiscordGuild, BotDiscordPeople, BotDiscordUnlink } from '#shared/rpc-contract/bots-connector-setup-params'
+import {
+  BotDiscordDefaultBot,
+  BotDiscordGuild,
+  BotDiscordPeople,
+  BotDiscordUnlink
+} from '#shared/rpc-contract/bots-connector-setup-params'
 import { defineMethod } from '../../../core'
 import { withHostCloudClient } from './bots-slack'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { MEMBER_FILTERED } from '../../../callers/rpc-method-callers'
-import { removeConnectorFromBots, runtimeConnectorRemoval } from '../../../../../bots/bot-connector-removal'
+import {
+  removeConnectorFromBots,
+  runtimeConnectorRemoval
+} from '../../../../../bots/bot-connector-removal'
 
 export const BOT_DISCORD_METHODS = [
   defineMethod({

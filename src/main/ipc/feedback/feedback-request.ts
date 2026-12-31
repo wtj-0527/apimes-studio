@@ -1,6 +1,9 @@
 import { appendFeedbackImagesToFormData } from './feedback-image-attachments'
 import { mainSessionFetch } from '../../network/main-session-fetch'
-import type { FeedbackImageAttachment, FeedbackRequestFailure } from '#shared/feedback/feedback-submit-contract'
+import type {
+  FeedbackImageAttachment,
+  FeedbackRequestFailure
+} from '#shared/feedback/feedback-submit-contract'
 import { errorMessage } from '#shared/errors/error-message'
 import { apimesCloud } from '../../../shared/branding/apimes-cloud'
 import { apimesFeedbackHeaders } from '../../apimes/feedback/apimes-feedback'

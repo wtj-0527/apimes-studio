@@ -1,6 +1,12 @@
 import type { AgentHookSource } from '../../../../shared/agent-hook-listener/transport/agent-hook-relay'
-import { WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND, buildWindowsHookCoordinateGuardLines } from '../scripts/hook-stdin-contract'
-import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME, WINDOWS_NATIVE_HOOK_HANDLED_EXIT_CODE } from './windows-native-hook-executable'
+import {
+  WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
+  buildWindowsHookCoordinateGuardLines
+} from '../scripts/hook-stdin-contract'
+import {
+  WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME,
+  WINDOWS_NATIVE_HOOK_HANDLED_EXIT_CODE
+} from './windows-native-hook-executable'
 import { orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 
 // 60% of the shortest registered hook timeout: Copilot 5 s -> 3000 ms, others (including Codex) 10 s -> 6000 ms.
@@ -90,7 +96,11 @@ export function buildWindowsAgentHookPostCommand(
   // Qualify curl in the fallback to prevent repo-local payload interception.
   return [
     ...(supportsCustomPath
-      ? ['if not defined APIMES_STUDIO_CUSTOM_HOOK_PATH (', ...nativeRunLines.map((l) => `  ${l}`), ')']
+      ? [
+          'if not defined APIMES_STUDIO_CUSTOM_HOOK_PATH (',
+          ...nativeRunLines.map((l) => `  ${l}`),
+          ')'
+        ]
       : nativeRunLines),
     ...(options.skipEndpointLoad ? [] : [WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND]),
     ...buildWindowsHookCoordinateGuardLines(),

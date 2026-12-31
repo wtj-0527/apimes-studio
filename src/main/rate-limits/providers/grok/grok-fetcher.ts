@@ -1,10 +1,31 @@
 import { getMainHttpClient } from '../../../network/http-client'
-import type { ProviderRateLimits, RateLimitWindow } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type {
+  ProviderRateLimits,
+  RateLimitWindow
+} from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
 import { classifyThrownUsageRequestError } from '../usage-request-failure-kind'
-import { isGrokAccessTokenFresh, readGrokAuthSessionAsync, type GrokAuthReadResult, type GrokAuthSession } from './grok-auth'
-import { billingUsageResult, grokLoginIdentity, grokUsageResult as result, parseGrokResetDescription as parseResetDescription, resolveGrokBillingConfig as resolveBillingConfig, type GrokBillingConfig, type GrokBillingResponse, type GrokMoneyVal } from './grok-usage-result'
-import { fetchGrokCliUsage, refreshGrokCliSession, type GrokCliCommandOptions } from './grok-cli-usage'
+import {
+  isGrokAccessTokenFresh,
+  readGrokAuthSessionAsync,
+  type GrokAuthReadResult,
+  type GrokAuthSession
+} from './grok-auth'
+import {
+  billingUsageResult,
+  grokLoginIdentity,
+  grokUsageResult as result,
+  parseGrokResetDescription as parseResetDescription,
+  resolveGrokBillingConfig as resolveBillingConfig,
+  type GrokBillingConfig,
+  type GrokBillingResponse,
+  type GrokMoneyVal
+} from './grok-usage-result'
+import {
+  fetchGrokCliUsage,
+  refreshGrokCliSession,
+  type GrokCliCommandOptions
+} from './grok-cli-usage'
 
 // xAI requires the billing endpoint/headers used by Grok CLI.
 const GROK_CLI_PROXY_BASE =

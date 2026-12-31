@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
+import { setApimesUpstreamTestMode } from '../../../../shared/branding/apimes-fork-mode'
 import { captureGitCheckpoint } from './git-checkpoint-capture'
 import {
   extractCommitMessageFromCatFile,

@@ -96,7 +96,7 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
         sendCallerFor(ctx),
         {
           ...params,
-          isOwnerPhone: (id) => Boolean(ctx.runtime.botShareDevices?.ownerPhoneName(id))
+          isOwnerPhone: (id) => Boolean(ctx.runtime.parts.host.botShareDevices?.ownerPhoneName(id))
         }
       )
   }),

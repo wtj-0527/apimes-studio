@@ -1,14 +1,25 @@
 import { SHARE_SCOPED } from '../../../../../../shared/bots/sharing/bot-share-rpc-methods'
 import { botShareScopedView } from '../../../../../bots/team-share/bot-share-scoped-view'
 import { viewedAnswer } from '../../../../../bots/team-share/bot-share-connector-views'
-import { BotGitHubDefaultBot, BotGitHubUnlink, BotGitHubUsers } from '../../../../../../shared/rpc-contract/bots-connector-setup-params'
+import {
+  BotGitHubDefaultBot,
+  BotGitHubUnlink,
+  BotGitHubUsers
+} from '../../../../../../shared/rpc-contract/bots-connector-setup-params'
 import { readGhSignIn } from '../../../../../bots/connectors/bot-local-sign-ins'
 import { defineMethod } from '../../../core'
 import { withHostCloudClient } from './bots-slack'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
-import { type ConnectorGitHubState, gitHubLinkedAccounts, BotGitHubRepository } from '#shared/connector-bot-github-contract'
+import {
+  type ConnectorGitHubState,
+  gitHubLinkedAccounts,
+  BotGitHubRepository
+} from '#shared/connector-bot-github-contract'
 import { MEMBER_FILTERED } from '../../../callers/rpc-method-callers'
-import { removeConnectorFromBots, runtimeConnectorRemoval } from '../../../../../bots/bot-connector-removal'
+import {
+  removeConnectorFromBots,
+  runtimeConnectorRemoval
+} from '../../../../../bots/bot-connector-removal'
 // `bots.github.*`: the host account's GitHub link and installs, as this host's own Orca account.
 
 export const BOT_GITHUB_METHODS = [
@@ -58,7 +69,10 @@ export const BOT_GITHUB_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: 'accountWide' },
     params: BotGitHubUnlink,
-    handler: async ({ userId, removeFromBots }, context): Promise<RpcResultByMethod['bots.github.unlink']> =>
+    handler: async (
+      { userId, removeFromBots },
+      context
+    ): Promise<RpcResultByMethod['bots.github.unlink']> =>
       withHostCloudClient(context, async (client) => {
         const unlinked = await client.unlinkGitHub(userId)
         if (!unlinked.ok || !removeFromBots) {

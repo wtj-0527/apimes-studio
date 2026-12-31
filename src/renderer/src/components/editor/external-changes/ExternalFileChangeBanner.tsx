@@ -13,9 +13,22 @@ import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { ExternalFileChangeCompareDialog } from './ExternalFileChangeCompareDialog'
 import { getDiskBaselineSignature } from '../../../../../shared/file-write/disk-baseline-signature'
 import { trackExternalChangeConflictAction } from './editor-external-change-telemetry'
-import { attemptEditorFileSave, confirmEditorUtf8Conversion } from '../save/commands/editor-file-save-attempt'
-import { ConfirmationDialogContext, type ConfirmationDialogContextValue } from '@/lib/confirmation/confirmation-dialog-context'
-import { editorModelDraftHolder, editorModelSiblingTabs, isEditorBaselineRestampSuperseded, isEditorModelDirty, setEditorDiskBaseline, trackEditorBaselineRestamp } from '../save/queue/editor-save-disk-precondition'
+import {
+  attemptEditorFileSave,
+  confirmEditorUtf8Conversion
+} from '../save/commands/editor-file-save-attempt'
+import {
+  ConfirmationDialogContext,
+  type ConfirmationDialogContextValue
+} from '@/lib/confirmation/confirmation-dialog-context'
+import {
+  editorModelDraftHolder,
+  editorModelSiblingTabs,
+  isEditorBaselineRestampSuperseded,
+  isEditorModelDirty,
+  setEditorDiskBaseline,
+  trackEditorBaselineRestamp
+} from '../save/queue/editor-save-disk-precondition'
 import { setModelExternalMutation } from '../save/queue/editor-save-rebaseline'
 import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
 import { EXTERNAL_CHANGE_BANNER_FILE_ATTR } from './reload-from-disk/editor-reload-from-disk-feedback'

@@ -17,7 +17,9 @@ function useImportPolicy() {
   const passwordsBlocked = useOrcaTeamFeatureBlocked(
     APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserPasswordImport
   )
-  const cookiesBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserCookieImport)
+  const cookiesBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserCookieImport
+  )
   const extensionsBlocked = useOrcaTeamFeatureBlocked(
     APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.browserExtensions
   )

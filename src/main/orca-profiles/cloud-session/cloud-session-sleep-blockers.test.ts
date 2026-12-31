@@ -19,12 +19,12 @@ import {
   publishSystemResume,
   publishSystemSuspend
 } from '../../power/system-power-lifecycle'
-import { ConnectorPollClient } from '../../connector-cloud/connector-poll-client'
-import { ConnectorPollBackoff } from '../../connector-cloud/connector-poll-control'
+import { ConnectorPollClient } from '../../connector-cloud/polling/connector-poll-client'
+import { ConnectorPollBackoff } from '../../connector-cloud/polling/connector-poll-control'
 import { desktopConnectorTokenMint } from '../../connector-cloud/connector-token-mint'
 import { ConnectorAccountTransport } from '../../connector-cloud/connector-transport'
 import { ConnectorTurnEvents } from '../../connector-cloud/connector-turn-events'
-import { ConnectorWakeChannel } from '../../connector-cloud/connector-wake-channel'
+import { ConnectorWakeChannel } from '../../connector-cloud/polling/connector-wake-channel'
 import {
   FAKE_BOT,
   fakeMachine,
@@ -595,7 +595,7 @@ describe('PR #70736 sleep-gate regression proofs', () => {
         return new Response(
           JSON.stringify({
             relayToken: `relay_jwt_${status}_${relayTokenCalls}`,
-            expiresAt: Date.now() + (relayTokenCalls === 1 ? 90_500 : 300_000)
+            expiresAt: Date.now() + (relayTokenCalls === 1 ? 10_000 : 300_000)
           }),
           { status: 200, headers: { 'content-type': 'application/json' } }
         )
@@ -633,8 +633,8 @@ describe('PR #70736 sleep-gate regression proofs', () => {
     cleanups.push(() => broker.closeNow())
     expect(relayTokenCalls).toBe(1)
 
-    // Advance 1s so renewal fires (90.5s lease -> ~500ms delay) and receives Retry-After: 60 during suspend.
-    await vi.advanceTimersByTimeAsync(1_000)
+    // A 10s lease renews after 5s and receives Retry-After: 60 during suspend.
+    await vi.advanceTimersByTimeAsync(5_000)
     expect(relayTokenCalls).toBe(2)
 
     // Resume 200 ms later (~59.3s left on floor): renewal timer MUST honor the 60 s Retry-After floor.

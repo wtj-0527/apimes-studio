@@ -139,11 +139,11 @@ export function buildWslInteractiveLoginShellCommand(): string {
     // zsh's wrapper does only what is listed, and the host can't know the guest's shell to list it.
     // A pane with neither stays free of OSC 133, as a plain zsh pane is on the host.
     // Without a chosen account the host passes the guest's own ~/.codex; .zshrc may name another.
-    '      _orca_codex_chosen="${APIMES_STUDIO_CODEX_HOME:-}"',
-    '      if [ "$_orca_codex_chosen" = "${HOME%/}/.codex" ]; then _orca_codex_chosen=""; fi',
-    '      if [ -n "${_orca_ready_pending}${_orca_codex_chosen}${APIMES_STUDIO_OPENCODE_CONFIG_DIR:-}${APIMES_STUDIO_OMP_STATUS_EXTENSION:-}" ]; then',
-    '        export APIMES_STUDIO_SHELL_FEATURES="overlay,markers${_orca_ready_pending:+,ready}"',
-    '        if [ -z "$_orca_codex_chosen" ]; then APIMES_STUDIO_SHELL_FEATURES="$APIMES_STUDIO_SHELL_FEATURES,user-codex-home"; fi',
+    '      _apimes_studio_codex_chosen="${APIMES_STUDIO_CODEX_HOME:-}"',
+    '      if [ "$_apimes_studio_codex_chosen" = "${HOME%/}/.codex" ]; then _apimes_studio_codex_chosen=""; fi',
+    '      if [ -n "${_apimes_studio_ready_pending}${_apimes_studio_codex_chosen}${APIMES_STUDIO_OPENCODE_CONFIG_DIR:-}${APIMES_STUDIO_OMP_STATUS_EXTENSION:-}" ]; then',
+    '        export APIMES_STUDIO_SHELL_FEATURES="overlay,markers${_apimes_studio_ready_pending:+,ready}"',
+    '        if [ -z "$_apimes_studio_codex_chosen" ]; then APIMES_STUDIO_SHELL_FEATURES="$APIMES_STUDIO_SHELL_FEATURES,user-codex-home"; fi',
     '      fi',
     '      _apimes_studio_ready_pending=""',
     '    fi',

@@ -67,7 +67,10 @@ it.each<[string, string, (relays: Relays) => Promise<void>]>([
     remoteHooksEnabled: () => true,
     managedHookSettings: () => null,
     blockedForExec: async () => null,
-    hookCoordsEnv: () => ({ APIMES_STUDIO_AGENT_HOOK_PORT: '1234', APIMES_STUDIO_AGENT_HOOK_TOKEN: 'tok' }),
+    hookCoordsEnv: () => ({
+      APIMES_STUDIO_AGENT_HOOK_PORT: '1234',
+      APIMES_STUDIO_AGENT_HOOK_TOKEN: 'tok'
+    }),
     instanceKey: () => 'test-instance',
     resolveBundle: () => (bundleFound ? { jsPath: '/fake/bundle.js', version: '1.0.0' } : null),
     bridgePtyPresence: { count: () => 1, onChange: () => () => {} },

@@ -1,6 +1,9 @@
 import { ConnectorBotPurposes } from './connector-bot-purposes'
 import { onTeamSharingSwitched, teamSharingOn } from '../bots/team-share/team-sharing-switch'
-import { CONNECTOR_REPLIES_STOP_COVERED_FEATURE, leaveThreadCloudFeature } from '../../shared/connector-cloud-features'
+import {
+  CONNECTOR_REPLIES_STOP_COVERED_FEATURE,
+  leaveThreadCloudFeature
+} from '../../shared/connector-cloud-features'
 import { installConnectorStopCoverage } from '../native-chat/agent-session-journal/connector-replies/journal-connector-stop-coverage'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { runtimeConversationHost } from '../external-conversations/external-conversation-runtime-host'
@@ -18,7 +21,10 @@ import { botPlaceMigrationOnHello } from '../automations/bot-automation-ref-migr
 import { turnAutomations } from './connector-turn-automations'
 import { eventRun, takingAutomation } from '../automations/automation-trigger-runs'
 import { BotPrWaker } from '../bots/automations/bot-pr-events'
-import { handleBotItemAnswerDelivery, runtimeBotItemAnswerDeps } from '../bots/items/bot-item-answer-admission'
+import {
+  handleBotItemAnswerDelivery,
+  runtimeBotItemAnswerDeps
+} from '../bots/items/bot-item-answer-admission'
 import { installRuntimeBotItemSlackDrain } from '../bots/items/bot-item-question-origin-runtime'
 import { cancelConnectorConnectsForAccountChange } from './connector-connect'
 import { getStructuredAgentSessionHost } from '../native-chat/agent-session-wire/host/structured-agent-session-registry'
@@ -30,12 +36,11 @@ import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import { runtimeGitHubAnswer } from '../bots/bot-github-answer-runtime'
 import { refreshConnectorAccount } from './connector-account-refresh'
 import { getActiveCloudCapabilities } from '../orca-profiles/cloud-auth/active-team-capabilities'
-import { isBotOwnPullRequest, runtimeBotOwnPullRequestDeps } from '../bots/automations/bot-own-pull-request'
+import {
+  isBotOwnPullRequest,
+  runtimeBotOwnPullRequestDeps
+} from '../bots/automations/bot-own-pull-request'
 import type { ConnectorCloudHost, ConnectorCloudStore } from './connector-cloud-host'
-
-
-
-
 
 export { type ConnectorCloudHost, type ConnectorCloudStore } from './connector-cloud-host'
 
@@ -239,10 +244,10 @@ export function createConnectorCloud({
             putOffer: (...offer) =>
               shares.putBotShareOffer(runtime.parts.bots.getConnectorCloud(), ...offer),
             noteRefused: (asked, refusal) =>
-              shares.noteBotShareDeviceRefused(runtime.bots, asked, refusal),
-            account: () => runtime.getConnectorCloud()?.signedInAccount() ?? null,
+              shares.noteBotShareDeviceRefused(runtime.parts.bots.records, asked, refusal),
+            account: () => runtime.parts.bots.getConnectorCloud()?.signedInAccount() ?? null,
             ...(signal ? { signal } : {}),
-            signIns: (deviceId) => runtime.botShareDevices?.signInsOf(deviceId) ?? 0,
+            signIns: (deviceId) => runtime.parts.host.botShareDevices?.signInsOf(deviceId) ?? 0,
             markAccepted: (answer) =>
               shares.answerBotShare(runtime.parts.bots.records, answer, Date.now())
           },
@@ -280,7 +285,7 @@ export function createConnectorCloud({
       },
       // Background work connects only for an account the Studio plan lets use the connector.
       wantsConnection: () =>
-        (runtime.getConnectorCloud()?.plan.entitled() ?? false) &&
+        (runtime.parts.bots.getConnectorCloud()?.plan.entitled() ?? false) &&
         (origin === process.env.APIMES_STUDIO_CONNECTOR_URL?.trim().replace(/\/$/, '') ||
           hostNeedsConnector(
             store.getBots(),

@@ -6,12 +6,22 @@ import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import { resolveBareOrchestrationRecipient, resolveReplyRecipient } from './recipient-routing'
 import { isOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { defineOrchestrationMethod } from '../access/orchestration-method-access'
-import { deliverQuestionAnswer, questionAnswerWaitHandle } from '../../../../orchestration/mailbox/questions/question-answer-delivery'
+import {
+  deliverQuestionAnswer,
+  questionAnswerWaitHandle
+} from '../../../../orchestration/mailbox/questions/question-answer-delivery'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
 import { orchestrationCallerIdentity } from '../runs/run-scope'
-import { readMutationReplayNudge, stripMutationReplayNudge } from '../../../orchestration/mutations/orchestration-mutation-receipt'
+import {
+  readMutationReplayNudge,
+  stripMutationReplayNudge
+} from '../../../orchestration/mutations/orchestration-mutation-receipt'
 import { exposeMessage } from './mailbox-message-receipt'
-import { recordReceiptBeforeNudge, recordReceiptForPostCommitNudge, replayMutationNudge } from './mutation-replay-nudge'
+import {
+  recordReceiptBeforeNudge,
+  recordReceiptForPostCommitNudge,
+  replayMutationNudge
+} from './mutation-replay-nudge'
 import { botAnswerPayload, groupAnswerTurn } from './bot-request-outcome'
 import { botRequestRecord } from './bot-request-record'
 import { joinsWorkersItMails } from '../../../../../bots/turns/bot-read-for'
@@ -23,14 +33,25 @@ import { replyToRemoteRunHome } from '../../../../orchestration/legacy-remote/re
 import { replyOverPeerMail } from './peer-mail-reply'
 import { withAnswerNext } from '../receipt-next'
 import { ReplyParams } from '../../../../../../shared/rpc-contract/orchestration/orchestration-params'
-import { completionReportDispatchId, reportFollowUpAction } from '../../../../orchestration/workers/reports/report-follow-up-action'
-import { formatFinishedReportReplyRefusal, formatFinishedSenderReplyRefusal } from '../../../../../../shared/orchestration/mailbox/orchestration-report-follow-up'
+import {
+  completionReportDispatchId,
+  reportFollowUpAction
+} from '../../../../orchestration/workers/reports/report-follow-up-action'
+import {
+  formatFinishedReportReplyRefusal,
+  formatFinishedSenderReplyRefusal
+} from '../../../../../../shared/orchestration/mailbox/orchestration-report-follow-up'
 import { readMessageSenderDispatch } from '../../../../orchestration/db/messages/message-sender-dispatch'
 import { sessionCallerOf } from '../../../../orchestration/addressing/orchestration-caller-identity'
 import { orcaSessionIdOrHandle } from '../../../../orchestration/addressing/orchestration-party'
 import { runLifecycleWriteTransaction } from '../../../../orchestration/db/lifecycle-write-transaction-runner'
 import { replySubject } from '../../../../../../shared/orchestration/mailbox/reply-subject'
-import { isLegacyAttachmentRefusal, legacyAttachmentError, legacyAttachmentRefusal, refuseLegacyAttachedRecipient } from './legacy-attachment-recipient-refusal'
+import {
+  isLegacyAttachmentRefusal,
+  legacyAttachmentError,
+  legacyAttachmentRefusal,
+  refuseLegacyAttachedRecipient
+} from './legacy-attachment-recipient-refusal'
 import { supersededReplyWarning } from './superseded-reply-warning'
 import { withDeliveryHoldWarning } from './send-delivery-hold'
 import { continueUnreadWorkerMail } from './settled-worker-follow-through'

@@ -1,4 +1,7 @@
-import { endOrcadLaunchBlockStreaksOn, orcadRecoveryRefusalError } from '../../managed-server/activation/orcad-launch-blocked'
+import {
+  endOrcadLaunchBlockStreaksOn,
+  orcadRecoveryRefusalError
+} from '../../managed-server/activation/orcad-launch-blocked'
 import type { WslOrcadLaunch, WslOrcadDeployOptions } from './wsl-orcad-launch-contract'
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { APIMES_DAEMON_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
@@ -24,7 +27,10 @@ import { isWslMoveUnderwayOnHost } from '../../persistence/moving-wsl-projects/o
 import { readLocalFullVersion } from '../../managed-server/install/remote-versioned-install'
 import { createWslDistroHolder } from '../discovery/wsl-distro-holder'
 import { defaultWslOrcadEnvironmentId, wslOrcadHostTarget } from './wsl-orcad-environment-id'
-import { readWslDistroRegistryIdShared, rereadWslDistroRegistryIdShared } from '../discovery/wsl-distro-registry-id'
+import {
+  readWslDistroRegistryIdShared,
+  rereadWslDistroRegistryIdShared
+} from '../discovery/wsl-distro-registry-id'
 import type { WslOrcadHostTarget } from './wsl-orcad-host-target'
 import { createWslOrcadHostTransport } from './wsl-orcad-host-transport'
 import { holdWslDistroWithContext } from './wsl-orcad-held-context'
@@ -36,14 +42,26 @@ import { relaunchUnlessMoveReady } from './wsl-orcad-host-relaunch'
 import { wslOrcadConnectStateHints } from './connection/wsl-orcad-connect-state-snapshot'
 import { readWslOrcadIncumbent, type WslOrcadIncumbent } from './wsl-orcad-incumbent'
 import { adoptUnrecordedWslOrcad } from './wsl-orcad-instance-adoption'
-import { admitWslOrcadLaunch, readRestoredWslOrcadRecord, recordWslOrcadUpdateFailure, wslOrcadDeferredUpdate, wslOrcadDeferralFailure, wslOrcadDeployPolicy } from './wsl-orcad-update-admission'
-import { chooseWslOrcadRuntime, deployWslOrcadRuntime, leaveUnansweredWslBunServer, noteUnansweredWslServer, wakeWslBunServer } from './wsl-orcad-runtime-choice'
+import {
+  admitWslOrcadLaunch,
+  readRestoredWslOrcadRecord,
+  recordWslOrcadUpdateFailure,
+  wslOrcadDeferredUpdate,
+  wslOrcadDeferralFailure,
+  wslOrcadDeployPolicy
+} from './wsl-orcad-update-admission'
+import {
+  chooseWslOrcadRuntime,
+  deployWslOrcadRuntime,
+  leaveUnansweredWslBunServer,
+  noteUnansweredWslServer,
+  wakeWslBunServer
+} from './wsl-orcad-runtime-choice'
 import { OrcadActiveReadinessError } from '../../managed-server/activation/orcad-active-readiness'
 import { withLeftoversSetAside } from './wsl-orcad-set-aside-leftovers'
 import { withOwnBuildLaunchEnv } from './wsl-orcad-own-build-launch-env'
 import { WSL_NODE_RUNTIME_DOWNLOAD_BUDGET } from '../execution/wsl-node-runtime-download-budget'
 /** Reuses SSH installation, activation journals/fences and admission over wsl.exe. The connection pairs through the reported loopback port. */
-
 
 /** Until the persisted deployment record assigns one, the environment is keyed per distro. */
 export { defaultWslOrcadEnvironmentId }

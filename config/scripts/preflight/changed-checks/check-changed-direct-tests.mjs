@@ -95,6 +95,41 @@ export function splitUnitTestInputs(files, listDirectory = () => []) {
   return { related, colocated: [...colocated].sort() }
 }
 
+// Windows caps a command line near 32K characters.
+const MAX_PATTERN_BYTES = 24_000
+
+const testFileSpecs = (mobileOnly) =>
+  mobileOnly
+    ? [':(glob)mobile/**/*.test.*']
+    : [
+        '*.test.ts',
+        '*.test.tsx',
+        '*.test.mts',
+        '*.test.cts',
+        '*.test.js',
+        '*.test.mjs',
+        '*.test.cjs',
+        '*.test.jsx'
+      ]
+
+function listTestFiles(root, { mobileOnly, includeUntracked }) {
+  const listed = spawnSync(
+    'git',
+    [
+      'ls-files',
+      '-z',
+      '--cached',
+      ...(includeUntracked ? ['--others', '--exclude-standard'] : []),
+      '--',
+      ...testFileSpecs(mobileOnly)
+    ],
+    { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
+  )
+  return listed.stdout
+    .split('\0')
+    .filter((file) => isUnitTestFile(file) && existsSync(path.join(root, file)))
+}
+
 function grepTestFiles(root, { mobileOnly, includeUntracked }, syntax, pattern) {
   return spawnSync(
     'git',
@@ -108,18 +143,7 @@ function grepTestFiles(root, { mobileOnly, includeUntracked }, syntax, pattern) 
       '-e',
       pattern,
       '--',
-      ...(mobileOnly
-        ? [':(glob)mobile/**/*.test.*']
-        : [
-            '*.test.ts',
-            '*.test.tsx',
-            '*.test.mts',
-            '*.test.cts',
-            '*.test.js',
-            '*.test.mjs',
-            '*.test.cjs',
-            '*.test.jsx'
-          ])
+      ...testFileSpecs(mobileOnly)
     ],
     { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   )
@@ -133,6 +157,14 @@ function selectDirectTests(root, related, options) {
     return { files: [...direct], error: null }
   }
   const pattern = importerPattern(sources)
+  // For very large diffs, pass all test files to the same exact import matcher.
+  if (Buffer.byteLength(pattern) > MAX_PATTERN_BYTES) {
+    const listed = listTestFiles(root, options)
+    for (const file of selectImportingTests(root, sources, listed)) {
+      direct.add(file)
+    }
+    return { files: [...direct], error: null }
+  }
   // Long alternations are slow on macOS. Git may be built without PCRE support.
   const preferPcre = process.platform === 'darwin'
   let grep = grepTestFiles(root, options, preferPcre ? '-P' : '-E', pattern)

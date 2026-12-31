@@ -4,20 +4,41 @@ import type { PtyCreationDisposition } from '../../../shared/terminal/pty/lifecy
 import type { SubprocessHandle } from '../sessions/session-subprocess-handle'
 import type { WslGuestRoot } from '../../../shared/shell/wsl/wsl-guest-root-marker'
 import { buildStartupCommandSubmission } from '../../../shared/shell/launch/startup-command-submission'
-import { stageStartupCommand, startupStagingFailureNotice, type StartupCommandStaging } from '../../../shared/shell/launch/startup-command-staging'
+import {
+  stageStartupCommand,
+  startupStagingFailureNotice,
+  type StartupCommandStaging
+} from '../../../shared/shell/launch/startup-command-staging'
 import { resolvePtyOwnerBackend } from '../../../shared/terminal/pty/lifecycle/pty-owner-backend'
 import { getDaemonSessionResultMetadata } from '../protocol/daemon-create-or-attach-result'
 import { extractUncShareHost } from '../../../shared/file-access/unc-host'
 import { Session } from '../sessions/session'
-import { observeReturnedTerminalProcess, recoverUnpublishedTerminalSession, terminalSessionExitCode } from './terminal-host-returned-process'
-import { ptyLaunchSupportsStartupBarrier, shellPathSupportsPtyStartupBarrier } from '../shell-readiness/shell-ready'
+import {
+  observeReturnedTerminalProcess,
+  recoverUnpublishedTerminalSession,
+  terminalSessionExitCode
+} from './terminal-host-returned-process'
+import {
+  ptyLaunchSupportsStartupBarrier,
+  shellPathSupportsPtyStartupBarrier
+} from '../shell-readiness/shell-ready'
 import type { InternalCreateOrAttachOptions } from './terminal-host-agent-session-claim'
 import type { CreateOrAttachResult } from './terminal-host-create-contract'
 import { resolveDaemonSessionScrollbackRows } from '../sessions/daemon-session-scrollback-window'
 import { TerminalAttachCanceledError } from '../protocol/daemon-errors'
-import { recordSessionSpawnPaneKey, recordSessionWslGuestRoot } from './terminal-host-session-listing'
-import { attachSessionInputViewer, isSessionInputClosed, trackSessionInput } from '../sessions/session-input-path'
-import { createSessionExitHandler, isCwdReadableByThisProcess } from './terminal-host-session-process'
+import {
+  recordSessionSpawnPaneKey,
+  recordSessionWslGuestRoot
+} from './terminal-host-session-listing'
+import {
+  attachSessionInputViewer,
+  isSessionInputClosed,
+  trackSessionInput
+} from '../sessions/session-input-path'
+import {
+  createSessionExitHandler,
+  isCwdReadableByThisProcess
+} from './terminal-host-session-process'
 import type { TerminalHostSessionCreateDependencies } from './terminal-host-session-create'
 export async function spawnAndPublishSession(
   opts: InternalCreateOrAttachOptions,

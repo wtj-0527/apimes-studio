@@ -12,7 +12,10 @@ import { readHostMachineWithin } from '../../../hosts/platform-probe/runtime-hos
 import { MACHINE_NAME_PUBLISH_WAIT_MS } from '../../../hosts/platform-probe/runtime-machine-name'
 import { botShareScopedView } from '../../../../bots/team-share/bot-share-scoped-view'
 import { workspaceTeammateOf } from '../../../../bots/team-share/agent-workspace-tracker'
-import { ensureBundledMobileWebBundleCheckedAsync, warmBundledMobileWebBundle } from '../mobile-delivery/bundled-mobile-web-bundle'
+import {
+  ensureBundledMobileWebBundleCheckedAsync,
+  warmBundledMobileWebBundle
+} from '../mobile-delivery/bundled-mobile-web-bundle'
 import { warmGitBashAvailabilityWithin } from '../../../../pty/shell-startup/git-bash'
 import { sessionTabsHideAllAgentSessions } from '../session-tabs/session-tab-agent-status-projection'
 import { MEMBER_FILTERED } from '../../callers/rpc-method-callers'
@@ -51,7 +54,7 @@ export const STATUS_METHODS = [
       const share = teammate ? undefined : botShareScopedView(context)?.['status.get']
       // The invite lease is short. Pairing needs capabilities before optional startup probes finish.
       if (context.pairing?.relayInvite && clientKind === 'mobile' && !share && !teammate) {
-        return { ...runtime.getStatus(), pairedDeviceId }
+        return { ...runtime.parts.host.getStatus(), pairedDeviceId }
       }
       warmBundledMobileWebBundle()
       if (share) {

@@ -3,8 +3,17 @@ import { randomUUID } from 'node:crypto'
 import { parseBotAvatar } from '#shared/bot-avatar'
 import type { Bot } from '#shared/bot-types'
 import { waitForPromiseWithSignal } from '#shared/concurrency/abort-signal-reason'
-import { botShareUnemailed, withBotShareInvites, withBotShareRenewed, type BotShare } from '#shared/bots/sharing/bot-team-shares'
-import { BotTeamSharesAdd, BotTeamSharesRemove, BotTeamSharesResend } from '#shared/rpc-contract/bots-team-shares-params'
+import {
+  botShareUnemailed,
+  withBotShareInvites,
+  withBotShareRenewed,
+  type BotShare
+} from '#shared/bots/sharing/bot-team-shares'
+import {
+  BotTeamSharesAdd,
+  BotTeamSharesRemove,
+  BotTeamSharesResend
+} from '#shared/rpc-contract/bots-team-shares-params'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../../core'
 import { ownerOnly, requireTeamSharing } from '../access/caller-gates'
 import { removeBotShare } from '../../../../../bots/team-share/bot-share-access'
@@ -30,7 +39,7 @@ const sending = new Map<string, Promise<boolean>>()
 
 /** Shares travel over the owner's connector, which comes with their Studio subscription. */
 function requireSharingPlan(context: RpcContext): void {
-  const access = context.runtime.getConnectorCloud()?.plan.access()
+  const access = context.runtime.parts.bots.getConnectorCloud()?.plan.access()
   if (access && sharingNeedsPlan(access)) {
     throw new InvalidArgumentError(
       'Sharing an agent comes with a Studio subscription. The people you share with don’t need one.'

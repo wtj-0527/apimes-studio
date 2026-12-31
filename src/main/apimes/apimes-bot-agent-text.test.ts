@@ -61,6 +61,7 @@ describe('bot agent text', () => {
     const { prompt } = await prepareTidyUpFormat({
       memory: '- 2026-12-01 Orca upstream is stablyai/orca',
       files: [],
+      skills: '',
       chats: [{ title: null, lines: [{ by: 'owner', text: 'see /tmp/x.png' }] }],
       today: '2026-12-12',
       pilot: false,
@@ -74,7 +75,7 @@ describe('bot agent text', () => {
   })
 
   it("says an automation's deadline in this app's name", () => {
-    expect(automationDeadlinePrompt('Check CI', 0, false)).toContain(
+    expect(automationDeadlinePrompt('Check CI', 0, false, false, '')).toContain(
       '[APIMes Studio: this was due '
     )
   })

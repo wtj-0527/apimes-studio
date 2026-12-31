@@ -11,10 +11,17 @@ import { getSharedRustPtyHostClient } from '../../pty/rust-pty-host/pty-backend'
 import { trackLocalPtySpawnRetirement } from './local-pty-spawn-state'
 import type { RustPtyHostClient } from '../../pty/rust-pty-host/rust-pty-host-client'
 import { reportNodePtyLoadFailure } from '../pty/node-pty-load-failure'
-import { hostReportsChildExitStatus, wrapShellSpawnForMacosTccAttributionAsync } from '../shell-launch/macos/tcc-login-shell'
+import {
+  hostReportsChildExitStatus,
+  wrapShellSpawnForMacosTccAttributionAsync
+} from '../shell-launch/macos/tcc-login-shell'
 import { windowsAttemptEnv } from '../shell-launch/windows/shell-fallback-chain'
 import { formatLocalPtyEnvironmentDiag } from '../working-directory/validation'
-import { spawnShellWithFallback, type ShellSpawnParams, type ShellSpawnResult } from './local-pty-executable-spawn'
+import {
+  spawnShellWithFallback,
+  type ShellSpawnParams,
+  type ShellSpawnResult
+} from './local-pty-executable-spawn'
 
 const UNIX_SHELL_FALLBACKS = ['/bin/zsh', '/bin/bash', '/bin/sh'] as const
 

@@ -1,7 +1,13 @@
 // Preferred ports may belong to other runtimes; tunnel to the active slot's published bound port.
-import { getRuntimeSshAccess, type KnownRuntimeEnvironment } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import {
+  getRuntimeSshAccess,
+  type KnownRuntimeEnvironment
+} from '#shared/remote-runtime/host-catalog/runtime-environments'
 import { PRIMARY_RUNTIME_METADATA_FILE } from '#shared/remote-runtime/bootstrap/runtime-bootstrap'
-import { APIMES_DAEMON_LAUNCHER_FILENAME, APIMES_DAEMON_SERVER_ENTRY_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import {
+  APIMES_DAEMON_LAUNCHER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME
+} from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import type { SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
@@ -10,13 +16,27 @@ import { isWindowsRemoteHost, joinRemotePath } from '../../ssh/remote-host/ssh-r
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { managedOrcadInstallDir } from './orcad-managed-runtime-context'
 import { resolveOrcadRemoteContext, type OrcadRemoteContext } from '../install/orcad-remote-context'
-import { posixProcessAliveShellFunction, posixProcessArgsShellFunction } from '../install/orcad-remote-host-support'
+import {
+  posixProcessAliveShellFunction,
+  posixProcessArgsShellFunction
+} from '../install/orcad-remote-host-support'
 import { posixSlotServerArgsMatchShellFunction } from '../install/orcad-remote-pid-marker'
 import { selectOrcadSlotRuntimeCommand } from '../install/orcad-remote-runtime'
-import { parseOrcadReadinessWaitOutput, readOrcadReadinessNowCommand } from '../install/orcad-remote-readiness-wait'
-import { execOrcadRemote, type OrcadRemoteExecTarget } from '../install/orcad-remote-runtime-control'
+import {
+  parseOrcadReadinessWaitOutput,
+  readOrcadReadinessNowCommand
+} from '../install/orcad-remote-readiness-wait'
+import {
+  execOrcadRemote,
+  type OrcadRemoteExecTarget
+} from '../install/orcad-remote-runtime-control'
 import { refreshManagedOrcadSshAuthSock } from '../install/orcad-ssh-auth-sock'
-import { APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES, parseEndpointPort, parseOrcadRuntimeMetadataEndpoint, posixMetadataIncarnationCheckShell } from '../install/orcad-runtime-metadata-parse'
+import {
+  APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES,
+  parseEndpointPort,
+  parseOrcadRuntimeMetadataEndpoint,
+  posixMetadataIncarnationCheckShell
+} from '../install/orcad-runtime-metadata-parse'
 import type { OrcadHostTarget, OrcadHostTransport } from '../install/orcad-host-transport'
 import { parsePairingCode } from '#shared/remote-runtime/pairing/pairing'
 

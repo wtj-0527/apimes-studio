@@ -4,20 +4,22 @@ import {
   hasAutomationSchedule,
   type AutomationEventSource,
   isConnectorSource,
+  isLocalChatTrigger,
   type AutomationEventTrigger,
   type ConnectorEventSource
 } from './automation-event-triggers'
 import { isGoogleTrigger } from './automation-google-triggers'
-import { STUDIO_GITHUB_EVENT_KINDS } from './automation-github-triggers'
 import type { Automation } from './automations/automation-definition'
 import type { Bot } from './bot-types'
 import { quotePosixDoubleQuotedUnlessPlain } from './shell/launch/shell-argument-quoting'
+import { botIsInTeams } from './connectors/chat-app-registry'
 import { CONNECTOR_SOURCE_NAMES } from './connectors/external-conversation-link'
 import {
   hostNotSignedIn,
   unknownHostSignInHint,
   withServerSignInSteps
 } from './bots/hosts/host-orca-sign-in'
+import { STUDIO_GITHUB_EVENT_KINDS } from './automation-github-triggers'
 import type { ConnectorAccessState } from './bots/connector-access'
 
 // An older host's bots omit the connectors it doesn't have. webhooks: whether the Orca Cloud of the
@@ -25,7 +27,12 @@ import type { ConnectorAccessState } from './bots/connector-access'
 // cloudSignedOut: the bot's host isn't signed in to Orca Cloud (orcaCloudNeedsSignIn), so nothing
 // reaches it through Orca Cloud.
 export type BotConnectors = Pick<Bot, 'name'> &
-  Partial<Pick<Bot, 'slack' | 'github' | 'linear' | 'google'>> & {
+  Partial<
+    Pick<
+      Bot,
+      'slack' | 'github' | 'linear' | 'google' | 'larkApps' | 'telegramBots' | 'teamsCompanies'
+    >
+  > & {
     webhooks?: boolean
     cloudSignedOut?: boolean
     /** Its host is a headless Orca server by this name, whose signed-out copy names it; null on a
@@ -44,6 +51,8 @@ export type BotConnectors = Pick<Bot, 'name'> &
     /** APIMes: whether its host's account may use GitHub event wakes and webhooks (connector-access.ts);
      *  absent from an older host, which says nothing about it. */
     connectorAccess?: ConnectorAccessState
+    /** Its host's Orca Cloud sends events of Teams (`triggers.teams`); absent where nobody asked. */
+    teamsEvents?: boolean
   }
 
 type EventRule = Pick<AutomationEventTrigger, 'source' | 'event'>
@@ -63,6 +72,9 @@ export function botEventSources(bot: BotConnectors): AutomationEventSource[] {
     slack: bot.slack,
     github: bot.github && bot.githubPrEvents !== false,
     linear: bot.linear,
+    teams: bot.teamsEvents !== false && botIsInTeams(bot),
+    lark: Boolean(bot.larkApps?.length),
+    telegram: Boolean(bot.telegramBots?.length),
     webhook: bot.webhooks === true,
     // Google events come from this host's own sign-in, once the owner turns Google on for the bot.
     gmail: bot.google === true,
@@ -100,9 +112,12 @@ function connectorNames(
     : (names[0] ?? '')
 }
 
-/** The rules whose events come through Orca Cloud: Slack, GitHub, Linear and webhooks. */
+/** The rules whose events come through Orca Cloud: Slack, GitHub, Linear, Teams and webhooks. */
 export function cloudEventRules<Rule extends EventRule>(triggers: readonly Rule[]): Rule[] {
-  return triggers.filter(({ source }) => isConnectorSource(source) || source === 'webhook')
+  return triggers.filter(
+    (rule) =>
+      rule.source === 'webhook' || (isConnectorSource(rule.source) && !isLocalChatTrigger(rule))
+  )
 }
 
 // "Slack events", "Slack and GitHub events", "webhooks", "Slack events and webhooks".
@@ -116,7 +131,8 @@ function cloudEventNames(rules: readonly EventRule[]): string {
 }
 
 function signedOutRefusal(bot: BotConnectors, rules: readonly EventRule[]): string {
-  const offer = rules[0].source === 'webhook' ? 'webhook' : rules[0].source
+  // Signed out, any offer shows the Sign in line; there is none for Teams.
+  const offer = rules[0].source === 'teams' ? 'webhook' : rules[0].source
   return withServerSignInSteps(
     [
       `${hostNotSignedIn(bot.signInServer)}, and ${cloudEventNames(rules)} reach ${bot.name} through Orca Cloud, so nothing was saved.`,

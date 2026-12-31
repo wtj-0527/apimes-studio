@@ -4,8 +4,15 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { StructuredAgentSessionLogger } from '../agent-session-wire/host/structured-agent-session-logger'
 import { nativeChatScratchFolderFor } from './native-chat-scratch-folder'
-import { NATIVE_CHAT_VISUALS_SKILL_NAME, resolveNativeChatVisualsSkillLocation, type NativeChatVisualsSkillLocation } from './native-chat-visuals-skill-location'
-import { LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV, NATIVE_CHAT_SCRATCH_DIR_ENV } from './native-chat-scratch-env'
+import {
+  NATIVE_CHAT_VISUALS_SKILL_NAME,
+  resolveNativeChatVisualsSkillLocation,
+  type NativeChatVisualsSkillLocation
+} from './native-chat-visuals-skill-location'
+import {
+  LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
+  NATIVE_CHAT_SCRATCH_DIR_ENV
+} from './native-chat-scratch-env'
 import { agentText } from '#shared/branding/apimes-brand'
 
 export { LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV, NATIVE_CHAT_SCRATCH_DIR_ENV }

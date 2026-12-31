@@ -1,12 +1,31 @@
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { runProcessSync } from '@orca/process-host'
 import { NODE_RUNTIME_ASSETS, type ServerTarget } from '#shared/node-runtime/node-runtime-pin'
-import { installNodeRuntimeFromHostArchiveCommand, nodeRuntimeStoreDir, probeRemoteNodeRuntimeCommand, promoteRemoteNodeRuntimeCommand, remoteNodeRuntimeDir, ensureRemoteOrcadNodeRuntime } from './orcad-remote-node-runtime'
-import { REMOTE_NODE_RUNTIME_MISSING, REMOTE_NODE_RUNTIME_READY, REMOTE_NODE_RUNTIME_SELFTEST_FAILED } from './orcad-remote-node-runtime-report'
+import {
+  installNodeRuntimeFromHostArchiveCommand,
+  nodeRuntimeStoreDir,
+  probeRemoteNodeRuntimeCommand,
+  promoteRemoteNodeRuntimeCommand,
+  remoteNodeRuntimeDir,
+  ensureRemoteOrcadNodeRuntime
+} from './orcad-remote-node-runtime'
+import {
+  REMOTE_NODE_RUNTIME_MISSING,
+  REMOTE_NODE_RUNTIME_READY,
+  REMOTE_NODE_RUNTIME_SELFTEST_FAILED
+} from './orcad-remote-node-runtime-report'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { orcadNodeSlotRuntimeCommand } from './orcad-remote-runtime'

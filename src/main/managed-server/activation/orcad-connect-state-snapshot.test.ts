@@ -75,7 +75,10 @@ describe.skipIf(process.platform === 'win32')('the SSH connect state snapshot', 
     const remoteDir = join(home, '.apimes-studio-remote')
     mkdirSync(remoteDir, { recursive: true })
     const record = Buffer.from(JSON.stringify(emptyOrcadActivationRecord()))
-    writeFileSync(join(remoteDir, 'apimes-studiod-active.json'), Buffer.concat([record, Buffer.alloc(64)]))
+    writeFileSync(
+      join(remoteDir, 'apimes-studiod-active.json'),
+      Buffer.concat([record, Buffer.alloc(64)])
+    )
     expect((await snapshot())?.activation.state).toBe('unreadable')
   })
 })

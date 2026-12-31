@@ -1,7 +1,10 @@
 // App-side CLI probe under ELECTRON_RUN_AS_NODE: print one APIMES_STUDIO_SERVE_RUNTIME selection; diagnostics use stderr.
 import { join } from 'node:path'
 import process from 'node:process'
-import { formatServeRuntimeSelection, APIMES_DAEMON_LOCAL_SERVE_SELECTION_FLAGS as FLAGS } from '#shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
+import {
+  formatServeRuntimeSelection,
+  APIMES_DAEMON_LOCAL_SERVE_SELECTION_FLAGS as FLAGS
+} from '#shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import { errorMessage } from '#shared/errors/error-message'
 import { selectServeRuntime } from './serve-startup/orcad-local-serve-selection'
 import { pruneDesktopOrcadArtifactCache } from './artifact-slots/orcad-artifact-cache-retention'

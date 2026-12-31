@@ -18,7 +18,10 @@ import { WindowsFirewallNotice } from '../../mobile/WindowsFirewallNotice'
 import { WslHostsSignedOutMobileNotice } from '../../mobile/WslHostsSignedOutMobileNotice'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { canMintMobilePairingOffer, type MobilePairingConnectionMode } from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
+import {
+  canMintMobilePairingOffer,
+  type MobilePairingConnectionMode
+} from '../../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { MobileRelayMintFailure } from '../../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
 import { useMobilePairingConnectionMode } from '../../mobile/use-mobile-pairing-connection-mode'
 import { useMobilePairingAddressPreference } from '../../mobile/use-mobile-pairing-address-preference'
@@ -29,7 +32,6 @@ import { copyMobileRelayDiagnostics } from './mobile-relay-diagnostics'
 import { useAutoGenerateMobileQr } from './pairing/mobile-qr-auto-generate'
 import { appStoreActions } from '@/store/actions'
 import { useMobilePairingPolicySync } from './use-mobile-pairing-policy-sync'
-import { useApimesFreshQrAfterPairing } from './pairing/use-apimes-fresh-qr-after-pairing'
 import { AccountPhonesSection } from './pairing/AccountPhonesSection'
 
 export function MobilePane(): React.JSX.Element {
@@ -329,7 +331,6 @@ export function MobilePane(): React.JSX.Element {
     loadDevices,
     refresh: () => generateQR()
   })
-  useApimesFreshQrAfterPairing(deviceCountAtQr, devices.length, pairingUrl != null, generateQR)
 
   const canGenerate = canMintMobilePairingOffer({ connectionMode, signedIn })
   useAutoGenerateMobileQr('local', canGenerate, () => {

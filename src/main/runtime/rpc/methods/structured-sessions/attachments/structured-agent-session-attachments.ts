@@ -47,10 +47,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     share: SHARE_BY_ATTACHMENT,
     callers: { phone: 'execution-host', teammate: MEMBER_SCOPED },
     params: AttachmentTextReadParams,
-    handler: async (
-      params,
-      ctx
-    ): Promise<RpcResultByMethod['agentSessionAttachment.readTextChunk']> => {
+    handler: async (params, ctx) => {
       const { store } = await requireStore(ctx)
       const chunk = await store.readTextChunk(
         params,

@@ -1,6 +1,9 @@
 import * as claude from './claude-agent-view'
 import { resolveSetupAgentSequenceLaunchCommand } from '../../../shared/agent-launch/startup/setup-agent-sequencing'
-import { detectExplicitPiAgentKindFromCommand, isPiCompatibleAgentType } from '../../../shared/agent-launch/catalog/pi-agent-kind'
+import {
+  detectExplicitPiAgentKindFromCommand,
+  isPiCompatibleAgentType
+} from '../../../shared/agent-launch/catalog/pi-agent-kind'
 import { applyTerminalGitCredentialPromptGuard } from '#shared/git/commands/terminal-git-credential-guard'
 import { ensureOpenCodeStartupPromptForLaunch } from '../../opencode/startup-prompts/opencode-startup-prompt-installer'
 import { mimoCodeHookService } from '../../mimo/hook-service'
@@ -9,7 +12,10 @@ import { ensureMuseManagedHooksForConfigHome } from '../../agent-hooks/installat
 import { getLoadedWslHookRelayManager } from '../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { wslInteropHealthMonitor } from '../../wsl/execution/wsl-interop-health'
 import { piTitlebarExtensionService } from '../../pi/managed-extensions/titlebar-extension-service'
-import { prependOrcaCliDirToChildPath, recordWindowsPtyCliPathPrefix } from '../../cli/launchers/orca-cli-child-path'
+import {
+  prependOrcaCliDirToChildPath,
+  recordWindowsPtyCliPathPrefix
+} from '../../cli/launchers/orca-cli-child-path'
 import { appendAgentFallbackDirsToChildPath } from '../../managed-agent-cli/managed-agent-cli-registry'
 import { resolveTerminalBrowserCommand } from './terminal-browser-command'
 import { getManagedWslCliDir, getWslCliCommandName } from '../../cli/wsl/wsl-managed-cli'
@@ -24,7 +30,14 @@ import type { BuildPtyHostEnvOptions } from './types'
 import { toWindowsWslUncPath } from '#shared/file-access/wsl-paths'
 import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
 import { stripInheritedOrcaCodexHomeOverride } from './codex-home'
-import { clearPiAgentShadowEnv, exposePiManagedExtensionEnv, isMimoLaunchCommand, resolveMimocodeSourceConfigDir, resolvePiAgentSourceDir, resolveScopedPiAgentSourceDir } from './pi-agent'
+import {
+  clearPiAgentShadowEnv,
+  exposePiManagedExtensionEnv,
+  isMimoLaunchCommand,
+  resolveMimocodeSourceConfigDir,
+  resolvePiAgentSourceDir,
+  resolveScopedPiAgentSourceDir
+} from './pi-agent'
 import { restoreOrStripOverlayEnv } from '../../../shared/agent-launch/startup/agent-overlay-env'
 import { AGENT_HOOK_RUNTIME_ENV_KEYS } from './spawn-env-keys'
 import { CLAUDE_HOOK_PLUGIN_DIR_ENV } from '../../../shared/agent-hook-listener/providers/claude/claude-hook-plugin'

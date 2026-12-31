@@ -10,23 +10,42 @@ import { bindAtRestCommandContexts } from '../../../native-chat/agent-session-wi
 import { StructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import { StructuredAgentSessionAdapterRouter } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-router'
 import { StructuredAgentRegistry } from '../../../native-chat/agent-session-wire/providers/structured-agent-registry'
-import { createStructuredAgentSessionProviderNaming, withProviderNaming } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-provider-naming'
+import {
+  createStructuredAgentSessionProviderNaming,
+  withProviderNaming
+} from '../../../native-chat/agent-session-wire/providers/structured-agent-session-provider-naming'
 import { setStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { areKeptSharedToolCallersReady } from './kept-shared-tool-callers-ready'
 import { createAgentHomeSessionFileEntry } from '../../../native-chat/chat-files/agent-home-session-file-cleanup'
-import { bindHostChatFileCleanup, createChatFileCleanup, type ChatFileCleanup } from '../../../native-chat/chat-files/chat-file-cleanup'
+import {
+  bindHostChatFileCleanup,
+  createChatFileCleanup,
+  type ChatFileCleanup
+} from '../../../native-chat/chat-files/chat-file-cleanup'
 import { sharedToolProcessCaller } from '../environment/shared-tool-process-callers'
-import { createPendingWritesDrainer, type InstalledRuntime } from './structured-agent-session-runtime-teardown'
+import {
+  createPendingWritesDrainer,
+  type InstalledRuntime
+} from './structured-agent-session-runtime-teardown'
 import { AgentSessionRecoveryCapsule } from '../records/recovery/agent-session-recovery-capsule'
 import type { OpenedAgentSessionRecordStore } from '../records/agent-session-record-store-slot'
 import { installAgentSessionAttachments } from './structured-agent-session-attachment-wiring'
-import { createStructuredAgentSessionOwnerProbe, createStructuredAgentSessionOwnerProbes } from '../ownership/structured-agent-session-owner-probe'
+import {
+  createStructuredAgentSessionOwnerProbe,
+  createStructuredAgentSessionOwnerProbes
+} from '../ownership/structured-agent-session-owner-probe'
 import { installProviderRelayDurability } from '../../../provider-relay/app-provider-relays'
 import { readProviderDetachedJobs } from '../../../provider-process/provider-detached-jobs'
 import { installProviderRelayRecords } from '../../../provider-relay/provider-relay-placed-records'
 import type { StructuredAgentAdapterContext } from './structured-agent-runtime-registration-types'
-import { createCustomAcpRuntimeRegistration, STRUCTURED_AGENT_RUNTIME_REGISTRATIONS } from './structured-agent-runtime-registrations'
-import { customAcpRegistryEntries, onCustomAcpAgentsChanged } from '../../../acp/launch/custom-acp-launch-registry'
+import {
+  createCustomAcpRuntimeRegistration,
+  STRUCTURED_AGENT_RUNTIME_REGISTRATIONS
+} from './structured-agent-runtime-registrations'
+import {
+  customAcpRegistryEntries,
+  onCustomAcpAgentsChanged
+} from '../../../acp/launch/custom-acp-launch-registry'
 import { createStructuredAgentSessionLifecycleDelivery } from '../lifecycle/structured-agent-session-lifecycle-delivery'
 import { createStructuredAgentSessionDispatchFollowUps } from '../lifecycle/structured-agent-session-dispatch-followups'
 import type { CatalogOwner } from '../model-catalog/structured-agent-model-catalog-wiring'
@@ -36,7 +55,6 @@ import { observePRWatchCommittedRows } from '../lifecycle/pr-watch-runtime'
 import { wslMovedChatCheckpointFolder } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
 import { createHostSidecarPromptSuggestions } from '../../../native-chat/prompt-suggestions/structured-prompt-suggestion-host-factory'
 // Loaded on first host install: the host, router and every provider adapter stay out of startup.
-
 
 type StructuredAdapterInstance = ReturnType<
   (typeof STRUCTURED_AGENT_RUNTIME_REGISTRATIONS)[number]['createAdapter']

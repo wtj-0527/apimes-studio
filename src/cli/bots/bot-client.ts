@@ -1,5 +1,6 @@
 import type { Bot } from '../../shared/bot-types'
 import type { BotConnectors } from '../../shared/bot-event-sources'
+import { readConnectorAccess } from '../../shared/bots/connector-access'
 import { orcaCloudNeedsSignIn } from '../../shared/bots/hosts/host-orca-sign-in'
 import type { RuntimeRpcSuccess } from '#shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
@@ -34,13 +35,21 @@ export type HostBot = Bot &
     | 'webhooks'
     | 'cloudSignedOut'
     | 'signInServer'
+    | 'githubPrEvents'
+    | 'githubPrEventKinds'
     | 'githubEvents2'
     | 'githubWorkflows'
     | 'githubCiFinished'
     | 'teamsEvents'
+    | 'connectorAccess'
   > & {
     threadReplies: boolean | undefined
   }
+
+/** The host's connectorAccess state; nothing from an older host, which doesn't say. */
+export function hostConnectorAccess(value: unknown): Pick<BotConnectors, 'connectorAccess'> {
+  return value === undefined ? {} : { connectorAccess: readConnectorAccess(value).state }
+}
 
 /** The bot named by id or name (any case), with what its host's Orca Cloud takes. */
 export async function findBot(
@@ -59,11 +68,14 @@ export async function findBot(
     ...bot,
     webhooks: result.webhooks,
     threadReplies: result.threadReplies,
+    githubPrEvents: result.githubPrBots?.includes(bot.id),
+    ...(result.githubPrEventKinds ? { githubPrEventKinds: result.githubPrEventKinds } : {}),
     githubEvents2: result.githubEvents2 === true,
     githubWorkflows: result.githubWorkflows === true,
     githubCiFinished: result.githubCiFinished === true,
     teamsEvents: result.teamsEvents === true,
     cloudSignedOut: orcaCloudNeedsSignIn(result.connectorStatus),
+    ...hostConnectorAccess(result.connectorAccess),
     ...(result.signInServer !== undefined ? { signInServer: result.signInServer } : {})
   }
 }

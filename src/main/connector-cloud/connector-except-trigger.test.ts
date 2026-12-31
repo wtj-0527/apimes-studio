@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ConnectorDelivery } from '../../shared/connectors/connector-cloud-contract'
 import type { Automation } from '../../shared/automations/automation-definition'
+import { dispatchDelivery } from './connector-deliveries'
+import { runTriggerDelivery } from './connector-triggers'
+import { fakeSeam } from './fake-connector-seam.test-fixture'
 import type { WorkspaceBotOwner } from '../../shared/worktree/types'
 import { isBotOwnPullRequest } from '../bots/automations/bot-own-pull-request'
-import { runTriggerDelivery } from './connector-triggers'
 
 const AUTOMATION: Pick<Automation, 'id' | 'bot' | 'on'> = {
   id: 'auto-1',
@@ -169,4 +171,24 @@ describe('a pull request the owner’s account opened', () => {
     expect(await runs(undefined)).toBe(true)
     expect(await runs({ ...HEAD, headRepoId: undefined })).toBe(true)
   })
+})
+
+it("marks a thread event's run with the account whose cloud brought it, so no other account gets its answer", async () => {
+  const run = vi.fn(async () => ({ id: 'run-1' }))
+  const deps = {
+    automations: [AUTOMATION],
+    bots: [{ id: 'agent-1' }],
+    webhook: () => false,
+    ownPullRequest: async () => false,
+    run
+  }
+  const dispatched = dispatchDelivery(
+    fakeSeam().seam,
+    { account: 'user-a' },
+    { runTrigger: (delivery) => runTriggerDelivery(deps, delivery) },
+    { ...deliveryFrom('user-sam'), inThread: true },
+    () => 60_000
+  )
+  await dispatched?.done
+  expect(run).toHaveBeenCalledWith('auto-1', expect.objectContaining({ account: 'user-a' }))
 })

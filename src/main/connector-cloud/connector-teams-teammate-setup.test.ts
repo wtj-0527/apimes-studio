@@ -40,6 +40,7 @@ const cloud = {
   origin: () => 'https://connect.example',
   cloudFeatures: () => features,
   withConnection: (run: () => Promise<unknown>) => run(),
+  plan: { claimingTrial: (run: () => Promise<unknown>) => run() },
   call: async (path: string, body?: unknown) => {
     asked.push(path)
     sent.push(body)

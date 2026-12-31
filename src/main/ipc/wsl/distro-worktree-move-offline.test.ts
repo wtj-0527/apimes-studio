@@ -10,7 +10,7 @@ vi.mock('electron', () => ({
   app: { getPath: () => '/unused' },
   ipcMain: { handle: () => {}, removeHandler: () => {} }
 }))
-vi.mock('../../orca-profiles/profile-index-store', () => ({
+vi.mock('../../apimes-profiles/profile-index-store', () => ({
   getOrcaProfileListState: () => ({ activeProfileId: 'default' })
 }))
 vi.mock('../../wsl/host-lifecycle/wsl-host-gate', () => ({

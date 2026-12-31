@@ -63,13 +63,14 @@ vi.mock('../wsl/execution/wsl-interop-spawn-directory', () => ({
 
 const platform = process.platform
 const killed: Run = { code: 1, stdout: '', stderr: '' }
-const isPathProbe = (script: string): boolean => script.includes('__ORCA_WSL_CAPTURE_BEGIN_')
+const isPathProbe = (script: string): boolean =>
+  script.includes('__APIMES_STUDIO_WSL_CAPTURE_BEGIN_')
 
 function answerPathProbe(script: string): Run {
-  const nonce = /__ORCA_WSL_CAPTURE_BEGIN_\s+([A-Za-z0-9_]+)__/.exec(script)?.[1]
+  const nonce = /__APIMES_STUDIO_WSL_CAPTURE_BEGIN_\s+([A-Za-z0-9_]+)__/.exec(script)?.[1]
   return {
     code: 0,
-    stdout: `__ORCA_WSL_CAPTURE_BEGIN_${nonce}__/usr/bin\0/home/u\0/usr/bin/env__ORCA_WSL_CAPTURE_END_${nonce}__`,
+    stdout: `__APIMES_STUDIO_WSL_CAPTURE_BEGIN_${nonce}__/usr/bin\0/home/u\0/usr/bin/env__APIMES_STUDIO_WSL_CAPTURE_END_${nonce}__`,
     stderr: ''
   }
 }
@@ -158,7 +159,7 @@ it('still starts a stopped distro for the user', async () => {
   wsl.answer = (script) =>
     isPathProbe(script)
       ? answerPathProbe(script)
-      : { code: 0, stdout: '__ORCA_AGENT_PATH__claude\t/usr/bin/claude\n', stderr: '' }
+      : { code: 0, stdout: '__APIMES_STUDIO_AGENT_PATH__claude\t/usr/bin/claude\n', stderr: '' }
 
   const result = await settle(
     runAsWslExecUserAct('Click', () => detectWslCommandsOnPath({ distro: 'Click' }, ['claude']))
@@ -220,7 +221,7 @@ it('sees a distro started outside Orca when agents are asked for, and starts not
   wsl.answer = (script) =>
     isPathProbe(script)
       ? answerPathProbe(script)
-      : { code: 0, stdout: '__ORCA_AGENT_PATH__claude\t/usr/bin/claude\n', stderr: '' }
+      : { code: 0, stdout: '__APIMES_STUDIO_AGENT_PATH__claude\t/usr/bin/claude\n', stderr: '' }
 
   wsl.listed = []
   expect(await settle(ask())).toMatchObject(stopped)

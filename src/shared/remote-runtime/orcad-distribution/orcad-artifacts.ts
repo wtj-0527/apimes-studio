@@ -390,7 +390,9 @@ export function orcadArtifactFilenames(
     : [
         APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
         ...(orcadTargetShipsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_FILENAME] : []),
-        ...(orcadTargetShipsWorktreeCowClone(target) ? [APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME] : []),
+        ...(orcadTargetShipsWorktreeCowClone(target)
+          ? [APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME]
+          : []),
         ...(orcadTargetShipsProcessQuery(target)
           ? [APIMES_DAEMON_PROCESS_QUERY_FILENAME, APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME]
           : [])

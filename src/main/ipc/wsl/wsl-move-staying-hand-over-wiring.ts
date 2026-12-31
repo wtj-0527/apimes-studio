@@ -3,13 +3,19 @@ import { z } from 'zod'
 import type { OrcadStayedTabsImport } from '#shared/orcad-migration/orcad-stayed-tabs-import'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { APIMES_DAEMON_MIGRATION_STAYED_TABS_RUNTIME_CAPABILITY } from '#shared/remote-runtime/protocol/orcad-runtime-capabilities'
-import { readHostWorktreeListing, setWslHostWorktreeListingListener } from '../../host-repo-catalog-snapshot/wsl-host-worktree-listing-observer'
+import {
+  readHostWorktreeListing,
+  setWslHostWorktreeListingListener
+} from '../../host-repo-catalog-snapshot/wsl-host-worktree-listing-observer'
 import type { Store } from '../../persistence/loading-store/store'
 import { followStayingWorkspaces } from '../../persistence/moving-wsl-projects/desktop-state/wsl-move-staying-follow-up'
 import { handOverStayingWorkspaces } from '../../persistence/moving-wsl-projects/desktop-state/wsl-move-staying-hand-over'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { getWslHostService } from '../../wsl/host-lifecycle/wsl-host-service-instance'
-import { noteWslMoveStayedWorkspace, registerWslMoveStayedWorkspacesHandler } from './wsl-move-stayed-workspaces-handler'
+import {
+  noteWslMoveStayedWorkspace,
+  registerWslMoveStayedWorkspacesHandler
+} from './wsl-move-stayed-workspaces-handler'
 import { callRuntimeEnvironment } from '../../runtime/environments/requests/runtime-environment-transport-routing'
 
 const HOST_CALL_TIMEOUT_MS = 15_000

@@ -3,6 +3,11 @@ import { isBackgroundRefreshSuspended, onSystemResume } from '../../../power/sys
 
 type SubscribeResume = (onResume: () => void) => () => void
 
+const onResumeOrClockChange: SubscribeResume = (onResume) => {
+  const stops = [onSystemResume(onResume), onServerClockChange(onResume)]
+  return () => stops.forEach((stop) => stop())
+}
+
 // Preserve the original absolute deadline across sleep and clock corrections.
 export class RelayWallClockTimer {
   private timer: ReturnType<typeof setTimeout> | null = null
@@ -14,7 +19,7 @@ export class RelayWallClockTimer {
     private readonly now: () => number = serverNow,
     private readonly onResume: SubscribeResume = now === serverNow
       ? onServerClockChange
-      : onSystemResume,
+      : onResumeOrClockChange,
     private readonly isSuspended: () => boolean = isBackgroundRefreshSuspended
   ) {}
 
@@ -36,6 +41,10 @@ export class RelayWallClockTimer {
         this.arm(left)
       }
     })
+  }
+
+  get pending(): boolean {
+    return this.task !== null
   }
 
   cancel(): void {

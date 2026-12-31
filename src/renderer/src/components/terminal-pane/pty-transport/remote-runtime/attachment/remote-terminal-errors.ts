@@ -2,6 +2,7 @@ import { runtimeTerminalErrorMessage } from '@/runtime/hosted-terminals/streams/
 import { isRuntimeEnvironmentPairingChangedError } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
 import {
   isRecoverableRemoteRuntimeConnectionError,
+  isRuntimeReplyLostError,
   isRuntimeRpcQueueOverloadError,
   toRemoteRuntimeClientErrorLike
 } from '#shared/remote-runtime/remote-runtime-client-error-classification'
@@ -31,6 +32,7 @@ export function isRetryableUnboundAttachError(error: unknown): boolean {
     isSshSignInPendingTerminalError(runtimeTerminalErrorMessage(error)) ||
     isRecoverableRemoteRuntimeConnectionError(clientError) ||
     isRuntimeRpcQueueOverloadError(clientError) ||
+    isRuntimeReplyLostError(clientError) ||
     isRemoteTerminalStaleMessage(runtimeTerminalErrorMessage(error))
   )
 }
@@ -40,5 +42,13 @@ export function isRecoverablePaneBindingError(error: unknown): boolean {
   return (
     isRecoverableRemoteRuntimeConnectionError(toRemoteRuntimeClientErrorLike(error)) ||
     isRuntimeEnvironmentPairingChangedError(error)
+  )
+}
+
+// A lost reply may repeat a pane's reads and subscribe, but never a create, which may have run.
+export function isRecoverablePaneReadError(error: unknown): boolean {
+  return (
+    isRecoverablePaneBindingError(error) ||
+    isRuntimeReplyLostError(toRemoteRuntimeClientErrorLike(error))
   )
 }

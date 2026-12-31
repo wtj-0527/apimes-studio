@@ -5,11 +5,20 @@ import type { CommandHandler } from '../dispatch/dispatch'
 import type { RuntimeRpcSuccess } from '../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { formatTabAnnotations, formatTabList, formatTabShow } from './browser-format'
 import { printBrowserResult } from './browser-result-output'
-import { getOptionalNonNegativeIntegerFlag, getOptionalStringFlag, getPresentNonNegativeIntegerFlag, getPresentStringFlag, getRequiredStringFlag } from '../arguments/flags'
+import {
+  getOptionalNonNegativeIntegerFlag,
+  getOptionalStringFlag,
+  getPresentNonNegativeIntegerFlag,
+  getPresentStringFlag,
+  getRequiredStringFlag
+} from '../arguments/flags'
 import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connection/types'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
 import { isBrowserTabSplitDirection } from '../../shared/browser/workspaces/browser-tab-split-direction'
-import { getBrowserWorktreeSelector, unlistedCallerWslFolder } from '../workspace-selection/workspace-selector'
+import {
+  getBrowserWorktreeSelector,
+  unlistedCallerWslFolder
+} from '../workspace-selection/workspace-selector'
 import { getBrowserCommandTarget, getScopedBrowserWorktreeSelector } from './browser-command-target'
 
 export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {

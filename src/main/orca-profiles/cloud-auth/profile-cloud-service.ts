@@ -1,25 +1,56 @@
-import type { ConnectCurrentOrcaProfileResult, CreateCloudLinkedOrcaProfileArgs, CreateCloudLinkedOrcaProfileResult, OrcaProfileAuthStatus, SelectOrcaProfileOrgResult, SignOutCurrentOrcaProfileResult } from '../../../shared/orca-profiles/orca-profiles'
+import type {
+  ConnectCurrentOrcaProfileResult,
+  CreateCloudLinkedOrcaProfileArgs,
+  CreateCloudLinkedOrcaProfileResult,
+  OrcaProfileAuthStatus,
+  SelectOrcaProfileOrgResult,
+  SignOutCurrentOrcaProfileResult
+} from '../../../shared/orca-profiles/orca-profiles'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { getOrcaCloudAuthConfig, isOrcaCloudDevAuthEnabled } from './profile-cloud-auth-config'
-import { loadCloudSessionOnMiss, readCloudSession, signInCloudSession, signOutCloudSession } from '../cloud-session/profile-cloud-session-owner'
+import {
+  loadCloudSessionOnMiss,
+  readCloudSession,
+  signInCloudSession,
+  signOutCloudSession
+} from '../cloud-session/profile-cloud-session-owner'
 import { createOrcaCloudProfile, exchangeOrcaCloudAuthCode } from './profile-cloud-client'
 import { cloudSignInFailure } from './profile-cloud-request-error'
 import { beginOrcaCloudPkceFlow, type OrcaCloudBrowserReturn } from './profile-cloud-pkce'
 import { orcaCloudCallbackOutcomeOf } from './profile-cloud-callback-page'
-import { createCloudLinkedOrcaProfileRecord, unlinkOrcaProfileFromCloud } from './profile-cloud-index'
+import {
+  createCloudLinkedOrcaProfileRecord,
+  unlinkOrcaProfileFromCloud
+} from './profile-cloud-index'
 import { runWithFreshOrcaCloudSession } from '../cloud-session/profile-cloud-session-refresh'
-import { connectDevOrcaCloudProfile, createDevCloudLinkedOrcaProfile, selectDevOrcaCloudOrg } from './profile-cloud-dev-service'
+import {
+  connectDevOrcaCloudProfile,
+  createDevCloudLinkedOrcaProfile,
+  selectDevOrcaCloudOrg
+} from './profile-cloud-dev-service'
 import { leaveAccount } from '../../phone-account-access/leave-account'
 import { getOrcaProfileAuthStatusFromProfile } from './profile-cloud-auth-status'
 import { selectCloudOrg } from '../cloud-org/profile-cloud-org-selection'
-import { endOrcaCloudSignInProgress, setOrcaCloudSignInLink, startOrcaCloudSignInProgress } from './profile-cloud-sign-in-progress'
+import {
+  endOrcaCloudSignInProgress,
+  setOrcaCloudSignInLink,
+  startOrcaCloudSignInProgress
+} from './profile-cloud-sign-in-progress'
 import { clearRelayRegionPreferenceCache } from '../../runtime/mobile-cloud-relay/region-selection/relay-region-preference'
-import { commitExchangedCloudSession, pendingAccountCommit, type CloudSessionCommitGuards } from '../cloud-session/profile-cloud-session-commit'
+import {
+  commitExchangedCloudSession,
+  pendingAccountCommit,
+  type CloudSessionCommitGuards
+} from '../cloud-session/profile-cloud-session-commit'
 import * as connectAttempts from './profile-cloud-connect-attempts'
 import { loadOrCreateHostInstallationId } from '../../runtime/hosts/platform-probe/host-descriptor'
-import { oweSignOut, settleOwedSignOuts, unsentSignOutId, type OwedDeviceKey } from './owed-sign-outs'
-
+import {
+  oweSignOut,
+  settleOwedSignOuts,
+  unsentSignOutId,
+  type OwedDeviceKey
+} from './owed-sign-outs'
 
 function invalidateOutstandingCloudConnectAttempts(): void {
   connectAttempts.supersedeCloudConnectAttempts()
@@ -152,7 +183,7 @@ export async function signOutCurrentOrcaProfile(
   const config = !isOrcaCloudDevAuthEnabled() && configState.configured ? configState.config : null
   const ended = config && session?.status === 'found' ? { config, session: session.session } : null
   const unopened =
-    config !== null && (session.status === 'decrypt-failed' || session.status === 'unreadable')
+    config !== null && (session?.status === 'decrypt-failed' || session?.status === 'unreadable')
   // Saved before anything is cleared, so quitting now still ends it on the server.
   await oweSignOut(
     userDataPath,

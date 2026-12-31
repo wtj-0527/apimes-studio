@@ -1,13 +1,20 @@
 import { SHARE_SCOPED } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { botShareScopedView } from '../../../../../bots/team-share/bot-share-scoped-view'
 import { viewedAnswer } from '../../../../../bots/team-share/bot-share-connector-views'
-import { BotLinearDefaultBot, BotLinearMembers, BotLinearUnlink } from '#shared/rpc-contract/bots-connector-setup-params'
+import {
+  BotLinearDefaultBot,
+  BotLinearMembers,
+  BotLinearUnlink
+} from '#shared/rpc-contract/bots-connector-setup-params'
 import { clearWorkspaceLogin } from '../../../../../linear/accounts/linear-login-store'
 import { defineMethod } from '../../../core'
 import { withHostCloudClient } from './bots-slack'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { MEMBER_FILTERED } from '../../../callers/rpc-method-callers'
-import { removeConnectorFromBots, runtimeConnectorRemoval } from '../../../../../bots/bot-connector-removal'
+import {
+  removeConnectorFromBots,
+  runtimeConnectorRemoval
+} from '../../../../../bots/bot-connector-removal'
 // `bots.linear.*`: the host account's Linear links, as this host's own Orca account.
 
 export const BOT_LINEAR_METHODS = [
@@ -29,7 +36,10 @@ export const BOT_LINEAR_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: 'accountWide' },
     params: BotLinearUnlink,
-    handler: async ({ workspaceId, removeFromBots }, context): Promise<RpcResultByMethod['bots.linear.unlink']> =>
+    handler: async (
+      { workspaceId, removeFromBots },
+      context
+    ): Promise<RpcResultByMethod['bots.linear.unlink']> =>
       withHostCloudClient(context, async (client) => {
         const unlinked = await client.unlinkLinear(workspaceId)
         // The login came with the link; it goes with it.

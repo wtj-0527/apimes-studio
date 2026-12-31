@@ -8,15 +8,30 @@ import { checkWorktreeFolder } from '../../git/worktrees/removal/worktree-git-fi
 import type { Store } from '../../persistence/loading-store/store'
 import { readWslDistroRunningState } from '../../wsl/discovery/wsl-background-distro-gate'
 import { isThere } from '../../wsl/filesystem/distro-worktree-move/distro-worktree-move-check'
-import { planDistroMoveDriveLinks, type DistroMoveDriveLinks } from '../../wsl/filesystem/distro-worktree-move/distro-worktree-drive-links'
+import {
+  planDistroMoveDriveLinks,
+  type DistroMoveDriveLinks
+} from '../../wsl/filesystem/distro-worktree-move/distro-worktree-drive-links'
 import { readDistroWorktreeGit } from '../../wsl/filesystem/distro-worktree-move/distro-worktree-read-git'
 import type { DistroWorktreeMovePlanDeps } from '../../wsl/filesystem/distro-worktree-move/distro-worktree-move-plan'
-import { askDistroFolder, linuxPathOf, readRunningDistroDriveMounts, windowsDrivePathOf } from '../../wsl/filesystem/wsl-drive-unc-mounts'
+import {
+  askDistroFolder,
+  linuxPathOf,
+  readRunningDistroDriveMounts,
+  windowsDrivePathOf
+} from '../../wsl/filesystem/wsl-drive-unc-mounts'
 import type { WindowsDriveMount } from '../../wsl/filesystem/wsl-guest-drive-mountinfo'
 import type { WslDriveProjectDeps } from '../../wsl/filesystem/wsl-drive-project-windows-git'
-import { assertWslUncPathRunning, guardWslUncPathAccess } from '../../wsl/filesystem/wsl-unc-access-gate'
+import {
+  assertWslUncPathRunning,
+  guardWslUncPathAccess
+} from '../../wsl/filesystem/wsl-unc-access-gate'
 import { isWorktreePathReserved } from '../../workspaces/creation/reserved-worktree-path'
-import { computeWorktreePath, getWorktreePathSettings, sanitizeWorktreeName } from '../../workspaces/paths/worktree-logic'
+import {
+  computeWorktreePath,
+  getWorktreePathSettings,
+  sanitizeWorktreeName
+} from '../../workspaces/paths/worktree-logic'
 import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 // A large checkout lists every file; 100,000 files take about 15 MB.

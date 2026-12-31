@@ -13,12 +13,13 @@ import {
   MAX_PROMPT_BYTES,
   SendBodyStructure
 } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
-import { sanitizeDeviceLabel } from '#shared/remote-runtime/pairing/device-key-proof'
+import { offsetSentImagePromptMarkers } from '#shared/native-chat/transcript/images/native-chat-sent-image-prompt-markers'
 import type { QueuedMessageRow } from './queued-message-table'
 import {
   QUEUE_BATCH_BLOCK_COPY,
   type AgentSessionQueueBatchBlock
 } from '../../../../shared/agent-session/requests/agent-session-queued-message-wire'
+import { sanitizeDeviceLabel } from '#shared/remote-runtime/pairing/device-key-proof'
 
 export function refuseBatch(block: AgentSessionQueueBatchBlock): never {
   throw new AgentSessionRefusalError(
@@ -59,8 +60,10 @@ export function combinedQueueBody(
       text = []
     }
   }
+  let imagesBefore = 0
   for (const [index, { body }] of cards.entries()) {
     const sender = senders[index]
+    const imageCount = body.blocks.filter((block) => block.type === 'image-ref').length
     appendText(
       `${index ? '\n\n---\n\n' : ''}Queued ${index + 1}${sender ? ` (from ${sender})` : ''}\n\n`
     )
@@ -71,7 +74,7 @@ export function combinedQueueBody(
           if (adjacentText) {
             appendText('\n')
           }
-          appendText(block.text)
+          appendText(offsetSentImagePromptMarkers(block.text, imageCount, imagesBefore))
           adjacentText = true
         }
       } else {
@@ -81,6 +84,7 @@ export function combinedQueueBody(
         adjacentText = false
       }
     }
+    imagesBefore += imageCount
     if (body.skills) {
       skills.push(...body.skills)
     }

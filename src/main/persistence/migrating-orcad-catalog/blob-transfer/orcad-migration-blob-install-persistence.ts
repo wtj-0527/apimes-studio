@@ -8,9 +8,16 @@ import { getHistoryRoot } from '../../../pty/history/terminal-history-paths'
 import type { StoreRuntimeState } from '../../loading-store/store-runtime-state'
 import type { OrcadCommitDurability } from '../catalog-commit/orcad-commit-durability'
 import { findOrcadMigrationImportReceipt } from '../catalog-commit/orcad-catalog-receipt-ledger'
-import { installOrcadMigrationReceivedBlobs, installOrcadMigrationReceivedTerminalHistory, type OrcadMigrationBlobInstall } from './orcad-migration-blob-installers'
+import {
+  installOrcadMigrationReceivedBlobs,
+  installOrcadMigrationReceivedTerminalHistory,
+  type OrcadMigrationBlobInstall
+} from './orcad-migration-blob-installers'
 import { listOrcadMigrationReceivedBlobNames } from './orcad-migration-blob-staging'
-import { orcadMigrationStagingKey, type OrcadMigrationRequestIdentity } from './orcad-migration-staged-file'
+import {
+  orcadMigrationStagingKey,
+  type OrcadMigrationRequestIdentity
+} from './orcad-migration-staged-file'
 
 type OrcadMigrationBlobInstallRuntime = Pick<
   StoreRuntimeState,

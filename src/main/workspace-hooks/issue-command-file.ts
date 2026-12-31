@@ -5,12 +5,24 @@ import { isAbsolute, join, relative, sep } from 'node:path'
 import { isFileMissing } from '#shared/errors/errno-code'
 import { replaceLocalFileBytesIfUnchanged } from '../filesystem/local-file-io/local-disk-bytes-replace'
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
-import { resolveContainedGitignoreWritePath, resolveContainedIssueCommandClearPath, resolveContainedIssueCommandReadPath, resolveContainedIssueCommandWritePath } from './issue-command-containment'
+import {
+  resolveContainedGitignoreWritePath,
+  resolveContainedIssueCommandClearPath,
+  resolveContainedIssueCommandReadPath,
+  resolveContainedIssueCommandWritePath
+} from './issue-command-containment'
 import { loadHooksAsync } from './hooks'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
-import { gitOptionsForWorktree, type GitRuntimeOptions } from '../git/command-runner/git-runtime-options'
+import {
+  gitOptionsForWorktree,
+  type GitRuntimeOptions
+} from '../git/command-runner/git-runtime-options'
 import { checkIgnoredPaths } from '../git/source-control/ignores/check-ignored-paths'
-import { guardWslUncPathAccess, WslDistroStoppedError, WslDistroUnverifiableError } from '../wsl/filesystem/wsl-unc-access-gate'
+import {
+  guardWslUncPathAccess,
+  WslDistroStoppedError,
+  WslDistroUnverifiableError
+} from '../wsl/filesystem/wsl-unc-access-gate'
 import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 type IssueCommandGitOptions = GitRuntimeOptions | (() => GitRuntimeOptions)

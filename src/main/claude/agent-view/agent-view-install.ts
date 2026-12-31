@@ -1,5 +1,11 @@
 import { serializeClaudeAgentViewConfig } from './agent-view-config-lock'
-import { ownership, markerName, planClaudeAgentViewInstall, planClaudeAgentViewDisable, planOwnedBindingRemoval } from './agent-view-binding-plan'
+import {
+  ownership,
+  markerName,
+  planClaudeAgentViewInstall,
+  planClaudeAgentViewDisable,
+  planOwnedBindingRemoval
+} from './agent-view-binding-plan'
 import { dirname, join, posix } from 'node:path'
 import { existsSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -8,10 +14,22 @@ import type { SFTPWrapper } from 'ssh2'
 import { removeTreeKeepingLinkTargetsSync } from '#shared/file-write/windows-transient-lock-removal'
 import { writeHooksJson } from '../../agent-hooks/installation/configuration/hooks-json-write'
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
-import { readHooksJson, parseHooksJsonText, readHooksJsonWithRaw } from '../../agent-hooks/installation/configuration/hooks-json-read'
+import {
+  readHooksJson,
+  parseHooksJsonText,
+  readHooksJsonWithRaw
+} from '../../agent-hooks/installation/configuration/hooks-json-read'
 import { writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
-import { claudeAgentViewChord, parseClaudeAgentViewBindings, removeClaudeAgentViewBindings, serializeClaudeAgentViewBindings } from './agent-view-keybindings'
-import { readHooksJsonRemote, writeHooksJsonRemote } from '../../agent-hooks/installation/configuration/hooks-json-remote'
+import {
+  claudeAgentViewChord,
+  parseClaudeAgentViewBindings,
+  removeClaudeAgentViewBindings,
+  serializeClaudeAgentViewBindings
+} from './agent-view-keybindings'
+import {
+  readHooksJsonRemote,
+  writeHooksJsonRemote
+} from '../../agent-hooks/installation/configuration/hooks-json-remote'
 import { readTextFileRemote } from '../../agent-hooks/installation/remote/hook-text-files-remote'
 import { renamePlain } from '../../agent-hooks/installation/remote/hook-sftp-operations'
 import { CLAUDE_AGENT_VIEW_PLUGIN } from '#shared/agent-hook-listener/providers/claude/view/claude-agent-view'

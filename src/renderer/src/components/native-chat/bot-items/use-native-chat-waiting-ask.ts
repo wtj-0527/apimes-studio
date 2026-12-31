@@ -14,7 +14,7 @@ import { useReusedArrayIdentity } from '@/lib/list-interaction/use-reused-array-
 import { useNow } from '@/lib/window-activity/use-now'
 import { botItemHostWaitingAsk } from '#shared/bots/items/bot-item-question-answers'
 import { isBotItemSnoozed } from '#shared/bots/items/bot-items'
-import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import type { NativeChatTranscriptSlot } from '../conversation/slots/native-chat-transcript-slots'
 
 export type NativeChatWaitingAsk = {

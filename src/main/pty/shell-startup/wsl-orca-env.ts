@@ -1,11 +1,30 @@
-import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV, APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV } from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
-import { ORCHESTRATION_COMPATIBILITY_ATTACHMENT_ENV, ORCHESTRATION_COMPATIBILITY_HOST_ID_ENV, ORCHESTRATION_COMPATIBILITY_HOST_INCARNATION_ENV, ORCHESTRATION_COMPATIBILITY_HOST_KIND_ENV } from '../../../shared/orchestration/orchestration-compatibility-evidence'
-import { SETUP_AGENT_SEQUENCE_SETUP_SCRIPT_ENV, SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV, SETUP_AGENT_SEQUENCE_STARTUP_SCRIPT_ENV } from '../../../shared/agent-launch/startup/setup-agent-sequencing'
+import {
+  APIMES_STUDIO_SCRUB_SAFE_PANE_ENV,
+  APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV
+} from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import {
+  ORCHESTRATION_COMPATIBILITY_ATTACHMENT_ENV,
+  ORCHESTRATION_COMPATIBILITY_HOST_ID_ENV,
+  ORCHESTRATION_COMPATIBILITY_HOST_INCARNATION_ENV,
+  ORCHESTRATION_COMPATIBILITY_HOST_KIND_ENV
+} from '../../../shared/orchestration/orchestration-compatibility-evidence'
+import {
+  SETUP_AGENT_SEQUENCE_SETUP_SCRIPT_ENV,
+  SETUP_AGENT_SEQUENCE_STARTUP_COMMAND_ENV,
+  SETUP_AGENT_SEQUENCE_STARTUP_SCRIPT_ENV
+} from '../../../shared/agent-launch/startup/setup-agent-sequencing'
 import { SETUP_RUNNER_PATH_ENV_KEYS } from '../../workspace-hooks/setup-hook-env-vars'
 import { getShellReadyWrapperRoot } from '../../providers/local-pty/local-pty-shell-ready-wrapper-root'
 import { APIMES_STUDIO_IMAGE_PROTOCOL_ENV } from '../../../shared/terminal/images/terminal-image-protocol'
-import { REMOTE_VIEWER_CLIPBOARD_ENV, CODEX_REMOTE_VIEWER_SSH_CONNECTION } from '../../../shared/clipboard/remote-viewer-clipboard-env'
-import { RUNTIME_SOURCE_ID_ENV, RUNTIME_SOURCE_INCARNATION_ENV, RUNTIME_SOURCE_PROFILE_PATH_ENV } from '../../../shared/remote-runtime/host-catalog/runtime-source-env'
+import {
+  REMOTE_VIEWER_CLIPBOARD_ENV,
+  CODEX_REMOTE_VIEWER_SSH_CONNECTION
+} from '../../../shared/clipboard/remote-viewer-clipboard-env'
+import {
+  RUNTIME_SOURCE_ID_ENV,
+  RUNTIME_SOURCE_INCARNATION_ENV,
+  RUNTIME_SOURCE_PROFILE_PATH_ENV
+} from '../../../shared/remote-runtime/host-catalog/runtime-source-env'
 import { PI_CLIPBOARD_OSC52_ENV } from '../host-env/remote-viewer-clipboard-env'
 
 const WSLENV_ENTRY_SEPARATOR = ':'

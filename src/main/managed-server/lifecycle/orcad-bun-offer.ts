@@ -2,18 +2,31 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
 import { APIMES_DAEMON_VERSION_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { mayMoveOrcadToBun, orcadRuntimePairOf } from '../../../shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
+import {
+  mayMoveOrcadToBun,
+  orcadRuntimePairOf
+} from '../../../shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
 import { materializeOrcadArtifact } from '../../orcad/artifact-slots/orcad-artifact-materializer'
 import { readOrcadBunTemplate } from '../../orcad/artifact-slots/orcad-bun-template'
-import { findBunLinuxServer, isBunLinuxServerTarget, type PackedOrcadSlot } from '../../orcad/bun-linux-server/bun-linux-server-delivery'
+import {
+  findBunLinuxServer,
+  isBunLinuxServerTarget,
+  type PackedOrcadSlot
+} from '../../orcad/bun-linux-server/bun-linux-server-delivery'
 import { linuxServerSelection } from '../../bun-runtime/linux-server-selection'
 import type { OrcadActivationRecord } from '../activation/orcad-activation-record'
 import { readOrcadRuntimeFallbackState } from '../activation/orcad-runtime-fallback-store'
 import type { OrcadHostTarget } from '../install/orcad-host-transport'
 import type { OrcadRemoteContext } from '../install/orcad-remote-context'
 import type { OrcadRemoteExecTarget } from '../install/orcad-remote-runtime-control'
-import { APIMES_DAEMON_INSTALL_MODEL, APIMES_DAEMON_STANDALONE_INSTALL_MODEL } from '../install/remote-install-model'
-import { computeRemoteInstallDir, isRemoteInstallComplete } from '../install/remote-versioned-install'
+import {
+  APIMES_DAEMON_INSTALL_MODEL,
+  APIMES_DAEMON_STANDALONE_INSTALL_MODEL
+} from '../install/remote-install-model'
+import {
+  computeRemoteInstallDir,
+  isRemoteInstallComplete
+} from '../install/remote-versioned-install'
 
 export type OrcadBunOffer = {
   version: string

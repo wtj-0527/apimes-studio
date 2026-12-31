@@ -119,7 +119,7 @@ it('keeps paired forwarding out of restricted calls and the desktop consent rece
     result: {
       response: {
         ok: true,
-        _meta: { runtimeId: remote.getRuntimeId() },
+        _meta: { runtimeId: remote.parts.host.getRuntimeId() },
         result: { runtimeProtocolVersion: 3 }
       }
     }

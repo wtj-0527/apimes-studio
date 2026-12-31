@@ -3,10 +3,17 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, delimiter } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
-import { captureLoginShellEnvironment, loginShellEnvironmentRevision } from './login-shell-environment'
+import {
+  captureLoginShellEnvironment,
+  loginShellEnvironmentRevision
+} from './login-shell-environment'
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import type * as hydrateShellPath from './hydrate-shell-path'
-import { _resetHydrateShellPathCache, configureWindowsShellPathHydration, withLaunchPath } from './hydrate-shell-path'
+import {
+  _resetHydrateShellPathCache,
+  configureWindowsShellPathHydration,
+  withLaunchPath
+} from './hydrate-shell-path'
 
 vi.mock('./hydrate-shell-path', async (actual) => {
   const module = await actual<typeof hydrateShellPath>()

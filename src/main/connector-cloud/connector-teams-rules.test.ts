@@ -25,6 +25,7 @@ import {
 } from '../automations/bot-trigger-people'
 import { readBotShareable } from '../bots/sharing/bot-share-sources'
 import type { BotsCloudClient } from './bots-cloud-client'
+import { CONNECTOR_ACCESS_OFF } from '../../shared/bots/connector-access'
 import { connectorBotListFacts } from './connector-bot-list-facts'
 import { connectorHello, connectorHelloSaid } from './connector-hello'
 import { connectorBots } from './connector-places'
@@ -76,7 +77,8 @@ it('says that the cloud sends events of Teams, and nothing where it does not', (
         status: () => 'ok',
         cloudFeatures: () => new Set(features),
         needsSignIn: () => false,
-        takesThreadReplies: () => true
+        takesThreadReplies: () => true,
+        plan: { access: () => CONNECTOR_ACCESS_OFF }
       },
       null
     )

@@ -198,7 +198,7 @@ async function measureTerminal(page, state, rttMs, local, agent) {
             })
           )
         // Timestamp dispatch on the gesture clock. A late redraw can belong to an earlier send.
-        const bridge = globalThis.orcaBridge
+        const bridge = globalThis.apimesBridge
         const post = bridge.postMessage
         const sends = []
         let correction

@@ -1,9 +1,16 @@
 import type { AuthenticatedMobileSocket } from './mobile-socket-wiring'
-import { IDLE_HOLDING_BROWSER_STREAMS, IDLE_PASSIVE_CLIENT_CAPABILITY, IDLE_PASSIVE_CONTROL_CLIENT_CAPABILITY } from '#shared/remote-runtime/protocol/orcad-runtime-capabilities'
+import {
+  IDLE_HOLDING_BROWSER_STREAMS,
+  IDLE_PASSIVE_CLIENT_CAPABILITY,
+  IDLE_PASSIVE_CONTROL_CLIENT_CAPABILITY
+} from '#shared/remote-runtime/protocol/orcad-runtime-capabilities'
 import type { RpcMethodName } from '#shared/rpc-contract/rpc-params-catalog.generated'
 import { APIMES_DAEMON_DECLARE_CLIENT_METHOD } from '#shared/remote-runtime/orcad-lifecycle/orcad-peer-desktops-contract'
 import { DECLARE_ORCA_ACCOUNT_METHOD } from '#shared/remote-runtime/pairing/paired-desktop-account-contract'
-import { BinaryChannelOpcode, decodeBinaryChannelFrame } from '#shared/remote-runtime/protocol/runtime-binary-channel'
+import {
+  BinaryChannelOpcode,
+  decodeBinaryChannelFrame
+} from '#shared/remote-runtime/protocol/runtime-binary-channel'
 
 type CapabilityHolder = Pick<AuthenticatedMobileSocket, 'clientCapabilities'>
 

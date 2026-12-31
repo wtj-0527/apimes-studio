@@ -30,7 +30,7 @@ import {
 
 // The record stores' own caps; a larger file reads as unreadable, as theirs does.
 const RECORD_MAX_BYTES = 64 * 1024
-const SECTION_END = '__ORCA_CONNECT_STATE_END__'
+const SECTION_END = '__APIMES_STUDIO_CONNECT_STATE_END__'
 
 export type OrcadConnectStateSnapshot = {
   activation: OrcadActivationReadResult

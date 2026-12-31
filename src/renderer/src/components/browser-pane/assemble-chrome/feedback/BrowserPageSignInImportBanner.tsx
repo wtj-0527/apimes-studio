@@ -8,10 +8,20 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BrowserSignInImportOffer } from '../../../../../../shared/browser/cookies/browser-sign-in-import-offer'
 import { useBrowserAgentDrivesAnyPage } from '@/lib/browser/agent-activity/browser-agent-activity-state'
 import { useBrowserPageCookieImport } from '../profile-routing/use-browser-page-cookie-import'
-import { BrowserSignInImportBanner, type BrowserSignInImportBannerPhase } from './BrowserSignInImportBanner'
-import { clearBrowserSignInImportOffer, runBrowserSignInImport, useBrowserSignInImportOffer } from './browser-sign-in-import-offer-state'
+import {
+  BrowserSignInImportBanner,
+  type BrowserSignInImportBannerPhase
+} from './BrowserSignInImportBanner'
+import {
+  clearBrowserSignInImportOffer,
+  runBrowserSignInImport,
+  useBrowserSignInImportOffer
+} from './browser-sign-in-import-offer-state'
 import { appStoreActions } from '@/store/actions'
-import { announceBrowserSignInImport, type BrowserSignInImportDone } from './announce-browser-sign-in-import'
+import {
+  announceBrowserSignInImport,
+  type BrowserSignInImportDone
+} from './announce-browser-sign-in-import'
 import { useBrowserPasskeyHandoff } from './browser-passkey-handoff-state'
 
 // Under this an import reads as instant; past it the button shows it's working.

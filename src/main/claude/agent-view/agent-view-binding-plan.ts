@@ -1,6 +1,10 @@
 import type { HooksConfig } from '../../agent-hooks/installation/configuration/hook-config-schema'
 import { claudeAgentViewChord, serializeClaudeAgentViewBindings } from './agent-view-keybindings'
-import { CLAUDE_AGENT_VIEW_COMMAND, CLAUDE_AGENT_VIEW_SHORTCUTS, normalizeClaudeAgentViewChord } from '#shared/agent-hook-listener/providers/claude/view/claude-agent-view'
+import {
+  CLAUDE_AGENT_VIEW_COMMAND,
+  CLAUDE_AGENT_VIEW_SHORTCUTS,
+  normalizeClaudeAgentViewChord
+} from '#shared/agent-hook-listener/providers/claude/view/claude-agent-view'
 import { isPlainRecord } from '#shared/validation/plain-record'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 

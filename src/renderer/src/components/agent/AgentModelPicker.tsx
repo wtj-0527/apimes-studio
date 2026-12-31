@@ -43,6 +43,10 @@ import {
   type AgentPickerDraftOwner,
   type AgentPickerEntry
 } from '#shared/agent-launch/picker/agent-launch-picker'
+import { AgentModelFavoritesReader } from './apimes/AgentModelAccountTabs'
+import { useAgentModelTabs } from './apimes/use-agent-model-tabs'
+import type { ModelTab } from '#shared/apimes/apimes/apimes-model-favorites'
+import { isApimesForkActive } from '#shared/branding/apimes-fork-mode'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { AgentDedicatedChoices } from '#shared/agent-launch/choices/agent-launch-choices'
 
@@ -88,6 +92,7 @@ export function AgentModelPicker({
   const [query, setQuery] = useState(initialQuery)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [keptFrom, setKeptFrom] = useState<AgentModelIdentity>()
+  const { tabs, setTab, resetTab, favorites, readFavorites, recordPick } = useAgentModelTabs()
   // A searched row names a level, which editing its setup replaces.
   const [edited, setEdited] = useState<string>()
   const beside = useSetupFitsBeside()
@@ -143,12 +148,17 @@ export function AgentModelPicker({
       rememberDraft(draftScope, entry, draft)
     }
     rememberDraft(draftScope, next, picked)
+    recordPick(next, picked.choices.model, current)
     onPick(next.agent, picked, next, picked.surface)
   }
   const pick = (next: AgentPickerEntry, patch?: AgentDedicatedChoices | null): void => {
     take(next, agentPickerRowDraft(next, patch, value, draftScope))
     // A row picked from the list stays where it was; a searched one joins its agent's first rows.
     setKeptFrom((from) => (searching ? undefined : (from ?? current)))
+    if (searching) {
+      // Its group reopens on the tab that lists it.
+      resetTab(next.agent)
+    }
     setEdited(undefined)
   }
   const agentRow = (row: AgentPickerEntry): Row => ({
@@ -181,6 +191,11 @@ export function AgentModelPicker({
     setExpanded(next)
     highlight.move(firstNew)
   }
+  const openTab = (of: TuiAgent, tab: ModelTab): void => {
+    scroll.browse()
+    setTab(of, tab)
+    highlight.move(undefined)
+  }
   const sections = searching
     ? agentModelSearchSections({
         entries,
@@ -193,6 +208,7 @@ export function AgentModelPicker({
         agentRow,
         choiceRow,
         pick,
+        favorites,
         t
       })
     : groups
@@ -210,6 +226,9 @@ export function AgentModelPicker({
           choiceRow: (choice) => choiceRow(choice),
           onToggle: toggle,
           onPick: (next, model) => pick(next, model === undefined ? null : { model }),
+          tabs,
+          favorites,
+          onTab: openTab,
           t
         })
       : []
@@ -369,6 +388,13 @@ export function AgentModelPicker({
       onKeyDownCapture={onKeyDownCapture}
       onKeyDown={onKeyDown}
     >
+      {isApimesForkActive()
+        ? listed
+            .filter(agentPickerListsModels)
+            .map((row) => (
+              <AgentModelFavoritesReader key={row.agent} entry={row} onRead={readFavorites} />
+            ))
+        : null}
       <Command
         surface="inline"
         shouldFilter={false}

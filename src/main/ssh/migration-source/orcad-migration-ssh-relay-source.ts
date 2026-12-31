@@ -5,10 +5,21 @@ import { collectOrcadMigrationSourceCatalog } from '../../persistence/migrating-
 import type { Store } from '../../persistence/loading-store/store'
 import { createOrcadMigrationManifest } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-migration-manifest-export'
 import { IDENTITY_ORCAD_MIGRATION_PATH_REWRITER } from '../../persistence/migrating-orcad-catalog/path-rewrite/orcad-migration-path-rewrite'
-import type { OrcadMigrationSource, OrcadMigrationSourceCutoverPort } from '../../managed-server/migration/cutover/orcad-migration-source'
+import type {
+  OrcadMigrationSource,
+  OrcadMigrationSourceCutoverPort
+} from '../../managed-server/migration/cutover/orcad-migration-source'
 import { assertOrcadMigrationSourceUnchanged } from './orcad-migration-source-assertions'
-import { fenceOrcadMigrationSource, releaseOrcadMigrationFence, resolveOrcadMigrationFence } from './orcad-migration-source-fence'
-import { assessOrcadMigrationTerminals, retireProvenExitedLeases, type CensusHostRelayTerminals } from './orcad-migration-terminal-gate'
+import {
+  fenceOrcadMigrationSource,
+  releaseOrcadMigrationFence,
+  resolveOrcadMigrationFence
+} from './orcad-migration-source-fence'
+import {
+  assessOrcadMigrationTerminals,
+  retireProvenExitedLeases,
+  type CensusHostRelayTerminals
+} from './orcad-migration-terminal-gate'
 import type { SshTargetOrcadClaims } from '../targets/ssh-target-orcad-claims'
 import type { OrcadMigrationPreflightStore } from '../targets/ssh-target-orcad-preflight'
 import type { OrcadMigrationPaneLeasePredicate } from './orcad-migration-bridged-panes'

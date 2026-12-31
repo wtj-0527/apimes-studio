@@ -4,7 +4,10 @@ import { admitResumeSpawn } from '../../../../pty/host-env/saved-resume-admissio
 import { assertTerminalStartAllowed } from '../../../terminal/launch/terminal-start-ownership'
 import { notShared, defineMethod } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
-import { AgentTeamsPrepareLaunch, AgentTeamsTmuxCompat } from '#shared/rpc-contract/terminal/terminal-unary-params'
+import {
+  AgentTeamsPrepareLaunch,
+  AgentTeamsTmuxCompat
+} from '#shared/rpc-contract/terminal/terminal-unary-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 
 export const TERMINAL_AGENT_TEAMS_METHODS = [

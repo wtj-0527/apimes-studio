@@ -1,10 +1,9 @@
+import type { OpenAccountBrowser } from '../orca-profiles/cloud-console/cloud-console-link'
+import { APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL } from '#shared/orca-profiles/orca-profile-channels'
+import { broadcastToAllWindows } from '../host/full-window-broadcast-port'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
 import { botAccountSwitchBlocker } from '../bots/chats/bot-account-switch-blocker'
 import { OrcaAccountService } from '../orca-profiles/orca-account-service'
-import { settleOwedSignOuts } from '../orca-profiles/cloud-auth/owed-sign-outs'
-import { knownApimesDeviceLabel } from '../apimes/apimes/apimes-device-label'
-import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { flushUnsavedCloudSessions } from '../orca-profiles/cloud-session/profile-cloud-session-owner'
 import { installOrcaServerSignIn, OrcaServerSignIn } from '../orca-profiles/orca-server-sign-in'
 import { GoogleConnect, installGoogleConnect } from '../google/google-connect'
@@ -15,16 +14,21 @@ import type { BackendServiceCleanup } from '../backend/service-composition'
 import { orcadServedProfileId } from './orcad-served-profile'
 import type * as OrcadConnector from './orcad-connector'
 import { scheduleTeamPolicyRefresh } from '../orca-profiles/cloud-auth/team-policy-refresh'
+import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
+import { settleOwedSignOuts } from '../orca-profiles/cloud-auth/owed-sign-outs'
+import { knownApimesDeviceLabel } from '../apimes/apimes/apimes-device-label'
+import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 
 /** The daemon's relay host and its Orca account, which signs the relay in and out. */
 export async function installOrcadRelayAndAccount(
   runtime: Parameters<typeof installOrcadOrcaAccount>[0],
-  registerCleanup: (cleanup: BackendServiceCleanup) => void
-): Promise<OrcadRelay> {
+  registerCleanup: (cleanup: BackendServiceCleanup) => void,
+  openBrowser?: OpenAccountBrowser
+): Promise<{ relay: OrcadRelay; orcaAccount: OrcaAccountService }> {
   const { createOrcadRelay } = await import('./orcad-relay')
   const relay = createOrcadRelay(registerCleanup)
-  installOrcadOrcaAccount(runtime, relay, registerCleanup)
-  return relay
+  const orcaAccount = installOrcadOrcaAccount(runtime, relay, registerCleanup, openBrowser)
+  return { relay, orcaAccount }
 }
 
 /** The daemon's connector host, loaded on first use like its relay. */
@@ -35,50 +39,59 @@ export async function installOrcadConnectorHost(
   return installOrcadConnector(...args)
 }
 
-/** orcad's Orca account: signed in only through a client that relays the code, never a browser here. */
+/** Only the desktop host can start browser sign-in here. */
 export function installOrcadOrcaAccount(
   runtime: {
-    bots: Pick<BotController, 'list'>
-    serveOrcaProfile: (profileId: string) => void
-    notifyBotsChanged: (scope: { kinds: ['settings'] }) => void
-    getConnectorCloud: () => Pick<
-      ConnectorCloud,
-      'accountChanged' | 'signOutStarted' | 'signOutFinished' | 'signedIn'
-    > | null
+    parts: {
+      bots: {
+        records: Pick<BotController, 'list'>
+        notifyBotsChanged: (scope: { kinds: ['settings'] }) => void
+        serveOrcaProfile: (profileId: string) => void
+        getConnectorCloud: () => Pick<
+          ConnectorCloud,
+          'accountChanged' | 'signOutStarted' | 'signOutFinished' | 'signedIn'
+        > | null
+      }
+    }
   },
   relay: Pick<OrcadRelay, 'accountChanged' | 'signOutStarted'>,
   registerCleanup: (cleanup: BackendServiceCleanup) => void,
+  openBrowser?: OpenAccountBrowser,
   /** The profile orcad serves, chosen at startup. */
   profileId = orcadServedProfileId()
-): void {
+): OrcaAccountService {
   if (profileId) {
-    runtime.serveOrcaProfile(profileId)
+    runtime.parts.bots.serveOrcaProfile(profileId)
   }
   const account = new OrcaAccountService({
-    openBrowser: async () => {
-      throw new Error(
-        'This server has no browser. Sign it in from a paired client or `apimes auth login`.'
-      )
-    },
+    openBrowser:
+      openBrowser ??
+      (async () => {
+        throw new Error(
+          'This server has no browser. Sign it in from a paired client or `apimes auth login`.'
+        )
+      }),
     accountBoundLinks: botAccountSwitchBlocker({
-      bots: () => runtime.bots,
+      bots: () => runtime.parts.bots.records,
       profileId: () => profileId
     }),
     // A sign-out or switch on this server stops its relay and connector at once, as on the desktop.
     hooks: {
       onAuthMutation: () => {
         relay.accountChanged()
-        runtime.getConnectorCloud()?.accountChanged()
-        runtime.notifyBotsChanged({ kinds: ['settings'] })
+        runtime.parts.bots.getConnectorCloud()?.accountChanged()
+        broadcastToAllWindows(APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL)
+        runtime.parts.bots.notifyBotsChanged({ kinds: ['settings'] })
       },
-      onSignedIn: () => runtime.getConnectorCloud()?.signedIn(),
+      onSignedIn: () => runtime.parts.bots.getConnectorCloud()?.signedIn(),
       onBeforeSignOut: () => {
         relay.signOutStarted()
-        runtime.getConnectorCloud()?.signOutStarted()
+        runtime.parts.bots.getConnectorCloud()?.signOutStarted()
       },
       onAfterSignOut: () => {
-        runtime.getConnectorCloud()?.signOutFinished()
-        runtime.notifyBotsChanged({ kinds: ['settings'] })
+        runtime.parts.bots.getConnectorCloud()?.signOutFinished()
+        broadcastToAllWindows(APIMES_STUDIO_PROFILE_AUTH_STATUS_CHANGED_CHANNEL)
+        runtime.parts.bots.notifyBotsChanged({ kinds: ['settings'] })
       }
     }
   })
@@ -97,4 +110,5 @@ export function installOrcadOrcaAccount(
   // No browser here: Google sign-in prints its link and takes the pasted address, or a paired desktop's.
   installGoogleConnect(new GoogleConnect())
   registerCleanup(() => installGoogleConnect(null))
+  return account
 }

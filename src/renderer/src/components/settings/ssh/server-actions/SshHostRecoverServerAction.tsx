@@ -1,8 +1,15 @@
 import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { OrcadManagedStaleLockReclaimResult } from '../../../../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
-import { hasOrcadStaleLockLaunchCheck, APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG, type OrcadStaleLockEvidence } from '#shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
-import type { SshManagedServerStatus, SshRemotePlatform } from '#shared/remote-runtime/ssh/ssh-types'
+import {
+  hasOrcadStaleLockLaunchCheck,
+  APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG,
+  type OrcadStaleLockEvidence
+} from '#shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
+import type {
+  SshManagedServerStatus,
+  SshRemotePlatform
+} from '#shared/remote-runtime/ssh/ssh-types'
 import type { ManagedOrcadPreloadApi } from '../../../../../../preload/api/runtime/managed-orcad-api'
 import { quotePosixShellUnlessPlain } from '../../../../../../shared/shell/launch/shell-argument-quoting'
 import { useMountedRef } from '@/hooks/useMountedRef'
@@ -11,8 +18,20 @@ import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { Button } from '../../../ui/button'
 import { Checkbox } from '../../../ui/checkbox'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '../../../ui/dialog'
-import { DialogCancel, DialogDisclosure, DialogError, DialogWarning } from '../../../ui/dialog-parts'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '../../../ui/dialog'
+import {
+  DialogCancel,
+  DialogDisclosure,
+  DialogError,
+  DialogWarning
+} from '../../../ui/dialog-parts'
 import { Label } from '../../../ui/label'
 import { getManagedOrcadApi } from '../../../../runtime/hosts/installation/managed-orcad-api-availability'
 

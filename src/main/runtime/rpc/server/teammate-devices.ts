@@ -1,4 +1,8 @@
-import type { BotShareDevice, BotShareDeviceStore, BotShareGrant } from './pairing/bot-share-device-store'
+import type {
+  BotShareDevice,
+  BotShareDeviceStore,
+  BotShareGrant
+} from './pairing/bot-share-device-store'
 import { callerScopeOf } from './pairing/device-principal'
 import type { DeviceRegistry } from './pairing/device-registry'
 import type { MobileSocketWiring } from '../mobile/mobile-socket-wiring'

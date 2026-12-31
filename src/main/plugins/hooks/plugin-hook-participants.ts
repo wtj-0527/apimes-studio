@@ -1,9 +1,20 @@
 import type { TerminalRecordsPart } from '../../runtime/terminal/records/terminal-records-part'
 import type { PluginHookName } from '../../../shared/plugins/contributions/plugin-hook-contribution'
-import { isInvalidDiscoveredPlugin, type ValidDiscoveredPlugin } from '../discovery/plugin-discovery'
+import {
+  isInvalidDiscoveredPlugin,
+  type ValidDiscoveredPlugin
+} from '../discovery/plugin-discovery'
 import type { PluginEventDeliveryContext } from '../events/plugin-event-delivery'
-import { PluginHookParticipantGoneError, runPluginHookChain, type PluginHookChainOutcome } from '../../../shared/plugins/workers/plugin-hook-chain'
-import { setPluginHookRunner, type PluginHookRunner, boundedAgentPreparation } from './plugin-hook-dispatch'
+import {
+  PluginHookParticipantGoneError,
+  runPluginHookChain,
+  type PluginHookChainOutcome
+} from '../../../shared/plugins/workers/plugin-hook-chain'
+import {
+  setPluginHookRunner,
+  type PluginHookRunner,
+  boundedAgentPreparation
+} from './plugin-hook-dispatch'
 import type { PluginService } from '../plugin-service'
 import { setAgentToolHookTerminalResolver } from '../../agent-hooks/tool-events/agent-tool-call-reader'
 import type { PluginWorkerHandle } from '../workers/parent-process/plugin-host-process-types'

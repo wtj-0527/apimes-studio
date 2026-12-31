@@ -5,9 +5,15 @@ import type { SettingsNavSection } from '@/components/settings/navigation/settin
 import { botWorkChoiceCopy } from '@/components/settings/bots/BotWorkChoiceRows'
 import { BOT_WORK_SWITCHES } from '#shared/bots/settings/bot-work-switches'
 import { botAgentLabel } from '@/components/bots/core/bot-presentation'
-import { BOTS_SETTINGS_SECTION_ID, botSettingsSectionId } from '@/components/settings/bots/bot-settings-section-ids'
+import {
+  BOTS_SETTINGS_SECTION_ID,
+  botSettingsSectionId
+} from '@/components/settings/bots/bot-settings-section-ids'
 import type { SettingsNavigationBuildOptions } from './settings-navigation-build-options'
-import { botsSearchKeywords, getWorkspaceCleanupSettingsSearchParts } from '../workspace-cleanup/workspace-cleanup-settings-search'
+import {
+  botsSearchKeywords,
+  getWorkspaceCleanupSettingsSearchParts
+} from '../workspace-cleanup/workspace-cleanup-settings-search'
 import { accountConnectors } from '@/components/bots/connectors/bot-connectors'
 
 // Bots live on this computer; a web client has none of its own.
@@ -100,7 +106,7 @@ export function buildBotSettingsSections({
                 connector.available &&
                 connector.id !== 'discord' &&
                 connector.id !== 'teams' &&
-              connector.id !== 'telegram' &&
+                connector.id !== 'telegram' &&
                 connector.id !== 'lark'
             )
             .map((connector) => connector.label),

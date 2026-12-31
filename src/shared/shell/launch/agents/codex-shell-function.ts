@@ -1,5 +1,12 @@
-import { CODEX_REMOTE_VIEWER_SSH_CONNECTION, REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../clipboard/remote-viewer-clipboard-env'
-import { CODEX_KITTY_WINDOW_ID, APIMES_STUDIO_IMAGE_PROTOCOL_ENV, APIMES_STUDIO_IMAGE_PROTOCOL_VALUE } from '../../../terminal/images/terminal-image-protocol'
+import {
+  CODEX_REMOTE_VIEWER_SSH_CONNECTION,
+  REMOTE_VIEWER_CLIPBOARD_ENV
+} from '../../../clipboard/remote-viewer-clipboard-env'
+import {
+  CODEX_KITTY_WINDOW_ID,
+  APIMES_STUDIO_IMAGE_PROTOCOL_ENV,
+  APIMES_STUDIO_IMAGE_PROTOCOL_VALUE
+} from '../../../terminal/images/terminal-image-protocol'
 
 // Embed launch-prep/--no-daemon wrappers on all hosts. Codex 0.156+ otherwise shares CODEX_HOME servers with the first tab’s Orca hooks/env and lifetime (#22873). agents/queue/--remote require sharing; any -c opts out.
 const CODEX_SHARED_SERVER_ARGS = ['agents', 'queue', '--remote'] as const

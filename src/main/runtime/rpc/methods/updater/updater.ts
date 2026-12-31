@@ -44,9 +44,9 @@ export const UPDATER_METHODS = [
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: UpdaterPreferencesParams,
     handler: async (params, { runtime }) => {
-      const id = runtime.getRuntimeId()
+      const id = runtime.parts.host.getRuntimeId()
       const { card } = await getRemoteServerUpdaterSnapshot(id)
-      const store = runtime.requireStore()
+      const store = runtime.parts.host.requireStore()
       if (!store.updateSettingsAndFlush) {
         throw new Error('update_settings_unavailable')
       }

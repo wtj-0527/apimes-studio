@@ -1,4 +1,12 @@
-import { encodeText, encodeUint64, equalBytes, hostChallengeAckProof, openHostChallengeEnvelope, parseHostChallengeTranscript, readTranscriptUint64 } from '../../hosts/identity/host-challenge-envelope'
+import {
+  encodeText,
+  encodeUint64,
+  equalBytes,
+  hostChallengeAckProof,
+  openHostChallengeEnvelope,
+  parseHostChallengeTranscript,
+  readTranscriptUint64
+} from '../../hosts/identity/host-challenge-envelope'
 import type { RelayServerClock } from '../director/relay-server-clock'
 import { serverNow } from '../../../network/server-clock'
 import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'

@@ -1,5 +1,10 @@
 /** Fake host with mutation-boundary crashes before or after applying each step. */
-import { emptyOrcadActivationRecord, parseOrcadActivationRecord, withActivatedVersion, type OrcadActivationRecord } from './orcad-activation-record'
+import {
+  emptyOrcadActivationRecord,
+  parseOrcadActivationRecord,
+  withActivatedVersion,
+  type OrcadActivationRecord
+} from './orcad-activation-record'
 import { isSnapshotCaptureCommand } from './testing/orcad-snapshot-capture-command'
 import { APIMES_DAEMON_LAUNCH_SPAWNED_MARKER } from '../install/orcad-remote-pid-marker'
 import { sshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
@@ -215,16 +220,16 @@ export class FakeOrcadHost {
       }
       return this.pidFiles.has(version) ? 'DEAD' : 'UNKNOWN'
     }
-    if (command.includes('orcad_started "$pid"); echo') && version) {
+    if (command.includes('apimes_studio_started "$pid"); echo') && version) {
       return this.alive.has(version) ? `9999\n4242\n${this.processAge ?? ''}\n` : ''
     }
-    if (command.includes('kill -KILL') && command.includes('orcad_started') && version) {
+    if (command.includes('kill -KILL') && command.includes('apimes_studio_started') && version) {
       return this.mutate(() => (this.alive.delete(version) ? 'KILLED' : 'ALREADY_EXITED'))
     }
     if (command.includes('kill -TERM') && version) {
       // A hung server has no readiness to be stopped by, and ignores SIGTERM.
       if (this.hung.has(version)) {
-        return command.includes('orcad_started') ? 'SIGNALED\nSTILL_RUNNING' : 'UNKNOWN'
+        return command.includes('apimes_studio_started') ? 'SIGNALED\nSTILL_RUNNING' : 'UNKNOWN'
       }
       if (!this.pidFiles.has(version)) {
         return 'NO_PID'

@@ -27,7 +27,10 @@ import { registerRuntimeHandlers } from '../runtime'
 import { registerRuntimeHostHandlers } from './runtime-host-handler-registration'
 import { registerLazyEphemeralVmHandlers } from '../ephemeral-vm/lazy-ephemeral-vm-handlers'
 import { registerLazyAiVaultHandlers } from '../ai-vault/lazy-ai-vault-handlers'
-import { folderWorkspacePathsFromList, taskFolderRootsFromStore } from '../../ai-vault/discovery/ai-vault-session-sources-registry'
+import {
+  folderWorkspacePathsFromList,
+  taskFolderRootsFromStore
+} from '../../ai-vault/discovery/ai-vault-session-sources-registry'
 import { registerLazyNativeChatHandlers } from '../lazy-native-chat-handlers'
 import { registerLazyNativeChatFrameCaptureHandler } from '../../window/capture/lazy-native-chat-frame-capture'
 import { settleWithinMs } from '../../startup/quit/quit-teardown-deadline'
@@ -37,7 +40,10 @@ import { registerLazyBrowserHubHandlers } from '../browser/lazy-browser-hub-ipc'
 import { registerSessionHandlers } from '../session'
 import { registerSettingsHandlers } from '../settings/settings'
 import { installFloatingWorkspaceKeybindingSync } from '../../keybindings/floating-workspace-keybinding-sync'
-import { registerLazySkillDeleteIpcHandlers, registerLazySkillsHandlers } from '../skills/lazy-skills-handlers'
+import {
+  registerLazySkillDeleteIpcHandlers,
+  registerLazySkillsHandlers
+} from '../skills/lazy-skills-handlers'
 import { registerLazyWorkspacePortHandlers } from '../ports/lazy-workspace-ports-handlers'
 import { registerLazyAutomationHandlers } from '../lazy-automations-handlers'
 import { registerLazyKeybindingHandlers } from '../lazy-keybindings-handlers'
@@ -65,7 +71,10 @@ import type { CrashReportStore } from '../../crash-reporting/reports/crash-repor
 import type { KeybindingService } from '../../keybindings/keybinding-service'
 import type { PluginService } from '../../plugins/plugin-service'
 import type { PluginMarketplaceHandlerServicesSource } from '../plugins/lazy-plugin-marketplaces-ipc'
-import { closeNotificationDismissalsBeforeRelaunch, type CoreHandlerLifecycleOptions } from './core-handler-lifecycle'
+import {
+  closeNotificationDismissalsBeforeRelaunch,
+  type CoreHandlerLifecycleOptions
+} from './core-handler-lifecycle'
 import { registerLazyRareIpcHandlers } from './lazy-rare-ipc-handlers'
 import { registerLazyAccountAndDiagnosticIpcHandlers } from './lazy-account-and-diagnostic-ipc-handlers'
 import { registerLazySecondaryIpcHandlers } from './lazy-secondary-ipc-handlers'
