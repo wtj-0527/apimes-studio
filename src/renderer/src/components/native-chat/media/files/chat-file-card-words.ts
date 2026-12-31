@@ -1,6 +1,9 @@
 import type { Translate } from '@/i18n/use-translate'
 import type { ChatFileEdit } from '#shared/chat-files/chat-file-edit'
-import { chatFileEditedMeta, type ChatFileWords } from '#shared/chat-files/chat-file-words'
+import {
+  chatFileEditedMeta,
+  type ChatFileWords
+} from '#shared/native-chat/chat-files/chat-file-words'
 import { verbatim } from '#shared/branding/apimes-brand'
 import { chatFileTypeLabel } from '#shared/native-chat/attachments/chat-file-name'
 import { formatBytes } from '#shared/text/format-bytes'

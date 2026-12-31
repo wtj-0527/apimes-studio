@@ -6,7 +6,7 @@ import {
   readChatFileCoverFrom
 } from '@/runtime/files/chat-files/chat-file-client'
 import { setWithLRU } from '@/lib/editor/view-state/editor-view-state-cache'
-import { CHAT_FILE_COVER_CAPABILITY } from '#shared/chat-files/chat-file-capabilities'
+import { CHAT_FILE_COVER_CAPABILITY } from '#shared/agent-session/capabilities/chat-file-capabilities'
 import { nativeChatAttachmentPreviewKind } from '#shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import type { ChatFileCover } from '#shared/chat-files/chat-file-cover'
 import { PrioritySemaphore } from '#shared/concurrency/priority-semaphore'

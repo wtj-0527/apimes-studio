@@ -3,7 +3,7 @@ import { Text, View } from 'react-native'
 import {
   chatFileWriterName,
   type ChatFileWords
-} from '../../../../src/shared/chat-files/chat-file-words'
+} from '../../../../src/shared/native-chat/chat-files/chat-file-words'
 import { layout, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import {

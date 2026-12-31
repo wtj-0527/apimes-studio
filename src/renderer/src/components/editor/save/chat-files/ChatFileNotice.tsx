@@ -8,7 +8,10 @@ import {
 } from '@/lib/files/access/chat-file-save-status'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { chatFileWriterName, type ChatFileWords } from '#shared/chat-files/chat-file-words'
+import {
+  chatFileWriterName,
+  type ChatFileWords
+} from '#shared/native-chat/chat-files/chat-file-words'
 import { EditorNoticeBar } from '../../external-changes/EditorNoticeBar'
 import { ExternalFileChangeCompareDialog } from '../../external-changes/ExternalFileChangeCompareDialog'
 import {

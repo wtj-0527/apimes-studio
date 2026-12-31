@@ -8,7 +8,7 @@ import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AgentJournalRenderItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import { chatFileEditOf, type ChatFileEdit } from '#shared/chat-files/chat-file-edit'
-import type { ChatFileWords } from '#shared/chat-files/chat-file-words'
+import type { ChatFileWords } from '#shared/native-chat/chat-files/chat-file-words'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 
 type ChatFileEdits = { latest: ReadonlyMap<string, ChatFileEdit>; agentName?: string | undefined }

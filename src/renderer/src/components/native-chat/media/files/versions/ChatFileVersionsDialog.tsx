@@ -30,7 +30,7 @@ import {
   type ChatFileSettledResult,
   type ChatFileVersion
 } from '#shared/chat-files/chat-file-edit'
-import { chatFileVersionWords } from '#shared/chat-files/chat-file-words'
+import { chatFileVersionWords } from '#shared/native-chat/chat-files/chat-file-words'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { formatAttachmentPreviewError } from '../../text/native-chat-text-attachment-error'
 import { NativeChatTextAttachmentPreview } from '../../text/NativeChatTextAttachmentPreview'

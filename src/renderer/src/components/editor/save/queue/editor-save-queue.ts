@@ -49,13 +49,11 @@ import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 import { isActiveMoveSourcePath } from '@/lib/editor/file-operations/editor-path-move-inflight'
 import {
+  editorSaveRoute,
   refusesEditorSave,
-  refusesPlainEditorSave,
   settleRefusedEditorWrite
 } from './editor-save-refusals'
-import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
 import {
-  editsGoIntoChat,
   showMergedChatText,
   writeTextToChatFile,
   writeToChatFile
@@ -159,18 +157,18 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       }
       return current
     }
-    const inChatStore = await isChatStoreFileNow(
+    const route = await editorSaveRoute(
+      store.getState,
       liveFile,
-      canClientOsOpenWorkspaceFile(fileContext)
+      canClientOsOpenWorkspaceFile(fileContext),
+      trigger
     )
-    const intoChat = inChatStore && (await editsGoIntoChat(liveFile))
-    if (!intoChat && refusesPlainEditorSave(store.getState(), liveFile, trigger)) {
+    if (route === null) {
       return 'failed'
     }
-    const keepsOriginal = inChatStore && !intoChat
-    if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
-      return 'failed'
-    }
+    const intoChat = route === 'chat'
+    const keepsOriginal = route === 'copy'
+    const inChatStore = route !== 'file'
     if (discarded()) {
       return nothingToWrite
     }

@@ -5,7 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useChatFileSaveStatus } from '@/lib/files/access/chat-file-save-status'
 import { savesIntoChat, subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { chatFileWriterName } from '#shared/chat-files/chat-file-words'
+import { chatFileWriterName } from '#shared/native-chat/chat-files/chat-file-words'
 
 /** Whether this tab's edits go into the chat; it can turn true once the chat's computer answers. */
 export function useSavesIntoChat(file: OpenFile): boolean {

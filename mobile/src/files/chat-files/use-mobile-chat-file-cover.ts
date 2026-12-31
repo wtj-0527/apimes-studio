@@ -1,7 +1,7 @@
 // The picture and length a chat's video or recording shows before anyone presses it.
 import { useEffect, useState } from 'react'
 import type { HostInstance } from 'react-native'
-import { CHAT_FILE_COVER_CAPABILITY } from '../../../../src/shared/chat-files/chat-file-capabilities'
+import { CHAT_FILE_COVER_CAPABILITY } from '../../../../src/shared/agent-session/capabilities/chat-file-capabilities'
 import type { ChatFileCover } from '../../../../src/shared/chat-files/chat-file-cover'
 import { PrioritySemaphore } from '../../../../src/shared/concurrency/priority-semaphore'
 import { useClientState } from '../../query/host-mutation'

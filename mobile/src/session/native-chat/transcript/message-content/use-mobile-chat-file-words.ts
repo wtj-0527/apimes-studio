@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import type { ChatFileWords } from '../../../../../../src/shared/chat-files/chat-file-words'
+import type { ChatFileWords } from '../../../../../../src/shared/native-chat/chat-files/chat-file-words'
 import { intlLocaleFor } from '../../../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatBotIdentityContext } from '../../mobile-native-chat-bot-identity'

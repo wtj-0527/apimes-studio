@@ -137,10 +137,7 @@ export const AGENT_SESSION_QUESTION_ANSWERS_RUNTIME_CAPABILITY =
 export const AGENT_SESSION_QUESTION_ANSWER_ATTACHMENTS_RUNTIME_CAPABILITY =
   'agent-session.question-answer-attachments.v1' as const
 // Paired attachments belong on the server; refuse unsupported servers instead of passing local machine paths.
-import {
-  CHAT_FILE_COVER_CAPABILITY,
-  CHAT_FILE_EDIT_CAPABILITY
-} from '../../chat-files/chat-file-capabilities'
+import { CHAT_FILE_COVER_CAPABILITY, CHAT_FILE_EDIT_CAPABILITY } from './chat-file-capabilities'
 import { CHAT_RESUME_CAPABILITY } from '../agent-session-attachments'
 export const AGENT_SESSION_ATTACHMENTS_RUNTIME_CAPABILITY = 'agent-session.attachments.v1' as const
 // Host queues bounded in-order uploadAppend chunks so clients can pipeline chunks per file.

@@ -7,7 +7,7 @@ import { registerWindowsPathAccessEnvironments } from '@/lib/files/os-open/windo
 import { clearRuntimeCompatibilityCache } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
 import { replaceRuntimeEnvironmentRevisions } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
-import { CHAT_FILE_EDIT_CAPABILITY } from '../../../../../shared/chat-files/chat-file-capabilities'
+import { CHAT_FILE_EDIT_CAPABILITY } from '../../../../../shared/agent-session/capabilities/chat-file-capabilities'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { openDocPreviewExternally } from './doc-preview-document-actions'
 

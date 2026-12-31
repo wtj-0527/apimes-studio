@@ -17,7 +17,7 @@ import { attachmentTextBytes } from '#shared/attachment-text/attachment-text-sou
 import {
   type CHAT_FILE_COVER_CAPABILITY,
   CHAT_FILE_EDIT_CAPABILITY
-} from '#shared/chat-files/chat-file-capabilities'
+} from '#shared/agent-session/capabilities/chat-file-capabilities'
 import {
   ChatFileSaveResultSchema,
   ChatFileVersionsSchema,

@@ -15,7 +15,7 @@ import { errorMessage } from '../../../../src/shared/errors/error-message'
 import {
   chatFileVersionWords,
   type ChatFileWords
-} from '../../../../src/shared/chat-files/chat-file-words'
+} from '../../../../src/shared/native-chat/chat-files/chat-file-words'
 import { chatFileBaseName } from '../../../../src/shared/native-chat/attachments/chat-file-name'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { MobileLoadErrorState, MobileStateView } from '../../components/feedback/MobileStateView'

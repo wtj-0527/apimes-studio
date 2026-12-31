@@ -3,9 +3,9 @@ import {
   otherPersonTypistWords,
   personTypistOf,
   typistOtherThanViewer
-} from '../agent-session/journal/agent-journal-typed-by'
-import { getNativeChatMessageTimeFormatter } from '../native-chat/transcript/messages/native-chat-message-time'
-import type { ChatFileEdit, ChatFileVersion, ChatFileWriter } from './chat-file-edit'
+} from '../../agent-session/journal/agent-journal-typed-by'
+import { getNativeChatMessageTimeFormatter } from '../transcript/messages/native-chat-message-time'
+import type { ChatFileEdit, ChatFileVersion, ChatFileWriter } from '../../chat-files/chat-file-edit'
 
 type Translate = (key: string, fallback: string, values?: Record<string, unknown>) => string
 

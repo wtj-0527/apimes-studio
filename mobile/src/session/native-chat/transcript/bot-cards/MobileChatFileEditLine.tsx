@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from 'react-native'
 import type { ChatFileEdit } from '../../../../../../src/shared/chat-files/chat-file-edit'
-import { chatFileEditLine } from '../../../../../../src/shared/chat-files/chat-file-words'
+import { chatFileEditLine } from '../../../../../../src/shared/native-chat/chat-files/chat-file-words'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { typography } from '../../../../theme/mobile-theme'
 import { useMobileChatFileWords } from '../message-content/use-mobile-chat-file-words'

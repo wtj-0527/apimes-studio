@@ -1,7 +1,7 @@
 import { diffLines } from 'diff'
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import type { ChatFileWords } from '../../../../src/shared/chat-files/chat-file-words'
+import type { ChatFileWords } from '../../../../src/shared/native-chat/chat-files/chat-file-words'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { MobileLoadErrorState, MobileStateView } from '../../components/feedback/MobileStateView'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'

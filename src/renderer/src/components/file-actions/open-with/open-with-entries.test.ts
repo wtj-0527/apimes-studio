@@ -11,7 +11,7 @@ import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibilit
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import { navigateBrowserPageToUrl } from '@/components/browser-pane/navigate/navigate-browser-page-url'
 import { useSourceControlNoteOpening } from '@/components/right-sidebar/source-control/notes/use-note-opening'
-import { CHAT_FILE_EDIT_CAPABILITY } from '#shared/chat-files/chat-file-capabilities'
+import { CHAT_FILE_EDIT_CAPABILITY } from '#shared/agent-session/capabilities/chat-file-capabilities'
 import { openQuickOpenFile } from '../quick-open/quick-open-file-navigation'
 
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) => ({

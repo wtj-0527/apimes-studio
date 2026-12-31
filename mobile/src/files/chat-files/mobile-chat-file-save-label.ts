@@ -1,7 +1,7 @@
 import {
   chatFileWriterName,
   type ChatFileWords
-} from '../../../../src/shared/chat-files/chat-file-words'
+} from '../../../../src/shared/native-chat/chat-files/chat-file-words'
 import type { MobileChatFileSaveStatus } from './mobile-chat-file-editing'
 import type { MobileChatFileRefusal } from './mobile-chat-file-saves'
 

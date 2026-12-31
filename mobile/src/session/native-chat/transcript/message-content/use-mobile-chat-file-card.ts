@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react'
 import {
   chatFileEditedMeta,
   type ChatFileWords
-} from '../../../../../../src/shared/chat-files/chat-file-words'
+} from '../../../../../../src/shared/native-chat/chat-files/chat-file-words'
 import {
   chatFileBaseName,
   chatFileTypeLabel

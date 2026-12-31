@@ -1,5 +1,5 @@
 import { isChatAttachmentStorePath } from '../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
-import { CHAT_FILE_COVER_CAPABILITY } from '../../../../../src/shared/chat-files/chat-file-capabilities'
+import { CHAT_FILE_COVER_CAPABILITY } from '../../../../../src/shared/agent-session/capabilities/chat-file-capabilities'
 import { mobileBotFileSize } from '../../../files/attachments/mobile-bot-file-downloads'
 import { hostOffersChatFiles } from '../../../files/chat-files/mobile-chat-file-client'
 import {

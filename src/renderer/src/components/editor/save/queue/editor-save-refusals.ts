@@ -4,7 +4,12 @@ import { isAutosaveSuspendedForFile } from '@/lib/editor/autosave/editor-autosav
 import { fileMemberReason, plainFileMemberReason } from '@/lib/workspace/ownership/bot-member-limit'
 import type { FileWriteDiskConflict } from '#shared/file-write/file-write-disk-precondition'
 import type { AutoSaveHolds } from '../../autosave/editor-autosave-holds'
-import { isChatStoreFile, savesIntoChat } from '@/lib/files/access/chat-store-file'
+import {
+  isChatStoreFile,
+  isChatStoreFileNow,
+  savesIntoChat
+} from '@/lib/files/access/chat-store-file'
+import { editsGoIntoChat } from '../chat-files/chat-file-save'
 import type { EditorSaveResult, EditorSaveTrigger } from './editor-save-disk-precondition'
 import { markEditorSaveRefusal } from './editor-save-rebaseline'
 import { sameEditorSaveResource } from './editor-save-writer-view'
@@ -43,11 +48,31 @@ export function refusesEditorSave(
 }
 
 /** The same for a save that turned out not to go into a chat, whatever it was let through as. */
-export const refusesPlainEditorSave = (
+const refusesPlainEditorSave = (
   state: AppState,
   file: OpenFile,
   trigger: EditorSaveTrigger
 ): boolean => refusedToMember(plainFileMemberReason(state, file), trigger)
+
+/** Where a save goes: into the chat, to a copy of the chat's file, or over the file; null when refused. */
+export async function editorSaveRoute(
+  getState: () => AppState,
+  file: OpenFile,
+  onThisComputer: boolean,
+  trigger: EditorSaveTrigger
+): Promise<'chat' | 'copy' | 'file' | null> {
+  const inChatStore = await isChatStoreFileNow(file, onThisComputer)
+  if (inChatStore && (await editsGoIntoChat(file))) {
+    return 'chat'
+  }
+  if (refusesPlainEditorSave(getState(), file, trigger)) {
+    return null
+  }
+  if (!inChatStore) {
+    return 'file'
+  }
+  return trigger === 'autosave' || trigger === 'restart' ? null : 'copy'
+}
 
 function refusedToMember(reason: string | null, trigger: EditorSaveTrigger): boolean {
   if (reason !== null && trigger !== 'autosave') {

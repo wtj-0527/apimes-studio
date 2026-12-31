@@ -7,7 +7,7 @@ import {
 import {
   type CHAT_FILE_COVER_CAPABILITY,
   CHAT_FILE_EDIT_CAPABILITY
-} from '../../../../src/shared/chat-files/chat-file-capabilities'
+} from '../../../../src/shared/agent-session/capabilities/chat-file-capabilities'
 import {
   ChatFileSaveResultSchema,
   ChatFileVersionsSchema,

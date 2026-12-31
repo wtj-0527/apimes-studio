@@ -1,4 +1,4 @@
-import { chatFileEditLine } from '#shared/chat-files/chat-file-words'
+import { chatFileEditLine } from '#shared/native-chat/chat-files/chat-file-words'
 import type { ChatFileEdit } from '#shared/chat-files/chat-file-edit'
 import { useChatFileWords } from './chat-file-edits'
 
