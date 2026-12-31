@@ -20,7 +20,7 @@ type MobileHomeHostListProps = {
   hostAttempts: Record<string, number>
   hostLastConnected: Record<string, number | null>
   hostConnections: HomeHostConnections
-  hosts: readonly HostCatalogEntry[]
+  hosts: HostCatalogEntry[]
   /** The account's computers not connected yet, after the paired ones. */
   toConnect: readonly ListedComputer[]
   onConnect?: (computer: ListedComputer) => void

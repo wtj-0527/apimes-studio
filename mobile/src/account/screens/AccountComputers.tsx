@@ -15,6 +15,7 @@ import { usePhoneAccountOn } from '../phone-account'
 import { phoneComputers } from '../computers/phone-computers'
 import type { RefusedComputer } from '../computers/open-listed-computer'
 import { useOpenComputer, type OpeningComputer } from '../computers/use-open-computer'
+import { SameComputerContent } from './SameComputerQuestion'
 import { computerRefusalMessage } from './computer-refusal-message'
 
 /** The account's computers, read again while the screen is in front. */
@@ -40,6 +41,7 @@ export function useComputerOpening(): {
   open: (computer: ListedComputer) => void
   repair: (computer: RefusedComputer) => void
   sheet: ReactNode
+  isOpening: boolean
 } {
   const router = useRouter()
   const scan = useCallback(() => router.push('/pair-scan'), [router])
@@ -52,7 +54,7 @@ export function useComputerOpening(): {
       {(shown) => <OpeningSheet opening={shown} onScan={scan} onClose={close} />}
     </KeyedBottomDrawer>
   )
-  return { open, repair, sheet }
+  return { open, repair, sheet, isOpening: opening !== null }
 }
 
 /** A computer of the account this phone hasn't connected to: its state, then what a tap does. */
@@ -145,20 +147,7 @@ function OpeningSheet({
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   if (same) {
-    return (
-      <ConfirmContent
-        title={t('account.open.sameTitle', 'Is this the same computer?')}
-        message={t(
-          'account.open.sameMessage',
-          '{{name}} has an old offline entry. Merging keeps the one that connects, with its name, drafts and pins.',
-          { name: same.name }
-        )}
-        confirmLabel={t('account.open.sameMerge', 'Yes, merge')}
-        cancelLabel={t('account.open.sameNot', 'No')}
-        onConfirm={() => same.answer(true)}
-        onCancel={() => same.answer(false)}
-      />
-    )
+    return <SameComputerContent name={same.name} onAnswer={same.answer} />
   }
   const waiting = digits
     ? t(

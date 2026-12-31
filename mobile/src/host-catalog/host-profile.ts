@@ -35,8 +35,14 @@ export type HostProfile = {
   openedBy?: string
   /** The account's mark for this install, which stays when the computer's data is wiped and its key changes. */
   installMark?: string
-  /** Keys of listed computers the person said are not this one. */
+  /** Keys of computers known not to be this one. */
   apartFrom?: string[]
+  /** The host whose name, drafts and pins are moving here; kept until all of it has. */
+  merging?: string
+  /** Hosts merged into this one, whose drafts it still reads. */
+  mergedFrom?: string[]
+  /** The keys those hosts had. */
+  formerKeys?: string[]
   /** Set by Disconnect; pairing again drops it. */
   userDisconnected?: boolean
   /** Relay routing, joined from the overlay; only `setRelayRouting` and pairing write it. */
@@ -100,6 +106,9 @@ export const StoredHostProfileSchema = z.object({
   openedBy: openedByField,
   installMark: salvagedOptional('installMark', z.string().min(1)).optional(),
   apartFrom: salvagedOptional('apartFrom', z.array(z.string())).optional(),
+  merging: salvagedOptional('merging', z.string().min(1)).optional(),
+  mergedFrom: salvagedOptional('mergedFrom', z.array(z.string())).optional(),
+  formerKeys: salvagedOptional('formerKeys', z.array(z.string())).optional(),
   userDisconnected: salvagedOptional('userDisconnected', z.boolean()).optional()
 })
 

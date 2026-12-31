@@ -313,7 +313,7 @@ it('lists each of the account’s computers once on Home, and asks none that was
     await app.phoneComputers.refresh()
     const hosts = await store.loadHostCatalog()
     const { computers } = app.phoneComputers.getState()
-    const { toConnect } = computersToConnect(computers, hosts, () => false)
+    const toConnect = computersToConnect(computers, hosts)
     const { online, count } = homeFleetSummary(
       hosts.map(() => 'connected' as const),
       toConnect

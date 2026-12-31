@@ -25,7 +25,7 @@ export function useHomeComputerChromeValue(
   }
 ): { chrome: HomeComputerChromeValue; routes: readonly HomeHostRoute[] } {
   const pairedHostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
-  const picked = useHomeComputerScope({
+  const scope = useHomeComputerScope({
     pairedHostIds,
     catalogAuthoritative: data.hostCatalogAuthoritative
   })
@@ -78,30 +78,13 @@ export function useHomeComputerChromeValue(
   )
   const { computers, onConnect } = account
   // Before the phone's own list is read, a computer it already has would look new.
-  const { toConnect, replaced } = useMemo(
-    () =>
-      computersToConnect(
-        data.hostCatalogAuthoritative ? computers : [],
-        data.hostCatalog,
-        (id) => dotStates[id] === 'connected'
-      ),
-    [computers, data.hostCatalog, data.hostCatalogAuthoritative, dotStates]
-  )
-  const hosts = useMemo(
-    () =>
-      replaced.size
-        ? data.sortedHostCatalog.filter(({ id }) => !replaced.has(id))
-        : data.sortedHostCatalog,
-    [data.sortedHostCatalog, replaced]
-  )
-  // The old entry isn't shown, so Home can't stay on it.
-  const scope = useMemo(
-    () => (picked.hostId && replaced.has(picked.hostId) ? { ...picked, hostId: null } : picked),
-    [picked, replaced]
+  const toConnect = useMemo(
+    () => (data.hostCatalogAuthoritative ? computersToConnect(computers, data.hostCatalog) : []),
+    [computers, data.hostCatalog, data.hostCatalogAuthoritative]
   )
   const chrome = useMemo(
     (): HomeComputerChromeValue => ({
-      hosts,
+      hosts: data.sortedHostCatalog,
       dotStates,
       routes: Object.fromEntries(routes.map((route) => [route.id, route.status])),
       needsYouByHost: data.needsYouByHost,
@@ -110,7 +93,16 @@ export function useHomeComputerChromeValue(
       toConnect,
       onConnect
     }),
-    [hosts, dotStates, routes, data.needsYouByHost, scope, onHostActions, toConnect, onConnect]
+    [
+      data.sortedHostCatalog,
+      dotStates,
+      routes,
+      data.needsYouByHost,
+      scope,
+      onHostActions,
+      toConnect,
+      onConnect
+    ]
   )
   return { chrome, routes }
 }

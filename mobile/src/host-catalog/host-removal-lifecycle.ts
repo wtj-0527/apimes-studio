@@ -13,6 +13,7 @@ import { forgetNativeHostQueries } from '../query/native-query-persistence'
 import { forgetHostAppVersion } from '../host-descriptors/host-app-version-store'
 import { forgetHostDescriptor } from '../host-descriptors/host-descriptor-store'
 import { forgetHostPath } from '../transport/connection/host-path-memory'
+import { formerHostIds } from './host-metadata-store'
 import { forgetHostPairing, removeHost } from './host-store'
 import { forgetKeptBots } from '../bots/hosts/kept-server-bot-listings'
 import { forgetBotAvatarClients } from '../bots/avatars/bot-avatar-uploads'
@@ -24,8 +25,11 @@ import { hostOrcaUpdateKeyOwnedBy } from '../host-screen/identity/updates/host-o
 export async function removeHostAndCloseClient(
   hostId: string,
   forgetHostClient: (hostId: string) => void,
-  queryClient: QueryClient
+  queryClient: QueryClient,
+  /** Merged into another host, which goes on reading its drafts. */
+  { keepDrafts = false }: { keepDrafts?: boolean } = {}
 ): Promise<void> {
+  const former = keepDrafts ? [] : await formerHostIds(hostId).catch(() => [])
   // Unregister before removal while the client is authenticated; desktop revocation covers undelivered requests.
   const restorePushRegistration = await unregisterPushForRemovedHost(hostId)
   // Close only after metadata commits so storage failure cannot strand a still-paired host.
@@ -50,7 +54,12 @@ export async function removeHostAndCloseClient(
   // After commit, cache cleanup must not delay/fail removal; later eviction can reclaim failures.
   void forgetHostUpdateFailures(hostId).catch(() => undefined)
   void deleteHostPageCache(hostId).catch(() => undefined)
-  void wipeHostStore(hostId).catch(() => undefined)
+  void (
+    keepDrafts ? processDeviceStore().wipeHost(hostId, ['cache']) : wipeHostStore(hostId)
+  ).catch(() => undefined)
+  for (const id of former) {
+    void wipeHostStore(id).catch(() => undefined)
+  }
   void discardConnectionLogs(hostId).catch(() => undefined)
   void forgetHostAppVersion(hostId).catch(() => undefined)
   void forgetHostPath(hostId).catch(() => undefined)

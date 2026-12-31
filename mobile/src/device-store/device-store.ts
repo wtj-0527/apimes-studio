@@ -7,7 +7,7 @@ import type { AESEncryptionKey } from 'expo-crypto'
 import { Directory, Paths } from 'expo-file-system'
 import { AppState } from 'react-native'
 import { createExpoGenerationFileSystem } from '../mobile-web-shell/generations/generation-store-file-system'
-import { loadStoredHostProfiles } from '../host-catalog/host-metadata-store'
+import { formerHostIds, loadStoredHostProfiles } from '../host-catalog/host-metadata-store'
 import {
   readPairingKeychainItem,
   writePairingKeychainItem
@@ -30,7 +30,8 @@ import {
   deviceStoreRows,
   hostDirectoryUri,
   readDeviceStoreRow,
-  writeDeviceStoreRow
+  writeDeviceStoreRow,
+  type DeviceStoreRow
 } from './device-store-files'
 import { DEVICE_STORE_KEY_ITEM, loadDeviceStoreKey } from './device-store-key'
 import { sealDeviceStoreValue, type DeviceStoreTable } from './device-store-seal'
@@ -133,6 +134,28 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
   // stays unavailable until open() runs again (the next foreground), not per call.
   void open()
 
+  /** A draft kept under a host merged into this one, moved here as it is read. */
+  const takeFormerDraft = async (
+    cryptoKey: AESEncryptionKey,
+    row: DeviceStoreRow,
+    former: readonly string[]
+  ): Promise<{ value: string; bytes: number } | null> => {
+    for (const hostId of former) {
+      // Some keys name their host too.
+      const key = row.key.replaceAll(row.hostId, hostId)
+      const [old] = deviceStoreRows(roots, hostId, 'draft', [key])
+      const found = old ? await readDeviceStoreRow(fs, cryptoKey, old) : null
+      if (old && found) {
+        const sealed = await sealDeviceStoreValue(cryptoKey, row, found.value)
+        await writeDeviceStoreRow(fs, row, sealed)
+        await writeDeviceStoreRow(fs, old, null)
+        forgetIndexedFile(indexes.draft, old.uri)
+        return { value: found.value, bytes: sealed.byteLength }
+      }
+    }
+    return null
+  }
+
   return {
     open,
     read(hostId, table, keys) {
@@ -155,6 +178,16 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
             return { status: 'unavailable' } as const
           }
           reads.push(outcome.value)
+        }
+        if (table === 'draft' && reads.includes(null)) {
+          try {
+            const former = (await options.formerHostIds?.(hostId)) ?? []
+            for (const [at, row] of former.length > 0 ? rows.entries() : []) {
+              reads[at] ??= await takeFormerDraft(cryptoKey, row, former)
+            }
+          } catch {
+            return { status: 'unavailable' } as const
+          }
         }
         const byKey = new Map<string, string | null>()
         rows.forEach((row, at) => {
@@ -273,7 +306,11 @@ export function processDeviceStore(): DeviceStore {
         write: (hexKey) => writePairingKeychainItem(DEVICE_STORE_KEY_ITEM, hexKey)
       },
       loadPairedHostIds: async () =>
-        (await loadStoredHostProfiles())?.map((host) => host.id) ?? null
+        (await loadStoredHostProfiles())?.flatMap(({ id, mergedFrom = [] }) => [
+          id,
+          ...mergedFrom
+        ]) ?? null,
+      formerHostIds
     })
   }
   return processStore

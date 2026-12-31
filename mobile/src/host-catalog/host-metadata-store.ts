@@ -9,6 +9,11 @@ export async function loadStoredHostProfiles(): Promise<StoredHostProfile[] | nu
   return parseStoredHostProfiles(await AsyncStorage.getItem(STORED_HOST_PROFILES_STORAGE_KEY))
 }
 
+/** Hosts merged into this one. */
+export async function formerHostIds(hostId: string): Promise<readonly string[]> {
+  return (await loadStoredHostProfiles())?.find(({ id }) => id === hostId)?.mergedFrom ?? []
+}
+
 type Origin = Pick<HostProfile, 'openedBy' | 'publicKeyB64'>
 
 /** Whether what a sign-in brought is over: that sign-in ended, or the computer was paired by code since. */

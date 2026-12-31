@@ -83,7 +83,7 @@ export function useOpenComputer(
         signal: asking.signal,
         askSame: (old) =>
           new Promise((resolve) => {
-            asking.signal.addEventListener('abort', () => resolve(false))
+            asking.signal.addEventListener('abort', () => resolve(null))
             const answer = (yes: boolean) => {
               show({ digits: null, refusal: null })
               resolve(yes)

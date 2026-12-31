@@ -1,0 +1,86 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { isPlainRecord } from '../../../../src/shared/validation/plain-record'
+import {
+  parseSavedDrafts,
+  savedDraftsValue
+} from '../../session/native-chat/composer/drafts/mobile-native-chat-saved-drafts'
+import { appKey } from '../../storage/app-storage-names'
+import { persistMirrored } from '../../storage/mirrored-storage-keys'
+import { isHostWorkspaceStorageKey, PAGE_STORAGE_MAX_VALUE_CHARS } from './page-storage-keys'
+
+function parsed(raw: string): unknown {
+  try {
+    return JSON.parse(raw)
+  } catch {
+    return null
+  }
+}
+
+/** Both hosts' chat drafts. Two for one chat become one, so neither is lost; doing it twice adds nothing. */
+function joinedDrafts(now: unknown, old: unknown): unknown {
+  const drafts = parseSavedDrafts(old)
+  for (const [tab, draft] of parseSavedDrafts(now)) {
+    const before = drafts.get(tab)
+    const isJoined = !before || draft.text.includes(before.text)
+    const extra = <T>(kept: readonly T[] = [], more: readonly T[] = []): T[] => {
+      const has = new Set(kept.map((item) => JSON.stringify(item)))
+      return [...kept, ...more.filter((item) => !has.has(JSON.stringify(item)))]
+    }
+    drafts.set(
+      tab,
+      before
+        ? {
+            ...before,
+            ...draft,
+            text: isJoined ? draft.text : [draft.text, before.text].filter(Boolean).join('\n'),
+            skills: extra(draft.skills, before.skills),
+            images: extra(draft.images, before.images),
+            files: extra(draft.files, before.files),
+            inFlight: extra(draft.inFlight, before.inFlight),
+            queued: extra(draft.queued, before.queued)
+          }
+        : draft
+    )
+  }
+  return savedDraftsValue(drafts)
+}
+
+function joined(key: string, now: string | null, old: string): string {
+  const [mine, theirs] = [parsed(now ?? 'null'), parsed(old)]
+  if (now === null || mine === null) {
+    return old
+  }
+  if (key.startsWith(appKey('terminalDrafts:'))) {
+    return JSON.stringify(joinedDrafts(mine, theirs)) ?? now
+  }
+  if (Array.isArray(mine) && Array.isArray(theirs)) {
+    return JSON.stringify([...new Set([...mine, ...theirs])])
+  }
+  return isPlainRecord(mine) && isPlainRecord(theirs) ? JSON.stringify({ ...theirs, ...mine }) : now
+}
+
+/** Pins, chat drafts and choices kept for one host, added to another's. Throws unless all of it is there. */
+export async function copyHostPageStorage(fromHostId: string, toHostId: string): Promise<void> {
+  const pins = (hostId: string) => appKey(`pins:${hostId}`)
+  for (const from of await AsyncStorage.getAllKeys()) {
+    const isPins = from === pins(fromHostId)
+    if (!isPins && !isHostWorkspaceStorageKey(from, fromHostId)) {
+      continue
+    }
+    const to = isPins
+      ? pins(toHostId)
+      : from.replace(encodeURIComponent(fromHostId), encodeURIComponent(toHostId))
+    const old = await AsyncStorage.getItem(from)
+    if (old === null) {
+      continue
+    }
+    const now = await AsyncStorage.getItem(to)
+    const next = joined(to, now, old)
+    if (next.length > PAGE_STORAGE_MAX_VALUE_CHARS && next !== old) {
+      throw new Error('both hosts keep more than one page may hold')
+    }
+    if (next !== now) {
+      await persistMirrored(to, next)
+    }
+  }
+}

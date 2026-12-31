@@ -1,24 +1,18 @@
 import { replaceEqualDeep } from '@tanstack/react-query'
-import { reinstalledAs } from '../../../../src/shared/apimes/same-computer'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
 import { isLeftover, loadStoredHostProfiles } from '../../host-catalog/host-metadata-store'
 import { keepHostApart, learnInstallMarks } from '../../host-catalog/host-install-marks'
-import {
-  loadHostCatalog,
-  loadKeptHosts,
-  resolvePairingHostIdentity,
-  savePairedHost
-} from '../../host-catalog/host-store'
-import { keepReinstalledPins } from '../../home/bots/home-bot-pins'
+import { mergeHosts, resumeHostMerges } from '../../host-catalog/host-merge'
+import type { StoredHostProfile } from '../../host-catalog/host-profile'
+import { loadHostCatalog, loadKeptHosts } from '../../host-catalog/host-store'
 import type { PairingOffer } from '../../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { RelayPairedPhoneLimitError } from '../../pairing/pairing-relay-rpc-unavailable'
 import { startPreProfilePairing } from '../../pairing/pre-profile-pairing-coordinator'
 import { isScanRunning, subscribeRunningScans } from '../../pairing/running-scans'
 import { phoneAccount, type PhoneAccount } from '../phone-account'
 import { computersServiceUrl } from '../sign-in-service-url'
-import { isHostOnline } from './computers-to-connect'
 import { askForCode, listComputers, type KeptAsk, type OpenRefusal } from './computers-service'
 
 const PAIRING_TIMEOUT_MS = 25_000
@@ -35,16 +29,14 @@ export type OpenResult = { status: 'opened'; hostId: string } | { status: OpenRe
 type Opened = Extract<OpenResult, { status: 'opened' }>
 export type KnownHost = Opened & { bySignIn: boolean }
 
-/** The host a listed computer was before its data was wiped. */
-export type EarlierHost = {
-  hostId: string
-  name: string
-  installationId?: string
-  /** Only alike by name and system, so the person decides. */
-  unsure?: true
-}
+/** An offline host that may be the same computer as one that connects, which its person decides. */
+export type EarlierHost = { hostId: string; name: string }
+/** Two hosts on this phone that may be one computer. */
+export type SameQuestion = { hostId: string; publicKey: string; earlier: EarlierHost }
 
 type OnHost = (hostId: string) => Promise<void>
+type OnMerged = (hostId: string) => Promise<void>
+type IsHost = (hostId: string) => boolean
 
 /** The digits a computer shows while its person decides; null once it has answered. `allowed`: that
  *  person said yes a moment ago, so the computer should not ask them again. */
@@ -65,23 +57,23 @@ export type PhoneComputers = {
     signal: AbortSignal,
     onAsked?: OnAsked,
     /** The computer no longer takes the pairing this phone has, so it is asked again. */
-    again?: boolean,
-    /** Goes on as this host, which stays as it is until the computer has let this phone in. */
-    earlier?: EarlierHost | null
+    again?: boolean
   ) => Promise<OpenResult>
-  /** The offline host this listed computer was, or null when it is new here. */
-  earlier: (
-    computer: ListedComputer,
-    isConnected: (hostId: string) => boolean
-  ) => Promise<EarlierHost | null>
+  /** The offline host this computer may have been before its data was wiped, or null. */
+  earlier: (computer: ListedComputer, isConnected: IsHost) => Promise<EarlierHost | null>
+  /** The first two hosts here that may be one computer. `isAway`: tried, and not reached. */
+  sameQuestion: (isConnected: IsHost, isAway: IsHost) => Promise<SameQuestion | null>
   /** Never asks again whether these two are one. */
-  keepApart: (computer: ListedComputer, hostId: string) => Promise<void>
+  keepApart: (computer: Pick<ListedComputer, 'publicKey'>, hostId: string) => Promise<void>
+  /** Moves the old host's name, drafts and pins to the one that connects and takes the old one off.
+   *  Broken off, both stay and it goes on by itself later. */
+  merge: (hostId: string, earlier: EarlierHost) => Promise<void>
   /** Forgets the pairing of a computer the sign-in opened that no longer takes this phone: listed by the
    *  account, a tap there asks it afresh. `isRefused` is asked again right before. `byComputer`: it said
    *  so itself, which counts even while the list can't be had. */
   forgetRefused: (hostId: string, isRefused: () => boolean, byComputer?: boolean) => Promise<void>
   /** Runs while the app does. Returns its stop. */
-  start: (removeHost: OnHost, forgetPairing: OnHost) => () => void
+  start: (removeHost: OnHost, forgetPairing: OnHost, removeMerged?: OnMerged) => () => void
 }
 
 const UNKNOWN: PhoneComputersState = { computers: [], list: 'unknown' }
@@ -94,9 +86,47 @@ const OFF: PhoneComputers = {
   known: async () => null,
   open: async () => ({ status: 'failed' }),
   earlier: async () => null,
+  sameQuestion: async () => null,
   keepApart: async () => {},
+  merge: async () => {},
   forgetRefused: async () => {},
   start: () => () => {}
+}
+
+type Described = { publicKey: string; name: string; platform?: string; installMark?: string }
+
+const systemName = (host: StoredHostProfile) => host.lastKnownMachineName ?? host.name
+
+/** The one old host that has this computer's mark, or its name and system where one has no mark. */
+function onlyAlike(
+  computer: Described,
+  hosts: readonly StoredHostProfile[],
+  isAway: (host: StoredHostProfile) => boolean
+): EarlierHost | null {
+  const own = hosts.find((host) => host.publicKeyB64 === computer.publicKey)
+  const others = hosts.filter(
+    (host) =>
+      host !== own &&
+      !host.apartFrom?.includes(computer.publicKey) &&
+      !own?.apartFrom?.includes(host.publicKeyB64)
+  )
+  const marked = others.filter(
+    (host) => host.installMark && host.installMark === computer.installMark
+  )
+  const alike =
+    marked.length > 0
+      ? marked
+      : others.filter(
+          (host) =>
+            !(host.installMark && computer.installMark) &&
+            computer.platform !== undefined &&
+            host.lastKnownHostPlatform === computer.platform &&
+            systemName(host) === computer.name
+        )
+  const [host] = alike
+  return host && alike.length === 1 && !host.userDisconnected && isAway(host)
+    ? { hostId: host.id, name: host.name }
+    : null
 }
 
 const opened = ({ hostId }: KnownHost): Opened => ({ status: 'opened', hostId })
@@ -109,6 +139,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   let refreshing: Promise<void> | null = null
   let removeHost: OnHost = async () => {}
   let forgetPairing: OnHost = async () => {}
+  let removeMerged: OnMerged = () => Promise.reject(new Error('not started'))
   let forgetting: Promise<void> = Promise.resolve()
   // By computer: a request outlives the tap that made it, so the next tap shows the same digits.
   const asks = new Map<string, { ask: KeptAsk | null }>()
@@ -167,6 +198,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
         if (askedBy && askedBy === signIn) {
           show(computers ? { computers, list: 'listed' } : { ...state, list: 'unreachable' })
           void learnInstallMarks(computers ?? []).catch(() => {})
+          void resumeHostMerges(removeMerged).catch(() => {})
         }
       })
       .finally(() => {
@@ -182,38 +214,38 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       : null
   }
 
+  const isListedOnline = ({ publicKeyB64 }: StoredHostProfile) =>
+    state.computers.some(({ publicKey, online }) => online && publicKey === publicKeyB64)
+
   async function earlier(
     computer: ListedComputer,
-    isConnected: (hostId: string) => boolean
+    isConnected: IsHost
   ): Promise<EarlierHost | null> {
-    const isOnline = (host: { id: string; publicKeyB64: string }) =>
-      isHostOnline(host, state.computers, isConnected)
-    const same = reinstalledAs(computer, await loadKeptHosts(), isOnline)
-    if (same) {
-      return { hostId: same.id, name: same.name, installationId: same.lastKnownInstallationId }
-    }
-    const alike = (await loadHostCatalog()).filter(
-      (host) =>
-        host.lastKnownHostPlatform === computer.platform &&
-        (host.lastKnownMachineName ?? host.name) === computer.name
+    return onlyAlike(
+      computer,
+      await loadKeptHosts(),
+      (host) => !isConnected(host.id) && !isListedOnline(host)
     )
-    const [host] = alike
-    if (
-      alike.length !== 1 ||
-      !host ||
-      isOnline(host) ||
-      // Two marks that differ are two computers, and equal ones ran side by side.
-      (host.installMark && computer.installMark) ||
-      host.apartFrom?.includes(computer.publicKey)
-    ) {
-      return null
+  }
+
+  async function sameQuestion(isConnected: IsHost, isAway: IsHost): Promise<SameQuestion | null> {
+    const hosts = await loadKeptHosts()
+    for (const host of hosts.filter(({ id }) => isConnected(id))) {
+      const found = onlyAlike(
+        {
+          publicKey: host.publicKeyB64,
+          name: systemName(host),
+          platform: host.lastKnownHostPlatform,
+          installMark: host.installMark
+        },
+        hosts,
+        (one) => isAway(one.id) && !isListedOnline(one)
+      )
+      if (found) {
+        return { hostId: host.id, publicKey: host.publicKeyB64, earlier: found }
+      }
     }
-    return {
-      hostId: host.id,
-      name: host.name,
-      installationId: host.lastKnownInstallationId,
-      unsure: true
-    }
+    return null
   }
 
   async function pair(
@@ -221,8 +253,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     openedBy: string,
     signal: AbortSignal,
     onAsked?: OnAsked,
-    again = false,
-    earlier: EarlierHost | null = null
+    again = false
   ): Promise<OpenResult> {
     const { computerId, publicKey } = computer
     const before = await known(computer)
@@ -266,19 +297,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       if (signal.aborted || isScanRunning()) {
         return { status: signal.aborted ? 'cancelled' : 'failed' }
       }
-      const attempt = startPreProfilePairing({
-        offer,
-        timeoutMs: PAIRING_TIMEOUT_MS,
-        openedBy,
-        dependencies: earlier
-          ? {
-              resolveHostIdentity: (key, newId, by) =>
-                resolvePairingHostIdentity(key, newId, by, earlier.hostId),
-              savePairedHost: (host, options) =>
-                savePairedHost(host, { ...options, isReinstalled: true })
-            }
-          : undefined
-      })
+      const attempt = startPreProfilePairing({ offer, timeoutMs: PAIRING_TIMEOUT_MS, openedBy })
       signal.addEventListener('abort', attempt.dispose)
       const problem = await attempt.result.then(
         () => null,
@@ -291,9 +310,6 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       // is still in it unchanged, and proves nothing.
       const now = await known(computer)
       if (now && !(problem && before?.bySignIn === now.bySignIn)) {
-        if (earlier?.installationId && now.hostId === earlier.hostId) {
-          await keepReinstalledPins(now.hostId, earlier.installationId)
-        }
         return opened(now)
       }
       return { status: signal.aborted ? 'cancelled' : (problem ?? 'failed') }
@@ -305,8 +321,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     computer: ListedComputer,
     signal: AbortSignal,
     onAsked?: OnAsked,
-    again?: boolean,
-    earlier?: EarlierHost | null
+    again?: boolean
   ): Promise<OpenResult> {
     const by = account.signInKey()
     if (!by) {
@@ -320,7 +335,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       stop.abort()
     }
     const end = await forgetting
-      .then(() => pair(computer, by, stop.signal, onAsked, again, earlier))
+      .then(() => pair(computer, by, stop.signal, onAsked, again))
       .catch((): OpenResult => ({ status: 'failed' }))
     if (opening === stop) {
       opening = null
@@ -369,12 +384,16 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     find,
     known,
     earlier,
+    sameQuestion,
     keepApart: ({ publicKey }, hostId) => keepHostApart(hostId, publicKey),
+    merge: (hostId, old) => mergeHosts(hostId, old.hostId, removeMerged),
     open,
     forgetRefused,
-    start: (remove, forget) => {
+    start: (remove, forget, merged = removeMerged) => {
       removeHost = remove
       forgetPairing = forget
+      removeMerged = merged
+      void resumeHostMerges(removeMerged).catch(() => {})
       follow()
       const stops = [account.subscribe(follow), subscribeRunningScans(followScan)]
       return () => stops.forEach((stop) => stop())

@@ -44,4 +44,6 @@ export type DeviceStoreOptions = {
   readonly keychain: DeviceStoreKeychain
   // Null when the host list can't be read.
   loadPairedHostIds(): Promise<readonly string[] | null>
+  // Hosts merged into this one, whose drafts it goes on with.
+  formerHostIds?(hostId: string): Promise<readonly string[]>
 }

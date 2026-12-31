@@ -130,7 +130,7 @@ export function MobileHomeFeedTab(
   }
   const hostEntries = scopedId
     ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
-    : (chrome?.hosts ?? data.sortedHostCatalog)
+    : data.sortedHostCatalog
   const connectedHosts = scopedId
     ? data.connectedHosts.filter((host) => host.id === scopedId)
     : data.connectedHosts

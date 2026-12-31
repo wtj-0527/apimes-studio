@@ -49,6 +49,7 @@ import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeNewAutomation } from './use-home-new-automation'
 import { useAccountComputers, useComputerOpening } from '../account/screens/AccountComputers'
+import { useSameComputerQuestion } from '../account/screens/SameComputerQuestion'
 import { isPairingRefused } from '../account/computers/pairing-refused'
 import { takeComputerToAsk } from '../account/computers/repair-computer'
 import { useRpcClientContext } from '../transport/connection/client-context'
@@ -118,7 +119,7 @@ export function MobileHomeScreen() {
   const { router, setHostCatalog, bots, allClients } = data
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
   const connections = useRpcClientContext()
-  const { open: openComputer, repair, sheet: openingSheet } = useComputerOpening()
+  const { open: openComputer, repair, sheet: openingSheet, isOpening } = useComputerOpening()
   useFocusEffect(
     useCallback(() => {
       const computer = takeComputerToAsk()
@@ -237,6 +238,11 @@ export function MobileHomeScreen() {
     computers: accountComputers,
     onConnect: openComputer
   })
+  const sameQuestion = useSameComputerQuestion(
+    data.hostCatalog,
+    chrome.dotStates,
+    focused && !isOpening
+  )
   const newAutomation = useHomeNewAutomation(
     data.connectedHosts,
     chrome.scope.hostId,
@@ -355,6 +361,7 @@ export function MobileHomeScreen() {
           </View>
           {agentActions.sheet}
           {openingSheet}
+          {sameQuestion}
           {newAutomation.sheet}
           <HomeNewBotSheet
             visible={newBotOpen}

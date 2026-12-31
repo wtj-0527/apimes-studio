@@ -5,7 +5,8 @@ import { PageHostRemovalUnavailableError } from './page-host-removal-refusal'
 export function removeHostAndCloseClient(
   _hostId: string,
   _forgetHostClient: (hostId: string) => void,
-  _queryClient: QueryClient
+  _queryClient: QueryClient,
+  _options?: { keepDrafts?: boolean }
 ): Promise<void> {
   return Promise.reject(new PageHostRemovalUnavailableError())
 }
