@@ -82,12 +82,12 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'worker-threads/worker-thread-spawn': 64 * 1024,
   'utility-worker-host-entry': 64 * 1024,
   'worker-thread-child-process-entry': 128 * 1024,
-  'workspace-space-scan-worker-entry': 264 * 1024,
-  'worktree-stat-worker-entry': 256 * 1024,
-  'page-metadata-worker-entry': 256 * 1024,
-  'port-scan-command-worker-entry': 264 * 1024,
+  'workspace-space-scan-worker-entry': 272 * 1024,
+  'worktree-stat-worker-entry': 264 * 1024,
+  'page-metadata-worker-entry': 264 * 1024,
+  'port-scan-command-worker-entry': 272 * 1024,
   'browser-extension-manifest-worker-entry': 256 * 1024,
-  'cdp-screenshot-stitch-worker-entry': 264 * 1024
+  'cdp-screenshot-stitch-worker-entry': 272 * 1024
 }
 
 const WATCHDOG_WORKER_CLOSURE_BUDGETS: Readonly<
@@ -109,13 +109,13 @@ const SESSION_SCANNER_CLOSURE_BUDGETS: Readonly<
   'imessage-worker-entry': 1024 * 1024,
   'agent-identity-worker-entry': 1024 * 1024,
   'orchestration-reader-entry': 1024 * 1024,
-  'worktree-catalog-worker-entry': 1024 * 1024,
+  'worktree-catalog-worker-entry': 1032 * 1024,
   // Carries the shared packed-worker-zodfree bucket, which grew ~15 KB with the GitHub cache writer
   // (#60825: 2.86 s of sync SQLite off main), then past 1040 KB with multi-window ownership code;
   // splitting that bucket per consumer is the real lever.
   'profile-state-writer-worker-entry': 1048 * 1024,
   // Shares the packed-worker-zodfree bucket that multi-window ownership code grew by ~1 KB.
-  'codex-project-trust-worker-entry': 1032 * 1024,
+  'codex-project-trust-worker-entry': 1040 * 1024,
   'codex-history-disk-usage-worker-entry': 1024 * 1024,
   'codex-rollout-history-references-worker-entry': 1024 * 1024,
   'computer-sidecar': 1024 * 1024,
@@ -125,7 +125,8 @@ const SESSION_SCANNER_CLOSURE_BUDGETS: Readonly<
   // Own packed-worker-stt bucket (~38 KB closure); keep it off the shared zod-free bucket.
   'stt-worker': 128 * 1024,
   'speech-migration-worker-entry': 128 * 1024,
-  'warp-theme-parser-worker': 512 * 1024
+  // Longer APIMes names and the naming modules add ~15 KB to the shared worker chunks.
+  'warp-theme-parser-worker': 544 * 1024
 }
 
 const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
@@ -142,7 +143,8 @@ const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
   'foreign-sqlite-reader-entry': 1908 * 1024,
   'journal-sql-worker-entry': 2850 * 1024,
   // Main had 59 bytes left under 2750 KiB; run history text and the trimmed Bun runtime's guards grew it.
-  'journal-sql-reader-entry': 2760 * 1024,
+  // Longer APIMes names and the APIMes model routes add ~27 KB.
+  'journal-sql-reader-entry': 2792 * 1024,
   // Own node-cli-profile-startup chunk keeps unrelated CLI startup code out (~2,170 KiB closure).
   'apimes-profiles/profile-index-store': 2400 * 1024
 }
