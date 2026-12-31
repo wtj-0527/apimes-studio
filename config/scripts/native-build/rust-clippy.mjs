@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { bunRuntimeFilename } from '../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { spawnSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -10,6 +11,7 @@ const { version: appVersion } = JSON.parse(readFileSync(join(root, 'package.json
 const cargoEnv = {
   ...process.env,
   APIMES_STUDIO_HOOK_BUILD_VERSION: process.env.APIMES_STUDIO_HOOK_BUILD_VERSION ?? appVersion,
+  APIMES_STUDIO_LAUNCHER_RUNTIME: bunRuntimeFilename('win32'),
   APIMES_STUDIO_LAUNCHER_VERSION: process.env.APIMES_STUDIO_LAUNCHER_VERSION ?? appVersion
 }
 const args = new Set(process.argv.slice(2))

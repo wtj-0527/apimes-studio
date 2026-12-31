@@ -76,13 +76,13 @@ index 452e93f819eaeb5e6532a831255adc70d854df4b..1039ce8037b072a5bd0c6511020a8757
 +        }
 +        let fdClosingExec = null;
 +        if (typeof process.resourcesPath === "string" && process.resourcesPath.length > 0) {
-+            const candidate = path.join(process.resourcesPath, "bin", "orca-provider-exec");
++            const candidate = path.join(process.resourcesPath, "bin", "apimes-studio-provider-exec");
 +            try {
 +                (0, fs_1.accessSync)(candidate, fs_1.constants.X_OK);
 +                fdClosingExec = candidate;
 +            }
 +            catch {
-+                // Fall back to shell-side /proc/self/fd closing when orca-provider-exec is unavailable.
++                // Fall back to shell-side /proc/self/fd closing when apimes-studio-provider-exec is unavailable.
 +            }
 +        }
          if (options.isForceRunAfter) {
@@ -121,7 +121,7 @@ index 452e93f819eaeb5e6532a831255adc70d854df4b..1039ce8037b072a5bd0c6511020a8757
 +                "shift",
 +                'exec "$@"',
 +            ].join("\n");
-+            const shArgs = ["-c", waitForOldProcess, "orca-appimage-update", String(process.pid), destination, ...relaunchArgs];
++            const shArgs = ["-c", waitForOldProcess, "apimes-studio-appimage-update", String(process.pid), destination, ...relaunchArgs];
              // eslint-disable-next-line @typescript-eslint/no-floating-promises
 -            this.spawnLog(destination, [], env);
 +            if (fdClosingExec) {

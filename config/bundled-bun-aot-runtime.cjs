@@ -1,3 +1,10 @@
+const {
+  BUN_RUNTIME_NAME,
+  DAEMON_JIT_RUNTIME_NAME,
+  bunRuntimeFilename,
+  bunRuntimeAsset
+} = require('../src/shared/runtime/bun-aot-artifacts.ts')
+const { bunAotSqliteLibraryPath } = require('../src/shared/runtime/bun-aot-sqlite-library.ts')
 const { spawnSync } = require('node:child_process')
 const { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, rmSync } = require('node:fs')
 const { dirname, join, resolve } = require('node:path')
@@ -7,14 +14,9 @@ const { verifyNativeBinaryFormat } = require('./scripts/native-build/native-bina
 const BUNDLED_BUN_AOT_RESOURCE_SEGMENTS = ['runtime', 'bun-aot']
 // Why: afterPack signs the bundled Bun AOT Mach-O with app entitlements before outer app signing.
 const BUNDLED_BUN_AOT_MAC_SIGN_IGNORE = [
-  '/Contents/Resources/runtime/bun-aot/orca-runtime(?:\\.libsqlite3\\.dylib)?$',
-  '/Contents/Resources/runtime/bun-aot/orca-daemon-runtime$'
+  `/Contents/Resources/runtime/bun-aot/${BUN_RUNTIME_NAME}(?:\\.libsqlite3\\.dylib)?$`,
+  `/Contents/Resources/runtime/bun-aot/${DAEMON_JIT_RUNTIME_NAME}$`
 ]
-
-/** Matches `bunAotSqliteLibraryPath` in src/shared/runtime/bun-aot-sqlite-library.ts. */
-function bunAotSqliteLibraryPath(binaryPath) {
-  return `${binaryPath}.libsqlite3.dylib`
-}
 
 function resolveBundledBunAotCliVersion(rootPackageVersion, env = process.env) {
   const isHourly =
@@ -33,11 +35,11 @@ function resolveBundledBunAotCliVersion(rootPackageVersion, env = process.env) {
       : isRelease
         ? undefined
         : env.APIMES_STUDIO_LOCAL_BUILD_VERSION?.trim()
-  return override || rootPackageVersion
+  return env.APIMES_VERSION?.trim() || override || rootPackageVersion
 }
 
 function bundledBunAotBinaryName(platform) {
-  return platform === 'win32' ? 'orca-runtime.exe' : 'orca-runtime'
+  return bunRuntimeFilename(platform)
 }
 
 function isBundledBunAotRuntimeRequired(env = process.env) {
@@ -54,8 +56,7 @@ function resolveConfiguredBundledBunAotSourcePath(platform, arch, env = process.
   }
   const candidate = resolve(configured)
   if (existsSync(candidate) && lstatSync(candidate).isDirectory()) {
-    const exe = platform === 'win32' ? '.exe' : ''
-    const archNamed = join(candidate, `orca-runtime-${platform}-${arch}${exe}`)
+    const archNamed = join(candidate, bunRuntimeAsset(platform, arch))
     if (existsSync(archNamed)) {
       return archNamed
     }
@@ -85,7 +86,7 @@ function assertBundledBunAotRuntimeReady(platform, arch, env = process.env) {
     if (required) {
       throw new Error(
         'APIMES_STUDIO_REQUIRE_BUNDLED_BUN_AOT_RUNTIME=1 but APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME is unset; ' +
-          'build orca-runtime for this target first and pass its path.'
+          'build apimes-studio-runtime for this target first and pass its path.'
       )
     }
     return null
@@ -112,7 +113,7 @@ function assertBundledBunAotRuntimeReady(platform, arch, env = process.env) {
 }
 
 /**
- * Copies the verified Bun AOT binary into `resources/runtime/bun-aot/orca-runtime[.exe]`.
+ * Copies the verified Bun AOT binary into `resources/runtime/bun-aot/apimes-studio-runtime[.exe]`.
  * Returns the staged binary path, or null when bundling is not enabled for this build.
  */
 function stageBundledBunAotRuntime({ resourcesDir, platform, arch, env = process.env }) {

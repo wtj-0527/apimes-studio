@@ -1,3 +1,4 @@
+import { BUN_RUNTIME_NAME } from '#shared/runtime/bun-aot-artifacts'
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
@@ -36,7 +37,7 @@ function isRuntimeTrustedByMacOSHelper(runtime: string): boolean {
   }
   return (
     typeof process.resourcesPath === 'string' &&
-    runtime === join(process.resourcesPath, 'runtime', 'bun-aot', 'orca-runtime')
+    runtime === join(process.resourcesPath, 'runtime', 'bun-aot', BUN_RUNTIME_NAME)
   )
 }
 

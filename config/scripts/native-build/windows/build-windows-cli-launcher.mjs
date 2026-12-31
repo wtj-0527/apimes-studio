@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { bunRuntimeFilename } from '../../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { compileWindowsRustExecutable } from './windows-rust-executable-build.mjs'
@@ -21,6 +22,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       binName,
       label: binName === 'orca' ? 'Windows CLI launcher' : 'Windows administrator restart launcher',
       fingerprintInputs: [
+        join(repoRoot, 'src/shared/runtime/bun-aot-artifacts.ts'),
         join(crateRoot, 'src', 'administrator_status.rs'),
         join(crateRoot, 'src', 'administrator_restart.rs'),
         join(crateRoot, 'src', 'administrator_launcher.rs'),
@@ -32,6 +34,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       outputPath: binName === 'orca' ? output : join(dirname(output), `${binName}.exe`),
       buildEnv: (version) => ({
         APIMES_STUDIO_LAUNCHER_VERSION: version,
+        APIMES_STUDIO_LAUNCHER_RUNTIME: bunRuntimeFilename('win32'),
         APIMES_STUDIO_LAUNCHER_ICON: iconPath,
         APIMES_STUDIO_LAUNCHER_FILENAME: binName === 'orca' ? 'apimes.exe' : `${binName}.exe`
       })

@@ -11,7 +11,15 @@ const {
 } = require('../../orcad-distribution/template/verify-packaged-orcad-template.cjs')
 
 const APIMES_DAEMON_TEMPLATE_MANIFEST_ARCHIVE_PATH = `resources/apimes-studiod-template/${APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME}`
-const BUNDLED_BUN_AOT_ARCHIVE_PATH = 'resources/runtime/bun-aot/orca-runtime.exe'
+const {
+  BUNDLED_BUN_AOT_RESOURCE_SEGMENTS,
+  bundledBunAotBinaryName
+} = require('../../../bundled-bun-aot-runtime.cjs')
+const BUNDLED_BUN_AOT_ARCHIVE_PATH = [
+  'resources',
+  ...BUNDLED_BUN_AOT_RESOURCE_SEGMENTS,
+  bundledBunAotBinaryName('win32')
+].join('/')
 
 // Codecs compiled into nsis-resources 3.4.1's nsis7z.dll (excludes 7-Zip 23+ ARM64/RISCV).
 const NSIS_DECODABLE_7Z_CODECS = new Set([

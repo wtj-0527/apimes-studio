@@ -31,6 +31,7 @@ env:
     /src/shared/filesystem/
     /src/shared/node-runtime/
     /src/shared/remote-runtime/orcad-distribution/
+    /src/shared/runtime/bun-aot-artifacts.ts
   APIMES_STUDIO_COMPAT_OLD_RELEASE: '1.4.304'
   # The wire samples above use the upstream schema. Desktop E2E needs our released pairing and profile formats.
   APIMES_STUDIO_E2E_OLD_RELEASE: '0.0.3'

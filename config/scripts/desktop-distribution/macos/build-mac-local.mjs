@@ -1,3 +1,4 @@
+import { bunRuntimeAsset } from '../../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -51,8 +52,8 @@ export function buildMacLocalElectronBuilderArgs({
     const hasBothMacSlices =
       existsSync(resolved) &&
       lstatSync(resolved).isDirectory() &&
-      existsSync(join(resolved, 'orca-runtime-darwin-x64')) &&
-      existsSync(join(resolved, 'orca-runtime-darwin-arm64'))
+      existsSync(join(resolved, bunRuntimeAsset('darwin', 'x64'))) &&
+      existsSync(join(resolved, bunRuntimeAsset('darwin', 'arm64')))
     if (!hasBothMacSlices && (hostArch === 'x64' || hostArch === 'arm64')) {
       args.push('dmg', 'zip', `--${hostArch}`)
     }

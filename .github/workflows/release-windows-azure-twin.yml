@@ -525,10 +525,9 @@ jobs:
       - name: Verify bundled Bun AOT runtime asset ready
         if: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' }}
         shell: bash
-        env:
-          BUN_AOT_BIN: .build/bun-aot-runtime/apimes-studio-runtime-win32-x64.exe
         run: |
           set -euo pipefail
+          BUN_AOT_BIN=.build/bun-aot-runtime/$(node -p "require('./src/shared/runtime/bun-aot-artifacts.ts').bunRuntimeAsset('win32', 'x64')")
           if [[ ! -f "$BUN_AOT_BIN" ]]; then
             echo "::error::Bundled Bun AOT runtime binary missing at $BUN_AOT_BIN."
             exit 1
@@ -549,7 +548,7 @@ jobs:
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
           APIMES_STUDIO_WINDOWS_SIGNING_PROVIDER: azure
           APIMES_STUDIO_LOCAL_BUILD_VERSION: ${{ inputs.mode == 'test' && needs.preflight.outputs.version || '' }}
-          APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' && '.build/bun-aot-runtime/apimes-studio-runtime-win32-x64.exe' || '' }}
+          APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' && '.build/bun-aot-runtime' || '' }}
           APIMES_STUDIO_REQUIRE_BUNDLED_BUN_AOT_RUNTIME: ${{ hashFiles('config/bundled-bun-aot-runtime.cjs') != '' && '1' || '' }}
           APIMES_STUDIO_WIN_UNINSTALLER_EXPORT_PATH: ${{ runner.temp }}\uninstaller-signing\unsigned\orca-uninstaller.exe
 
@@ -619,8 +618,8 @@ jobs:
               $list.Add($relative)
             }
 
-          if (-not ($list -contains 'Orca.exe')) {
-            throw 'Orca.exe was not staged for signing; unpacked layout changed?'
+          if (-not ($list -contains 'APIMes Studio.exe')) {
+            throw 'APIMes Studio.exe was not staged for signing; unpacked layout changed?'
           }
           if (-not ($list | Where-Object { $_ -like '*conpty_console_list.node' })) {
             throw 'node-pty conpty_console_list.node was not staged.'
@@ -628,8 +627,9 @@ jobs:
           if (-not ($list -contains 'resources\bin\apimes-studio-terminal-host.exe')) {
             throw 'resources\bin\apimes-studio-terminal-host.exe was not staged for signing.'
           }
-          if ((Test-Path -LiteralPath 'config/bundled-bun-aot-runtime.cjs') -and -not ($list -contains 'resources\runtime\bun-aot\orca-runtime.exe')) {
-            throw 'resources\runtime\bun-aot\orca-runtime.exe was not staged for signing.'
+          $runtime = node -p "require('./src/shared/runtime/bun-aot-artifacts.ts').bunRuntimeFilename('win32')"
+          if (-not ($list -contains "resources\runtime\bun-aot\$runtime")) {
+            throw "$runtime was not staged for signing."
           }
 
           Set-Content -Path 'inner-signing-list.txt' -Value ($list -join "`n")
@@ -1151,8 +1151,8 @@ jobs:
           $unpacked = 'dist/win-unpacked'
           $installerName = 'orca-windows-setup.exe'
 
-          if (-not (Test-Path -LiteralPath "$unpacked/Orca.exe" -PathType Leaf)) {
-            throw "Missing unpacked Orca.exe at $unpacked/Orca.exe"
+          if (-not (Test-Path -LiteralPath "$unpacked/APIMes Studio.exe" -PathType Leaf)) {
+            throw "Missing unpacked APIMes Studio.exe at $unpacked/APIMes Studio.exe"
           }
 
           $root = Resolve-Path $unpacked
@@ -1371,7 +1371,7 @@ jobs:
           } else {
             $listFile = Join-Path $env:BATCH_DIR 'lists\inner-signing-list-x64.txt'
             $targets = @(Get-Content -LiteralPath $listFile | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-            foreach ($req in @('Orca.exe', 'resources\bin\orca.exe', 'resources\bin\orca-agent-hook.exe', 'resources\elevate.exe')) {
+            foreach ($req in @('APIMes Studio.exe', 'resources\bin\apimes.exe', 'resources\bin\apimes-studio-agent-hook.exe', 'resources\elevate.exe')) {
               if ($targets -notcontains $req) { $targets += $req }
             }
             foreach ($rel in $targets) {

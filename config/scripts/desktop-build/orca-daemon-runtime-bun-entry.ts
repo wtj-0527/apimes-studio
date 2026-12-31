@@ -29,7 +29,7 @@ async function bootDaemon(): Promise<void> {
     process.argv[2] !== APIMES_STUDIO_INTERNAL_CHILD_FLAG ||
     childName !== resolveOrcaInternalChildName('daemon-entry')
   ) {
-    process.stderr.write('orca-daemon-runtime only runs the terminal daemon\n')
+    process.stderr.write('apimes-studio-daemon-runtime only runs the terminal daemon\n')
     process.exit(1)
   }
   // Bun read this before JS started; terminals must not inherit it.
@@ -39,6 +39,6 @@ async function bootDaemon(): Promise<void> {
 }
 
 void bootDaemon().catch((error: unknown) => {
-  console.error('[orca-daemon-runtime] Fatal startup error:', error)
+  console.error('[apimes-studio-daemon-runtime] Fatal startup error:', error)
   process.exit(1)
 })

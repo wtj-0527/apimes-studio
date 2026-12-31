@@ -1,7 +1,7 @@
 const { strict: assert } = require('node:assert')
 const { execFileSync } = require('node:child_process')
 const { readFileSync, readdirSync } = require('node:fs')
-const { join } = require('node:path')
+const { basename, join } = require('node:path')
 const config = require('../../../apimes-builder.config.cjs')
 const {
   COMPAT_SERVER_TARGETS,
@@ -14,6 +14,36 @@ const {
   orcadStandaloneArtifactFilenames
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts')
 
+const {
+  bundledBunAotBinaryName,
+  bunAotSqliteLibraryPath,
+  BUNDLED_BUN_AOT_MAC_SIGN_IGNORE
+} = require('../../../bundled-bun-aot-runtime.cjs')
+const { packagedProviderExecPath } = require('../../../provider-exec-resources.cjs')
+
+const runtime = bundledBunAotBinaryName('darwin')
+assert.equal(runtime, 'apimes-studio-runtime')
+const peerPolicy = readFileSync(
+  join(
+    __dirname,
+    '../../../../native/computer-use-macos/Sources/OrcaComputerUseMacOSCore/AgentPeerCommandPolicy.swift'
+  ),
+  'utf8'
+)
+assert.equal(peerPolicy.match(/static let bunRuntimeSigningIdentifier = "([^"]+)"/)?.[1], runtime)
+assert.equal(bundledBunAotBinaryName('win32'), `${runtime}.exe`)
+for (const file of [runtime, bunAotSqliteLibraryPath(runtime)]) {
+  assert.ok(
+    BUNDLED_BUN_AOT_MAC_SIGN_IGNORE.some((pattern) =>
+      new RegExp(pattern).test(`/Contents/Resources/runtime/bun-aot/${file}`)
+    ),
+    file
+  )
+}
+const updater = readFileSync(require.resolve('electron-updater/out/AppImageUpdater.js'), 'utf8')
+assert.ok(
+  updater.includes(JSON.stringify(basename(packagedProviderExecPath('resources', 'linux'))))
+)
 const unexpected = new Set()
 
 /** Vite names everything in these two folders `[name]-[hash].ext`; 8 random characters can spell a name. */
@@ -87,10 +117,11 @@ for (const platform of [config.win, config.mac, config.linux]) {
 }
 // PR packages carry no server template and only their own platform, so check every target's names here.
 for (const target of [...SERVER_TARGETS, ...COMPAT_SERVER_TARGETS]) {
-  for (const file of [
-    ...orcadArtifactFilenames(target, []),
-    ...orcadStandaloneArtifactFilenames(target, [])
-  ]) {
+  const standalone = orcadStandaloneArtifactFilenames(target, [])
+  if (target.startsWith('darwin-')) {
+    assert.ok(standalone.includes(bunAotSqliteLibraryPath('apimes-studiod')), target)
+  }
+  for (const file of [...orcadArtifactFilenames(target, []), ...standalone]) {
     checkPath(file)
   }
 }

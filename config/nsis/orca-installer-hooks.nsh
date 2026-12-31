@@ -183,6 +183,9 @@
 !macroend
 
 !macro customInstall
+  ; Both interactive installs and updates. Never schedule deletion across a rollback.
+  Delete "$INSTDIR\resources\runtime\bun-aot\orca-runtime.exe"
+  ClearErrors
   WriteRegStr SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}" "FriendlyAppName" "${SHORTCUT_NAME}"
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_PROGID "${MARKDOWN_PROGID}" "Markdown Document"
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_PROGID "${TABULAR_PROGID}" "Tabular Document"

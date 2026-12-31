@@ -8,6 +8,7 @@ on:
       - 'native/**/Cargo.lock'
       - 'native/**/.cargo/**'
       - 'config/scripts/native-build/rust-clippy.mjs'
+      - 'src/shared/runtime/bun-aot-artifacts.ts'
       - 'config/scripts/native-build/build-orca-sidecar.mjs'
       - 'config/scripts/native-build/build-orca-terminal-host.mjs'
       - 'config/scripts/native-build/rust-binary-build.mjs'
@@ -22,6 +23,7 @@ on:
       - 'native/**/Cargo.lock'
       - 'native/**/.cargo/**'
       - 'config/scripts/native-build/rust-clippy.mjs'
+      - 'src/shared/runtime/bun-aot-artifacts.ts'
       - 'config/scripts/native-build/build-orca-sidecar.mjs'
       - 'config/scripts/native-build/build-orca-terminal-host.mjs'
       - 'config/scripts/native-build/rust-binary-build.mjs'
@@ -52,7 +54,11 @@ jobs:
           # Cone mode includes the root package.json used for Windows version metadata.
           sparse-checkout: |
             config/scripts/native-build
+            src/shared/runtime
             native
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
       - name: Ensure clippy component
         id: compiler
         shell: bash

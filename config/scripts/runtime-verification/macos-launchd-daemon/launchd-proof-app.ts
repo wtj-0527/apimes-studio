@@ -98,7 +98,7 @@ export async function publishAsset(asset: string): Promise<void> {
   server.unref()
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a TCP server has a port.
   const { port } = server.address() as AddressInfo
-  process.env.APIMES_STUDIO_DAEMON_JIT_RUNTIME_URL = `http://127.0.0.1:${port}/${asset}/orca-daemon-runtime-darwin-${process.arch}.zst`
+  process.env.APIMES_STUDIO_DAEMON_JIT_RUNTIME_URL = `http://127.0.0.1:${port}/${asset}/apimes-studio-daemon-runtime-darwin-${process.arch}.zst`
 }
 
 export async function fetchJitHelper(asset: string, version = JIT_VERSION): Promise<void> {
