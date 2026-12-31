@@ -9,11 +9,13 @@ import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { ListGroup, LIST_LEADING_SLOT } from '../components/list/ListGroup'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
-import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { intlLocaleFor } from '../i18n/ui-intl-locale'
+import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { spacing } from '../theme/mobile-theme'
 import { formatTimeAgo } from '../worktree/agent-lineage/agent-row-display'
 import type { HomeBotRow } from './bots/home-bot-rows'
 import { sameNameKeys } from './bots/home-bot-duplicate-names'
+import { homeBotPreview } from './bots/home-bot-row-views'
 import type { FeedReply } from './feed-replies'
 import { MobileHomeFeedAskRow } from './MobileHomeFeedAskRow'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
@@ -26,6 +28,7 @@ export function MobileHomeReplies(props: {
   onOpenBot: (row: HomeBotRow) => void
 }) {
   const t = useMobileTranslation()
+  const intlLocale = intlLocaleFor(useMobileUiLocale())
   const [all, setAll] = useState(false)
   const title = t('home.replies.heading', 'Needs you')
   const named = useMemo(() => sameNameKeys(props.bots), [props.bots])
@@ -75,7 +78,7 @@ export function MobileHomeReplies(props: {
         }
         ask={
           (chat && agentListPreview(chat.entry.agent, 'needs-you', chat.title)) ||
-          bot.preview ||
+          homeBotPreview(bot, t, intlLocale) ||
           title
         }
         age={chat && chat.timeAt > 0 ? formatTimeAgo(chat.timeAt, props.now, t) : (bot.age ?? '')}

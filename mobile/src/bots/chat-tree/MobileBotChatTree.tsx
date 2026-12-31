@@ -70,7 +70,11 @@ function useChatLine(bot: TreeBot, chat: BotChatTreeChat, folded: boolean): stri
   const who = chat.homeOf ? null : chatPersonName(bot, chat, t)
   const named = (text: string) => (who ? `${who} · ${text}` : text)
   if (chat.live === 'replying') {
-    return named(t('bots.chats.replying', 'Replying…'))
+    return named(
+      chat.waitsOnBackground
+        ? t('bots.activity.waitsOnBackground', 'Waiting on its background task')
+        : t('bots.chats.replying', 'Replying…')
+    )
   }
   const place = botChatPlace(chat)
   if (chat.live === 'needs-you') {
@@ -172,7 +176,13 @@ const ChatGroup = memo(function ChatGroup({
             subtitle={note?.line ?? (line || undefined)}
             leading={
               underNewerRun ? null : (
-                <ChatBadgedIcon origin={chat.origin} live={chat.live} sharedWith={sharedWith} />
+                <ChatBadgedIcon
+                  origin={chat.origin}
+                  live={chat.live}
+                  homeOf={chat.homeOf}
+                  waitsOnBackground={chat.waitsOnBackground}
+                  sharedWith={sharedWith}
+                />
               )
             }
             emphasis="content"

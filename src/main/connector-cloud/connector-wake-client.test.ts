@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CONNECTOR_PATHS } from '../../shared/connectors/connector-cloud-contract'
 import { CONNECTOR_WAKE_GAP_HEADER } from '../../../cloud/packages/connector-contract/src/wake-messages'
-import { base, pollClientHarness, settle } from './connector-poll-client.test-fixture'
+import { base, pollClientHarness, settle } from './polling/connector-poll-client.test-fixture'
 import { FAKE_BOT } from './fake-connector-seam.test-fixture'
 
 const h = pollClientHarness()

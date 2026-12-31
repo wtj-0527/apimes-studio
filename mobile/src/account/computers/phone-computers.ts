@@ -2,6 +2,7 @@ import { replaceEqualDeep } from '@tanstack/react-query'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
+import { forgetHostInstallation } from '../../host-descriptors/direct-pairing-installations'
 import { isLeftover, loadStoredHostProfiles } from '../../host-catalog/host-metadata-store'
 import {
   keepHostApart,
@@ -11,21 +12,28 @@ import {
 import { mergeHosts, resumeHostMerges, type MergeContext } from '../../host-catalog/host-merge'
 import { mayBeSame, type HostFacts, type HostPair } from '../../host-catalog/same-host'
 import { loadHostCatalog, loadKeptHosts } from '../../host-catalog/host-store'
-import type { PairingOffer } from '../../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
-import { RelayPairedPhoneLimitError } from '../../pairing/pairing-relay-rpc-unavailable'
 import { startPreProfilePairing } from '../../pairing/pre-profile-pairing-coordinator'
 import { isScanRunning, subscribeRunningScans } from '../../pairing/running-scans'
 import { phoneAccount, type PhoneAccount } from '../phone-account'
+import { isReadable, readAccountList, type AccountList } from './account-computers'
 import { computersServiceUrl } from '../sign-in-service-url'
-import { askForCode, listComputers, type KeptAsk, type OpenRefusal } from './computers-service'
+import { isConfirmed, type ComputerKeys } from './computer-keys'
+import { askForCode, listComputers, type OpenRefusal, type KeptAsk } from './computers-service'
+import type { PairingOffer } from '../../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
+import { RelayPairedPhoneLimitError } from '../../pairing/pairing-relay-rpc-unavailable'
 
 const PAIRING_TIMEOUT_MS = 25_000
+const ASK_KEYS_MS = 5 * 60_000
+// While a computer is held back; just under Home's minute.
+const ASK_KEYS_SOON_MS = 50_000
 
 export type PhoneComputersState = {
-  /** The account's computers as this sign-in last had them. */
-  computers: readonly ListedComputer[]
-  /** Only `listed` with no computers means there are none. */
-  list: 'unknown' | 'listed' | 'unreachable'
+  /** The last list this sign-in read, whatever failed since; null until there is one. */
+  list: AccountList | null
+  /** Which computers are the account's, as the sign-in service last said; null until it did. */
+  known: ComputerKeys | null
+  /** `off`: this build lists none. `unreachable`: the newest try got no readable answer. */
+  problem: 'off' | 'unreachable' | null
 }
 
 export type OpenResult = { status: 'opened'; hostId: string } | { status: OpenRefusal }
@@ -81,10 +89,11 @@ export type PhoneComputers = {
   start: (removeHost: OnHost, forgetPairing: OnHost, removeMerged?: OnMerged) => () => void
 }
 
-const UNKNOWN: PhoneComputersState = { computers: [], list: 'unknown' }
+const UNKNOWN: PhoneComputersState = { list: null, known: null, problem: null }
+const SWITCHED_OFF: PhoneComputersState = { list: null, known: null, problem: 'off' }
 
 const OFF: PhoneComputers = {
-  getState: () => UNKNOWN,
+  getState: () => SWITCHED_OFF,
   subscribe: () => () => {},
   refresh: async () => {},
   find: async () => null,
@@ -98,6 +107,9 @@ const OFF: PhoneComputers = {
   start: () => () => {}
 }
 
+/** Of two rows with one key, the one that says most of it running comes last and counts. */
+const presence = ({ connected, online }: ListedComputer): number => (connected ? 2 : online ? 1 : 0)
+
 const opened = ({ hostId }: KnownHost): Opened => ({ status: 'opened', hostId })
 
 export function createPhoneComputers(account: PhoneAccount, serviceUrl: string): PhoneComputers {
@@ -106,6 +118,10 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   let signIn: string | null | undefined
   let opening: AbortController | null = null
   let refreshing: Promise<void> | null = null
+  // Every row of the newest answer, also those `state` drops; null unless all could be read.
+  let listedNow: readonly ListedComputer[] | null = null
+  let keysAskedAt = -Infinity
+  let keysAskedFor = new Set<string>()
   let removeHost: OnHost = async () => {}
   let forgetPairing: OnHost = async () => {}
   let removeMerged: OnMerged = () => Promise.reject(new Error('not started'))
@@ -113,9 +129,9 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   // By computer: a request outlives the tap that made it, so the next tap shows the same digits.
   const asks = new Map<string, { ask: KeptAsk | null }>()
 
-  function show(next: PhoneComputersState): void {
+  function show(next: Partial<PhoneComputersState>): void {
     // Screens read the list on a timer; the same answer redraws nothing.
-    const shown = replaceEqualDeep(state, next)
+    const shown = replaceEqualDeep<PhoneComputersState>(state, { ...state, ...next })
     if (shown !== state) {
       state = shown
       listeners.notify()
@@ -146,8 +162,11 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     asks.clear()
     // One still running answers for the sign-in before.
     refreshing = null
+    listedNow = null
     dropSharedHostListLoad()
-    show(UNKNOWN)
+    keysAskedAt = -Infinity
+    keysAskedFor = new Set()
+    show({ ...UNKNOWN, known: account.heldSession()?.computerKeys ?? null })
     void removeLeftovers().catch(() => {})
   }
 
@@ -160,22 +179,61 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     }
   }
 
+  function areKeysDue(held: ListedComputer[]): boolean {
+    const isNew = held.some((one) => !keysAskedFor.has(one.publicKey))
+    held.forEach((one) => keysAskedFor.add(one.publicKey))
+    // Not the wall clock, which can be set back.
+    const age = performance.now() - keysAskedAt
+    const failed = held.length > 0 && state.problem !== null
+    return isNew || failed || age >= (held.length > 0 ? ASK_KEYS_SOON_MS : ASK_KEYS_MS)
+  }
+
+  /** Null when it can't be told now; what was said before stays. */
+  async function askKeys(): Promise<ComputerKeys | null> {
+    const by = signIn
+    keysAskedAt = performance.now()
+    const known = await account.computerKeys().catch(() => null)
+    if (!known || signIn !== by) {
+      return null
+    }
+    show({ known })
+    return known
+  }
+
   function refresh(): Promise<void> {
-    const askedBy = signIn
-    refreshing ??= listComputers(serviceUrl, account)
-      .then(async (computers) => {
-        if (computers && askedBy === signIn) {
-          // First, so nobody is asked about two that this list tells apart.
-          await learnListedComputers(computers).catch(() => {})
+    if (!signIn || refreshing) {
+      return refreshing ?? Promise.resolve()
+    }
+    const asked: Promise<void> = listComputers(serviceUrl, account)
+      .catch(() => null)
+      .then(async (answer) => {
+        // Another sign-in has its own, which this one must not touch.
+        if (refreshing !== asked) {
+          return
         }
-        if (askedBy && askedBy === signIn) {
-          show(computers ? { computers, list: 'listed' } : { ...state, list: 'unreachable' })
+        const rows = answer ? [...answer.computers].sort((a, b) => presence(a) - presence(b)) : []
+        // First, so nobody is asked about two that this list tells apart.
+        await learnListedComputers(rows).catch(() => {})
+        if (refreshing !== asked) {
+          return
+        }
+        const isWhole = answer?.complete === true && answer.unreadableKeys.length === 0
+        listedNow = isWhole ? rows : null
+        const list = answer ? readAccountList(answer, state.list) : state.list
+        const problem = answer && isReadable(answer) ? null : 'unreachable'
+        const held = list?.computers.filter((one) => !isConfirmed(state.known, one.publicKey)) ?? []
+        // With one held back only once its check is through, or it would look like no computer.
+        if (held.length === 0) {
+          show({ list, problem })
+        }
+        const failed = list && areKeysDue(held) && !(await askKeys()) && held.length > 0
+        if (refreshing === asked) {
+          refreshing = null
+          show({ list, problem: failed ? 'unreachable' : problem })
         }
       })
-      .finally(() => {
-        refreshing = null
-      })
-    return refreshing
+    refreshing = asked
+    return asked
   }
 
   async function known({ publicKey }: ListedComputer): Promise<KnownHost | null> {
@@ -187,10 +245,9 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
 
   const factsOf = ({ isConnected, isAway }: HostsSeen): HostFacts => {
     const current = account.signInKey()
-    // `state` is of the sign-in last followed.
-    const isListed = state.list === 'listed' && current === signIn
-    // Signed in, the account may know two for copies of one machine.
-    const listed = current === null ? [] : isListed ? state.computers : null
+    // Signed in, the account may know two for copies of one machine. `listedNow` is of the sign-in last
+    // followed.
+    const listed = current === null ? [] : current === signIn ? listedNow : null
     return { isConnected, isAway, signIn: current, listed }
   }
 
@@ -218,6 +275,15 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     return null
   }
 
+  /** Asked each time, as only a fresh answer counts. One the phone has pairs again with the same key. */
+  async function refusalOf(publicKey: string, isHere: boolean): Promise<OpenResult | null> {
+    if (isHere) {
+      return null
+    }
+    const known = await askKeys()
+    return isConfirmed(known, publicKey) ? null : { status: known ? 'failed' : 'unreachable' }
+  }
+
   async function pair(
     computer: ListedComputer,
     openedBy: string,
@@ -229,6 +295,11 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     const before = await known(computer)
     if (before && !again) {
       return opened(before)
+    }
+    // First, as a computer that is off may not answer for hours.
+    const refused = await refusalOf(publicKey, before !== null)
+    if (refused) {
+      return refused
     }
     const kept = asks.get(computerId) ?? { ask: null }
     asks.set(computerId, kept)
@@ -264,21 +335,33 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       if (!isFrom(offer)) {
         return { status: 'failed' }
       }
+      // Again, as it may have left the account during that wait.
+      const refusedNow = await refusalOf(publicKey, before !== null)
+      if (refusedNow) {
+        return refusedNow
+      }
       if (signal.aborted || isScanRunning()) {
         return { status: signal.aborted ? 'cancelled' : 'failed' }
       }
       const attempt = startPreProfilePairing({ offer, timeoutMs: PAIRING_TIMEOUT_MS, openedBy })
       signal.addEventListener('abort', attempt.dispose)
-      const problem = await attempt.result.then(
-        () => null,
-        (error: unknown) =>
-          error instanceof RelayPairedPhoneLimitError
-            ? ('phones-full' as const)
-            : ('failed' as const)
+      const { hostId: paired, problem } = await attempt.result.then(
+        ({ hostId }) => ({ hostId, problem: null }),
+        (error: unknown) => ({
+          hostId: null,
+          problem:
+            error instanceof RelayPairedPhoneLimitError
+              ? ('phones-full' as const)
+              : ('failed' as const)
+        })
       )
       // Asked of the list, as one paired by code meanwhile stays that. What the computer refused before
       // is still in it unchanged, and proves nothing.
       const now = await known(computer)
+      if (paired && now && now.hostId !== paired) {
+        // Nothing was stored under it, but what the computer said of itself was remembered.
+        forgetHostInstallation(paired)
+      }
       if (now && !(problem && before?.bySignIn === now.bySignIn)) {
         return opened(now)
       }
@@ -328,8 +411,8 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
         if (!by || host?.openedBy !== by) {
           return
         }
-        const isListed = (await find(host.publicKeyB64)) !== null
-        if (!isListed && !(byComputer && state.list === 'unreachable')) {
+        const isListed = (await find(host.publicKeyB64)) !== null && state.problem === null
+        if (!isListed && !(byComputer && state.problem === 'unreachable')) {
           return
         }
         if (signIn === by && !opening && !isScanRunning() && isRefused()) {
@@ -342,9 +425,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
 
   async function find(publicKey: string): Promise<ListedComputer | null> {
     await refresh()
-    return state.list === 'listed'
-      ? (state.computers.find((computer) => computer.publicKey === publicKey) ?? null)
-      : null
+    return state.list?.computers.find((computer) => computer.publicKey === publicKey) ?? null
   }
 
   return {

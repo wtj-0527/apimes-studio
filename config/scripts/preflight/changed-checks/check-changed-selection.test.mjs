@@ -14,6 +14,7 @@ it('runs the ratchets that read cloud/ for a cloud-only change', () => {
   const { checks } = planChangedChecks(files, { scriptsDir: 'config/scripts' })
   expect(checks.map(({ name }) => name)).toEqual([
     'cloud-file-size-ratchet',
+    'compat-tag-ratchet',
     'vague-module-name-ratchet'
   ])
 })

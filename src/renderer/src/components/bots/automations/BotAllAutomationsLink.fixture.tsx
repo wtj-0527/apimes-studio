@@ -132,11 +132,7 @@ function AutomationsListHarness({ pageRows }: { pageRows: typeof PAGE_ROWS }): R
     rows: pageRows,
     now: 0,
     externalAutomationEntries: [],
-    repoMap: NO_REPOS,
-    selectedRowKey: null,
-    selectedExternalKey: null,
-    selectAutomationRow: () => {},
-    selectExternalKey: () => {}
+    repoMap: NO_REPOS
   })
   const emptyStateInput = {
     resolution: ALL_HOSTS_READY,

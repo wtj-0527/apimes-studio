@@ -10,10 +10,12 @@ import type { PhoneBot } from '../../bots/core/host-bots-operations'
 import { MobileBotAvatar } from '../../bots/avatars/MobileBotAvatar'
 import { MobileBotFaceStack } from '../../bots/avatars/MobileBotFaceStack'
 import { MiddleEllipsisText } from '../../components/text/MiddleEllipsisText'
+import { LAUNCH_TARGET_PREFIX } from '../tabs/home-skeleton-test-id'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { type ListOrderHold, useHeldListOrder, useOrderHold } from '../tabs/use-list-order-hold'
 import { duplicateHomeBotTitles, normalizeHomeBotTitle } from './home-bot-duplicate-names'
 import { sameAvatarSource, sameGroupFaces, type HomeBotGroupFace } from './home-bot-row-stability'
 import type { HomeBotRow } from './home-bot-row-views'
@@ -159,6 +161,8 @@ function reconcileStripItems(
 
 /** Feed's top strip: every bot and room, asks first as Home sorts them, each with its state on its avatar. */
 export const MobileHomeBotStrip = memo(function MobileHomeBotStrip(props: {
+  active: boolean
+  holdOrder: ListOrderHold
   rows: readonly HomeBotRow[]
   onOpen: (row: HomeBotRow) => void
   /** Bots with a row in Needs you: only these show the ask. */
@@ -174,6 +178,11 @@ export const MobileHomeBotStrip = memo(function MobileHomeBotStrip(props: {
     () => reconcileStripItems(prevStateRef.current, props.rows, props.askingKeys),
     [props.rows, props.askingKeys]
   )
+
+  const orderHold = useOrderHold(props.active && strip.items.length > 0)
+  const items = useHeldListOrder(strip.items, keyOfStripItem, props.holdOrder, {
+    secondary: orderHold.holding
+  })
 
   useLayoutEffect(() => {
     prevStateRef.current = strip
@@ -230,7 +239,8 @@ export const MobileHomeBotStrip = memo(function MobileHomeBotStrip(props: {
         ) : null}
         <FlatList
           horizontal
-          data={strip.items}
+          data={items}
+          {...orderHold.scrollProps}
           keyExtractor={keyOfStripItem}
           renderItem={renderItem}
           ItemSeparatorComponent={TileSeparator}
@@ -271,6 +281,7 @@ const BotTile = memo(function BotTile(props: {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={[item.title, item.hostLabel, stateWord].filter(Boolean).join(', ')}
+      testID={`${LAUNCH_TARGET_PREFIX}${item.key}`}
       onPress={handlePress}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >

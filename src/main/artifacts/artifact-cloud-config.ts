@@ -1,4 +1,4 @@
-import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { apimesCloud, ApimesCloudServiceUnavailableError } from '../../shared/branding/apimes-cloud'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 

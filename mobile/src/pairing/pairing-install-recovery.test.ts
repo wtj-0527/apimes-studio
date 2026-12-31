@@ -3,7 +3,7 @@ import { startPreProfilePairing } from './pre-profile-pairing-coordinator'
 import { settleMobileRelayPairingRecovery } from './pairing-dependencies'
 import type { MobileRelayPairingJournal } from './mobile-relay-pairing-journal'
 import type { MobileRelayCredentialBundle } from '../host-credentials/mobile-relay-credential-bundle'
-import { pairingOffer } from '../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
+import { pairingOffer } from '../test-support/pairing-relay-fixture'
 import type { connectMobileRelayForPairing } from './mobile-relay-physical-client'
 import {
   PairingGetEndpointsParamsSchema,

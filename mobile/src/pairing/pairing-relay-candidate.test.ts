@@ -6,7 +6,7 @@ import {
   RelayDirectorMoveNotNewerError,
   resolvePairingInviteThroughDirector
 } from './mobile-relay-invite-director'
-import { pairingJournal } from '../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
+import { pairingJournal } from '../test-support/pairing-relay-fixture'
 import type { RpcResponse } from '../transport/rpc/rpc-wire-types'
 import { createPairingStageDeadline } from './pairing-stage-deadline'
 

@@ -3,8 +3,13 @@ import { BRIDGE_TERMINAL_KEY_RAIL_GRANT } from '../bridge/native-capabilities/br
 import { BRIDGE_EXTERNAL_NAVIGATION_GRANT } from './cancelled-navigation-target'
 import { BRIDGE_HAPTICS_GRANT } from '../bridge/native-capabilities/bridge-haptics-notify'
 import { BRIDGE_NATIVE_VERB_NAMES } from '../bridge/native-capabilities/bridge-native-verbs'
-import { BRIDGE_STORE_UNREAD_GRANT } from '../bridge/native-capabilities/bridge-store-verb'
+import {
+  BRIDGE_STORE_UNREAD_GRANT,
+  BRIDGE_STORE_VERB
+} from '../bridge/native-capabilities/bridge-store-verb'
+import { BRIDGE_SIDE_STRIP_GRANT } from '../../layout/side-strip-grant'
 import { BRIDGE_SCREENCAST_BINARY_GRANT } from '../bridge/screencast/bridge-screencast-grant'
+import { NATIVE_VIEW_GRANTS } from './native-view-grants'
 
 export type MobileWebPageRoute = NonNullable<MobileWebBundleManifestRead['routes']>[number]
 
@@ -20,7 +25,9 @@ export const MOBILE_WEB_SHELL_GRANTS = [
   // The iPhone Duo key rail: the shell draws terminal keys in a side inset strip and forwards each
   // press as a frame, which only a page declaring this knows.
   BRIDGE_TERMINAL_KEY_RAIL_GRANT,
-  BRIDGE_STORE_UNREAD_GRANT,
+  // Platform-split: only the view that does the work advertises it.
+  ...NATIVE_VIEW_GRANTS,
+  BRIDGE_SIDE_STRIP_GRANT,
   // Spread rather than restated: the verb table is keyed on this same tuple, so a verb cannot be
   // advertised without a row and a row cannot exist without being advertised.
   ...BRIDGE_NATIVE_VERB_NAMES
@@ -86,7 +93,11 @@ function implementedPageRouteEntries(
 
 // Share effective grants between session and target pairs so handoff and host enforcement agree. Optional grants affect affordances without deciding route availability.
 function effectiveRouteGrants(route: MobileWebPageRoute): string[] {
-  return [...route.grants, ...(route.optionalGrants ?? [])].filter(implementsGrant)
+  const grants = [...route.grants, ...(route.optionalGrants ?? [])].filter(implementsGrant)
+  // Not declared, as a route's list is full; it only adds to what the store verb answers.
+  return grants.includes(BRIDGE_STORE_VERB) && !grants.includes(BRIDGE_STORE_UNREAD_GRANT)
+    ? [...grants, BRIDGE_STORE_UNREAD_GRANT]
+    : grants
 }
 
 // Grant only the chosen route’s declared/implemented capabilities; unlisted routes get none, never the shell’s whole clipboard-capable surface.

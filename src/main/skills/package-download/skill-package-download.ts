@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import {
   isSkillPackageContentType,
   SKILL_PACKAGE_MAX_COMPRESSED_BYTES
-} from '../../../shared/skills/packages/skill-package-manifest'
+} from '#shared/skills/packages/skill-package-manifest'
 import {
   createSkillDownloadAvailabilitySignal,
   isSkillDownloadGrantExpiredAbort,

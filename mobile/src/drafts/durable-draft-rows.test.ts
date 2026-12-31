@@ -198,7 +198,8 @@ it('keeps the older chat drafts, and writes no others, while the newer ones do n
   setMobileNativeChatDraftSource({
     saved: () => drafts,
     restore: (scope, draft) => void drafts.set(scope, draft),
-    move: () => {}
+    move: () => {},
+    held: () => []
   })
   const loading = loadMobileNativeChatDrafts('host', 'w')
   await vi.advanceTimersByTimeAsync(10_000)

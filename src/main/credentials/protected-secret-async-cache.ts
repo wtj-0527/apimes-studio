@@ -1,8 +1,8 @@
+import { getSecretStore } from '#shared/secure-storage/secret-store'
 import {
   BACKEND_PORT_DISCONNECTED_MESSAGE,
   LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
 } from '../../shared/backend/backend-service-contract'
-import { getSecretStore } from '../../shared/secure-storage/secret-store'
 
 /** One protected value the next save will write. */
 export type ProtectedSecretPlaintext = { slot: string; plaintext: string }

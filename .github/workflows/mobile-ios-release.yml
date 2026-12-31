@@ -23,6 +23,14 @@ on:
         description: '可选：直接指定 iOS 版本号，例如 0.0.2；留空用 expo.ios.version'
         required: false
         type: string
+      audience:
+        description: 'Who gets it on TestFlight: peeps (outside testers, after beta review) or devs (our own team only, straight away)'
+        required: false
+        default: peeps
+        type: choice
+        options:
+          - peeps
+          - devs
       testflight_changelog:
         description: '可选：TestFlight 外部测试员看到的「测试内容」说明'
         required: false
@@ -240,7 +248,7 @@ jobs:
   # Internal testers ("APIMes 内部测试", access to all builds) get every upload without this job.
   # External testers only when asked for explicitly, after internal testing passed.
   ios-distribute:
-    name: Distribute to external TestFlight testers
+    name: Distribute to TestFlight (${{ inputs.audience || 'peeps' }})
     needs: ios-build
     if: github.event_name == 'workflow_dispatch' && inputs.distribute_external
     runs-on: ubuntu-latest
@@ -271,6 +279,8 @@ jobs:
 
       - name: Wait for processing and distribute to TestFlight testers
         env:
+          AUDIENCE: ${{ inputs.audience || 'peeps' }}
+          LANE: ${{ inputs.audience == 'devs' && 'distribute_testflight_devs' || 'distribute_testflight' }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
@@ -280,7 +290,7 @@ jobs:
           FASTLANE_SKIP_UPDATE_CHECK: '1'
           FASTLANE_HIDE_CHANGELOG: '1'
         run: |
-          if ! bundle exec fastlane ios distribute_testflight \
+          if ! bundle exec fastlane ios "$LANE" \
             version:"$MOBILE_IOS_RELEASE_VERSION" \
             build_number:"$MOBILE_IOS_BUILD_NUMBER"; then
             echo "::error::TestFlight $MOBILE_IOS_RELEASE_VERSION ($MOBILE_IOS_BUILD_NUMBER) was uploaded but not distributed to the 'APIMes Testers' TestFlight group. If App Store Connect is still processing it, rerun only this failed job after the build becomes Ready; otherwise inspect the Fastlane error above."

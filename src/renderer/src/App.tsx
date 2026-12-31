@@ -1,10 +1,9 @@
-import { OpenWithAskHost } from './components/file-actions/open-with/OpenWithAskHost'
+import { MemberRefusalLine } from '@/components/bots/member-refusal-line'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { PhoneApprovalPrompt } from './components/mobile/pairing/PhoneApprovalPrompt'
 import { ComputerConnectedNotice } from './components/settings/runtime-environments/ComputerConnectedNotice'
 import { ConfirmationDialogProvider } from './components/dismiss/confirmation/confirmation-dialog'
 import { BrowserWebAuthnAccountDialog } from './components/browser-pane/page-prompts/browser-webauthn-account-dialog'
@@ -13,7 +12,6 @@ import { BrowserPagePrompts } from './components/browser-pane/page-prompts/brows
 import { LinkRoutingPreferenceDialogProvider } from './components/link-actions/link-routing-preference-dialog'
 import PinnedTabCloseDialog from './components/terminal-pane/layout/close/PinnedTabCloseDialog'
 import RunningTerminalCloseDialog from './components/terminal-pane/layout/close/RunningTerminalCloseDialog'
-import BotFollowUpsChangeDialog from './components/bots/settings-view/BotFollowUpsChangeDialog'
 import WorktreeBaseFallbackDialog from './components/sidebar/workspace-creation/base-ref-update/WorktreeBaseFallbackDialog'
 import AccountSwitchDialog from './components/provider-accounts/account-switch/AccountSwitchDialog'
 import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
@@ -34,7 +32,6 @@ import {
 } from './app-shell/chrome/app-window-chrome'
 import { useAppChromeLayout, type AppChromeLayout } from './app-shell/chrome/use-app-chrome-layout'
 import { useWindowControlsOverlay } from './app-shell/chrome/use-window-controls-overlay'
-import { CloseChoiceDialog } from './components/CloseChoiceDialog'
 import { useAppSessionPersistence } from './app-shell/storage/use-app-session-persistence'
 import { useAppShellServices } from './app-shell/use-app-shell-services'
 import { useAppStartupHydration } from './app-shell/startup/use-app-startup-hydration'
@@ -63,6 +60,9 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { LazyBackgroundService } from './app-shell/LazyBackgroundService'
 import { recordRendererCrashBreadcrumb } from './diagnostics/crash-reporting/crash-breadcrumb-recorder'
+import { OpenWithAskHost } from './components/file-actions/open-with/OpenWithAskHost'
+import { PhoneApprovalPrompt } from './components/mobile/pairing/PhoneApprovalPrompt'
+import { CloseChoiceDialog } from './components/CloseChoiceDialog'
 
 const AppShellDeferredServices = lazy(() => import('./app-shell/AppShellDeferredServices'))
 // Headless toast driver: its skill-freshness reads need not ship in the boot graph.
@@ -227,6 +227,7 @@ function App(): React.JSX.Element {
             <OpenWithAskHost />
           </>
         )}
+        <MemberRefusalLine />
         {createPortal(
           <Toaster closeButton toastOptions={{ className: 'font-sans text-sm' }} />,
           document.body
@@ -239,7 +240,6 @@ function App(): React.JSX.Element {
           </LazyBackgroundService>
           {/* One account-link confirm at a time, over whatever screen the owner is on. */}
           <WorktreeBaseFallbackDialog />
-          <BotFollowUpsChangeDialog />
           <AccountSwitchDialog agent="claude" />
           <AccountSwitchDialog agent="antigravity" />
           <PinnedTabCloseDialog />

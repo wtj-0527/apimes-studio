@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
-import type React from 'react'
 import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store/index'
@@ -31,7 +30,7 @@ import {
 import { openBotSession } from './chats/bot-session-open'
 import { findBotByWorkspace, isBotChatTab } from '../../lib/bots/workspaces/bot-workspace'
 import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import { useBotNewChatLaunch } from './chats/use-bot-new-chat-launch'
+import { botNewChatLaunch } from './chats/use-bot-new-chat-launch'
 import { openWorkspaceHomeChatRow } from './work/workspace-agent-target'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotChatTreeChat } from '../../../../shared/bots/chat-tree/bot-chat-tree'
@@ -185,14 +184,6 @@ function toTabBarItem(tab: Tab): TabBarItem {
   }
 }
 
-function withProviders({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return (
-    <TooltipProvider>
-      <ConfirmationDialogProvider>{children}</ConfirmationDialogProvider>
-    </TooltipProvider>
-  )
-}
-
 function seedOwnerHomeInStore(): void {
   useAppStore.setState(useAppStore.getInitialState(), true)
   const ownerHomeTab = makeChatTab(HOME, OWNER_HOME_SESSION, { isPinned: true })
@@ -245,6 +236,7 @@ async function enterTeammateViewWithChats(
   setLocalRuntimeCapabilitiesForTests([SESSION_TABS_PERSON_LIST_RUNTIME_CAPABILITY])
   vi.stubGlobal('api', {
     ...window.api,
+    app: { ...window.api?.app, onAutomaticUnload: () => () => {} },
     ui: {
       ...window.api?.ui,
       setShortcutRecorderFocused: vi.fn()
@@ -837,13 +829,9 @@ describe('workspace-scoped agent resolution', () => {
       )
     ).toEqual([oldSavedHomeTab.id, ownerSideTab.id])
 
-    const { result } = renderHook(() => useBotNewChatLaunch(ownerAgent, HOME), {
-      wrapper: withProviders
-    })
-
     const beforeSideIndex = calls.length
     act(() => {
-      result.current.startSideChat('codex')
+      botNewChatLaunch(ownerAgent, HOME).startSideChat('codex')
     })
     await vi.waitFor(() =>
       expect(calls.slice(beforeSideIndex)).toContainEqual({

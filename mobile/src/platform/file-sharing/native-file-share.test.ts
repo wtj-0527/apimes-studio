@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('expo-image-picker', () => ({
+  getMediaLibraryPermissionsAsync: async () => ({ status: 'granted' }),
+  PermissionStatus: { GRANTED: 'granted' }
+}))
 vi.mock('expo-keep-awake', () => ({
   activateKeepAwakeAsync: async () => {},
   deactivateKeepAwake: async () => {}

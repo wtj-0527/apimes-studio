@@ -1,9 +1,10 @@
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
+import { Collapse } from '../../ui/collapse'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
-import { updateRestartLabel } from '../../../../../shared/updater/update-card'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { updateRestartLabel } from '../../../../../shared/updater/update-card'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { ApimesManualUpdateNote } from './apimes-manual-update-note'
 
@@ -27,9 +28,10 @@ function ExternallyManagedNote(): React.JSX.Element {
   )
 }
 
-export function UpdateAvailableRichContent({
-  release,
-  releasesBehind,
+export function UpdateAvailableContent({
+  version,
+  releaseUrl,
+  changelog,
   prefersReducedMotion,
   mediaFailed,
   mediaLoaded,
@@ -39,8 +41,9 @@ export function UpdateAvailableRichContent({
   onClose,
   externallyManaged = false
 }: {
-  release: NonNullable<ChangelogData['release']>
-  releasesBehind: number | null
+  version: string
+  releaseUrl?: string
+  changelog: ChangelogData | null
   prefersReducedMotion: boolean
   mediaFailed: boolean
   mediaLoaded: boolean
@@ -51,120 +54,116 @@ export function UpdateAvailableRichContent({
   externallyManaged?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const showMedia =
-    release.mediaUrl && !mediaFailed && !(prefersReducedMotion && isAnimatedGif(release.mediaUrl))
-  return (
-    <div className="flex flex-col gap-3 p-4">
-      <NoticeCloseButton
-        label={t('auto.components.UpdateCard.318d3b4bc7', 'Dismiss update')}
-        onClick={onClose}
-      />
-      <h3 className="text-sm font-semibold">
-        {t('auto.components.UpdateCard.f58b5c57a6', 'New:')} {release.title}
-      </h3>
-      {showMedia && (
-        <div className="relative overflow-hidden rounded-md">
-          {!mediaLoaded && (
-            <div
-              className="w-full bg-muted/50 animate-pulse rounded-md"
-              style={{ aspectRatio: '16/9' }}
-            />
-          )}
-          <img
-            src={release.mediaUrl}
-            alt=""
-            className={`w-full rounded-md ${mediaLoaded ? '' : 'absolute inset-0'}`}
-            style={!mediaLoaded ? { visibility: 'hidden' } : undefined}
-            onError={onMediaError}
-            onLoad={onMediaLoad}
-          />
-        </div>
-      )}
-      <p className="text-sm text-muted-foreground">
-        {release.description}
-        {releasesBehind !== null && releasesBehind > 1 && (
-          <>
-            {' '}
-            <button
-              type="button"
-              className="text-xs text-muted-foreground/70 underline hover:text-foreground inline"
-              onClick={(event) => openAppHttpLink(release.releaseNotesUrl, { event })}
-            >
-              {t(
-                'auto.components.UpdateCard.moreSinceLastUpdate',
-                '+{{count}} more since your last update',
-                { count: releasesBehind - 1 }
-              )}
-            </button>
-          </>
-        )}
-      </p>
-      <button
-        type="button"
-        className="text-xs text-muted-foreground underline hover:text-foreground self-start"
-        onClick={(event) => openAppHttpLink(release.releaseNotesUrl, { event })}
-      >
-        {t('auto.components.UpdateCard.aad383aecc', 'Release notes')}
-      </button>
-      {externallyManaged ? (
-        <ExternallyManagedNote />
-      ) : (
-        <Button variant="default" size="sm" onClick={onUpdate} className="w-full cursor-pointer">
-          {updateRestartLabel(t)}
-        </Button>
-      )}
-    </div>
+  const release = changelog?.release ?? null
+  const releasesBehind = changelog?.releasesBehind ?? null
+  const showMedia = Boolean(
+    release?.mediaUrl && !mediaFailed && !(prefersReducedMotion && isAnimatedGif(release.mediaUrl))
   )
-}
+  const effectiveReleaseUrl = release ? release.releaseNotesUrl : releaseUrl
 
-export function UpdateAvailableSimpleContent({
-  version,
-  releaseUrl,
-  onUpdate,
-  onClose,
-  externallyManaged = false
-}: {
-  version: string
-  releaseUrl?: string
-  onUpdate: () => void
-  onClose: () => void
-  externallyManaged?: boolean
-}): React.JSX.Element {
-  const t = useTranslate()
   return (
-    <div className="flex flex-col gap-2.5 p-3.5">
+    <div className={release ? 'flex flex-col p-4' : 'flex flex-col p-3.5'}>
       <NoticeCloseButton
         label={t('auto.components.UpdateCard.318d3b4bc7', 'Dismiss update')}
         onClick={onClose}
       />
       <h3 className="text-sm font-semibold">
-        {t('auto.components.UpdateCard.9abc59f814', 'Update Available')}
+        {release ? (
+          <>
+            {t('auto.components.UpdateCard.f58b5c57a6', 'New:')} {release.title}
+          </>
+        ) : (
+          t('auto.components.UpdateCard.9abc59f814', 'Update Available')
+        )}
       </h3>
-      <p className="text-sm text-muted-foreground">
-        {t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
-          value0: version
-        })}
-      </p>
-      {externallyManaged && <ExternallyManagedNote />}
-      {releaseUrl && (
+      <Collapse open={showMedia}>
+        {release?.mediaUrl ? (
+          <div className="pt-3">
+            <div className="relative overflow-hidden rounded-md">
+              {!mediaLoaded && (
+                <div
+                  className="w-full animate-pulse rounded-md bg-muted/50"
+                  style={{ aspectRatio: '16/9' }}
+                />
+              )}
+              <img
+                src={release.mediaUrl}
+                alt=""
+                className={`w-full rounded-md ${mediaLoaded ? '' : 'absolute inset-0'}`}
+                style={!mediaLoaded ? { visibility: 'hidden' } : undefined}
+                onError={onMediaError}
+                onLoad={onMediaLoad}
+              />
+            </div>
+          </div>
+        ) : null}
+      </Collapse>
+      <Collapse open={Boolean(release)}>
+        {release ? (
+          <p className="pt-3 text-sm text-muted-foreground">
+            {release.description}
+            {releasesBehind !== null && releasesBehind > 1 && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="inline text-xs text-muted-foreground/70 underline hover:text-foreground"
+                  onClick={(event) => openAppHttpLink(release.releaseNotesUrl, { event })}
+                >
+                  {t(
+                    'auto.components.UpdateCard.moreSinceLastUpdate',
+                    '+{{count}} more since your last update',
+                    { count: releasesBehind - 1 }
+                  )}
+                </button>
+              </>
+            )}
+          </p>
+        ) : null}
+      </Collapse>
+      {!release ? (
+        <>
+          <p className="mt-2.5 text-sm text-muted-foreground">
+            {t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
+              value0: version
+            })}
+          </p>
+          {externallyManaged ? (
+            <div className="mt-2.5">
+              <ExternallyManagedNote />
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {effectiveReleaseUrl && (
         <button
           type="button"
-          className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground self-start"
-          onClick={(event) => openAppHttpLink(releaseUrl, { event })}
+          className={
+            release
+              ? 'mt-3 self-start text-xs text-muted-foreground underline hover:text-foreground'
+              : 'mt-2.5 self-start text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground'
+          }
+          onClick={(event) => openAppHttpLink(effectiveReleaseUrl, { event })}
         >
-          {t('auto.components.UpdateCard.44324ef542', 'Release notes')}
+          {release
+            ? t('auto.components.UpdateCard.aad383aecc', 'Release notes')
+            : t('auto.components.UpdateCard.44324ef542', 'Release notes')}
         </button>
       )}
-      {!externallyManaged && (
+      {release && externallyManaged ? (
+        <div className="mt-3">
+          <ExternallyManagedNote />
+        </div>
+      ) : !externallyManaged ? (
         <Button
           variant="default"
           size="sm"
           onClick={onUpdate}
-          className="mt-0.5 w-full cursor-pointer"
+          className="mt-3 w-full cursor-pointer"
         >
           {updateRestartLabel(t)}
         </Button>
-      )}
+      ) : null}
     </div>
   )
 }

@@ -6,7 +6,7 @@ import {
   ComputerOpenStateSchema,
   ComputersSchema,
   type ComputerOpenAsk,
-  type ListedComputer
+  type ComputersAnswer
 } from '../../../../src/shared/connector-computer-contract'
 import { phoneConfirmDigits } from '../../../../src/shared/apimes/phone-confirm'
 import { CONNECTOR_PATHS } from '../../../../src/shared/connectors/connector-cloud-paths'
@@ -50,7 +50,7 @@ type Token = Extract<PhoneToken, { status: 'ok' }>
 export async function listComputers(
   serviceUrl: string,
   account: Tokens
-): Promise<ListedComputer[] | null> {
+): Promise<ComputersAnswer | null> {
   let token = await account.freshToken()
   for (let tries = 0; tries < 2 && token.status === 'ok'; tries++) {
     const { accessToken } = token
@@ -58,7 +58,7 @@ export async function listComputers(
       accessToken
     })
     if (status !== 401) {
-      return (status === 200 && ComputersSchema.safeParse(body).data?.computers) || null
+      return (status === 200 && ComputersSchema.safeParse(body).data) || null
     }
     token = await account.freshToken(accessToken)
   }

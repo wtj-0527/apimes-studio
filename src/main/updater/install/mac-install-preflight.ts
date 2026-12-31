@@ -1,9 +1,8 @@
 import { homedir } from 'node:os'
 import { getMacUpdateRunningInstances } from '../mac-install/macos-update-running-instances'
 import { setMacInstallPreflightInProgress } from '../mac-install/updater-mac-install'
-import { macCoordinationRoots } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
-import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+import { updaterCodedMessage } from '#shared/updater/updater-failure-copy'
 import {
   recoverMacBrowserSidecars,
   describeMacUpdateBlockers
@@ -16,6 +15,7 @@ import type { UpdateStatusPublisher } from '../lifecycle/update-status-publisher
 import type { UpdaterSettings } from '../lifecycle/updater-settings'
 import type { InstallHandoff } from './install-handoff'
 import type { RequiredTeamRestart } from './required-team-restart'
+import { macCoordinationRoots } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 
 /** Stops or refuses for other Orca processes that run from the macOS bundle about to be replaced. */
 export async function preflightMacInstall(

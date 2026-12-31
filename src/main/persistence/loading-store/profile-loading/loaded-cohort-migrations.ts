@@ -1,5 +1,3 @@
-import { captureAudience } from './capture-chat-ui-audience'
-import { isPlainRecord } from '../../../../shared/validation/plain-record'
 import { randomUUID } from 'node:crypto'
 import {
   isTelemetryInstallId,
@@ -9,10 +7,10 @@ import {
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
 import type { ChatUiLaunchTipAudience } from '../../../../shared/feature-education/chat-ui-launch-tip-audience'
 import { carriedChatUiLaunchSettings } from '../../../../shared/native-chat/settings/native-chat-providers'
-
 import type { StoreRuntimeState } from '../store-runtime-state'
+import { isPlainRecord } from '../../../../shared/validation/plain-record'
+import { captureAudience } from './capture-chat-ui-audience'
 import * as cohorts from './new-profile-cohort-seeds'
-
 import { migrateAppRailSettings } from '../../../../shared/settings/app-rail-settings'
 
 export class LoadedCohortMigrationOperations {
@@ -54,6 +52,16 @@ export class LoadedCohortMigrationOperations {
             ...state.settings,
             [key]: existingProfile || cohorts.NEW_PROFILE_COHORT_SEEDS[key]
           }
+        }
+      }
+    }
+    if (!existingProfile && state.settings?.unifiedSidebarIntro === undefined) {
+      this.runtime.load.requestSave()
+      state = {
+        ...state,
+        settings: {
+          ...state.settings,
+          unifiedSidebarIntro: cohorts.NEW_PROFILE_COHORT_SEEDS.unifiedSidebarIntro
         }
       }
     }

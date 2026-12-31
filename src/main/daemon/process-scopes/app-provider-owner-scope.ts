@@ -1,5 +1,3 @@
-import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
-import { systemdProductName } from '../../../shared/branding/apimes-machine-names'
 import { readDaemonPidRecordAsync } from '../endpoint/identity/daemon-endpoint-incarnation'
 import { access, stat } from 'node:fs/promises'
 import { connect } from 'node:net'
@@ -9,10 +7,13 @@ import type { ProcessResult } from '@orca/process-host/process-spec'
 import { DAEMON_SCOPE_UNIT_PREFIX } from './daemon-cgroup-scope'
 import {
   findSystemFirstExecutableAsync,
+  OOM_CONTINUE_PROPERTY,
   probeNoExpandEnvironmentAsync,
   terminalLaunchId,
   terminalSliceName
 } from './terminal-scopes'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
+import { systemdProductName } from '../../../shared/branding/apimes-machine-names'
 import type { AppProviderScopeDeps, ProviderOwnerScopeRuntime } from './provider-scope-deps'
 export { type AppProviderScopeDeps, type ProviderOwnerScopeRuntime } from './provider-scope-deps'
 
@@ -81,7 +82,7 @@ async function pathExistsAsync(path: string): Promise<boolean> {
  * Only activates once the daemon's terminal slice exists, proving this user manager accepts scopes.
  */
 export async function resolveAppProviderOwnerScope(
-  deps: AppProviderScopeDeps
+  deps: AppProviderScopeDeps & StandaloneAppProviderScopeDeps
 ): Promise<ProviderOwnerScopeRuntime | null> {
   if ((deps.platform ?? process.platform) !== 'linux') {
     return null
@@ -128,13 +129,25 @@ export async function resolveAppProviderOwnerScope(
   if (noExpandEnvironment === null) {
     return null
   }
+  // The daemon slice proves scopes work, not which properties they accept.
+  const known =
+    cachedAppProviderScope?.managerRuntimeDir === managerRuntimeDir ? cachedAppProviderScope : null
+  const probed = known?.oomContinue
+    ? known
+    : await resolveStandaloneAppProviderOwnerScope({
+        ...deps,
+        canonicalRuntimeDir: null,
+        resolveManagerRuntimeDir: async () => managerRuntimeDir,
+        supportsNoExpandEnvironment: async () => noExpandEnvironment
+      })
   return {
     slice: APP_PROVIDER_SLICE,
     systemdRun,
     envBinary,
     noExpandEnvironment,
     managerRuntimeDir,
-    launchId
+    launchId,
+    oomContinue: probed?.oomContinue ?? false
   }
 }
 
@@ -198,7 +211,7 @@ export async function resolveStandaloneAppProviderOwnerScope(
     return null
   }
   const pid = deps.pid ?? process.pid
-  const probeArgs = () => [
+  const probeArgs = (oomContinue: boolean) => [
     '--user',
     '--scope',
     '--quiet',
@@ -206,35 +219,45 @@ export async function resolveStandaloneAppProviderOwnerScope(
     ...(noExpandEnvironment ? ['--expand-environment=no'] : []),
     `--slice=${APP_PROVIDER_SLICE}`,
     `--unit=apimes_studio_provider_probe_${pid}_${++probeSequence}.scope`,
+    ...(oomContinue ? [`--property=${OOM_CONTINUE_PROPERTY}`] : []),
     '--',
     trueBinary
   ]
-  const acceptsScope = async (dir: string): Promise<boolean> => {
+  const probeScope = async (dir: string): Promise<{ oomContinue: boolean } | null> => {
     const probeEnv: NodeJS.ProcessEnv = { ...env, XDG_RUNTIME_DIR: dir }
     delete probeEnv.DBUS_SESSION_BUS_ADDRESS
     try {
-      const run = () =>
+      const run = (oomContinue: boolean) =>
         deps.runScopeProbe
-          ? deps.runScopeProbe(systemdRun, probeArgs(), probeEnv)
+          ? deps.runScopeProbe(systemdRun, probeArgs(oomContinue), probeEnv)
           : runProcess({
               program: systemdRun,
-              args: probeArgs(),
+              args: probeArgs(oomContinue),
               env: probeEnv,
               stdio: 'ignore',
               timeoutMs: STANDALONE_SCOPE_PROBE_TIMEOUT_MS
             })
-      let probe = await run()
-      // A transient manager timeout must not disable isolation for the rest of the app lifetime.
-      if (probe.timedOut) {
-        probe = await run()
+      let oomContinue = true
+      let retried = false
+      for (;;) {
+        const probe = await run(oomContinue)
+        if (probe.timedOut && !retried) {
+          // A transient manager timeout must not disable isolation for the rest of the app lifetime.
+          retried = true
+        } else if (!probe.timedOut && probe.code !== 0 && oomContinue) {
+          // An unsupported property fails the whole launch; check scopes without it.
+          oomContinue = false
+        } else {
+          return probe.code === 0 && !probe.timedOut ? { oomContinue } : null
+        }
       }
-      return probe.code === 0 && !probe.timedOut
     } catch {
-      return false
+      return null
     }
   }
   let verifiedDir = managerRuntimeDir
-  if (!(await acceptsScope(managerRuntimeDir))) {
+  let accepted = await probeScope(managerRuntimeDir)
+  if (!accepted) {
     if (
       managerRuntimeDir !== canonicalDir ||
       !env.XDG_RUNTIME_DIR ||
@@ -243,7 +266,8 @@ export async function resolveStandaloneAppProviderOwnerScope(
       return null
     }
     const alternate = await resolveStandaloneRuntimeDir(env, null, deps.allowPrivateSocket === true)
-    if (!alternate || !(await acceptsScope(alternate))) {
+    accepted = alternate ? await probeScope(alternate) : null
+    if (!alternate || !accepted) {
       return null
     }
     verifiedDir = alternate
@@ -254,7 +278,8 @@ export async function resolveStandaloneAppProviderOwnerScope(
     envBinary,
     noExpandEnvironment,
     managerRuntimeDir: verifiedDir,
-    launchId: `app_${pid}`
+    launchId: `app_${pid}`,
+    oomContinue: accepted.oomContinue
   }
 }
 
@@ -288,6 +313,15 @@ export function initializeAppProviderOwnerScope(pidPath: string | null): Promise
   return initialScopeProbe
 }
 
+/** Overlapping probes can finish in any order; a timed-out one must not hide the same manager's acceptance. */
+function cacheAppProviderScope(
+  scope: ProviderOwnerScopeRuntime,
+  other: ProviderOwnerScopeRuntime | null
+): void {
+  const otherAccepted = other?.managerRuntimeDir === scope.managerRuntimeDir && other.oomContinue
+  cachedAppProviderScope = { ...scope, oomContinue: scope.oomContinue || otherAccepted }
+}
+
 /** Populate the cached app-side provider scope asynchronously; a failed standalone probe never clobbers a valid daemon scope. */
 async function populateAppProviderOwnerScope(pidPath: string | null): Promise<void> {
   if (pidPath) {
@@ -301,7 +335,7 @@ async function populateAppProviderOwnerScope(pidPath: string | null): Promise<vo
       }
     })
     if (daemonBacked) {
-      cachedAppProviderScope = daemonBacked
+      cacheAppProviderScope(daemonBacked, cachedAppProviderScope)
       return
     }
   }
@@ -312,7 +346,7 @@ async function populateAppProviderOwnerScope(pidPath: string | null): Promise<vo
     standaloneScopeProbeInFlight = null
   })
   const standalone = await standaloneScopeProbeInFlight
-  if (standalone && !cachedAppProviderScope) {
-    cachedAppProviderScope = standalone
+  if (standalone) {
+    cacheAppProviderScope(cachedAppProviderScope ?? standalone, standalone)
   }
 }

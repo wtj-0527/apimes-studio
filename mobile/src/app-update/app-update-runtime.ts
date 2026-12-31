@@ -20,6 +20,15 @@ import { createVersionPolicyGate } from './apimes-version-policy'
 // expoConfig is embedded binary manifest because app does not use expo-updates; SDK 55 removed nativeAppVersion. Revisit version source if adopting OTA updates.
 export const installedAppVersion: string | null = installedVersion()
 
+/** With the native build id, which app.json holds as iOS buildNumber or Android versionCode. */
+export const installedAppVersionLabel = ((): string => {
+  const { expoConfig } = Constants
+  const build =
+    Platform.OS === 'ios' ? expoConfig?.ios?.buildNumber : expoConfig?.android?.versionCode
+  const version = `v${installedAppVersion ?? '?.?.?'}`
+  return build ? `${version} (${String(build)})` : version
+})()
+
 /** Orca's retired GitHub APK package; APIMes Studio never ships it, so this is always false here. */
 export const isRetiredGithubAndroidApp =
   Platform.OS === 'android' && Constants.expoConfig?.android?.package === 'com.stably.orca.mobile'

@@ -113,6 +113,12 @@ const change = (next: Partial<typeof link>) =>
   })
 
 // The first load compiles every module; keep that out of the first test's time.
+vi.stubGlobal('document', {
+  visibilityState: 'visible',
+  addEventListener: () => {},
+  removeEventListener: () => {}
+})
+
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   await open('app')

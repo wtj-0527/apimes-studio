@@ -31,17 +31,17 @@ export type ConnectorRemovalDeps = {
 }
 
 export function runtimeConnectorRemoval(
-  runtime: Pick<
-    OrcaRuntimeService,
-    'bots' | 'listAutomationsForScope' | 'updateAutomation' | 'deleteAutomation'
-  >
+  runtime: Pick<OrcaRuntimeService, 'parts'>
 ): ConnectorRemovalDeps {
   return {
-    bots: { list: () => runtime.bots.list(), update: (id, edit) => runtime.bots.update(id, edit) },
+    bots: {
+      list: () => runtime.parts.bots.records.list(),
+      update: (id, edit) => runtime.parts.bots.records.update(id, edit)
+    },
     automations: {
-      list: () => runtime.listAutomationsForScope().automations,
-      setTriggers: (id, on) => runtime.updateAutomation(id, { on }),
-      remove: (id) => runtime.deleteAutomation(id)
+      list: () => runtime.parts.commands.automations.listForScope().automations,
+      setTriggers: (id, on) => runtime.parts.commands.automations.update(id, { on }),
+      remove: (id) => runtime.parts.commands.automations.delete(id)
     }
   }
 }

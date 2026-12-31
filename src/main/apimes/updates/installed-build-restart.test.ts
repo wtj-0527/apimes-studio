@@ -116,9 +116,4 @@ describe('default update behavior', () => {
     expect(normalizeAutomaticUpdateMode('notify')).toBe('notify')
     expect(normalizeAutomaticUpdateMode('off')).toBe('off')
   })
-
-  it('keeps the upstream default for upstream suites', () => {
-    setApimesUpstreamTestMode(true)
-    expect(normalizeAutomaticUpdateMode(undefined)).toBe('notify')
-  })
 })

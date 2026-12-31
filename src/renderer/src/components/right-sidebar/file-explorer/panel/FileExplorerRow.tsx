@@ -1,4 +1,4 @@
-import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
+import { useLatchedOpen } from '@/hooks/use-latched-open'
 import React from 'react'
 import { ChevronRight, CircleAlert, CircleSlash, Link, Loader2 } from 'lucide-react'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -68,7 +68,7 @@ export type FileExplorerRowProps = {
   onDragTargetChange: (dir: string | null) => void
   onDragSourceChange: (path: string | null) => void
   onDragExpandDir: (dirPath: string) => void
-  onNativeDragTargetChange: (dir: string | null) => void
+  onNativeDragTargetChange: React.Dispatch<React.SetStateAction<string | null>>
   onNativeDragExpandDir: (dirPath: string) => void
 }
 
@@ -119,6 +119,7 @@ export function FileExplorerRow({
 }: FileExplorerRowProps): React.JSX.Element {
   const t = useTranslate()
   const [menuOpen, setMenuOpen] = React.useState(false)
+  const menuRowRef = React.useRef<HTMLButtonElement | null>(null)
   const hasOpenedMenu = useLatchedOpen(menuOpen)
   const showLoadError = node.isDirectory && isExpanded && !isLoading && loadError !== null
   const rowDropDir = node.isDirectory ? node.path : targetDir
@@ -179,6 +180,9 @@ export function FileExplorerRow({
                 }
           }
           ref={setRowDragNode}
+          onContextMenu={(event) => {
+            menuRowRef.current = event.currentTarget
+          }}
           // The OS-drop owner reads the target folder here at drop time.
           data-file-explorer-drop-dir={rowDropDir}
           draggable
@@ -327,6 +331,7 @@ export function FileExplorerRow({
           onRequestDelete={onRequestDelete}
           onCollapseFolderSubtree={onCollapseFolderSubtree}
           onFindInFolder={onFindInFolder}
+          getRow={() => menuRowRef.current}
         />
       ) : null}
     </ContextMenu>

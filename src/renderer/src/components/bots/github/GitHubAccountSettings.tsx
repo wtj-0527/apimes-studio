@@ -1,14 +1,6 @@
 import React from 'react'
-import { RefreshCw } from 'lucide-react'
-import { repositoryEditor } from './RepositoryEditor'
-import { BotConnectorDetails } from '../connectors/BotConnectorRow'
-import { GitHubRepositoryGroups } from './github-repository-groups'
-
-import { useGitHubSettingsTarget } from './github-settings-target'
-import { refreshAfterConnectorConnect } from '@/lib/connector-connect-refresh'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { SettingsSubsectionHeader } from '@/components/settings/form-controls/SettingsFormControls'
 import {
   SETTINGS_GROUP_BLOCK_CLASS,
@@ -19,9 +11,9 @@ import { useHostBots } from '@/lib/bot-catalog'
 import { botGitHubCalls } from '@/lib/bot-connector-host-calls'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import {
-  cancelConnectorConnect,
   startConnectorConnect,
-  useConnectorConnect
+  useConnectorConnect,
+  cancelConnectorConnect
 } from '@/lib/connector-connect-state'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { awaitGitHubChange, useBotGitHub } from '@/lib/bot-github-state'
@@ -31,12 +23,19 @@ import { openConnectorPageByDefault } from '@/lib/connector-page-browser-open'
 import { connectorBrowserChoices } from '@/lib/connector-page-browser-policy'
 import {
   type ConnectorGitHubLinkedAccount,
-  type ConnectorGitHubInstallation,
-  gitHubLinkedAccounts
+  gitHubLinkedAccounts,
+  type ConnectorGitHubInstallation
 } from '../../../../../shared/connector-bot-github-contract'
 import { STATUS_DOT_CLASSES } from '../connectors/bot-connector-row-parts'
 import { ConnectorPageBrowserPicker } from '../connectors/ConnectorPageBrowserPicker'
 import { botGitHubErrorMessage } from './bot-github-copy'
+import { RefreshCw } from 'lucide-react'
+import { repositoryEditor } from './RepositoryEditor'
+import { BotConnectorDetails } from '../connectors/BotConnectorRow'
+import { GitHubRepositoryGroups } from './github-repository-groups'
+import { useGitHubSettingsTarget } from './github-settings-target'
+import { refreshAfterConnectorConnect } from '@/lib/connector-connect-refresh'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { GhSignedOutLine, useGhSignedOutHost } from './GhSignedOutLine'
 
 const noNewInstalls = new Set<string>()
@@ -94,6 +93,7 @@ function GitHubLoginRow({
     }
     await refreshAfterConnectorConnect('github', hostId)
   }
+  // Never unlinks: the same user is refreshed, another one joins the list. Pressing again restarts it.
   const reconnect = (): void =>
     void startConnectorConnect(hostId, 'github', { switchAccount: true })
 
@@ -147,12 +147,7 @@ function GitHubLoginRow({
           </Button>
         ))}
       {isPairedWebClientWindow() || !pagesOpen ? null : (
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={connect.status === 'waiting'}
-          onClick={reconnect}
-        >
+        <Button size="sm" variant="outline" onClick={reconnect}>
           {t('bots.github.account.reconnect', 'Reconnect')}
         </Button>
       )}

@@ -1,17 +1,17 @@
 import { durableDraftRowKey } from '../../drafts/durable-draft-rows'
-import { useDurableDraftField } from '../../drafts/durable-draft-fields'
+import { flushDurableDraftFields, useDurableDraftField } from '../../drafts/durable-draft-fields'
 import { taskItemIdentity } from './github-task-identity'
 import type { ActionableTaskItem } from '../mobile-tasks-project-workspace-types'
 import type { GitHubProjectRow } from '../mobile-tasks-view-state-types'
 
 // Tasks rows are host-scoped (`''` worktree part); the shell binds the host.
-function taskCommentDraftKey(id: string | null): string | null {
-  return id === null ? null : durableDraftRowKey('taskComment', '', id)
+function taskCommentDraftKey(id: string): string {
+  return durableDraftRowKey('taskComment', '', id)
 }
 export const itemCommentDraftKey = (item: ActionableTaskItem | null) =>
-  taskCommentDraftKey(item && taskItemIdentity(item))
+  item && taskCommentDraftKey(taskItemIdentity(item))
 export const projectRowCommentDraftKey = (row: GitHubProjectRow | null) =>
-  taskCommentDraftKey(row && `githubProject:${row.id}`)
+  row && taskCommentDraftKey(`githubProject:${row.id}`)
 
 export const TASK_CREATE_DRAFT_KEY = durableDraftRowKey('taskCreate', '', '')
 
@@ -20,9 +20,16 @@ export function useTaskCommentDraft(item: ActionableTaskItem | null) {
   return useDurableDraftField(itemCommentDraftKey(item), 'text')
 }
 
+export function flushProjectRowCommentDraft(row: GitHubProjectRow) {
+  return flushDurableDraftFields(taskCommentDraftKey(`githubProject:${row.id}`))
+}
+
 /** A GitHub project row's comment box, kept per row. */
-export function useProjectRowCommentDraft(row: GitHubProjectRow | null) {
-  return useDurableDraftField(projectRowCommentDraftKey(row), 'text')
+export function useProjectRowCommentDraft(
+  row: GitHubProjectRow | null,
+  field: 'text' | `posting:${string}` = 'text'
+) {
+  return useDurableDraftField(projectRowCommentDraftKey(row), field)
 }
 
 /** The New issue sheet's title and body, kept until a create succeeds and read only once the sheet opens. */
@@ -31,18 +38,4 @@ export function useTaskCreateDraft(open: boolean) {
   const [createTitle, setCreateTitle] = useDurableDraftField(key, 'title')
   const [createBody, setCreateBody] = useDurableDraftField(key, 'body')
   return { createTitle, setCreateTitle, createBody, setCreateBody }
-}
-
-/** Deletes a keyed draft only if it still holds the trimmed text that was sent. */
-export function deleteDraftIfUnchanged(
-  current: Record<string, string>,
-  key: string,
-  sentTrimmedBody: string
-): Record<string, string> {
-  if ((current[key] ?? '').trim() !== sentTrimmedBody) {
-    return current
-  }
-  const next = { ...current }
-  delete next[key]
-  return next
 }

@@ -1,5 +1,4 @@
 // Per-host state records for bot-catalog-snapshot, kept apart to keep the snapshot store focused.
-import { CONNECTOR_ACCESS_OFF, type ConnectorAccess } from '../../../shared/bots/connector-access'
 import type { Bot } from '../../../shared/bot-types'
 import type { BotListWaits } from '../../../shared/bots/automations/bot-list-waits'
 import {
@@ -9,7 +8,9 @@ import {
 import { readKeptBotHostList } from './bot-host-kept-lists'
 import { reuseEqualJson } from '../../../shared/reuse-equal-json'
 import type { BotNeedsYouCounts } from '../../../shared/bots/core/bot-change-scope'
+import type { BotWorkIntro } from '#shared/bots/settings/bot-work-intro'
 import type { ConnectorCloudStatus } from '../../../shared/bots/connectors/connector-cloud-status'
+import { CONNECTOR_ACCESS_OFF, type ConnectorAccess } from '../../../shared/bots/connector-access'
 import { botGivenName } from '#shared/bots/chats/bot-home-of'
 
 /** What a host's bots.list says of its link to Orca Cloud. */
@@ -27,6 +28,8 @@ export type BotHostEntry = {
   // Until the first full read, an empty list says nothing about whether the host has a bot. A list kept
   // from an earlier launch shows, but only this session's read says a bot missing from it is gone.
   listed: 'pending' | 'kept' | 'read' | 'failed'
+  // Whether this session's first read ended, answered or not; a kept list shows either way.
+  firstReadEnded: boolean
   // Whether the host's Orca Cloud binds an event's run to its thread, from the last full read.
   threadReplies: boolean
   // Whether the host's Orca Cloud takes webhooks; undefined from an older host, which doesn't say.
@@ -37,6 +40,8 @@ export type BotHostEntry = {
   connectorStatus: BotHostConnectorStatus | undefined
   // APIMes: whether the host's account may use GitHub event wakes and webhooks; off from an older host.
   connectorAccess: ConnectorAccess
+  // What the host's owner was told of the work settings, from this session's last full read.
+  workIntro: BotWorkIntro | undefined
   // Each bot's waits from the last full read; an older host sends none.
   waits: BotListWaits
   // The agents showing a paired server's prompt, from the last full read; an older host sends none.
@@ -57,11 +62,13 @@ export function emptyBotHostEntry(state: BotHostState): BotHostEntry {
     state,
     bots: [],
     listed: 'pending',
+    firstReadEnded: false,
     threadReplies: false,
     webhooks: undefined,
     connectorNeedsSignIn: false,
     connectorStatus: undefined,
     connectorAccess: CONNECTOR_ACCESS_OFF,
+    workIntro: undefined,
     waits: {},
     pairedServerAskBotIds: [],
     needsYou: undefined,
@@ -113,11 +120,13 @@ export function startingBotHostEntry(hostId: ExecutionHostId, state: BotHostStat
         state,
         bots: stampBotHostEntries(hostId, kept.bots),
         listed: 'kept',
+        firstReadEnded: false,
         threadReplies: kept.threadReplies,
         webhooks: kept.webhooks,
         connectorNeedsSignIn: kept.connectorNeedsSignIn,
         connectorStatus: kept.connectorStatus,
         connectorAccess: CONNECTOR_ACCESS_OFF,
+        workIntro: undefined,
         waits: kept.waits,
         pairedServerAskBotIds: [],
         needsYou: undefined,
@@ -152,6 +161,7 @@ export function botHostEntryFacts(entry: BotHostEntry): unknown[] {
   return [
     entry.bots,
     entry.listed,
+    entry.firstReadEnded,
     entry.threadReplies,
     entry.webhooks,
     entry.waits,
@@ -159,7 +169,8 @@ export function botHostEntryFacts(entry: BotHostEntry): unknown[] {
     entry.needsYou,
     entry.connectorNeedsSignIn,
     entry.connectorStatus,
-    entry.connectorAccess
+    entry.connectorAccess,
+    entry.workIntro
   ]
 }
 

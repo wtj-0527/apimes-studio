@@ -3,9 +3,9 @@ import type { OrcadLaunchEnvEntry, OrcadLaunchOptions } from './orcad-host-trans
 import {
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_SERVER_ENTRY_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+} from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import {
   isWindowsRemoteHost,
   joinRemotePath,
@@ -14,7 +14,7 @@ import {
   type RemoteHostPlatform
 } from '../../ssh/remote-host/ssh-remote-platform'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
-import { APIMES_DAEMON_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_WSL_HOST_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import {
   assertPosixOrcadHost as assertPosixHost,
   APIMES_DAEMON_LOG_FILENAME,
@@ -27,12 +27,11 @@ import {
   posixProcessArgsShellFunction,
   posixSlotPidReusedShellFunction
 } from './orcad-remote-host-support'
-import * as pidMarker from './orcad-remote-pid-marker'
 import { settleLeftoversCommand } from './orcad-loopback-owner-gone-script'
 import { buildCompactSlotLaunchGuard, orcadProbeMode } from './orcad-cross-ns-probe'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { selectOrcadSlotRuntimeCommand } from './orcad-remote-runtime'
-import { APIMES_DAEMON_STOP_REQUEST_FILENAME } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import { APIMES_DAEMON_STOP_REQUEST_FILENAME } from '#shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 import { orcadWindowsSlotOpCommand } from './orcad-remote-windows-node'
 import {
   captureOrcadLaunchSshSessionCommand,
@@ -43,8 +42,9 @@ import { orcadLaunchSshAuthSockParts } from './orcad-ssh-auth-sock'
 import {
   APIMES_DAEMON_E2E_IDLE_TIMEOUT_ENV,
   readOrcadE2EIdleTimeoutMs
-} from '../../../shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
-import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+} from '#shared/remote-runtime/orcad-lifecycle/orcad-idle-exit'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import * as pidMarker from './orcad-remote-pid-marker'
 
 export type OrcadLaunchSpec = {
   remoteInstallDir: string

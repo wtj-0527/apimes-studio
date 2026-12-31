@@ -1,7 +1,4 @@
-import { ChatFavorites, useDesktopFavorites } from '@/components/agent/ModelFavorites'
-import { useApimesModelPickerSetup } from '../../../host-access/apimes-model-picker-setup'
-import { favoriteKey } from '../../../../../../../shared/apimes/apimes/apimes-model-favorites'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
@@ -32,6 +29,8 @@ import {
   NO_PENDING_PICKS,
   withPendingValue
 } from './native-chat-session-option-surface-call'
+import { steppedEffortLevel } from '#shared/native-chat/input/session-options/native-chat-effort-levels'
+import { useEffortLabel } from './NativeChatEffortLabel'
 import { NativeChatModelCombobox } from './NativeChatModelCombobox'
 import { useNativeChatPickerFocusReturn } from '../../../composer/focus/native-chat-picker-focus-return'
 import { NativeChatSessionOptionRows } from './NativeChatSessionOptionRows'
@@ -40,13 +39,17 @@ import { NativeChatSessionOptionPickerTrigger } from './NativeChatSessionOptionP
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { NativeChatHarnessSwitcherPopover } from './NativeChatHarnessSwitcherPopover'
 import { pendingSwitchWords } from './HarnessPendingSwitchNotice'
-import * as harnessCopy from './native-chat-harness-switcher-options'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { isAgentSessionProviderSwitchReleased } from '../../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { useNativeChatViewGuard } from '../../../pane/ownership/native-chat-view-memory'
 import { useNativeChatShownChat } from '../../../pane/ownership/use-native-chat-shown-chat'
+import { ChatFavorites, useDesktopFavorites } from '@/components/agent/ModelFavorites'
+import { useApimesModelPickerSetup } from '../../../host-access/apimes-model-picker-setup'
+import { favoriteKey } from '../../../../../../../shared/apimes/apimes/apimes-model-favorites'
+import * as harnessCopy from './native-chat-harness-switcher-options'
 
 export type NativeChatSessionOptionPickersProps = {
+  stepEffortRef?: React.Ref<(direction: 1 | -1) => boolean>
   surface: SessionOptionsSurface | null
   snapshot: SessionOptionDescriptor[]
   isWorking: boolean
@@ -61,7 +64,8 @@ export type NativeChatSessionOptionPickersProps = {
   defaultOpen?: boolean
 }
 
-function SessionOptionPopover(props: {
+type SessionOptionPopoverProps = {
+  stepEffortRef?: NativeChatSessionOptionPickersProps['stepEffortRef']
   demandModelCatalog?: () => void
   checkCliUpdate?: () => void
   cliUpdate?: SessionOptionsCliUpdate
@@ -74,14 +78,45 @@ function SessionOptionPopover(props: {
   onSet: (
     descriptor: SessionOptionDescriptor,
     value: SessionOptionValue,
-    applied: () => void
+    applied?: () => void
   ) => void
   onAction: (descriptor: SessionOptionDescriptor) => void
   focusComposer?: () => void
   harnessSwitch?: NativeChatHarnessSwitchControl | null
   agent?: string
   defaultOpen?: boolean
-}): React.JSX.Element {
+}
+
+function useEffortShortcut(
+  { stepEffortRef, model, pendingIds, isWorking, onSet }: SessionOptionPopoverProps,
+  effort: SessionOptionDescriptor | undefined,
+  harnessSwitch: SessionOptionPopoverProps['harnessSwitch'],
+  open: boolean
+): void {
+  useImperativeHandle(stepEffortRef, () => (direction: 1 | -1) => {
+    if (
+      open ||
+      harnessSwitch?.pendingSwitch ||
+      harnessSwitch?.queuedSwitch ||
+      harnessSwitch?.switching ||
+      !effort ||
+      (isWorking && effort.transport !== 'agent-session')
+    ) {
+      return false
+    }
+    const next = steppedEffortLevel(effort, direction)
+    if (next === undefined) {
+      return false
+    }
+    if (next === null || pendingIds.has(effort.id) || pendingIds.has(model.id)) {
+      return true
+    }
+    onSet(effort, next)
+    return true
+  })
+}
+
+function SessionOptionPopover(props: SessionOptionPopoverProps): React.JSX.Element {
   const t = useTranslate()
   const { model, options, pendingIds, demandModelCatalog, checkCliUpdate } = props
   // Until released, the pill and picker stay as they were before switching: no agent icon or tabs.
@@ -142,6 +177,15 @@ function SessionOptionPopover(props: {
   const optionsLabel = harnessSwitch
     ? harnessCopy.harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, say)
     : liveOptionsLabel
+  useEffortShortcut(props, effort, harnessSwitch, open)
+  const effortLabel = useEffortLabel({
+    agent: shownAgent ?? props.agent,
+    model,
+    modelPending: pendingIds.has(model.id),
+    effort,
+    pendingSwitch,
+    optionsLabel
+  })
   const pendingSwitchHint = harnessSwitch?.hidePendingSwitchNotice
     ? null
     : pendingSwitch
@@ -194,6 +238,7 @@ function SessionOptionPopover(props: {
       })
     }
   }
+
   const act = (descriptor: SessionOptionDescriptor): void => {
     if (pendingIds.has(descriptor.id)) {
       return
@@ -208,9 +253,15 @@ function SessionOptionPopover(props: {
   return (
     <Popover open={open} onOpenChange={(next) => setOpen(next && canOpen)}>
       <NativeChatSessionOptionPickerTrigger
+        effort={effortLabel}
         agentIcon={shownAgent}
         compactAgentIcon={shownAgent ?? props.agent}
         modelLabel={modelLabel}
+        answeringModel={
+          pendingSwitch || harnessSwitch?.pickedTargetSelection || pendingIds.has(model.id)
+            ? undefined
+            : model.answeringModelLabel
+        }
         optionsLabel={optionsLabel}
         tooltipLabel={tooltipLabel}
         pendingSwitchHint={pendingSwitchHint}
@@ -235,6 +286,7 @@ function SessionOptionPopover(props: {
         }}
       />
       <PopoverContent
+        tone="translucent"
         // Why end: the pill's label changes under an open picker; only its right edge stays put.
         align="end"
         side="top"
@@ -288,7 +340,7 @@ function SessionOptionPopover(props: {
       >
         <ChatFavorites.Provider value={favorites}>
           {harnessSwitch ? (
-            open && !model.action ? (
+            !model.action ? (
               <NativeChatHarnessSwitcherPopover
                 harnessSwitch={harnessSwitch}
                 model={model}

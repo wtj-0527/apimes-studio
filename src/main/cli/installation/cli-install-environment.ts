@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
-import { cliInstallCommandName } from '../../../shared/branding/apimes-machine-names'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { samePathEntry } from '../command-paths/cli-install-path-format'
 import { DEFAULT_MAC_COMMAND_PATH, DEV_COMMAND_NAME } from './cli-install-constants'
 import type { CliInstallerOptions } from './cli-installer-contracts'
+import { cliInstallCommandName } from '../../../shared/branding/apimes-machine-names'
 
 /** Which Orca is registering, on which platform, and the folders it registers from and into. */
 export type CliInstallEnvironment = Readonly<{

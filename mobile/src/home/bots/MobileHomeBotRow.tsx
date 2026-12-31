@@ -1,36 +1,39 @@
 import { Fragment, memo, useMemo, useState } from 'react'
-import { folderPinKey, toggleHomeBotPin, useHomeBotPinKeys } from './home-bot-pins'
-import { Pin, Users } from '../../components/icons/app-icons'
+import { Users, Pin } from '../../components/icons/app-icons'
 import { botHomeWorktreeId } from '../../bots/core/host-bots-read'
 import { mobileBotRowLimitAndPane } from '../../bots/mobile-bot-row-line'
 import { useMobileBotUsageLimitStop } from '../../bots/core/use-mobile-bot-usage-limit-stop'
-import { useSharedNowSnapshot } from '../../hooks/use-now'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
+import { MobileBotRowView } from '../../bots/MobileBotRowView'
+import { intlLocaleFor } from '../../i18n/ui-intl-locale'
+import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import type { HomeBotRow, HomeBots } from './home-bot-rows'
+import { homeBotPreview } from './home-bot-row-views'
+import { folderPinKey, toggleHomeBotPin, useHomeBotPinKeys } from './home-bot-pins'
+import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import { mobileBotAvatarSource } from '../../bots/host-bot-row-facts'
 import { MobileBotFaceStack } from '../../bots/avatars/MobileBotFaceStack'
-import { MobileBotRowView } from '../../bots/MobileBotRowView'
 import {
   MobileBotNeedsYouCount,
   MobileBotRowAvatar,
   MobileBotRowStatus
 } from '../../bots/MobileBotRowBadges'
-import { intlLocaleFor } from '../../i18n/ui-intl-locale'
-import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useWindowDimensions, View } from 'react-native'
+import { botSearchTextMatcher } from '../../../../src/shared/bots/sidebar/bot-sidebar-search'
 import { arrangeByFolders } from '../../../../src/shared/bots/folders/bot-folder-mirror'
 import { spacing } from '../../theme/mobile-theme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { homeListStylesSheet } from '../home-list-styles'
+import { sameNameKeys } from './home-bot-duplicate-names'
 import type { HomeBotFolder } from './home-bot-folders'
-import type { HomeBots, HomeBotRow } from './home-bot-rows'
+import { type ListOrderHold, useHeldListOrder } from '../tabs/use-list-order-hold'
 import { MobileHomeBotFolderRow } from './MobileHomeBotFolderRow'
 
-const keepNow = (now: number): number => now
-const noClock = (): number => 0
+export { spansComputers } from './home-bot-duplicate-names'
 
 /** A bot or room on Home: the computer's Bots row. */
-export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
+function HomeBotRowComponent(props: {
   row: HomeBotRow
   divider: boolean
   /** It sits on Feed's grouped panel, which its status ring matches. */
@@ -48,23 +51,22 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
   // A kept row (no dot) isn't live, and a server's sessions aren't on its paired computer's feed.
   const live =
     row.kind === 'bot' && row.dot !== null && row.executionHost === LOCAL_EXECUTION_HOST_ID
-  // Only a live row's stop can end, so only it redraws on the clock.
-  const now = useSharedNowSnapshot(60_000, live ? keepNow : noClock)
   const homeId = row.kind === 'bot' ? botHomeWorktreeId(row.bot) : null
   const workspaceIds = useMemo(() => (homeId ? [homeId] : []), [homeId])
-  const stop = useMobileBotUsageLimitStop(live ? row.pairedHostId : null, workspaceIds, now)
+  const stop = useMobileBotUsageLimitStop(live ? row.pairedHostId : null, workspaceIds, 60_000)
   const { limitText, previewPaneKey } =
     row.kind === 'bot'
       ? mobileBotRowLimitAndPane(
           stop,
           row.line,
-          { dot: row.dot, chatSessionId: row.bot.chatSessionId },
-          now,
+          { dot: row.dot, chatSessionId: row.bot.chatSessionId, chats: row.chats },
+          stop?.now ?? 0,
           t,
           intlLocale,
           { asking: row.asking }
         )
       : { limitText: null, previewPaneKey: undefined }
+  const said = limitText ?? homeBotPreview(row, t, intlLocale)
   return (
     <MobileBotRowView
       avatar={
@@ -89,8 +91,8 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
       preview={
         // A shared agent's row names no computer: it runs on its owner's.
         (props.nameComputer || row.offline) && row.kind !== 'shared'
-          ? [row.hostLabel, limitText ?? row.preview].filter(Boolean).join(' · ')
-          : (limitText ?? row.preview)
+          ? [row.hostLabel, said].filter(Boolean).join(' · ')
+          : said
       }
       strong={row.unread || (limitText === null && row.kind === 'bot' && row.asking)}
       age={row.age}
@@ -111,7 +113,10 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
       titleTrailing={row.needsYou > 0 ? <MobileBotNeedsYouCount count={row.needsYou} /> : null}
     />
   )
-})
+}
+
+// Each host refresh rebuilds the row objects, including bots whose data stayed the same.
+export const MobileHomeBotRow = memo(HomeBotRowComponent, areStructurallyEqual)
 
 /** Home's bot rows, kept from redrawing while their list is unchanged. */
 export const MobileHomeBotRows = memo(function MobileHomeBotRows(props: {
@@ -135,28 +140,23 @@ export const MobileHomeBotRows = memo(function MobileHomeBotRows(props: {
   ))
 })
 
-/** More than one computer's rows: stops at the second computer it meets. */
-export function spansComputers(rows: readonly HomeBotRow[]): boolean {
-  const first = rows[0]?.placeKey
-  return rows.some((row) => row.placeKey !== first)
-}
-
-/** Keys of rows whose title another computer's row also has. */
-export function sameNameKeys(rows: readonly HomeBotRow[]): Set<string> {
-  const placeOf = new Map<string, string | null>()
-  for (const { title, placeKey } of rows) {
-    const place = placeOf.get(title)
-    placeOf.set(title, place === undefined || place === placeKey ? placeKey : null)
-  }
-  return new Set(rows.filter((row) => placeOf.get(row.title) === null).map((row) => row.key))
-}
-
 function waiting(row: HomeBotRow): number {
   if (row.kind === 'group') {
     return Number(row.dot === 'permission')
   }
   return row.kind === 'bot' && !row.bot.paused ? row.needsYou : 0
 }
+
+type ListedFolder = Omit<HomeBotFolder, 'keys' | 'hostLabel'> & {
+  rows: HomeBotRow[]
+  pinKey: string
+  waiting: number
+  hostLabel?: string
+}
+type ListEntry = { key: string; row: HomeBotRow } | { key: string; folder: ListedFolder }
+
+const rowKey = (row: HomeBotRow): string => row.key
+const entryKey = (entry: ListEntry): string => entry.key
 
 /** Every computer's bots as one list: loose rows that need you, the desktops' folders, then the rest. */
 export function MobileHomeBotList({
@@ -165,6 +165,7 @@ export function MobileHomeBotList({
   folders,
   query,
   narrowed,
+  holdOrder,
   onOpen
 }: {
   rows: HomeBots['rows']
@@ -172,18 +173,21 @@ export function MobileHomeBotList({
   folders: readonly HomeBotFolder[]
   query: string
   narrowed: boolean
+  holdOrder: ListOrderHold
   onOpen: (row: HomeBotRow, paneKey?: string) => void
 }) {
   const list = useThemedStyles(homeListStylesSheet)
   const t = useMobileTranslation()
   const { fontScale } = useWindowDimensions()
   const pins = useHomeBotPinKeys()
+  const heldRows = useHeldListOrder(listedRows, rowKey, holdOrder)
+  const found = useHeldListOrder(rows, rowKey, holdOrder)
   const arranged = useMemo(() => {
     const rank = new Map(pins.map((key, index) => [key, index]))
-    const pinned = listedRows.filter((row) => rank.has(row.key))
+    const pinned = heldRows.filter((row) => rank.has(row.key))
     pinned.sort((a, b) => pins.indexOf(a.key) - pins.indexOf(b.key))
     const { loose, folders: filed } = arrangeByFolders(
-      listedRows.filter((row) => !rank.has(row.key)),
+      heldRows.filter((row) => !rank.has(row.key)),
       { folders: [...folders] },
       (row) => row.key
     )
@@ -193,27 +197,34 @@ export function MobileHomeBotList({
       names.set(name, (names.get(name) ?? 0) + 1)
     }
     const needsYou = (row: HomeBotRow) => row.needsYou > 0 || waiting(row) > 0
+    const listedFolders = filed
+      .map((folder) => ({
+        ...folder,
+        pinKey: folderPinKey(folder.id),
+        waiting: folder.rows.reduce((sum, row) => sum + waiting(row), 0),
+        hostLabel: (names.get(folder.name) ?? 0) > 1 ? hostLabels.get(folder.id) : undefined
+      }))
+      .sort((a, b) => (rank.get(a.pinKey) ?? Infinity) - (rank.get(b.pinKey) ?? Infinity))
+    const bot = (row: HomeBotRow) => ({ key: row.key, row })
     return {
-      pinned,
-      first: loose.filter(needsYou),
-      rest: loose.filter((row) => !needsYou(row)),
-      folders: filed
-        .map((folder) => ({
-          ...folder,
-          pinKey: folderPinKey(folder.id),
-          waiting: folder.rows.reduce((sum, row) => sum + waiting(row), 0),
-          hostLabel: (names.get(folder.name) ?? 0) > 1 ? hostLabels.get(folder.id) : undefined
-        }))
-        .sort((a, b) => (rank.get(a.pinKey) ?? Infinity) - (rank.get(b.pinKey) ?? Infinity))
+      folders: listedFolders,
+      entries: [
+        ...pinned.map(bot),
+        ...loose.filter(needsYou).map(bot),
+        ...listedFolders.map((folder) => ({ key: folder.pinKey, folder })),
+        ...loose.filter((row) => !needsYou(row)).map(bot)
+      ]
     }
-  }, [listedRows, folders, pins])
+  }, [heldRows, folders, pins])
+  // A bot that starts or stops waiting mid-scroll changes its part of the list, so the whole order holds.
+  const entries = useHeldListOrder<ListEntry>(arranged.entries, entryKey, holdOrder)
   const named = useMemo(() => {
     const keys = sameNameKeys(narrowed ? rows : listedRows)
-    const words = query.trim().toLowerCase()
-    if (narrowed && words) {
+    if (narrowed && query.trim() !== '') {
+      const matches = botSearchTextMatcher(query, new Map())
       // A row its computer's name found says which computer that is.
       for (const { key, title, hostLabel } of rows) {
-        if (!title.toLowerCase().includes(words) && hostLabel.toLowerCase().includes(words)) {
+        if (!matches(title) && matches(hostLabel)) {
           keys.add(key)
         }
       }
@@ -241,15 +252,26 @@ export function MobileHomeBotList({
   return (
     <View style={[list.group, { marginTop: spacing.sm }]}>
       {narrowed ? (
-        plainRows(rows)
+        plainRows(found)
       ) : (
         <>
-          {plainRows(arranged.pinned)}
-          {plainRows(arranged.first)}
-          {arranged.folders.map((folder) => {
+          {entries.map((entry) => {
+            if ('row' in entry) {
+              return (
+                <MobileHomeBotRow
+                  key={entry.key}
+                  row={entry.row}
+                  divider={false}
+                  grouped
+                  nameComputer={named.has(entry.key)}
+                  onOpen={onOpen}
+                />
+              )
+            }
+            const { folder } = entry
             const folded = folds.get(folder.id) ?? folder.folded
             return (
-              <Fragment key={folder.id}>
+              <Fragment key={entry.key}>
                 <MobileHomeBotFolderRow
                   {...folder}
                   pinned={pins.includes(folder.pinKey)}
@@ -265,7 +287,6 @@ export function MobileHomeBotList({
               </Fragment>
             )
           })}
-          {plainRows(arranged.rest)}
         </>
       )}
     </View>

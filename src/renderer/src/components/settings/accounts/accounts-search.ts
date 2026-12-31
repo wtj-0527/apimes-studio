@@ -3,14 +3,12 @@ import type { SettingsSearchEntry } from '../search/settings-search'
 import { translate } from '@/i18n/i18n'
 import { searchKeywords } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
-import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { getAccountsClaudeSearchEntries } from './accounts-claude-search'
 import { getAccountsGeminiSearchEntries } from './accounts-gemini-search'
 import {
   ACCOUNTS_COPILOT_SECTION_ID,
   getAccountsCopilotSearchEntries
 } from './accounts-copilot-search'
-import { getApimesAccountsPaneSearchEntries } from './apimes-accounts-search'
 import {
   ACCOUNTS_DEEPSEEK_SECTION_ID,
   getAccountsDeepSeekSearchEntries
@@ -24,6 +22,8 @@ import {
   ACCOUNTS_ZCODE_SECTION_ID,
   getAccountsZcodePlanSearchEntries
 } from './accounts-zcode-plan-search'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { getApimesAccountsPaneSearchEntries } from './apimes-accounts-search'
 
 export {
   getAccountsDeepSeekSearchEntries,
@@ -57,6 +57,16 @@ export const getAccountsLocationSearchEntries = createLocalizedCatalog(() => [
       ['auto.components.settings.accounts.search.488a7e9206', 'linux'],
       ['auto.components.settings.accounts.search.9f70aa706c', 'provider'],
       ['auto.components.settings.accounts.search.e02c136ad0', 'auth']
+    ])
+  }
+])
+
+const getAutomaticSwitchingSearchEntries = createLocalizedCatalog(() => [
+  {
+    title: translate('accounts.automaticSwitch.title', 'Switch accounts automatically'),
+    keywords: searchKeywords([
+      ['auto.components.settings.accounts.search.06662af91e', 'account'],
+      ['auto.components.settings.accounts.search.5b3f18ef4a', 'switch']
     ])
   }
 ])
@@ -250,11 +260,15 @@ const getAccountsPaneSearchEntriesWithZcodeCli = createLocalizedCatalog(() =>
 
 export function getAccountsPaneSearchEntries(options?: {
   includeZcodeCliSetup?: boolean
+  includeAutomaticSwitching?: boolean
 }): SettingsSearchEntry[] {
   if (isApimesForkActive()) {
     return getApimesAccountsPaneSearchEntries()
   }
-  return options?.includeZcodeCliSetup
-    ? getAccountsPaneSearchEntriesWithZcodeCli()
-    : getAccountsPaneSearchEntriesWithoutZcodeCli()
+  return [
+    ...(options?.includeAutomaticSwitching ? getAutomaticSwitchingSearchEntries() : []),
+    ...(options?.includeZcodeCliSetup
+      ? getAccountsPaneSearchEntriesWithZcodeCli()
+      : getAccountsPaneSearchEntriesWithoutZcodeCli())
+  ]
 }

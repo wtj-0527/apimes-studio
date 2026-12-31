@@ -19,19 +19,14 @@ import {
   XTERM_ENGINE_CSS
 } from './terminal-webview-engine-css.generated'
 import terminalNerdFontUrl from '../../../assets/fonts/SymbolsNerdFontMono-Regular.woff2'
-import jetBrainsMonoLatinUrl from '../../../assets/fonts/JetBrainsMono-Latin.woff2'
-import jetBrainsMonoLatinExtUrl from '../../../assets/fonts/JetBrainsMono-LatinExt.woff2'
-import firaCodeLatinUrl from '../../../assets/fonts/FiraCode-Latin.woff2'
-import firaCodeLatinExtUrl from '../../../assets/fonts/FiraCode-LatinExt.woff2'
-import geistMonoLatinUrl from '../../../assets/fonts/GeistMono-Latin.woff2'
-import geistMonoLatinExtUrl from '../../../assets/fonts/GeistMono-LatinExt.woff2'
-import { terminalBundledFontCss, terminalNerdFontCss } from '../fonts/terminal-font-face-css.mjs'
-import { onLateAssetArrival } from '../../late-assets/late-asset-arrival'
+import { terminalNerdFontCss } from '../fonts/terminal-font-face-css.mjs'
+import { terminalPageFontCss } from '../fonts/terminal-page-font-css'
 import { createTerminalDocument } from './create-terminal-document'
-import { TERMINAL_FONT_PROBE } from './host-bridge/message-bridge'
 import { pageTextZoom, unzoomTerminalText, unzoomedTerminalTextStyle } from './terminal-text-unzoom'
 import type { TerminalWebViewCommand } from '../webview/terminal-webview-messages'
 import { errorMessage } from '../../../../src/shared/errors/error-message'
+import { onLateAssetArrival } from '../../late-assets/late-asset-arrival'
+import { TERMINAL_FONT_PROBE } from './host-bridge/message-bridge'
 
 // Mount the native document factory with page-owned seams and fresh scope so overlapping terminals cannot share state.
 
@@ -56,7 +51,7 @@ function ensureDocumentStyle() {
   const prefix = `.${HOST_CLASS}`
   const engine = scopeStyleToHost(XTERM_ENGINE_CSS, prefix)
   const elements = scopeStyleToHost(TERMINAL_DOCUMENT_ELEMENT_STYLE, prefix)
-  style.textContent = `${TERMINAL_SYMBOLS_FONT_CSS}\n${bundledFontCss()}\n${engine}\n${elements}\n${hostFrameStyle(prefix)}\n${unzoomedTerminalTextStyle(prefix)}`
+  style.textContent = `${TERMINAL_SYMBOLS_FONT_CSS}\n${terminalPageFontCss()}\n${engine}\n${elements}\n${hostFrameStyle(prefix)}\n${unzoomedTerminalTextStyle(prefix)}`
   document.head.appendChild(style)
   installNerdFont()
 }
@@ -85,21 +80,6 @@ function onNerdFontArrival(arrived: () => void): () => void {
     },
     arrived
   )
-}
-
-// Browsers fetch a face only once text uses it, so the unpicked fonts cost nothing.
-function bundledFontCss() {
-  return [
-    terminalBundledFontCss('jetbrains-mono', {
-      latin: jetBrainsMonoLatinUrl,
-      latinExt: jetBrainsMonoLatinExtUrl
-    }),
-    terminalBundledFontCss('fira-code', { latin: firaCodeLatinUrl, latinExt: firaCodeLatinExtUrl }),
-    terminalBundledFontCss('geist-mono', {
-      latin: geistMonoLatinUrl,
-      latinExt: geistMonoLatinExtUrl
-    })
-  ].join('\n')
 }
 
 // Use the terminal host as overlay containing block; fixed positioning would include the app header.

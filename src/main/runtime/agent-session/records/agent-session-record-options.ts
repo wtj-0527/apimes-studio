@@ -1,5 +1,6 @@
 import { agentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { AgentSessionOptionsReplacement } from '../../../../shared/agent-session/options/protocol/agent-session-options-replacement'
+import { ULTRACODE_EFFORT } from '#shared/native-chat/input/session-options/native-chat-effort-levels'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import {
   AGENT_SESSION_MODEL_SWITCHED_PRESENTATION,
@@ -12,6 +13,7 @@ import type { AgentSessionModelOption } from '../../../../shared/agent-session/o
 import { effortOnModelPick } from '../../../apimes/apimes/apimes-effort-on-model-pick'
 
 export type LaunchOptionsStageTarget = {
+  expectedHomeKey?: string
   sessionId: string
   targetSelection: StructuredAgentSessionTargetSelection | null
 }
@@ -101,7 +103,10 @@ export function pickAgentSessionOption(
   record: AgentSessionRecord,
   { key, value, models, ...at }: AgentSessionOptionPick
 ): AgentSessionRecord {
-  const options = { ...record.options, [key]: value }
+  const { ultracode, ...set } = record.options ?? {}
+  // An older client turns Ultracode on by picking it as the level, over whatever was set before.
+  const replaced = ultracode === undefined || (key === 'effort' && value === ULTRACODE_EFFORT)
+  const options = { ...set, ...(replaced ? {} : { ultracode }), [key]: value }
   return replaceAgentSessionRecordOptions(record, {
     ...at,
     // APIMes: an effort the picked model does not offer moves to one it does.

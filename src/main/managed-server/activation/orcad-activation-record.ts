@@ -4,7 +4,7 @@ import {
   remoteInstallVersionDirRegex,
   APIMES_DAEMON_INSTALL_MODEL
 } from '../install/remote-install-model'
-import { errorMessage } from '../../../shared/errors/error-message'
+import { errorMessage } from '#shared/errors/error-message'
 
 export const APIMES_DAEMON_ACTIVATION_FILENAME = 'apimes-studiod-active.json'
 export const APIMES_DAEMON_ACTIVATION_SCHEMA_VERSION = 1

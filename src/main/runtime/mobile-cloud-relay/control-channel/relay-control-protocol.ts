@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
-import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import type { RawData } from 'ws'
 import {
   DeviceCredentialInstalledSchema,
   DeviceResumeConfirmedSchema
-} from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
+} from '#shared/remote-runtime/relay/mobile-relay-credential-contract'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 const OpaqueIdSchema = lazyZodSchema(() => z.string().min(1).max(128))

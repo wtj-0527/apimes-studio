@@ -1,8 +1,8 @@
+import { cleanCloudServiceOrigin } from '#shared/network/cloud-service-url'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
 import { apimesCloud } from '../../shared/branding/apimes-cloud'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
-import type { ConnectorCloud } from './connector-cloud'
+import type { ConnectorAccess } from '../../shared/bots/connector-access'
 
 // The connector's canonical host. connector.onorca.dev still serves the same service, so released
 // desktops that default to it keep working.
@@ -31,7 +31,9 @@ export function connectorOriginOverridden(env: NodeJS.ProcessEnv = process.env):
 }
 
 /** Whether this host offers no connector service: none in this build, or none for this account. */
-export function connectorServiceOff(cloud: Pick<ConnectorCloud, 'plan'> | null): boolean {
+export function connectorServiceOff(
+  cloud: { plan: { access: () => ConnectorAccess } } | null
+): boolean {
   // Only APIMes gates its connector on the account; upstream's is on whenever it has an address.
   return (
     currentConnectorOrigin() === null ||

@@ -32,7 +32,9 @@ export async function listAccountComputers(
     method: 'GET'
   })
   if (listed.ok) {
-    return listed.value.computers
+    const { computers, unreadableKeys, complete } = listed.value
+    // Rows of which none can be read never mean that there are none.
+    return computers.length > 0 || (complete && unreadableKeys.length === 0) ? computers : null
   }
   return listed.status === 403 || listed.status === 404 ? 'off' : null
 }

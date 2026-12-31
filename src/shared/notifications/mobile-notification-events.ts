@@ -1,7 +1,6 @@
-import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { AgentStatusState } from '../agent-status/contracts/agent-status-types'
 import type { StructuredAttentionOrigin } from '../agent-session/view/agent-session-attention'
-
+import type { ExecutionHostId } from '../execution-host/execution-host'
 import type { DeliveredNotificationIdentity } from './mobile-notification-identity'
 
 export type MobileNotificationDispatchEvent = {
@@ -29,6 +28,7 @@ export type MobileNotificationDispatchEvent = {
   attentionKey?: string
   structuredOrigin?: StructuredAttentionOrigin
 }
+
 export type MobileNotificationDismissEvent = {
   type: 'dismiss'
   notificationId: string
@@ -36,6 +36,7 @@ export type MobileNotificationDismissEvent = {
   notificationEpoch?: string
   dismissedDelivery?: DeliveredNotificationIdentity
 }
+
 export type MobileNotificationEvent =
   | MobileNotificationDispatchEvent
   | MobileNotificationDismissEvent

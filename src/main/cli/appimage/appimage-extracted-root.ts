@@ -10,7 +10,7 @@ import {
   appImageCacheDigest,
   appImageNamespaceKey,
   resolveAppImageCacheKey
-} from '../../../shared/desktop-distribution/appimage/appimage-cache-identity'
+} from '#shared/desktop-distribution/appimage/appimage-cache-identity'
 import {
   APPIMAGE_EXTRACTION_TIMEOUT_MS,
   getAppImageActiveExtractionPath,

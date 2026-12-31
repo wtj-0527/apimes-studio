@@ -26,6 +26,7 @@ import type { TerminalEditorCloseQueueController } from './use-terminal-editor-c
 export type TerminalEditorCloseDialogActionsInput = Pick<
   TerminalEditorCloseQueueController,
   | 'queuedEditorCloseTabId'
+  | 'isQueuedPinConfirmed'
   | 'isWindowClosePrompt'
   | 'cancelNativeWindowClose'
   | 'advanceEditorCloseQueue'
@@ -66,6 +67,7 @@ export function useTerminalEditorCloseDialogActions(
   const {
     advanceEditorCloseQueue,
     queuedEditorCloseTabId,
+    isQueuedPinConfirmed,
     isWindowClosePrompt,
     cancelNativeWindowClose,
     closedReactionsRef,
@@ -102,6 +104,7 @@ export function useTerminalEditorCloseDialogActions(
       const detail: EditorSaveAndCloseDetail = {
         fileId,
         tabId,
+        pinConfirmed: isQueuedPinConfirmed(fileId),
         onNotClosed: (reason) => {
           notClosedReason = reason
           resolve(false)
@@ -157,6 +160,7 @@ export function useTerminalEditorCloseDialogActions(
   }, [
     advanceEditorCloseQueue,
     queuedEditorCloseTabId,
+    isQueuedPinConfirmed,
     isWindowClosePrompt,
     inFlightSaveFileIdRef,
     isClosingRef,
@@ -186,7 +190,7 @@ export function useTerminalEditorCloseDialogActions(
     const tab = tabId ? editorCloseTarget(state, tabId).tab : undefined
     if (tabId && (!tab || !editorTabNeedsSavePrompt(state, tab))) {
       if (tab) {
-        state.closeUnifiedTab(tab.id)
+        state.closeUnifiedTab(tab.id, { pinConfirmed: isQueuedPinConfirmed(fileId) })
       }
     } else {
       await discardEditorFileChangesAndClose(fileId, tabId)
@@ -197,6 +201,7 @@ export function useTerminalEditorCloseDialogActions(
   }, [
     advanceEditorCloseQueue,
     queuedEditorCloseTabId,
+    isQueuedPinConfirmed,
     isWindowClosePrompt,
     isClosingRef,
     releaseCloseDialogGuardAfterDebounce,
@@ -238,7 +243,8 @@ export function useTerminalEditorCloseDialogActions(
       if (onClosed) {
         closedReactionsRef.current.set(fileId, onClosed)
       }
-      queueEditorCloseRequests([customEvent.detail.tabId ?? fileId])
+      const { tabId, pinConfirmed } = customEvent.detail
+      queueEditorCloseRequests([tabId ?? fileId], pinConfirmed)
     }
     window.addEventListener(
       APIMES_STUDIO_EDITOR_REQUEST_FILE_CLOSE_EVENT,

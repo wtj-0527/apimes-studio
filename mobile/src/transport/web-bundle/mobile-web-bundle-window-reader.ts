@@ -4,14 +4,15 @@ import { pairedE2EENativeCodec } from '../encryption/paired-e2ee-native-codec'
 import {
   mobileWebBundleBrotliRangeRead,
   mobileWebBundleChunkRead,
-  mobileWebBundlePackRead,
-  mobileWebBundleRangeRead
+  mobileWebBundleRangeRead,
+  mobileWebBundlePackRead
 } from './mobile-web-bundle-operations'
 import { decodeMobileWebBundleRange } from './mobile-web-bundle-range-decode'
 import {
-  pageOpeningAssets,
+  mobileWebBundleAssets,
   type MobileWebBundleAssetRead,
-  type MobileWebBundleManifestReply
+  type MobileWebBundleManifestReply,
+  pageOpeningAssets
 } from './mobile-web-bundle-reply-schemas'
 import { MobileWebBundleFetchError } from './mobile-web-bundle-fetch-refusal'
 import type { RpcClient } from '../rpc/rpc-client-contract'
@@ -147,7 +148,7 @@ function brotliStreamLengths(
     return new Map()
   }
   return new Map(
-    opened.manifest.assets.flatMap((asset) =>
+    mobileWebBundleAssets(opened.manifest).flatMap((asset) =>
       asset.brotliByteLength !== undefined && asset.brotliByteLength < asset.byteLength
         ? [[asset.path, asset.brotliByteLength] as const]
         : []

@@ -9,6 +9,7 @@ import {
   type LaunchPlace,
   type PlaceNavigationState
 } from './launch-place'
+import { markLaunchReopened } from './launch-reopened'
 
 export const LAUNCH_PLACE_KEY = appKey('launchPlace:v1')
 
@@ -40,6 +41,7 @@ export function decideLaunchPlace(restored: LaunchPlace | null): void {
     return
   }
   decided = true
+  markLaunchReopened(restored?.href != null)
   tab = restored?.tab ?? tab
   attempts = restored?.attempts ?? 0
   resolveDecision(restored?.tab ?? null)
@@ -114,6 +116,11 @@ export function settleLaunchPlace(): void {
   saveLaunchPlace()
 }
 
+/** The Home tab in view, for a page that takes Home over from another. */
+export function currentHomeTab(): string {
+  return tab
+}
+
 export function recordHomeTab(next: string): void {
   if (decided && next !== tab) {
     tab = next
@@ -122,7 +129,7 @@ export function recordHomeTab(next: string): void {
 }
 
 /** Records the session this screen's page shows; the native route doesn't follow the page's own hops. */
-export function useRecordedPageSession(): (href: string) => void {
+export function useRecordedPageSession(): (href: string, trail?: readonly string[]) => void {
   const { key } = useRoute()
   useEffect(
     () => () => {
@@ -130,8 +137,8 @@ export function useRecordedPageSession(): (href: string) => void {
     },
     [key]
   )
-  return (href) => {
-    const session = pageSessionAfter(pageSessions.get(key) ?? null, href)
+  return (href, trail) => {
+    const session = pageSessionAfter(pageSessions.get(key) ?? null, href, trail)
     if (session === null) {
       pageSessions.delete(key)
     } else {

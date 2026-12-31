@@ -1,0 +1,128 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import ts from 'typescript-api'
+
+// Upstream's sites, storage names and dot files in product code. A merge brings new ones in silently:
+// a link to Orca's servers, or a file one side writes as ours and the other still reads as `.orca-…`.
+const RULES = {
+  // Orca's sites, repositories and mailbox.
+  url: /(?:[\w-]+\.)*\bon?orca\.dev\b|\borca\.dev\b|\bstably\.ai\b|\bstablyai\/[\w-]+/i,
+  // `orca:name` and `orca.name` keys: saved data, window events, locks.
+  storage:
+    /^orca[:.](?!(?:yaml|exe|cmd|d\.ts|dev)\b|(?:chat|hooks|panels)[.\s])[\w-]+(?:[.:][\w-]+)*/,
+  // `.orca` folders and `.orca-…` / `.orcad-…` files.
+  file: /(?:^|[/\\])\.orcad?(?![A-Za-z])[\w.-]*/
+}
+// These rename what they are given.
+const RENAMING_CALLS =
+  /^(?:applyApimes(?:Agent)?Brand|appKey|eitherAppName(?:End)?|orca(?:FileName|PartitionName|MarkerText|HeaderName)|t|translate|withOrcaHomeDir)$/
+const SKIPPED =
+  /\.(?:test|test-fixtures?|fixture|spec)\.|-(?:test-)?fixtures?(?:-[\w-]+)?\.|fixture-|test-(?:fakes|support)|\/testing\/|\/component-fixtures\/|-eval\/|bundled-skill-guides/
+// The files that define what the names become.
+const DEFINITIONS =
+  /^src\/shared\/branding\/apimes-(?:brand|cloud|legacy-machine|links|machine-names)\.ts$/
+
+export function upstreamNameExceptions() {
+  const path = fileURLToPath(new URL('./upstream-name-exceptions.json', import.meta.url))
+  return JSON.parse(readFileSync(path, 'utf8'))
+}
+
+function renamed(node) {
+  const parent = ts.isTemplateSpan(node.parent)
+    ? node.parent.parent
+    : ts.isTemplateExpression(node.parent)
+      ? node.parent
+      : node
+  const owner = parent.parent
+  return (
+    (ts.isTaggedTemplateExpression(owner) && owner.tag.getText() === 'agentText') ||
+    (ts.isCallExpression(owner) &&
+      RENAMING_CALLS.test(owner.expression.getText().split('.').pop() ?? ''))
+  )
+}
+
+/** `[rule, line, name]` for each upstream name `source` writes itself. */
+export function upstreamNames(file, source) {
+  if (
+    !/^(?:src|mobile\/(?:src|app))\/.*\.[cm]?[jt]sx?$/.test(file) ||
+    SKIPPED.test(file) ||
+    DEFINITIONS.test(file) ||
+    !/orca|stably/i.test(source)
+  ) {
+    return []
+  }
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
+  const found = []
+  const visit = (node) => {
+    if (
+      (ts.isStringLiteralLike(node) ||
+        ts.isTemplateHead(node) ||
+        ts.isTemplateMiddle(node) ||
+        ts.isTemplateTail(node)) &&
+      !renamed(node)
+    ) {
+      for (const [rule, pattern] of Object.entries(RULES)) {
+        const name = pattern.exec(node.text)?.[0].replace(/^[/\\]/, '')
+        if (name) {
+          found.push([rule, tree.getLineAndCharacterOfPosition(node.getStart()).line + 1, name])
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return found
+}
+
+/** Names without a written reason, and reasons whose name is gone. */
+export function upstreamNameFindings(sources) {
+  const allowed = new Map()
+  for (const [rule, reasons] of Object.entries(upstreamNameExceptions())) {
+    for (const uses of Object.values(reasons)) {
+      for (const use of uses) {
+        allowed.set(`${rule} ${use}`, false)
+      }
+    }
+  }
+  const findings = []
+  for (const [file, source] of sources) {
+    for (const [rule, line, name] of upstreamNames(file, source)) {
+      // A folder entry covers a whole folder of example text.
+      const key = [
+        `${rule} ${file} ${name}`,
+        `${rule} ${file.replace(/[^/]+$/, '*')} ${name}`
+      ].find((candidate) => allowed.has(candidate))
+      if (key) {
+        allowed.set(key, true)
+      } else {
+        findings.push([file, line, `upstream ${rule} name: ${name}`])
+      }
+    }
+  }
+  for (const [key, used] of allowed) {
+    if (!used) {
+      findings.push(['config/scripts/branding/upstream-name-exceptions.json', 1, `unused: ${key}`])
+    }
+  }
+  return findings
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const files = execFileSync('git', ['ls-files', '-z', 'src', 'mobile/src', 'mobile/app'], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024
+  })
+    .split('\0')
+    .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && existsSync(file))
+  const findings = upstreamNameFindings(files.map((file) => [file, readFileSync(file, 'utf8')]))
+  for (const [file, line, text] of findings) {
+    console.error(file, line, text)
+  }
+  if (findings.length > 0) {
+    console.error(
+      "Use this app's own name (apimes-machine-names.ts, apimes-cloud.ts, appKey), or list it with its reason in config/scripts/branding/upstream-name-exceptions.json."
+    )
+    process.exitCode = 1
+  }
+}

@@ -4,11 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  CONNECTOR_CLOUD_BOT_SHARES_FEATURE,
-  CONNECTOR_ITEM_ASK_CARD_FEATURE,
-  CONNECTOR_ITEM_ASK_CARD_REFRESH_FEATURE
-} from '../../shared/connector-cloud-features'
+import { CONNECTOR_CLOUD_BOT_SHARES_FEATURE } from '../../shared/connector-cloud-features'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
 import { withTeamSharingOn } from '../bots/team-share/team-sharing-switch.test-fixture'
@@ -35,11 +31,16 @@ describe('the hello and held messages', () => {
       phoneAccess: { renew: vi.fn(), teammates: {}, phones: {} },
       botShareDevices: { getE2EEPublicKey: () => 'key' }
     }
-    const lists = (runtime: object, kind: 'desktop' | 'serve' = 'desktop') => {
+    const lists = (parts: object, kind: 'desktop' | 'serve' = 'desktop') => {
       const machine = fakeMachine(() => null)
       machine.takesSharePhones = () =>
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: it reads only these two fields.
-        takesSharePhones({ ...ready, ...runtime } as unknown as OrcaRuntimeService, kind)
+        takesSharePhones(
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: it reads only these two fields.
+          {
+            parts: { host: { ...ready, ...parts }, bots: { ...ready, ...parts } }
+          } as unknown as OrcaRuntimeService,
+          kind
+        )
       const { body } = connectorHello(machine, connectorHelloSaid(machine, null))
       return JSON.stringify(body.features).includes('"shares.phones"')
     }
@@ -72,8 +73,8 @@ describe('the hello and held messages', () => {
       wsPort: 0
     })
     let refreshes = 0
-    runtime.onBotShareHostKeyReady(() => refreshes++)
-    const hostKey = () => runtime.botShareDevices?.getE2EEPublicKey() ?? null
+    runtime.parts.bots.onBotShareHostKeyReady(() => refreshes++)
+    const hostKey = () => runtime.parts.host.botShareDevices?.getE2EEPublicKey() ?? null
     try {
       const before = helloOf(hostKey)
       expect(before.features).toContain(CONNECTOR_CLOUD_BOT_SHARES_FEATURE)
@@ -87,41 +88,5 @@ describe('the hello and held messages', () => {
       await server.stop()
       rmSync(userDataPath, { recursive: true, force: true })
     }
-  })
-
-  it('advertises item.ask.card only when opted in and itemAnswer is wired, and changes ConnectorHelloSaid live', () => {
-    let optedIn = false
-    const withoutHandler = fakeMachine(() => null)
-    withoutHandler.itemAskCardsEnabled = () => true
-    const withoutSaid = connectorHelloSaid(withoutHandler, null)
-    expect(withoutSaid.itemAskCard).toBe(false)
-    const { body: withoutBody } = connectorHello(withoutHandler, withoutSaid)
-    expect(withoutBody.features).not.toContain(CONNECTOR_ITEM_ASK_CARD_FEATURE)
-
-    // Default OFF: even with itemAnswer wired, item.ask.card stays omitted until opted in.
-    const machine = fakeMachine(() => null)
-    machine.itemAnswer = async () => ({ outcome: 'accepted' })
-    machine.itemAskCardsEnabled = () => optedIn
-    const offSaid = connectorHelloSaid(machine, null)
-    expect(offSaid.itemAskCard).toBe(false)
-    const { body: offBody } = connectorHello(machine, offSaid)
-    expect(offBody.features).not.toContain(CONNECTOR_ITEM_ASK_CARD_FEATURE)
-    expect(offBody.features).toContain(CONNECTOR_ITEM_ASK_CARD_REFRESH_FEATURE)
-
-    // Toggle OFF -> ON: ConnectorHelloSaid changes so helloIfOwed triggers a live PUT /hello.
-    optedIn = true
-    const onSaid = connectorHelloSaid(machine, null)
-    expect(onSaid.itemAskCard).toBe(true)
-    expect(JSON.stringify(onSaid)).not.toBe(JSON.stringify(offSaid))
-    const { body: onBody } = connectorHello(machine, onSaid)
-    expect(onBody.features).toContain(CONNECTOR_ITEM_ASK_CARD_FEATURE)
-
-    // Toggle ON -> OFF: ConnectorHelloSaid changes back and stops advertising item.ask.card.
-    optedIn = false
-    const backOffSaid = connectorHelloSaid(machine, null)
-    expect(backOffSaid.itemAskCard).toBe(false)
-    expect(JSON.stringify(backOffSaid)).toBe(JSON.stringify(offSaid))
-    const { body: backOffBody } = connectorHello(machine, backOffSaid)
-    expect(backOffBody.features).not.toContain(CONNECTOR_ITEM_ASK_CARD_FEATURE)
   })
 })

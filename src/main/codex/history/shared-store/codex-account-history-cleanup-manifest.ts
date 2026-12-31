@@ -2,9 +2,8 @@ import { randomUUID } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
-import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
-import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
-import { renameFileWithWindowsRetryAsync } from '../../../../shared/file-write/windows-retry-file-operations'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
 import { withFileTransactionLock } from '../../../filesystem/file-transaction-lock'
 import { lstatIfPresent } from '../../../filesystem/merged-directory-link'
 import { MANIFEST_VERSION, isCurrentManifest } from './codex-account-history-cleanup-manifest-shape'
@@ -17,6 +16,7 @@ import {
   HISTORY_CLEANUP_STAMP
 } from './codex-account-history-cleanup-stamp'
 import { readEntries, regularFiles } from './codex-account-history-folder-listing'
+import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 /** In each account home: the old data sharing left behind, kept until a later release deletes it. */
 export const HISTORY_CLEANUP_MANIFEST = '.apimes-studio-history-cleanup.json'
@@ -28,7 +28,7 @@ export const SET_ASIDE_ROLLOUTS_DIR = '.apimes-studio-set-aside-rollouts'
  */
 export const COPIES_TRASH_DIR = '.apimes-studio-copies-trash.apimes-studio-profile-merge'
 /** The account's own databases from before sharing stopped; kept, never read again. */
-export const PRE_SHARE_DATABASES_DIR = orcaFileName('.orca-pre-share-db')
+export const PRE_SHARE_DATABASES_DIR = orcaFileName('.apimes-studio-pre-share-db')
 export const CODEX_DATABASE_FILE = /\.sqlite(?:-wal|-shm)?$/
 
 /** `path` is relative to its home with `/` separators. */

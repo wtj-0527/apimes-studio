@@ -3,8 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as PrereleaseFeed from '../releases/updater-prerelease-feed'
 import { UpdaterSetup } from './updater-setup'
 
-type FakeToken = { cancelled: boolean; onCancel: (() => void) | null; cancel: () => void }
-
 const { autoUpdater, nativeUpdater } = await vi.hoisted(async () => {
   const { EventEmitter } = await import('node:events')
   return {
@@ -25,24 +23,13 @@ vi.mock('electron', () => ({
   powerMonitor: new EventEmitter()
 }))
 vi.mock('../electron-updater-loader', () => ({
-  loadElectronAutoUpdater: () => autoUpdater,
-  createUpdateCancellationToken: (): FakeToken => {
-    const token: FakeToken = {
-      cancelled: false,
-      onCancel: null,
-      cancel: () => {
-        token.cancelled = true
-        token.onCancel?.()
-      }
-    }
-    return token
-  }
+  loadElectronAutoUpdater: () => autoUpdater
 }))
 vi.mock('../mac-install/macos-shipit-scheduling', () => ({ configureMacShipItScheduling: vi.fn() }))
 vi.mock('../linux-package/linux-update-package-type', () => ({
   getLinuxPackageType: () => 'non-root',
   getLinuxRootPackageType: () => null,
-  isExternallyManagedLinuxInstall: () => false
+  isExternallyManagedLinuxInstall: async () => false
 }))
 vi.mock('../nudges/nudge-campaign', () => ({ fetchNudge: async () => null }))
 vi.mock('../releases/updater-prerelease-feed', async (original) => ({

@@ -33,7 +33,7 @@ Open a guide with `STUDIO skills get apimes-studio-cli --reference <name>` only 
 
 ## Leaving a thread (`--leave-thread`)
 
-When the person asking you in a Slack, Discord, Feishu/Lark, or Telegram group thread directly wants you to leave it (stop following, stop listening, go quiet here, in any words or language):
+When the person asking you in a chat app's group thread directly wants you to leave it (stop following, stop listening, go quiet here, in any words or language):
 
 1. First answer or handle anything else in their message.
 2. Run `STUDIO bot reply --leave-thread`. APIMes Studio stops waking you in this thread until someone `@`-mentions you there (or replies directly to you on Telegram). It affects only you and only this thread, and APIMes Studio posts the confirmation itself.

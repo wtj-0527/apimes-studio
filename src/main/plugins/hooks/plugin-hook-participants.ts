@@ -1,3 +1,4 @@
+import type { TerminalRecordsPart } from '../../runtime/terminal/records/terminal-records-part'
 import type { PluginHookName } from '../../../shared/plugins/contributions/plugin-hook-contribution'
 import {
   isInvalidDiscoveredPlugin,
@@ -10,9 +11,9 @@ import {
   type PluginHookChainOutcome
 } from '../../../shared/plugins/workers/plugin-hook-chain'
 import {
-  boundedAgentPreparation,
   setPluginHookRunner,
-  type PluginHookRunner
+  type PluginHookRunner,
+  boundedAgentPreparation
 } from './plugin-hook-dispatch'
 import type { PluginService } from '../plugin-service'
 import { setAgentToolHookTerminalResolver } from '../../agent-hooks/tool-events/agent-tool-call-reader'
@@ -121,10 +122,10 @@ export function createPluginHookRunner(context: PluginHookHostContext): PluginHo
 /** Points Orca's hook sites at this service's plugins, through the same path events take. */
 export function installPluginHookRunner(
   service: Pick<PluginService, 'eventDelivery' | 'options' | 'whenReady'>,
-  runtime?: { getTerminalHandleForPaneKey(paneKey: string): string | null }
+  records?: Pick<TerminalRecordsPart, 'getTerminalHandleForPaneKey'>
 ): void {
   setAgentToolHookTerminalResolver(
-    runtime ? (paneKey) => runtime.getTerminalHandleForPaneKey(paneKey) : null
+    records ? (paneKey) => records.getTerminalHandleForPaneKey(paneKey) : null
   )
   const context = {
     ...service.eventDelivery,

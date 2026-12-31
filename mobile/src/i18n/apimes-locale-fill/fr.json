@@ -1,10 +1,46 @@
 {
-  "chat": {
-    "queuedMessages": {
-      "stopCommands": "Arrêter toutes les commandes pour passer à {{agent}}",
-      "stopCommandsConfirm": "Tout arrêter",
-      "stopCommandsTitle": "Arrêter toutes les commandes {{from}} en arrière-plan pour que ce chat passe à {{agent}} ?",
-      "stopCommandsWarning": "Cela inclut toutes les commandes en cours quand Codex traite la demande, même celles lancées après votre confirmation. Les serveurs de développement peuvent s’arrêter et ne redémarreront pas d’eux-mêmes. Votre message reste en file d’attente."
+  "activity": {
+    "empty": {
+      "body": "Vous trouverez ici les agents qui ont besoin de vous, les tours terminés et les demandes des bots.",
+      "caughtUp": "Vous êtes à jour",
+      "itemsFailed": "Impossible de charger certains éléments des bots",
+      "loading": "Chargement de l’activité…",
+      "noComputerBody": "L’activité s’affichera ici dès qu’un ordinateur se connectera.",
+      "noUnread": "Aucune activité non lue",
+      "pairComputer": "Appairez un ordinateur pour voir son activité ici."
+    },
+    "options": {
+      "clearRead": "Effacer les éléments lus",
+      "localClear": "Effacé ici. Synchronisation avec les autres appareils non confirmée."
+    }
+  },
+  "home": {
+    "bots": {
+      "cantReachMany": "Impossible de joindre {{count}} ordinateurs. Leurs bots s’afficheront une fois la connexion rétablie."
+    },
+    "more": {
+      "alwaysFirst": "Toujours en premier",
+      "artifactsNeedsComputer": "Connectez un ordinateur avec des artefacts pour les voir",
+      "artifactsOn": "Ouvrir les artefacts sur",
+      "hostsChanged": "Les ordinateurs connectés ont changé. Réessayez.",
+      "inMore": "Dans « Plus »",
+      "reorderExplainerTop4": "Faites glisser pour réorganiser. Les 4 premiers s’affichent dans la barre d’onglets.",
+      "resetOrder": "Réinitialiser",
+      "saveFailed": "Impossible d’enregistrer l’ordre des onglets. L’ordre précédent a été rétabli.",
+      "tasksNeedsComputer": "Connectez un ordinateur pour voir ses tâches"
+    },
+    "tabs": {
+      "activity": "Activité",
+      "more": "Plus",
+      "usage": "Utilisation"
+    },
+    "usage": {
+      "pairComputer": "Appairez un ordinateur pour voir l'utilisation des comptes d'agent."
+    }
+  },
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "Vérifiez que votre ordinateur n'est pas en veille et qu'APIMes est en cours d'exécution"
     }
   }
 }

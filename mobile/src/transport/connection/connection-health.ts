@@ -60,6 +60,14 @@ export function relayHostCopy(t: Translate): Record<
         'On the same network you can still connect directly.'
       )
     },
+    'host-unresponsive': {
+      kind: 'unreachable',
+      label: () => t('connection.connectionHealth.connectFailed', "Can't connect"),
+      detail: t(
+        'worktree.hostWorkspaceListStates.checkHost',
+        'Check that your computer is awake and APIMes is running'
+      )
+    },
     'daily-limit': {
       kind: 'unreachable',
       label: () => t('apimes.relayPlan.dailyLimitLabel', 'Today’s Relay traffic is used up'),
@@ -307,6 +315,18 @@ export function isPairingGone(verdict: ConnectionVerdict): boolean {
 
 export function isConnectionDialing(verdict: ConnectionVerdict): boolean {
   return verdict.kind === 'normal' && verdict.dialing === true
+}
+
+/** The computer is only off, which is no problem to colour or explain in passing. */
+export function isComputerOff(verdict: ConnectionVerdict | undefined): boolean {
+  return verdict?.kind === 'unreachable' && verdict.relay === 'host-offline'
+}
+
+/** The label where the computer's name is already beside it. */
+export function verdictLabelBesideName(verdict: ConnectionVerdict, t: Translate): string {
+  return isComputerOff(verdict)
+    ? t('agents.sections.offline', 'Offline')
+    : verdictDisplayLabel(verdict, t)
 }
 
 export function verdictDisplayLabel(verdict: ConnectionVerdict, t: Translate): string {

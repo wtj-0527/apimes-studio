@@ -1,7 +1,3 @@
-import { translate } from '../../i18n/mobile-i18n'
-import { showPassOf } from '../../account/computers/phone-pass'
-import { isKeptInBackground } from './background-kept-hosts'
-import type { RoutePreferences } from './peer-route-policy'
 import { randomSecureBytes } from '../../platform/random-secure-bytes'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
 import type { ForegroundNudgeReason } from './connection-state'
@@ -26,6 +22,7 @@ import {
   recordHostGoodPath
 } from './host-path-memory'
 import { upgradeDirectMobileRelay } from '../relay/mobile-relay-direct-upgrade'
+import { verificationProbeLog } from '../../diagnostics/connection/direct-connection-log'
 import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
 import { directProbeTimeoutMsForEndpoint } from '../relay/mobile-direct-return-probe'
 import { MobileRelayDirectUpgradeController } from '../relay/mobile-relay-direct-upgrade-controller'
@@ -37,6 +34,14 @@ import {
   type HostDirectEndpointFollower
 } from './host-direct-endpoint-follower'
 import { prepareMobileDeviceKeyAuthSession } from '../encryption/mobile-device-key-auth-session'
+import { showPassOf } from '../../account/computers/phone-pass'
+import {
+  getCachedRelayBackgroundGraceMs,
+  loadRelayBackgroundGraceMs
+} from '../../storage/preferences'
+import { translate } from '../../i18n/mobile-i18n'
+import { isKeptInBackground } from './background-kept-hosts'
+import type { RoutePreferences } from './peer-route-policy'
 
 export type EndpointLifecycle = {
   setForeground(foreground: boolean, fromBackground?: boolean): void
@@ -69,7 +74,8 @@ export function startMobileEndpointLifecycle(
     client: logical,
     hostId: initialHost.id,
     saved: initialHost,
-    openDirect: (endpoint) => openHostDirect(initialHost, endpoint, onLog, downloadSignal),
+    openDirect: (endpoint) =>
+      openHostDirect(initialHost, endpoint, verificationProbeLog(onLog), downloadSignal),
     allowDirect,
     isForeground: () => foreground && !isKeptInBackground(initialHost.id),
     onRelay: () => logical.getActivePath() === 'relay',
@@ -216,6 +222,8 @@ function createSupervisor(
   allowDirect: boolean,
   downloadSignal?: AbortSignal
 ): MobileEndpointSupervisor {
+  // Warm the saved background grace ahead of the first background switch.
+  void loadRelayBackgroundGraceMs()
   return new MobileEndpointSupervisor(logical, host.id, relay, {
     openDirect: () => openHostDirect(host, directEndpoints.directEndpoint(), onLog, downloadSignal),
     // Getters: each return probe reads the saved endpoint, which follows a moved desktop.
@@ -262,6 +270,10 @@ function createSupervisor(
     now: Date.now,
     randomBytes: randomSecureBytes,
     setTimer: defaultScheduleTimer,
-    clearTimer: defaultCancelTimer
+    clearTimer: defaultCancelTimer,
+    getGraceMs: () => {
+      void loadRelayBackgroundGraceMs()
+      return getCachedRelayBackgroundGraceMs()
+    }
   })
 }

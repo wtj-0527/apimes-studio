@@ -1,7 +1,4 @@
 import { newestNativeChatUserTurnKey } from './native-chat-live-turn-membership'
-// Share desktop/mobile keys anchored on the opening user entry or provider-resumed turn record.
-// Explicit conversation/missing-turn scopes own no turn; legacy hosts fall back to journal order, then position.
-
 import { agentJournalSubmissionKey } from '../../../agent-session/journal/agent-session-journal-item-key'
 import { isRootAgentJournalItem } from '../../../agent-session/journal/agent-session-journal-producer'
 import { isQueuedAgentJournalSubmission } from '../../../agent-session/requests/agent-session-queued-submission'
@@ -25,11 +22,13 @@ import { inSendOrder } from '../pending-sends/native-chat-send-order'
 import { runningStructuredAgentSessionTurnScope } from '../../../agent-session/view/structured-agent-session-live-turn'
 import { nativeChatOpeningTurnKey } from './native-chat-messages-waiting-behind-live-turn'
 import type { AgentSessionLatestTurn } from '../../../agent-session/agent-session-wire'
+import { nativeChatTurnRowAttribution } from './native-chat-turn-row-attribution'
 import {
   nativeChatActionCardsLast,
   type NativeChatActionCardHold
 } from './native-chat-action-cards'
-import { nativeChatTurnRowAttribution } from './native-chat-turn-row-attribution'
+// Share desktop/mobile keys anchored on the opening user entry or provider-resumed turn record.
+// Explicit conversation/missing-turn scopes own no turn; legacy hosts fall back to journal order, then position.
 
 /** Turn scopes identify hosts that also run /compact through the send path; older hosts omit them. */
 export function hostStatesTurnScopes(items: readonly AgentJournalRenderItem[]): boolean {
@@ -51,7 +50,7 @@ export type NativeChatTurnJournal = {
 export function structuredAgentTurnAnchors(
   items: readonly AgentJournalRenderItem[],
   submissions: readonly AgentJournalSubmission[] = [],
-  /** Anchored too while it runs with its record above the loaded rows; nothing loaded precedes it. */
+  /** Anchored too when its record is above the loaded rows; nothing loaded precedes it. */
   latestTurn?: AgentSessionLatestTurn | null
 ): ReadonlyMap<string, string> {
   const userItemIds = new Set<string>()
@@ -159,12 +158,14 @@ export function structuredAgentTurnAnchors(
     anchors.set(item.itemId, anchor)
     inFlightSinceLastTurn = null
   }
-  // Only while running: an ended turn's tail would otherwise regroup when the next turn opens.
-  if (latestTurn?.turn.state === 'running' && !anchors.has(latestTurn.itemId)) {
-    anchors.set(
-      latestTurn.itemId,
-      anchorOf(latestTurn.itemId, latestTurn.turn, userItemIds, aliases, steeredInto, null, null)
-    )
+  // A long turn's tail can load without its record; anchor it running or settled.
+  for (const unloaded of [latestTurn, latestTurn?.unloadedPrevious]) {
+    if (unloaded && !anchors.has(unloaded.itemId)) {
+      anchors.set(
+        unloaded.itemId,
+        anchorOf(unloaded.itemId, unloaded.turn, userItemIds, aliases, steeredInto, null, null)
+      )
+    }
   }
   return anchors
 }
@@ -233,7 +234,7 @@ export type NativeChatTurnMembership = {
   drawOrder: readonly number[] | null
   /** `turnKeys`, with the turn each action card was raised during. */
   cardKeys?: readonly (string | undefined)[]
-  /** Live key whose record is unloaded; its loaded tail must not be totaled as a complete turn. */
+  /** Key whose record is unloaded; its loaded tail must not be totaled as a complete turn. */
   partialTurnKey?: string
   /** Rows whose source cannot identify a turn, including when live work has no anchor yet. */
   unresolvedRowIds?: ReadonlySet<string>
@@ -296,7 +297,10 @@ export function nativeChatTurnMembership(
     byItem.set(item.itemId, item.turnScope)
   })
   const scopes = nativeChatTurnRowAttribution(messages, journal.items, byItem)
-  const runningRecordLoaded = running.kind === 'turn' && scopes.has(running.turnItemId)
+  const unloadedTurn = [journal.latestTurn, journal.latestTurn?.unloadedPrevious].find(
+    (turn) => turn && !scopes.has(turn.itemId)
+  )
+  const partialTurnKey = unloadedTurn ? anchors.get(unloadedTurn.itemId) : undefined
   const unresolvedRowIds = new Set<string>()
   const turnKeys = messages.map((message) => {
     const scope = scopes.get(message.id)
@@ -342,7 +346,7 @@ export function nativeChatTurnMembership(
       nativeChatTurnDrawOrder(messages, turnKeys, anchoring),
       runningKey
     ),
-    ...(runningKey !== undefined && !runningRecordLoaded ? { partialTurnKey: runningKey } : {})
+    ...(partialTurnKey !== undefined ? { partialTurnKey } : {})
   }
 }
 

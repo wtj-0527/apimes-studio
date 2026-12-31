@@ -13,7 +13,7 @@ import type { UpdateCheckVariant } from './updater-types'
 
 export type UpdaterSettingsSource = {
   getLastUpdateCheckAt?: () => number | null
-  setLastUpdateCheckAt?: (timestamp: number) => void
+  setLastUpdateCheckAt?: (timestamp: number | null) => void
   getReleaseChannelOverride?: () => ReleaseChannel | null
   getTeamUpdatePolicy?: () => TeamUpdatePolicy | undefined
   getUpdateDelayDays?: () => number
@@ -71,6 +71,10 @@ export class UpdaterSettings {
     await this.source.dismissVersion?.(version)
   }
 
+  clearLastCheckAt(): void {
+    this.source.setLastUpdateCheckAt?.(null)
+  }
+
   isTeamUpdatesDisabled(): boolean {
     return isTeamUpdatesDisabled(this.teamPolicy(), app.getVersion())
   }
@@ -109,7 +113,7 @@ export class UpdaterSettings {
     }
     const localMode =
       this.source.getAutomaticUpdateMode?.() ??
-      (this.source.getAutomaticUpdates?.() ? 'auto' : 'notify')
+      (this.source.getAutomaticUpdates?.() === false ? 'notify' : 'auto')
     if (
       localMode === 'off' &&
       (team?.forceUpdates === true || requiredMinimumVersion(team, currentVersion) !== undefined)

@@ -2,10 +2,10 @@
 // by QR code has no accountPhone, and nothing here applies to it. One instance keeps the owner's own
 // phones and another the teammates' phones, each only its own devices and passes.
 import {
-  PHONE_REMOVED_NOTICE,
   RENEW_PHONE_PASS_METHOD,
-  type RenewPhonePassResult
-} from '../../../../../shared/phone-pass-contract'
+  type RenewPhonePassResult,
+  PHONE_REMOVED_NOTICE
+} from '#shared/phone-pass-contract'
 import type { PhoneAccountAccess } from '../../../../phone-account-access/phone-account-access'
 import type { AuthenticatedMobileSocket } from '../../mobile/mobile-socket-wiring'
 import type { PhonePass } from '../../../../phone-account-access/phone-pass-verifier'

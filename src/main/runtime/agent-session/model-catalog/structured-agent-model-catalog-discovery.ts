@@ -8,12 +8,12 @@ import type { CodexModelCatalogProbeDeps } from '../../../codex/structured/catal
 import type { AgentModelCatalogDiscovery } from '../../../native-chat/agent-model-catalog/agent-model-catalog-discovery'
 import type { StructuredAgentModelCatalogContext } from '../installation/structured-agent-runtime-registration-types'
 import type { StructuredAgentSessionRuntimeDeps } from '../installation/structured-agent-session-runtime-contract'
+import { lazyModelCatalogProbe } from './lazy-model-catalog-probe'
 import {
   ownListingAcpEnv,
   ownListingCodexArgs,
   ownListingEnv
 } from '../../../apimes/apimes/apimes-own-catalog-listing'
-import { lazyModelCatalogProbe } from './lazy-model-catalog-probe'
 
 /** Claude's overlay, laid over its base env minus an inherited config dir; absent when none. */
 export function claudeLaunchEnvOverlay(
@@ -83,6 +83,7 @@ export function claudeModelCatalogDiscovery(
   const probeDeps: ClaudeModelCatalogProbeDeps = {
     ...claudeListingDeps(context),
     ...ownListingClaudeEnv(context.deps),
+    ...(context.deps.claudeCliFlags ? { cliFlags: context.deps.claudeCliFlags } : {}),
     resolveLaunchArgs: () => context.deps.resolveLaunchArgs('claude')
   }
   return {
@@ -115,7 +116,6 @@ export function acpModelCatalogDiscovery(
   }
   const probeDeps: AcpModelCatalogProbeDeps = {
     resolveEnvironment: environment.resolveBaseEnvironment,
-    resolveSavedEnvironment: () => environment.resolveBaseEnvironment(true),
     refreshEnvironmentAfterMiss: environment.refreshAfterMissingProgram,
     dataDirectory: deps.stateDirectory,
     ...(deps.resolveAgentLaunchEnv

@@ -122,8 +122,9 @@ it('cuts rows below a fast scroll without moving the reader when some of them dr
     scroller.append(box)
     scroller.getBoundingClientRect = () => new DOMRect(0, 0, 320, VIEW)
     Object.defineProperty(scroller, 'clientHeight', { value: VIEW })
+    const motion = { scope: 'chat', top: 0, dir: 'up' as const, width: 320 }
     const cur = { first: 0, last, opening: 96, rows, keys, indexOf, rowHeights }
-    return stepMobileNativeChatWindow(scroller, cur, false, 'up', false).nextLast
+    return stepMobileNativeChatWindow(scroller, cur, false, motion, false).nextLast
   }
   const last = step(rows.length)
   expect(last).toBeLessThan(rows.length)

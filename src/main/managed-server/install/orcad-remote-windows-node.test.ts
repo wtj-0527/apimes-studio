@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG } from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
+import { APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG } from '#shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
 import {
   APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG,
   APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG
-} from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+} from '#shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 import {
   APIMES_DAEMON_WINDOWS_ENTRY_MARKER,
   APIMES_DAEMON_WINDOWS_RUNTIME_MARKER

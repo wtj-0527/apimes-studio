@@ -87,7 +87,20 @@ function chatAgentsIn(
   rows: readonly NewTabAgentMenuRow[],
   model: Extract<BotAgentMenuModel, { state: 'settled' }>
 ): BotNewChatAgent[] {
-  return BOT_AGENTS.filter((agent) => rows.some((row) => row.agent === agent))
+  const builtIn = BOT_AGENTS.filter((agent) => rows.some((row) => row.agent === agent))
+  const custom: BotAgent[] = []
+  for (const row of rows) {
+    if (
+      (row.kind === 'chat' || row.kind === 'chat-unavailable') &&
+      row.custom &&
+      isBotAgent(row.agent) &&
+      !builtIn.some((agent) => agent === row.agent) &&
+      !custom.includes(row.agent)
+    ) {
+      custom.push(row.agent)
+    }
+  }
+  return [...builtIn, ...custom]
     .map((agent) => botAgentOnHost(agent, model))
     .filter((entry) => entry.unavailable !== 'not-installed')
 }
@@ -159,19 +172,20 @@ function botAgentWithoutChat(
  *  shared agent's chats run on its owner's computer, so it offers the agents its owner's menu does
  *  (`ownerAgents`, its own alone until that answers). A teammate's terminals, pages and files open
  *  in their own workspace on that computer, and its simulator streams to their own tab, so
- *  `'teammate'` offers the owner's tabs except agent settings (this computer's). */
+ *  `'teammate'` offers the owner's tabs except agent settings (this computer's); a team Member starts
+ *  chats alone (`'none'`). */
 export type BotHomeOffers = {
   agents: BotNewChatAgent[]
   /** What typing an agent's name finds: every agent, as in the workspace + menu's search. */
   searchAgents: BotNewChatAgent[]
-  workspaceTabs: 'all' | 'teammate'
+  workspaceTabs: 'all' | 'teammate' | 'none'
   /** The owner's computer hasn't said which agents it offers, so `agents` may lack some: it is
    *  still being asked, or it couldn't be read. */
   ownerRead?: 'reading' | 'failed'
 }
 
 export function botHomeOffers(
-  bot: Pick<Bot, 'agent'>,
+  bot: Pick<Bot, 'agent' | 'shareViewer'>,
   model: BotAgentMenuModel,
   shared: { ownerAgents: readonly BotNewChatAgent[] | null; ownerReadFailed: boolean } | null
 ): BotHomeOffers {
@@ -186,7 +200,7 @@ export function botHomeOffers(
   return {
     agents,
     searchAgents: agents,
-    workspaceTabs: 'teammate',
+    workspaceTabs: bot.shareViewer?.role === 'member' ? 'none' : 'teammate',
     ...(shared.ownerAgents === null
       ? { ownerRead: shared.ownerReadFailed ? ('failed' as const) : ('reading' as const) }
       : {})
@@ -215,7 +229,7 @@ export function botAgentChoices(
   if (model.state === 'loading') {
     return current ? [current] : []
   }
-  return BOT_AGENTS.filter(
+  const builtIn: BotAgent[] = BOT_AGENTS.filter(
     (agent) =>
       agent === current ||
       model.rows.some(
@@ -225,6 +239,23 @@ export function botAgentChoices(
           (!installedOnly || agentMenuRowReady(row))
       )
   )
+  const custom: BotAgent[] = []
+  if (current && !builtIn.includes(current)) {
+    custom.push(current)
+  }
+  for (const row of model.rows) {
+    if (
+      row.kind === 'chat' &&
+      row.custom &&
+      isBotAgent(row.agent) &&
+      (!installedOnly || agentMenuRowReady(row)) &&
+      !builtIn.includes(row.agent) &&
+      !custom.includes(row.agent)
+    ) {
+      custom.push(row.agent)
+    }
+  }
+  return [...builtIn, ...custom]
 }
 
 /** A new bot's agent among those a bot can start here as it is now, not by installing them first: the
@@ -245,7 +276,8 @@ export function newBotAgent(
 ): BotAgent | undefined {
   return (
     choices.find((agent) => agent === defaultAgent) ??
-    BOT_NEW_AGENT_PRIORITY.find((agent) => choices.includes(agent))
+    BOT_NEW_AGENT_PRIORITY.find((agent) => choices.includes(agent)) ??
+    choices[0]
   )
 }
 
@@ -279,12 +311,12 @@ export function botAgentAvailability(
  *  for one it only offers to install first. */
 export function botAgentsNotRunnable(
   model: BotAgentMenuModel
-): Partial<Record<BotAgent, ChatUnavailableReason | 'off'>> {
+): Record<string, ChatUnavailableReason | 'off'> {
   if (model.state === 'loading') {
     return {}
   }
   const runnable = botAgentChoices(model, undefined, true)
-  const unavailable: Partial<Record<BotAgent, ChatUnavailableReason | 'off'>> = {}
+  const unavailable: Record<string, ChatUnavailableReason | 'off'> = {}
   for (const agent of BOT_AGENTS) {
     if (!runnable.includes(agent)) {
       const check = botAgentAvailability(agent, model, runnable)

@@ -2,7 +2,7 @@ import type {
   ForeignSqliteReaderRequest,
   ForeignSqliteReaderResponse
 } from './foreign-sqlite-reader-protocol'
-import { readBrowserHistorySqlite } from './readers/browser-history'
+import { readHistoryForImport } from './readers/browser-history-preview'
 import { readCursorProfile } from './readers/cursor-profile'
 import { readOpenCodeBinderSessions } from './readers/opencode-binder-sessions'
 import { readOpenCodePromptFailure } from './readers/opencode-prompt-failure'
@@ -13,6 +13,7 @@ import { readCodexGoneRunRollout } from './readers/codex-gone-run-rollout'
 import { readCodexThreadGoalStatus } from './readers/codex-thread-goal-status'
 import { readCodexStateDbBackfillInWorker } from './readers/codex-state-db-backfill'
 import { readCodexStateDbIndexedThreads } from '../codex/history/index/codex-state-db'
+import { readHermesSubagents } from './readers/hermes-subagents'
 import { errorMessage } from '../../shared/errors/error-message'
 
 /** Structured-clone requests may carry unknown kinds despite the static type. */
@@ -91,7 +92,13 @@ export function handleForeignSqliteReaderRequest(
         return {
           id,
           ok: true,
-          value: readBrowserHistorySqlite(request.dbPath, request.format)
+          value: readHistoryForImport(request)
+        }
+      case 'hermesSubagents':
+        return {
+          id,
+          ok: true,
+          value: readHermesSubagents(request)
         }
       case 'apimesStoredLogin':
         return { id, ok: true, value: readApimesStoredLogin(request.dbPath) }

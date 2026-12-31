@@ -217,12 +217,7 @@ describe('existing-profile default cohorts', () => {
     }
   }
   const excludedNewProfileAudience = { version: 1, membership: 'excluded', basis: 'new-profile' }
-  const noCardNotices = { worktreeCardsIntroNoticeSeen: true, worktreeCardsUpdateNoticeSeen: true }
-  const noFreshProfileNotices = {
-    ...noCardNotices,
-    statusBarCompactChangeNoticeDismissed: true,
-    usagePercentageDisplayChangeNoticeDismissed: true
-  }
+  const noCardNotices = { worktreeCardsIntroNoticeSeen: true }
   const offlineLocation = () => ({
     dataFile: dataFile(),
     databaseFile: profileStateDatabaseFile(testState.dir),
@@ -321,7 +316,7 @@ describe('existing-profile default cohorts', () => {
     const persisted = readPersistedState()
     expect(persisted.chatUiLaunchTipAudience).toEqual(excludedNewProfileAudience)
     expect(persisted.settings.agentStatusHooksEnabled).toBe(false)
-    await expectCardsAcrossRestart(createStore, true, noFreshProfileNotices, false, 'none')
+    await expectCardsAcrossRestart(createStore, true, noCardNotices, false, 'none')
   }
 
   it.each(offlineFreshProfiles)(
@@ -361,7 +356,7 @@ describe('existing-profile default cohorts', () => {
         writeDataFile(saved)
       }
       interruptOfflineHooksAfterPublishing()
-      await expectCardsAcrossRestart(createStore, true, noFreshProfileNotices, undefined, 'none')
+      await expectCardsAcrossRestart(createStore, true, noCardNotices, undefined, 'none')
     }
   )
 
@@ -468,7 +463,7 @@ describe('existing-profile default cohorts', () => {
         dataFile(),
         JSON.stringify({
           ...legacyProfile(saved),
-          ui: { worktreeCardsIntroNoticeSeen: true, worktreeCardsUpdateNoticeSeen: false }
+          ui: { worktreeCardsIntroNoticeSeen: true }
         })
       )
       const location = offlineLocation()

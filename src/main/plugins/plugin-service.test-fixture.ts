@@ -1,11 +1,11 @@
 import { mkdir, mkdtemp, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { fingerprintPluginConsent } from '../../shared/plugins/approval/plugin-consent-fingerprint'
+import { fingerprintPluginConsent } from '#shared/plugins/approval/plugin-consent-fingerprint'
 import {
-  PLUGIN_MANIFEST_FILENAME,
   pluginManifestSchema,
-  type PluginManifest
-} from '../../shared/plugins/manifest/plugin-manifest'
+  type PluginManifest,
+  PLUGIN_MANIFEST_FILENAME
+} from '#shared/plugins/manifest/plugin-manifest'
 import { hashPluginTree } from './artifacts/plugin-content-hash'
 
 export type InstalledTestPlugin = {

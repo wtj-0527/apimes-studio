@@ -75,6 +75,8 @@ export function useAutomationsPageRefresh({
     navigation: null,
     count: 0
   })
+  const refreshGenerationRef = useRef(0)
+  const listedGenerationRef = useRef(0)
 
   const refresh = useCallback(
     async (options?: {
@@ -85,6 +87,7 @@ export function useAutomationsPageRefresh({
        */
       refreshExternalScopeKeys?: Iterable<string>
     }): Promise<void> => {
+      const refreshGeneration = ++refreshGenerationRef.current
       setIsLoading(true)
       const pendingNavigation = useAppStore.getState().pendingAutomationRunNavigation
       // Until navigation names a host, only the desktop’s legacy unscoped arm can be addressed without guessing.
@@ -104,6 +107,11 @@ export function useAutomationsPageRefresh({
       try {
         // Match the catalog before it hydrates so a claimed wait never flashes on first load.
         const nextAutomations = await listAutomationsForTarget(target, { omitFiredWaits: true })
+        // Compared with the newest answer, not the newest request, which may still fail.
+        if (refreshGeneration < listedGenerationRef.current) {
+          return
+        }
+        listedGenerationRef.current = refreshGeneration
         setAutomations(nextAutomations)
         setAutomationHostTargetKey(getAutomationHostTargetKey(target))
         setFailedAuthorityKeys((current) => {
@@ -115,6 +123,9 @@ export function useAutomationsPageRefresh({
           return next
         })
       } catch {
+        if (refreshGeneration < listedGenerationRef.current) {
+          return
+        }
         setFailedAuthorityKeys((current) => new Set(current).add(authorityKey))
         if (
           options?.forPendingNavigation &&
@@ -127,8 +138,10 @@ export function useAutomationsPageRefresh({
           }))
         }
       } finally {
-        setIsLoading(false)
-        setHasCompletedInitialLoad(true)
+        if (refreshGeneration === refreshGenerationRef.current) {
+          setIsLoading(false)
+          setHasCompletedInitialLoad(true)
+        }
       }
     },
     [

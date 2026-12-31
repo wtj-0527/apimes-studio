@@ -1,3 +1,4 @@
+import type { ComputerKeys } from './computers/computer-keys'
 import { useSyncExternalStore } from 'react'
 import type {
   AccountDeletionPreviewResult,
@@ -17,6 +18,8 @@ export type PhoneAccountOn = {
   /** The service can delete an account; while it can't, or hasn't said, nothing offers to. */
   deletesAccounts: boolean
   account: { email: string } | null
+  /** The service ended the sign-in since the app started, and nobody here asked for it. */
+  signedOutByService: boolean
   /** Why the last sign-in failed, for one that ended after the system closed the app; the next `signIn` clears it. */
   lastProblem: SignInProblem | null
   /** The service ended the sign-in, as when the phone was removed; until a new sign-in or `dismissEnded`. */
@@ -49,12 +52,17 @@ export type PhoneAccount = {
   signOut: () => Promise<void>
   dismissEnded: () => void
   previewDeletion: () => Promise<AccountDeletionPreviewResult>
-  /** Signs this phone out once deletion has started. */
-  startDeletion: (email: string) => Promise<AccountDeletionStartResult>
+  /** Signs this phone out once deletion has started, right after `onStarted`. */
+  startDeletion: (email: string, onStarted?: () => void) => Promise<AccountDeletionStartResult>
   /** The one way to a token. Pass the token that was just refused to get a newer one. */
   freshToken: (refusedToken?: string) => Promise<PhoneToken>
   /** The sign-in as it is stored, without asking the service. Its pass outlives its token by an hour. */
-  heldSession: () => Pick<PhoneSession, 'accessToken' | 'phoneKey' | 'phonePass'> | null
+  heldSession: () => Pick<
+    PhoneSession,
+    'accessToken' | 'phoneKey' | 'phonePass' | 'computerKeys'
+  > | null
+  /** Which computers are the account's, asked now. Null when that can't be told. */
+  computerKeys: () => Promise<ComputerKeys | null>
   /**
    * Finishes a sign-in whose page came back through a link; any other link is ignored. Gives the problem
    * to show, once, when no open sheet is waiting to show it.
@@ -80,6 +88,7 @@ const OFF: PhoneAccount = {
   ...noAccountDeletion,
   freshToken: async () => ({ status: 'unavailable' }),
   heldSession: () => null,
+  computerKeys: async () => null,
   takeReturn: async () => null,
   signInKey: () => undefined,
   load: async () => false,

@@ -1,11 +1,10 @@
 import type { Session } from 'electron'
-import { randomUUID } from 'node:crypto'
-import type { NetworkProxySettings } from '../../../../shared/network/network-proxy'
+import type { NetworkProxySettings } from '#shared/network/network-proxy'
 import type {
   ExtraUsageBalance,
   ProviderRateLimits,
   UsageRateLimitFailureKind
-} from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+} from '#shared/agent-usage/rate-limits/rate-limit-types'
 import {
   clearOpenCodeSessionCookies,
   createOpenCodeRequestSession,
@@ -19,6 +18,7 @@ import {
 } from './opencode-go-status-parsing'
 import { classifyThrownUsageRequestError } from '../usage-request-failure-kind'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
+import { randomUUID } from 'node:crypto'
 
 const OPENCODE_SERVER_URL = 'https://opencode.ai/_server'
 const OPENCODE_GO_STATUS_URL = `${OPENCODE_BASE_URL}/console/api/go/status`

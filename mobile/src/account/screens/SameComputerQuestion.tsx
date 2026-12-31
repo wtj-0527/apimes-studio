@@ -66,10 +66,7 @@ export function useSameComputerQuestion(
   isShown: boolean
 ): ReactNode {
   const queryClient = useQueryClient()
-  const { computers, list } = useSyncExternalStore(
-    phoneComputers.subscribe,
-    phoneComputers.getState
-  )
+  const account = useSyncExternalStore(phoneComputers.subscribe, phoneComputers.getState)
   const [question, setQuestion] = useState<SameQuestion | null>(null)
   // A merge checks again as it is written, so it reads the rows as they are then.
   const latest = useRef(states)
@@ -102,7 +99,7 @@ export function useSameComputerQuestion(
     return () => {
       isStale = true
     }
-  }, [computers, hosts, isShown, list, seen, states])
+  }, [account, hosts, isShown, seen, states])
   const close = (shown: SameQuestion) => {
     putAway.add(pairOf(shown))
     setQuestion(null)

@@ -12,6 +12,8 @@ import {
   APIMES_DAEMON_CLI_PACKAGE_FILENAME,
   APIMES_DAEMON_MOBILE_WEB_MANIFEST,
   APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_PROCESS_QUERY_FILENAME,
+  APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME,
   APIMES_DAEMON_SERVER_TARGET_FILENAME,
   APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
   APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
@@ -127,6 +129,8 @@ function createHardLinkedTemplateFixture({ standalone = false } = {}) {
         content = Buffer.from(`${target}\n`)
       } else if (filename === APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME) {
         content = Buffer.from(`${pinnedNodeRuntimeAsset(target).executableSha256}\n`)
+      } else if (filename === APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME) {
+        content = Buffer.from(`${files[APIMES_DAEMON_PROCESS_QUERY_FILENAME]}\n`)
       } else if (isOrcadNativeBinaryArtifact(filename)) {
         content = minimalNativeBinary(target)
       } else {

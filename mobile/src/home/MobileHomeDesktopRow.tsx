@@ -1,15 +1,14 @@
-import { LIST_LEADING_SLOT, LIST_ROW_PADDING } from '../components/list/ListGroup'
-import { useEffect, useState } from 'react'
-import { TRIAL_WARNING_MS } from '../../../src/shared/bots/connector-access'
-import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
-import { ChevronRight, Laptop, Monitor, Server, type AppIcon } from '../components/icons/app-icons'
+import { Laptop, Monitor, Server, ChevronRight, type AppIcon } from '../components/icons/app-icons'
 import { Pressable, Text, View } from 'react-native'
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
-import { CountBadge } from '../components/feedback/CountBadge'
 import { statusDotColor } from '../components/feedback/StatusDot'
-import type { ConnectionVerdict } from '../transport/connection/connection-health'
-import { isPairingGone, verdictDisplayLabel } from '../transport/connection/connection-health'
+import {
+  type ConnectionVerdict,
+  isComputerOff,
+  verdictLabelBesideName,
+  isPairingGone
+} from '../transport/connection/connection-health'
 import { mobileConnectionPathAccessibilityLabel } from '../transport/connection/mobile-connection-path-label'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
 import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
@@ -20,9 +19,14 @@ import {
   homeHostWorktreeSummary,
   type HostWorktreeInfo
 } from '../worktree/catalog/home-worktree-info'
-import { pairingCredentialVerdict } from './home-host-connection-projection'
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
+import { LIST_LEADING_SLOT, LIST_ROW_PADDING } from '../components/list/ListGroup'
+import { useEffect, useState } from 'react'
+import { TRIAL_WARNING_MS } from '../../../src/shared/bots/connector-access'
+import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
+import { CountBadge } from '../components/feedback/CountBadge'
+import { pairingCredentialVerdict } from './home-host-connection-projection'
 import { connectedRouteLabel } from '../components/host-connection/route-status-label'
 import { RouteBadge } from '../components/host-connection/RouteBadge'
 import { currentPath } from '../transport/connection/connection-route-status'
@@ -132,11 +136,14 @@ export function MobileHomeDesktopRow(props: {
     ? credentialVerdict.label
     : sameNetworkOnly
       ? t('components.hostCard.offlineSameWifiOnly', 'Offline · same Wi-Fi only')
-      : verdictDisplayLabel(props.verdict, t)
+      : verdictLabelBesideName(props.verdict, t)
   const statusVerdict = credentialVerdict ?? props.verdict
   const dotColor = statusDotColor(colors, props.state, statusVerdict)
   // The words take the dot's severity, so an amber warning never reads red.
-  const statusColor = PROBLEM_VERDICTS.has(statusVerdict.kind) ? dotColor : colors.textMuted
+  const statusColor =
+    PROBLEM_VERDICTS.has(statusVerdict.kind) && !isComputerOff(statusVerdict)
+      ? dotColor
+      : colors.textMuted
   const worktreeSummary = worktreeSummaries(props.worktreeInfo, t)
   const display = useHostDisplay(props.host)
   // On the status line itself, so a problem stays one line.

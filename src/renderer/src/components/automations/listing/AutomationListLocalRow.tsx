@@ -1,4 +1,3 @@
-import { automationMenuMode } from './automation-list-view'
 import { automationCadenceLabel, automationNextRunDisplay } from '../details/automation-when-label'
 import { useBots } from '@/lib/bot-catalog'
 import { automationWebhookUrlCopy } from '@/components/bots/webhooks/automation-webhook-url'
@@ -66,6 +65,7 @@ import { AutomationListNextRunCell } from './AutomationListNextRunCell'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { wslMovedProjectForAutomation } from '@/store/repos/wsl-moved-projects'
+import { automationMenuMode } from './automation-list-view'
 
 export type AutomationListLocalRowProps = {
   row: AutomationListRow
@@ -155,7 +155,7 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
     : (automationProjectName(automation, automationRepo, repoMap, !!needsMigration?.(row)) ??
       t('auto.components.automations.AutomationsPage.13118faadf', 'Unknown project'))
   const scheduleLabel = automationCadenceLabel(automation, t, intlLocale)
-  const nextRun = automationNextRunDisplay(automation, relativeNow, t, intlLocale)
+  const nextRun = automationNextRunDisplay(automation, relativeNow, t, intlLocale, row.pausedBot)
   const nextRunTitle =
     !automation.once && nextRun.scheduledAt
       ? formatAutomationDateTime(nextRun.scheduledAt, t, intlLocale)
@@ -316,7 +316,7 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
             </span>
           ) : null}
           <AutomationListNextRunCell
-            enabled={automation.enabled}
+            enabled={automation.enabled && !row.pausedBot}
             nextRunLabel={nextRun.label}
             nextRunTitle={nextRunTitle}
             wrapTime={automation.once?.by !== undefined}

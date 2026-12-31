@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { orcaUrlScheme } from '#shared/branding/apimes-machine-names'
+import type { OrcaCloudSession } from '../../orca-profiles/cloud-session/profile-cloud-session-store'
 import { DeepLinkState } from '../../startup/deep-link-state'
 import { proveAccountEmailByInvite } from './account-email-verification'
 
@@ -14,7 +15,12 @@ async function prove(answer: () => Response, emailVerified: boolean | undefined)
   const { status } = await proveAccountEmailByInvite({
     call: async (operation) => ({
       status: 'ok',
-      value: await operation('access', 'https://auth.test')
+      value: await operation(
+        'access',
+        'https://auth.test',
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these calls never read the session.
+        {} as OrcaCloudSession
+      )
     }),
     token: TOKEN,
     refreshAccount: async () => {},

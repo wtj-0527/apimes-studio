@@ -17,7 +17,7 @@
 - `STUDIO plugin disable <plugin-key> [--json]`: Disable a plugin
 - `STUDIO plugin system on [--json]`: Turn plugins on for the APIMes Studio host
 - `STUDIO plugin system off [--json]`: Turn plugins off for the APIMes Studio host
-- `STUDIO plugin restart <plugin-key> [--json]`: Stop a plugin's worker so its next command or event starts it fresh
+- `STUDIO plugin restart <plugin-key> [--json]`: Stop a plugin's worker so it starts fresh
 - `STUDIO plugin dev watch <dir> [--check] [--shot <out-dir> [--shot-panel <id>]] [--approve <fingerprint>] [--json]`: Load a plugin folder, then stream its logs and reloads until Ctrl-C
 - `STUDIO plugin dev load <dir> [--approve <fingerprint>] [--json]`: Load a plugin folder into APIMes Studio as a development plugin
 - `STUDIO plugin dev reload [<dir>] [--approve <fingerprint>] [--json]`: Reload development plugins now, or one folder and re-check its approval

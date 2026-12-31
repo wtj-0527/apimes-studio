@@ -166,7 +166,7 @@ export async function serveDesktop(
             }
           : undefined
       )
-      return reply(JSON.stringify({ ...routes, desktopRenewV1: id, continuity: 1 }))
+      return reply(JSON.stringify(Object.assign({}, routes, { desktopRenewV1: id, continuity: 1 })))
     }
     if (
       !previous &&
@@ -178,9 +178,9 @@ export async function serveDesktop(
       control.leaseOnly()
       const pathId = leasedPathId(msg.resumeKey, grant.grantId)
       continuity = hostPath(control, wiring, pathId, msg.resumeKey, activate, attach)
-      return reply(JSON.stringify({ ...routes, continuity: 1 }))
+      return reply(JSON.stringify(Object.assign({}, routes, { continuity: 1 })))
     }
-    reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
+    reply(JSON.stringify(id ? Object.assign({}, routes, { desktopRenewV1: id }) : routes))
   }
   serveSignaling(
     control,

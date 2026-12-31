@@ -1,10 +1,11 @@
-import { toast } from 'sonner'
-import { useUpdateRestart } from './use-update-restart'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import type { RetainedUpdateTarget } from '../../../store/slices/ui/retained-update-target'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStore } from '@/store/index'
+import { useAppStoreKey, useAppStoreKeyWhen } from '@/store/use-app-store-keys'
+import type { AppState } from '@/store/types'
+import { agentCliUpdateBusy } from '#shared/agent-launch/installation/agent-cli-update-runs'
 import { Card } from '../../ui/card'
 import { useTranslate } from '@/i18n/use-translate'
 import { updaterMessageText } from '@/app-shell/updates/updater-message-copy'
@@ -13,6 +14,13 @@ import { buildUpdateCardErrorModel } from './update-card-error-model'
 import { getUpdateCardAriaLabel, isUpdateCardVisible } from './update-card-visibility'
 import { appStoreActions } from '@/store/actions'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { toast } from 'sonner'
+import { useUpdateRestart } from './use-update-restart'
+
+const isLocalAgentCliBusy = (agentCliUpdates: AppState['agentCliUpdates']): boolean => {
+  const runs = agentCliUpdates.get('')?.runs
+  return runs ? Object.values(runs).some((run) => agentCliUpdateBusy({ run: run ?? null })) : false
+}
 
 export function UpdateCard(): React.JSX.Element | null {
   const t = useTranslate()
@@ -22,6 +30,17 @@ export function UpdateCard(): React.JSX.Element | null {
   const dismissedVersion = useAppStoreKey('dismissedUpdateVersion')
   const dismissUpdate = appStoreActions.dismissUpdate
   const collapsed = useAppStoreKey('updateCardCollapsed')
+  const readyCardVisible =
+    status.state === 'downloaded' &&
+    !status.installing &&
+    !status.teamRestart &&
+    (Boolean(status.requiredByTeam) || !collapsed)
+  const localCliBusy = useAppStoreKeyWhen(
+    readyCardVisible,
+    'agentCliUpdates',
+    isLocalAgentCliBusy,
+    false
+  )
   const setCollapsed = appStoreActions.setUpdateCardCollapsed
   const { request, impact } = useUpdateRestart(status)
   const dismissAnimationTimerRef = useRef<number | null>(null)
@@ -161,6 +180,12 @@ export function UpdateCard(): React.JSX.Element | null {
       })
   }
   const handleInstallRetry = (): void => requestInstall(installTarget)
+  const handleReadyRestart = (): void => {
+    if (localCliBusy || isLocalAgentCliBusy(useAppStore.getState().agentCliUpdates)) {
+      return
+    }
+    requestInstall(installTarget)
+  }
   const errorCard = buildUpdateCardErrorModel(
     {
       status,
@@ -236,6 +261,7 @@ export function UpdateCard(): React.JSX.Element | null {
       errorCard={errorCard}
       linuxPackageRecovery={linuxPackageRecovery}
       isLocalBuild={isLocalBuild}
+      localCliBusy={localCliBusy}
       prefersReducedMotion={prefersReducedMotion}
       mediaFailed={mediaFailed}
       mediaLoaded={mediaLoaded}
@@ -243,6 +269,7 @@ export function UpdateCard(): React.JSX.Element | null {
       onMediaLoad={() => setMediaLoaded(true)}
       onUpdate={handleUpdate}
       onInstallRetry={handleInstallRetry}
+      onReadyRestart={handleReadyRestart}
       onDismiss={handleDismissWithAnimation}
       onCollapse={handleCollapseWithAnimation}
     />

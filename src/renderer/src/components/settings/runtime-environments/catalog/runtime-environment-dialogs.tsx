@@ -1,7 +1,5 @@
 // @protected-copy: switching the default host and confirming server removal.
 import { Loader2, Trash2 } from 'lucide-react'
-import { useState } from 'react'
-import { advanceServerRemoval, serverRemovalStep, type ServerRemovalState } from './server-removal'
 import { useTranslate } from '@/i18n/use-translate'
 import { ServerUnsavedTextsNotice } from '../../../sidebar/host-lifecycle/ServerUnsavedTextsNotice'
 import { Button } from '../../../ui/button'
@@ -14,6 +12,8 @@ import {
   DialogTitle
 } from '../../../ui/dialog'
 import { DialogError } from '../../../ui/dialog-parts'
+import { useState } from 'react'
+import { advanceServerRemoval, serverRemovalStep, type ServerRemovalState } from './server-removal'
 
 export function RuntimeEnvironmentSwitchDialog({
   pendingSwitchValue,
@@ -142,10 +142,15 @@ export function RuntimeEnvironmentRemoveDialog(
       t('auto.components.settings.serverList.forgetLocal', 'Forget on this computer only')
     ],
     remove: [
-      t(
-        'auto.components.settings.serverList.removePairing',
-        'Remove the saved pairing from this computer. The remote service will keep running.'
-      ),
+      props.clearDefault
+        ? t(
+            'auto.components.settings.RuntimeEnvironmentsPane.removeForgottenWebDefault',
+            'Removing this server also clears it as the default for new projects.'
+          )
+        : t(
+            'auto.components.settings.serverList.removePairing',
+            'Remove the saved pairing from this computer. The remote service will keep running.'
+          ),
       t('auto.components.settings.RuntimeEnvironmentsPane.d25f0688b1', 'Remove')
     ],
     blocked: [

@@ -25,7 +25,7 @@ import { ConnectorCloud } from './connector-cloud'
 import { desktopConnectorCredentials } from './connector-token-mint'
 import { FakeConnectorCloud } from './fake-connector-cloud.test-fixture'
 import { fakeMachine, fakeSeam } from './fake-connector-seam.test-fixture'
-import { FakeWakeSockets } from './fake-wake-socket.test-fixture'
+import { FakeWakeSockets } from './polling/fake-wake-socket.test-fixture'
 
 const NOW = 1_800_000_000_000
 const HOUR_MS = 3_600_000

@@ -1,6 +1,6 @@
-import { MAX_ORCAD_MIGRATION_STAGED_CATALOGS } from '../../../shared/orcad-migration/orcad-migration-staged-catalog-validation'
+import { MAX_ORCAD_MIGRATION_STAGED_CATALOGS } from '#shared/orcad-migration/orcad-migration-staged-catalog-validation'
 import { APIMES_DAEMON_CATALOG_COMMIT_DOMAINS } from './catalog-commit/orcad-catalog-commit-domains'
-import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '../../../shared/orcad-migration/orcad-migration-manifest-validation'
+import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '#shared/orcad-migration/orcad-migration-manifest-validation'
 import type {
   OrcadMigrationCatalogAbortResult,
   OrcadMigrationCatalogReference,
@@ -8,20 +8,19 @@ import type {
   OrcadMigrationCatalogState,
   OrcadMigrationImportReceipt,
   OrcadMigrationManifest
-} from '../../../shared/orcad-migration/orcad-migration-manifest'
+} from '#shared/orcad-migration/orcad-migration-manifest'
 import type {
   OrcadMigrationSnapshotChunkRequest,
   OrcadMigrationSnapshotChunkResult
-} from '../../../shared/orcad-migration/orcad-migration-scrollback'
+} from '#shared/orcad-migration/orcad-migration-scrollback'
 import type {
   OrcadMigrationBlobChunkRequest,
   OrcadMigrationBlobChunkResult,
   OrcadMigrationBlobDescriptor
-} from '../../../shared/orcad-migration/orcad-migration-blob-transfer'
+} from '#shared/orcad-migration/orcad-migration-blob-transfer'
 import type { RepoCatalog } from '../loading-store/project-catalog/repo-catalog'
 import type { OrcadCommitDurability } from './catalog-commit/orcad-commit-durability'
 import type { StoreRuntimeState } from '../loading-store/store-runtime-state'
-
 import type { WriteSchedulingOperations } from '../loading-store/profile-writing/write-scheduling'
 import {
   applyPreparedOrcadMigrationCatalog,

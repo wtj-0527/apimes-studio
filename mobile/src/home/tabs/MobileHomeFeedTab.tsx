@@ -1,52 +1,36 @@
-import { Settings } from '../../components/icons/app-icons'
-import {
-  createContext,
-  Fragment,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode
-} from 'react'
-import { Animated as ScrollAnimated, RefreshControl, StyleSheet, View } from 'react-native'
-import Animated, {
-  css,
-  type CSSAnimationProperties,
-  FadeIn,
-  ReduceMotion,
-  withTiming,
-  type LayoutAnimationsValues
-} from 'react-native-reanimated'
+import { LayoutGrid, Settings } from '../../components/icons/app-icons'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Animated as ScrollAnimated, View } from 'react-native'
+import { RefreshControl } from '../../components/list/RefreshControl'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useResponsiveLayout } from '../../layout/responsive-layout'
-import { MotionView } from '../../components/motion/css-transition'
-import { spacing, type } from '../../theme/mobile-theme'
+import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { phoneComputers } from '../../account/computers/phone-computers'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
+import { CountBadge } from '../../components/feedback/CountBadge'
 import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
-import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
 import { MobileHomeLostDrafts } from '../MobileHomeLostDrafts'
-import { MobileHomeSignedOutNotice } from '../MobileHomeSignedOutNotice'
 import { MobileHomeBotStrip } from '../bots/MobileHomeBotStrip'
-import { feedBots, feedReplies } from '../feed-replies'
-import { homeListStylesSheet } from '../home-list-styles'
-import { MobileHomeReplies } from '../MobileHomeReplies'
-import { MobileHomeTasksSection } from '../MobileHomeTasksSection'
-import { HOME_EASE_OUT } from './home-tabs'
+import { GlidingSection } from './feed-section-motion'
 import {
-  MobileHomeTabTitle,
   MobileHomeTabHeader,
-  useMobileHomeTabTitle
+  useMobileHomeTabTitle,
+  MobileHomeTabTitle
 } from './MobileHomeTabHeader'
-import { useHomeComputerChrome } from '../scope/HomeComputerChrome'
+import { useOrderHold } from './use-list-order-hold'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { FeedSearch, type FeedSearchProps } from '../search/FeedSearch'
+import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
+import { MobileHomeSignedOutNotice } from '../MobileHomeSignedOutNotice'
+import { feedBots, feedReplies } from '../feed-replies'
+import { MobileHomeReplies } from '../MobileHomeReplies'
+import { MobileHomeTasksSection } from '../MobileHomeTasksSection'
+import { useHomeComputerChrome } from '../scope/HomeComputerChrome'
 
 /** Home's first tab: bots, pending replies, the computers, and Tasks. */
 export function MobileHomeFeedTab(
@@ -58,6 +42,10 @@ export function MobileHomeFeedTab(
     onPastePairingCode: (code: string) => void
     onOpenTasks: (hostId: string) => void
     onOpenSettings: () => void
+    /** Set while More shows in this bar rather than only on a held tab. */
+    onOpenMore?: () => void
+    /** What needs you and shows on no tab. */
+    moreBadge: number
   }
 ) {
   const colors = useMobileColors()
@@ -91,15 +79,22 @@ export function MobileHomeFeedTab(
     <MobileHomeTabHeader
       tabTitle={tabTitle}
       trailing={
-        <NavBarButton
-          icon={Settings}
-          accessibilityLabel={t('common.settings', 'Settings')}
-          onPress={props.onOpenSettings}
-        />
+        <>
+          {props.onOpenMore ? (
+            <MoreButton badge={props.moreBadge} onPress={props.onOpenMore} />
+          ) : null}
+          <NavBarButton
+            icon={Settings}
+            accessibilityLabel={t('common.settings', 'Settings')}
+            onPress={props.onOpenSettings}
+          />
+        </>
       }
     />
   )
   const pageTitle = <MobileHomeTabTitle />
+  const hasComputers = data.hostCatalog.length > 0
+  const orderHold = useOrderHold(props.active && hasComputers, tabTitle.scrollProps.onScroll)
   // Keychain reads can outlast the splash; show the title instead of a blank frame.
   if (!data.hostCatalogLoaded) {
     return (
@@ -109,7 +104,7 @@ export function MobileHomeFeedTab(
       </>
     )
   }
-  if (data.hostCatalog.length === 0) {
+  if (!hasComputers) {
     return (
       <>
         {header}
@@ -126,8 +121,7 @@ export function MobileHomeFeedTab(
   // Pull to refresh reads every connected computer's agents and workspaces again.
   const refresh = () => {
     setRefreshing(true)
-    const computers = phoneComputers.refresh().catch(() => undefined)
-    void Promise.all([data.refreshAgents(), computers]).finally(() => setRefreshing(false))
+    void data.refreshFeed().finally(() => setRefreshing(false))
   }
   const hostEntries = scopedId
     ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
@@ -141,6 +135,7 @@ export function MobileHomeFeedTab(
       <FeedSearch {...props}>
         <ScrollAnimated.ScrollView
           {...tabTitle.scrollProps}
+          {...orderHold.scrollProps}
           contentContainerStyle={[
             { paddingBottom: props.bottomInset },
             isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
@@ -163,6 +158,8 @@ export function MobileHomeFeedTab(
               <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
             </FeedSection>
             <MobileHomeBotStrip
+              active={props.active}
+              holdOrder={orderHold.holding}
               rows={botRows}
               askingKeys={replies.askingKeys}
               onOpen={props.onOpenBot}
@@ -191,6 +188,7 @@ export function MobileHomeFeedTab(
                 onConnect={chrome?.onConnect}
                 hostStates={data.hostStates}
                 needsYouByHost={data.needsYouByHost}
+                now={data.agentList.now}
                 worktreeInfo={data.worktreeInfo}
                 onOpen={props.onOpenHost}
                 onOpenActions={props.onOpenHostActions}
@@ -212,22 +210,23 @@ export function MobileHomeFeedTab(
   )
 }
 
-const SECTION_MOVE_MS = 220
-
-// LinearTransition's glide, written out: the native bundle leaves Reanimated's transition presets out.
-function sectionLayout(values: LayoutAnimationsValues) {
-  'worklet'
-  const timing = { duration: SECTION_MOVE_MS, easing: HOME_EASE_OUT }
-  return {
-    initialValues: { originY: values.currentOriginY, height: values.currentHeight },
-    animations: {
-      originY: withTiming(values.targetOriginY, timing),
-      height: withTiming(values.targetHeight, timing)
-    }
-  }
+function MoreButton(props: { badge: number; onPress: () => void }) {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(stylesSheet)
+  const label = t('home.tabs.more', 'More')
+  return (
+    <View>
+      <NavBarButton
+        icon={LayoutGrid}
+        accessibilityLabel={props.badge > 0 ? `${label}, ${props.badge}` : label}
+        onPress={props.onPress}
+      />
+      <View style={styles.moreBadge} pointerEvents="none">
+        <CountBadge count={props.badge} />
+      </View>
+    </View>
+  )
 }
-// Reduce Motion keeps this fade (the glide is what it drops), so Reanimated mustn't skip it.
-const SECTION_ENTERING = FadeIn.duration(180).easing(HOME_EASE_OUT).reduceMotion(ReduceMotion.Never)
 
 /** Whether Feed's sections animate: only while Feed is the shown tab, from its second frame. */
 const FeedMotionContext = createContext(false)
@@ -251,140 +250,28 @@ function useFeedMotion(active: boolean): boolean {
   return active && animate
 }
 
+const ignoreLayout = () => {}
+
 /** A Feed section that fades in as agents start, while the ones below glide to their place; one
- *  that goes simply leaves, as an exit animation would outlive a tab switch. While `hold`, it keeps
- *  its first height, so partial arrivals move nothing and the settle eases once. */
-function FeedSection({ children, hold = false }: { children: ReactNode; hold?: boolean }) {
+ *  that goes simply leaves, as an exit animation would outlive a tab switch. */
+function FeedSection({ children }: { children: ReactNode }) {
   const styles = useThemedStyles(stylesSheet)
   const animate = useContext(FeedMotionContext)
   // Reduce Motion: the fade stays; nothing slides.
   const reduceMotion = useReduceMotion()
-  const [held, setHeld] = useState<number | null>(null)
   return (
-    <Animated.View
-      style={[styles.content, hold && held !== null && { minHeight: held }]}
-      onLayout={
-        hold && held === null ? (event) => setHeld(event.nativeEvent.layout.height) : undefined
-      }
-      entering={animate ? SECTION_ENTERING : undefined}
-      layout={animate && !reduceMotion ? sectionLayout : undefined}
+    <GlidingSection
+      fades={animate}
+      glides={animate && !reduceMotion}
+      style={styles.content}
+      onLayout={ignoreLayout}
     >
       {children}
-    </Animated.View>
-  )
-}
-
-const FEED_PULSE: CSSAnimationProperties = {
-  animationName: css.keyframes({ from: { opacity: 1 }, to: { opacity: 0.55 } }),
-  animationDuration: 600,
-  animationDirection: 'alternate',
-  animationIterationCount: 'infinite'
-}
-// Bots' dividers start at the title, past the 32 pt picture; agent and computer rows at their text.
-const BOT_DIVIDER_INSET = spacing.lg + 32 + spacing.md
-
-/**
- * Quiet stand-ins at each section's real row heights and leading shapes: a picture tile for bots, a
- * state dot for agents, a connection dot for computers. Hairlines sit where the real rows put theirs.
- */
-export function FeedSkeletonRows(props: {
-  kind: 'bots' | 'active' | 'computers'
-  heights: readonly number[]
-  /** Draws its own card: no real row shares it. */
-  card?: boolean
-  /** No bot hairlines, as in the Bots tab. */
-  plain?: boolean
-  revealed: boolean
-  pulse: boolean
-}) {
-  const styles = useThemedStyles(skeletonSheet)
-  const listStyles = useThemedStyles(homeListStylesSheet)
-  const reduceMotion = useReduceMotion()
-  if (props.heights.length === 0) {
-    return null
-  }
-  const { kind } = props
-  return (
-    <MotionView
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        props.card && listStyles.group,
-        !props.revealed ? styles.reserved : props.pulse && !reduceMotion ? FEED_PULSE : null
-      ]}
-    >
-      {props.heights.map((height, at) => (
-        <Fragment key={at}>
-          {kind === 'active' && (at > 0 || !props.card) ? (
-            <View style={listStyles.separator} />
-          ) : null}
-          <View style={[kind === 'bots' ? styles.botRow : styles.row, { height }]}>
-            {kind === 'bots' && !props.plain && (at > 0 || !props.card) ? (
-              <View style={styles.botDivider} />
-            ) : null}
-            {kind === 'bots' ? (
-              <View style={styles.tile} />
-            ) : (
-              <View style={listStyles.status}>
-                <View style={kind === 'active' ? styles.stateDot : styles.connectionDot} />
-              </View>
-            )}
-            <View style={kind === 'bots' ? styles.botText : styles.text}>
-              <View style={styles.titleLine}>
-                <View style={styles.titleBar} />
-              </View>
-              <View style={[styles.subtitleLine, kind === 'active' && styles.activeSubtitle]}>
-                <View style={styles.subtitleBar} />
-              </View>
-            </View>
-          </View>
-          {kind === 'computers' ? <View style={listStyles.separator} /> : null}
-        </Fragment>
-      ))}
-    </MotionView>
+    </GlidingSection>
   )
 }
 
 const stylesSheet = themedStyleSheet(() => ({
-  content: { paddingHorizontal: spacing.lg }
-}))
-
-const skeletonSheet = themedStyleSheet((colors) => ({
-  reserved: { opacity: 0 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingLeft: spacing.lg },
-  botRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg
-  },
-  botDivider: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    left: BOT_DIVIDER_INSET,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.separator
-  },
-  tile: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.translucentFill },
-  // A 12 pt agent state or 8 pt connection dot.
-  stateDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.translucentFill },
-  connectionDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.translucentFill },
-  text: { flex: 1, paddingTop: 9 },
-  botText: { flex: 1 },
-  titleLine: { height: type.rowTitle.lineHeight, justifyContent: 'center' },
-  subtitleLine: {
-    height: type.rowSubtitle.lineHeight,
-    marginTop: spacing.xxs,
-    justifyContent: 'center'
-  },
-  activeSubtitle: { marginTop: 3 },
-  titleBar: { width: '60%', height: 12, borderRadius: 6, backgroundColor: colors.translucentFill },
-  subtitleBar: {
-    width: '40%',
-    height: 10,
-    borderRadius: 6,
-    backgroundColor: colors.translucentFill
-  }
+  content: { paddingHorizontal: spacing.lg },
+  moreBadge: { position: 'absolute', top: -2, right: -4 }
 }))

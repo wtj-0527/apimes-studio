@@ -1,5 +1,5 @@
-import { fileExplorerOwnerReadOnly } from '@/lib/files/explorer/file-explorer-types'
 import { useCallback, useRef, useState, type ComponentProps } from 'react'
+import { fileExplorerOwnerReadOnly } from '@/lib/files/explorer/file-explorer-types'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { toast } from 'sonner'
 import type { TreeNode } from '@/lib/files/explorer/file-explorer-types'
@@ -9,6 +9,7 @@ import {
   requireMatchingFileExplorerOperationRoute
 } from '@/lib/files/explorer/file-explorer-operation-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
 import {
   currentFileOpenWith,
   fileOpenTarget,
@@ -22,7 +23,6 @@ import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { openExplorerFileWithDefaultApp } from './open-explorer-file-default-app'
 import { explorerOpenWithAsk, type ExplorerOpenWithAsk } from './explorer-open-with-ask'
-import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
 
 type UseFileExplorerHandlersParams = {
   activeWorktreeId: string | null
@@ -172,7 +172,6 @@ export async function activateFileExplorerNode(args: {
       relativePath: escapesWorktree ? node.path : fileExplorerNodeTabRelativePath(node),
       worktreeId: activeWorktreeId,
       runtimeEnvironmentId: fileRuntimeEnvironmentId ?? undefined,
-      ...(fileExplorerOwnerReadOnly(node.operationOwner) ? { readOnly: true } : {}),
       language: detectLanguage(node.name),
       mode: 'edit'
     },

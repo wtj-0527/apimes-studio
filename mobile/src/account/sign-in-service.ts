@@ -3,6 +3,7 @@ import { lazyZodSchema } from '../../../src/shared/schema/lazy-zod-schema'
 import { phoneOs, resolveMobileDeviceLabel } from '../host-credentials/mobile-device-label'
 import { encodeBase64Bytes } from '../transport/encryption/base64-byte-codec'
 import { generateKeyPair } from '../transport/encryption/e2ee'
+import { ComputerKeys } from './computers/computer-keys'
 import type { PhoneSession, SignInAttempt } from './phone-account-store'
 import { phoneId } from './phone-id'
 import { askService, type ServiceAnswer } from './service-request'
@@ -19,7 +20,8 @@ const SessionAnswer = lazyZodSchema(() =>
     refreshToken: z.string().min(1),
     expiresAt: z.number(),
     cloud: z.object({ userId: z.string().min(1), email: z.string().min(1) }),
-    phonePass: z.object({ token: z.string(), expiresAt: z.number() }).optional()
+    phonePass: z.object({ token: z.string(), expiresAt: z.number() }).optional(),
+    computerKeys: ComputerKeys.optional().catch(undefined)
   })
 )
 const Client = lazyZodSchema(() =>
@@ -49,7 +51,7 @@ function readSession(
   if (!session) {
     return null
   }
-  const { accessToken, refreshToken, expiresAt, cloud, phonePass } = session
+  const { accessToken, refreshToken, expiresAt, cloud, phonePass, computerKeys } = session
   const refreshedAt = Date.now()
   return {
     userId: cloud.userId,
@@ -60,7 +62,8 @@ function readSession(
     // Both by the service's clock when it says its time.
     accessTokenLifeMs: expiresAt - (Date.parse(answer.date ?? '') || refreshedAt),
     phoneKey,
-    phonePass
+    phonePass,
+    computerKeys
   }
 }
 
@@ -148,6 +151,13 @@ export function signInService(serviceUrl: string) {
         return 'ended'
       }
       return status === 401 && Unknown.safeParse(body).success ? 'unknown' : 'unheard'
+    },
+
+    /** Null for any answer that is not clearly the keys; `refused`: not with this token. */
+    async computerKeys(accessToken: string): Promise<ComputerKeys | 'refused' | null> {
+      const { status, body } = await call('computer-keys', undefined, { accessToken })
+      const keys = status === 200 && ComputerKeys.safeParse(body).data
+      return status === 401 ? 'refused' : keys || null
     },
 
     /** Asks what stops the deletion, or starts it. */

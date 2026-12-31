@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { ImagePreviewEscapeContext } from '@/components/ui/image-preview-escape-context'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -20,14 +21,14 @@ import {
 import { chatTextAttachmentName } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { NativeChatTextAttachmentPreview } from '../text/NativeChatTextAttachmentPreview'
 import { formatAttachmentPreviewError } from '../text/native-chat-text-attachment-error'
+import { saveNativeChatAttachment } from './native-chat-attachment-save'
+import { NativeChatAttachmentPreviewHeader } from './NativeChatAttachmentPreviewHeader'
+import { useNativeChatAttachmentPreviewActions } from './use-native-chat-attachment-preview-actions'
 import {
   loadStoredAttachment,
   storedRanges,
   type LoadedStoredAttachment
 } from './stored-attachment-load'
-import { saveNativeChatAttachment } from './native-chat-attachment-save'
-import { NativeChatAttachmentPreviewHeader } from './NativeChatAttachmentPreviewHeader'
-import { useNativeChatAttachmentPreviewActions } from './use-native-chat-attachment-preview-actions'
 
 type Props = {
   path: string
@@ -216,20 +217,22 @@ function FilePreviewDialog({
         }}
         className="flex h-[88vh] max-h-[calc(100vh-2rem)] min-h-0 w-[calc(100vw-2rem)] max-w-6xl flex-col overflow-hidden sm:max-w-6xl"
       >
-        <NativeChatAttachmentPreviewHeader
-          filePath={path}
-          title={name}
-          save={{
-            streamFrom:
-              !stagedScope && (!viewable || state.status === 'error')
-                ? (target ?? { kind: 'local' })
-                : undefined,
-            onSave: save,
-            disabled: saving || (viewable && !loaded),
-            saving
-          }}
-          menu={menu}
-        />
+        <ImagePreviewEscapeContext value={saving ? null : onClose}>
+          <NativeChatAttachmentPreviewHeader
+            filePath={path}
+            title={name}
+            save={{
+              streamFrom:
+                !stagedScope && (!viewable || state.status === 'error')
+                  ? (target ?? { kind: 'local' })
+                  : undefined,
+              onSave: save,
+              disabled: saving || (viewable && !loaded),
+              saving
+            }}
+            menu={menu}
+          />
+        </ImagePreviewEscapeContext>
         {saveError ? (
           <div
             role="alert"

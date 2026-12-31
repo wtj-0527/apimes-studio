@@ -14,6 +14,8 @@ const {
 const { basename, join, relative, resolve, sep } = require('node:path')
 const {
   APIMES_DAEMON_CLI_PACKAGE_FILENAME,
+  APIMES_DAEMON_PROCESS_QUERY_FILENAME,
+  APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME,
   APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
   APIMES_DAEMON_TEMPLATE_TARGETS_DIR
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
@@ -150,6 +152,20 @@ function resealOrcadTemplateManifest(templateDir, signedPaths) {
         )
         writeFileSync(buildHashPath, `${newDigest.slice(0, 16)}\n`)
         target.files['.build-hash'] = sha256(buildHashPath)
+      }
+      // The server checks the helper against this file, so it must name the signed bytes.
+      if (
+        filename === APIMES_DAEMON_PROCESS_QUERY_FILENAME &&
+        Object.hasOwn(target.files, APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME)
+      ) {
+        const checksumPath = join(
+          templateDir,
+          APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
+          segments[1],
+          ...APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME.split('/')
+        )
+        writeFileAtomic(checksumPath, `${newDigest}\n`)
+        target.files[APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME] = sha256(checksumPath)
       }
     } else if (target && target.browserName === filename) {
       target.browserSha256 = digest()

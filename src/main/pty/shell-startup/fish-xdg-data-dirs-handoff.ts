@@ -1,11 +1,11 @@
-import { FISH_CWD_REPORT_BLOCK } from '../../../shared/shell/fish-cwd-report'
-/** Use vendor_conf.d to restore XDG_DATA_DIRS and defer agent hooks until after user config. */
-import { getFishCodexShellLaunchPreflight } from '../../../shared/shell/launch/agents/codex-shell-function'
-import { getFishClaudeShellFunction } from '../../../shared/shell/launch/agents/claude-shell-function'
-import { MANAGED_DATA_ACCOUNT_FISH_RESTORE } from '../../../shared/shell/launch/agents/managed-data-account-shell'
-import { APIMES_STUDIO_CLI_FISH_PATH_RESTORE } from '../../../shared/shell/launch/orca-cli-shell-path'
+import { FISH_CWD_REPORT_BLOCK } from '#shared/shell/fish-cwd-report'
+import { getFishCodexShellLaunchPreflight } from '#shared/shell/launch/agents/codex-shell-function'
+import { getFishClaudeShellFunction } from '#shared/shell/launch/agents/claude-shell-function'
+import { MANAGED_DATA_ACCOUNT_FISH_RESTORE } from '#shared/shell/launch/agents/managed-data-account-shell'
+import { APIMES_STUDIO_CLI_FISH_PATH_RESTORE } from '#shared/shell/launch/orca-cli-shell-path'
 import type { ShellWrapperFile } from './shell-wrapper-file-writer'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
+/** Use vendor_conf.d to restore XDG_DATA_DIRS and defer agent hooks until after user config. */
 
 /** Exactly what Orca prepended, so the snippet can remove that and nothing else. */
 export const FISH_XDG_DATA_DIRS_PREFIX_ENV = 'APIMES_STUDIO_FISH_XDG_DATA_DIRS_PREFIX'

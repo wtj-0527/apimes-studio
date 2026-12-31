@@ -51,11 +51,11 @@ const description = `${DISPLAY_NAME} brings AI coding agents, terminals and Git 
 module.exports = {
   ...upstream,
   files: [
-    ...upstream.files,
+    ...[upstream.files].flat(),
     '!out/{cli,shared}{,/**/*}',
     { from: stageDir, to: 'out', filter: ['**/*'] }
   ],
-  asarUnpack: [...upstream.asarUnpack, `${stageDir}/**`],
+  asarUnpack: [...[upstream.asarUnpack].flat(), `${stageDir}/**`],
   beforePack: async (context) => {
     await upstream.beforePack(context)
     if (!stagedPackagers.has(context.packager)) {

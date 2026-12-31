@@ -25,7 +25,9 @@ import {
   documentEditDraftSchema,
   markdownDraftIndexKey,
   markdownTabDraftKey,
-  parseIndexEntries
+  parseIndexEntries,
+  withOlderEditDraft,
+  type DocumentEditDraft
 } from './markdown-draft-index'
 
 export type LostDraft = {
@@ -61,9 +63,11 @@ type Place = { key: string; isSealed: boolean; kind: Kind; title: string; worksp
 type Store = Pick<DeviceStore, 'read' | 'write' | 'draftKeys'>
 type MergedHost = Pick<StoredHostProfile, 'id' | 'mergedFrom' | 'formerWorkspaces'>
 
-const only = (value: unknown, text: string) =>
+const only = (value: unknown, text: string, attachments = 0) =>
   new Map<string, Found>(
-    text.trim() ? [['', { text, attachments: 0, whole: JSON.stringify(value) }]] : []
+    text.trim() || attachments > 0
+      ? [['', { text, attachments, whole: JSON.stringify(value) }]]
+      : []
   )
 
 const CHAT: Kind = {
@@ -89,8 +93,12 @@ const CHAT: Kind = {
 }
 const fieldsSchema = z.record(z.string(), z.string())
 const FIELDS: Kind = {
-  found: (value) =>
-    only(value, Object.values(fieldsSchema.safeParse(value).data ?? {}).join('\n\n')),
+  found: (value) => {
+    const fields = Object.entries(fieldsSchema.safeParse(value).data ?? {})
+    // A comment also keeps the id it was last sent with.
+    const typed = fields.filter(([name]) => !name.startsWith('posting:'))
+    return only(value, typed.map(([, text]) => text).join('\n\n'))
+  },
   without: () => null
 }
 /** Some of a form's fields; the others say what it is about. */
@@ -101,9 +109,56 @@ const fieldsNamed = (...names: string[]): Kind => ({
     return only(value, names.flatMap((name) => fields[name] || []).join('\n\n'))
   }
 })
-const DOCUMENT: Kind = {
-  found: (value) => only(value, documentEditDraftSchema.safeParse(value).data?.content ?? ''),
+const parsed = <T>(schema: z.ZodType<T>, json = ''): T | undefined => {
+  try {
+    return schema.safeParse(JSON.parse(json)).data
+  } catch {
+    return undefined
+  }
+}
+const launcherTextSchema = z.object({
+  prompt: z.string().default(''),
+  note: z.string().default(''),
+  attachments: z.string().default('')
+})
+/** What is typed for a new workspace, and what was sent without an answer yet. */
+const LAUNCHER: Kind = {
+  found: (value) => {
+    const fields = fieldsSchema.safeParse(value).data ?? {}
+    const sent = parsed(z.array(launcherTextSchema), fields.sending) ?? []
+    const all = [...sent, launcherTextSchema.parse(fields)]
+    const text = all.flatMap(({ prompt, note }) => [prompt, note]).filter((one) => one.trim())
+    const files = all.flatMap(({ attachments }) => parsed(z.array(z.unknown()), attachments) ?? [])
+    return only(value, text.join('\n\n'), files.length)
+  },
   without: () => null
+}
+/** The reason typed for a request, after the name of its chat. */
+const APPROVAL: Kind = {
+  found: (value) => {
+    const { words = '' } = fieldsSchema.safeParse(value).data ?? {}
+    return only(value, words.slice(words.lastIndexOf('\0') + 1))
+  },
+  without: () => null
+}
+
+const editsOf = (value: unknown): [string, DocumentEditDraft][] => {
+  const draft = documentEditDraftSchema.safeParse(value).data
+  const edits = [draft, draft?.older].flatMap((one) => (one ? [withOlderEditDraft(one, null)] : []))
+  return edits.map((one) => [JSON.stringify(one), one])
+}
+/** The newest edits and those they were typed over are listed and removed one by one. */
+const DOCUMENT: Kind = {
+  found: (value) =>
+    new Map(
+      editsOf(value).flatMap(([id, { content }]) =>
+        content.trim() ? [[id, { text: content, attachments: 0, whole: id }] as const] : []
+      )
+    ),
+  without: (value, id) => {
+    const [newest, older] = editsOf(value).filter(([one]) => one !== id)
+    return newest ? withOlderEditDraft(newest[1], older?.[1] ?? null) : null
+  }
 }
 
 /** What is listed of the drafts the phone has the key of. */
@@ -117,7 +172,10 @@ const KINDS: Readonly<Record<string, Kind>> = {
   prCreate: fieldsNamed('title', 'body'),
   prEdit: fieldsNamed('text'),
   markdownTab: DOCUMENT,
-  fileEdit: DOCUMENT
+  fileEdit: DOCUMENT,
+  workspaceCreate: LAUNCHER,
+  botAutomation: FIELDS,
+  approvalWords: APPROVAL
 }
 
 const TABS = 'draft:markdownTab:'

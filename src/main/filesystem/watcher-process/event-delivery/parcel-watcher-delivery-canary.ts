@@ -9,16 +9,15 @@ import {
   hasShallowWatchDelivered,
   noteShallowWatchDelivered
 } from '../native-subscriptions/shallow-watch-delivery-probe'
-import { watchedDirectoryDeletionCheck } from '../../../../shared/file-watch/windows-deleted-directory-watch'
-import { RUNTIME_FILE_WATCH_CRAWL_TIMEOUT_MS } from '../../../../shared/file-watch/runtime-file-watch-limits'
-import { errorMessage } from '../../../../shared/errors/error-message'
-import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
-
+import { watchedDirectoryDeletionCheck } from '#shared/file-watch/windows-deleted-directory-watch'
+import { RUNTIME_FILE_WATCH_CRAWL_TIMEOUT_MS } from '#shared/file-watch/runtime-file-watch-limits'
+import { errorMessage } from '#shared/errors/error-message'
 import {
   CANARY_STALL_BACKOFF_INITIAL_MS,
   CANARY_STALL_BACKOFF_MAX_MS
 } from './parcel-watcher-delivery-health'
 import { sleep } from '#shared/timers/sleep'
+import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 
 const CANARY_INTERVAL_MS = 10_000
 const CANARY_EVENT_TIMEOUT_MS = 5_000

@@ -10,7 +10,7 @@ import {
   CONNECTOR_CLOUD_PROMPTS_AUDIENCE_FEATURE,
   CONNECTOR_PATHS
 } from '../../../shared/connectors/connector-cloud-contract'
-import { ConnectorPollClient } from '../../connector-cloud/connector-poll-client'
+import { ConnectorPollClient } from '../../connector-cloud/polling/connector-poll-client'
 import { ConnectorTurnEvents } from '../../connector-cloud/connector-turn-events'
 import { fakeMachine, fakeSeam } from '../../connector-cloud/fake-connector-seam.test-fixture'
 import { publishSystemResume, publishSystemSuspend } from '../../power/system-power-lifecycle'
@@ -283,6 +283,7 @@ describe('sleep-gate follow-up regression proofs', () => {
           )
         }
       },
+      undefined,
       undefined
     )
     expect(result).toEqual({ kind: 'deferred' })
@@ -334,7 +335,7 @@ describe('sleep-gate follow-up regression proofs', () => {
         return new Response(
           JSON.stringify({
             relayToken: `relay_jwt_fu4_${relayTokenCalls}`,
-            expiresAt: Date.now() + (relayTokenCalls === 1 ? 90_500 : 300_000)
+            expiresAt: Date.now() + (relayTokenCalls === 1 ? 10_000 : 300_000)
           }),
           { status: 200, headers: { 'content-type': 'application/json' } }
         )
@@ -379,7 +380,7 @@ describe('sleep-gate follow-up regression proofs', () => {
     cleanups.push(() => broker.closeNow())
     expect(relayTokenCalls).toBe(1)
 
-    await vi.advanceTimersByTimeAsync(1_000)
+    await vi.advanceTimersByTimeAsync(5_000)
     expect(refreshCalls).toBe(1)
 
     await vi.advanceTimersByTimeAsync(200)

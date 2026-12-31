@@ -13,11 +13,11 @@ import type { PetAnimationName } from './pet-agent-state'
 import { usePetAnimationName } from './usePetAnimationName'
 import { usePetPointerInteraction } from './usePetPointerInteraction'
 import { saveStoredPosition, usePetOverlayPosition } from './usePetOverlayPosition'
-import { buildSpriteAnimationCss } from './sprite-animation-css'
+import { buildSpriteAnimationCss, OFFLOADABLE_IMAGE_BACKGROUND } from './sprite-animation-css'
 
 type Sprite = NonNullable<CustomPet['sprite']>
 
-// Step backgrounds across the resolved sprite row; pixelated rendering keeps fractional-scale edges crisp.
+// Step the resolved sprite row past a one-frame window; pixelated rendering keeps fractional-scale edges crisp.
 function SpriteFrame({
   url,
   sprite,
@@ -50,7 +50,6 @@ function SpriteFrame({
   const renderedH = sprite.frameHeight * scale
   const bgW = sprite.sheetWidth * scale
   const bgH = sprite.sheetHeight * scale
-  const startX = 0
   const startY = -(row * sprite.frameHeight * scale)
   const { keyframesCss, animationCss } = buildSpriteAnimationCss({
     keyframesId: animKeyframesId,
@@ -58,25 +57,28 @@ function SpriteFrame({
     fps: sprite.fps,
     frameWidth: sprite.frameWidth,
     scale,
-    rowOffsetY: startY,
-    frameDurationsMs: anim?.frameDurationsMs
+    frameDurationsMs: anim?.frameDurationsMs,
+    animate
   })
   return (
     <>
       <style>{keyframesCss}</style>
-      <div
-        style={{
-          width: renderedW,
-          height: renderedH,
-          backgroundImage: `url(${url})`,
-          backgroundRepeat: 'no-repeat',
-          backgroundSize: `${bgW}px ${bgH}px`,
-          backgroundPosition: `${startX}px ${startY}px`,
-          imageRendering: sprite === APIMES_PET_SPRITE ? 'auto' : 'pixelated',
-          animation: animationCss,
-          animationPlayState: animate ? 'running' : 'paused'
-        }}
-      />
+      <div style={{ width: renderedW, height: renderedH, overflow: 'hidden' }}>
+        <div
+          // A new element per animation: Chromium can keep showing the old frame when a paused one replaces a running one.
+          key={animKeyframesId}
+          style={{
+            width: frames * renderedW,
+            height: renderedH,
+            backgroundImage: `url(${url}), ${OFFLOADABLE_IMAGE_BACKGROUND}`,
+            backgroundRepeat: 'no-repeat',
+            backgroundSize: `${bgW}px ${bgH}px`,
+            backgroundPosition: `0px ${startY}px`,
+            imageRendering: sprite === APIMES_PET_SPRITE ? 'auto' : 'pixelated',
+            animation: frames > 1 ? animationCss : 'none'
+          }}
+        />
+      </div>
     </>
   )
 }
@@ -288,7 +290,11 @@ function WindowPet(): React.JSX.Element {
               src={url}
               alt=""
               className="max-h-full max-w-full object-contain"
-              style={{ maxWidth: size, maxHeight: size }}
+              style={{
+                maxWidth: size,
+                maxHeight: size,
+                backgroundImage: OFFLOADABLE_IMAGE_BACKGROUND
+              }}
               draggable={false}
             />
           )}

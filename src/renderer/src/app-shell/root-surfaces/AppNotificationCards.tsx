@@ -1,4 +1,3 @@
-import { apimesShowsUpstreamCommunity } from '../../../../shared/branding/apimes-links'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import {
   effectiveAgentCliUpdateMode,
@@ -12,15 +11,18 @@ import type { TopLevelView } from '../../../../shared/ui-chrome/ui-chrome-types'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { CodexSharedSettingsNoticeCard } from '../../components/terminal-pane/provider-notices/codex-settings/CodexSharedSettingsNoticeCard'
 import { AppRailIntroHost } from '../../components/app-rail/intro/AppRailIntroHost'
+import { BotWorkIntroHost } from '../../components/bot-work-intro/BotWorkIntroHost'
 import { SidebarSectionsIntroHost } from '../../components/sidebar/sections-intro/SidebarSectionsIntroHost'
+import { UnifiedSidebarIntroHost } from '../../components/sidebar/unified-intro/UnifiedSidebarIntroHost'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { NotificationCardStack } from '../../components/notifications/NotificationCardStack'
 import { StarNagCard } from '../../components/star-nag/StarNagCard'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { OverlayBoundary } from './app-root-surface-boundaries'
-import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import { useAppStoreFieldsWhen, useAppStoreKey } from '@/store/use-app-store-keys'
+import { apimesShowsUpstreamCommunity } from '../../../../shared/branding/apimes-links'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 
 const AgentCliUpdateCard = lazy(() =>
   import('../../components/agent-cli-update/AgentCliUpdateCard').then((module) => ({
@@ -160,6 +162,11 @@ export function AppNotificationCards({
           <SidebarSectionsIntroHost />
         </OverlayBoundary>
       ) : null}
+      {mainWindow ? (
+        <OverlayBoundary boundaryId="overlay.unified-sidebar-intro" resetKey={activeView}>
+          <UnifiedSidebarIntroHost />
+        </OverlayBoundary>
+      ) : null}
       <NotificationCardStack>
         {stackIntro ? intro : null}
         {mainWindow && chatUiHereCornerCardOpen ? (
@@ -223,6 +230,14 @@ export function AppNotificationCards({
               <ApimesUpdateRequiredGate />
             </OverlayBoundary>
           </Suspense>
+        ) : null}
+        {mainWindow ? (
+          <OverlayBoundary boundaryId="overlay.bot-work-intro" resetKey={activeView}>
+            <BotWorkIntroHost
+              onboarded={typeof onboardingClosedAt === 'number'}
+              noticeDue={chatUiHereCornerCardOpen || autoUpdate.due}
+            />
+          </OverlayBoundary>
         ) : null}
       </NotificationCardStack>
     </>

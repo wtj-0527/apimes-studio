@@ -1,5 +1,5 @@
 // Why: agent listings read every page, so they skip the heavy fields they never return.
-const APIMES_STUDIO_PROJECT_SUMMARY_FIELDS = `
+const orcaProjectSummaryFields = (listSize?: number): string => `
   id
   slugId
   name
@@ -13,7 +13,7 @@ const APIMES_STUDIO_PROJECT_SUMMARY_FIELDS = `
     type
     color
   }
-  teams(first: 10) {
+  teams(first: ${listSize ?? 10}) {
     nodes {
       id
       name
@@ -22,7 +22,7 @@ const APIMES_STUDIO_PROJECT_SUMMARY_FIELDS = `
   }
 `
 
-const APIMES_STUDIO_PROJECT_EXTRA_FIELDS = `
+const orcaProjectExtraFields = (listSize?: number): string => `
   description
   content
   health
@@ -43,14 +43,14 @@ const APIMES_STUDIO_PROJECT_EXTRA_FIELDS = `
     displayName
     avatarUrl
   }
-  members(first: 10) {
+  members(first: ${listSize ?? 10}) {
     nodes {
       id
       displayName
       avatarUrl
     }
   }
-  labels(first: 20) {
+  labels(first: ${listSize ?? 20}) {
     nodes {
       id
       name
@@ -60,20 +60,24 @@ const APIMES_STUDIO_PROJECT_EXTRA_FIELDS = `
 `
 
 export const APIMES_STUDIO_PROJECT_FIELDS = `
-  ${APIMES_STUDIO_PROJECT_SUMMARY_FIELDS}
-  ${APIMES_STUDIO_PROJECT_EXTRA_FIELDS}
+  ${orcaProjectSummaryFields()}
+  ${orcaProjectExtraFields()}
 `
 
 const APIMES_STUDIO_PROJECT_LIST_FIELDS = `
-  ${APIMES_STUDIO_PROJECT_SUMMARY_FIELDS}
+  ${orcaProjectSummaryFields()}
   ... @include(if: $detail) {
-    ${APIMES_STUDIO_PROJECT_EXTRA_FIELDS}
+    ${orcaProjectExtraFields()}
   }
 `
 
+// One project can afford its full lists; in a page of projects each would be multiplied.
+const PROJECT_DETAIL_LIST_SIZE = 100
+
 export const APIMES_STUDIO_PROJECT_DETAIL_FIELDS = `
-  ${APIMES_STUDIO_PROJECT_FIELDS}
-  projectMilestones(first: 20) {
+  ${orcaProjectSummaryFields(PROJECT_DETAIL_LIST_SIZE)}
+  ${orcaProjectExtraFields(PROJECT_DETAIL_LIST_SIZE)}
+  projectMilestones(first: ${PROJECT_DETAIL_LIST_SIZE}) {
     nodes {
       id
       name
@@ -82,7 +86,7 @@ export const APIMES_STUDIO_PROJECT_DETAIL_FIELDS = `
       progress
     }
   }
-  externalLinks(first: 20) {
+  externalLinks(first: ${PROJECT_DETAIL_LIST_SIZE}) {
     nodes {
       id
       label
@@ -120,6 +124,7 @@ export const APIMES_STUDIO_ISSUE_FIELDS = `
     name
     type
     color
+    position
   }
   team {
     id

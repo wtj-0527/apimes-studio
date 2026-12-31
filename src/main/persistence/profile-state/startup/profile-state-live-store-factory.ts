@@ -34,6 +34,7 @@ export async function createLiveProfileStateStore(
     initializeHomeWorkspace?: boolean
     assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
     leaveUsageSharingUnset?: boolean
+    serverProfile?: boolean
   },
   workerOptions: ProfileStateWorkerAuthorityOptions = {}
 ): Promise<ProfileStateStoreFactoryResult> {
@@ -100,6 +101,7 @@ export async function createLiveProfileStateStore(
         // launch; a first boot that published its empty database but never committed counts.
         assignOnboardingAgentSurfaceCohort: options.assignOnboardingAgentSurfaceCohort,
         leaveUsageSharingUnset: options.leaveUsageSharingUnset,
+        serverProfile: options.serverProfile,
         profileStateAuthority: authority,
         protectedSecrets,
         skipLayoutOwnerLoadRepairs,

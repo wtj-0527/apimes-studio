@@ -1,4 +1,3 @@
-import { serverNow } from '../../../network/server-clock'
 import {
   encodeText,
   encodeUint64,
@@ -8,6 +7,8 @@ import {
   parseHostChallengeTranscript,
   readTranscriptUint64
 } from '../../hosts/identity/host-challenge-envelope'
+import type { RelayServerClock } from '../director/relay-server-clock'
+import { serverNow } from '../../../network/server-clock'
 import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 // APIMes fork layer: APIMes Studio's relay binds proofs to its own strings (relay-control-protocol.ts).
@@ -43,6 +44,8 @@ export type RelayHostProofContext = {
   previousGeneration?: number
   resumeRequested: boolean
   now?: () => number
+  /** Second opinion on freshness, asked only when the local clock rejects. */
+  serverClock?: RelayServerClock
   onInvalid?: (reason: string, error?: RelayHostProofClockSkewError) => void
 }
 
@@ -99,17 +102,14 @@ function validateTranscript(
     ]
   ]
   const failed = checks.filter(([, ok]) => !ok).map(([name]) => name)
-  if (failed.length > 0) {
+  if (failed.length > 0 || issuedAt === null) {
     context.onInvalid?.(`transcript:${failed.join('+')}`)
     return false
   }
-  if (
-    issuedAt !== null &&
-    !(
-      issuedAt - RELAY_HOST_PROOF_CLOCK_SKEW_MS <= now &&
-      now - RELAY_HOST_PROOF_CLOCK_SKEW_MS <= challenge.expiresAt
-    )
-  ) {
+  const isFresh = (at: number): boolean =>
+    issuedAt - RELAY_HOST_PROOF_CLOCK_SKEW_MS <= at &&
+    at - RELAY_HOST_PROOF_CLOCK_SKEW_MS <= challenge.expiresAt
+  if (!isFresh(now) && !context.serverClock?.confirms(isFresh)) {
     // Diagnose time only after the transcript's identity and signed window pass.
     const error = new RelayHostProofClockSkewError(now - issuedAt)
     context.onInvalid?.(error.message, error)

@@ -1,5 +1,5 @@
-import { APIMES_STUDIO_CLOUD_SHARED_HOST_ONE_LINK_FLAG } from '../../../shared/orca-profiles/orca-cloud-capabilities'
-import { unshippedTestSwitchOn } from '../../../shared/app-lifecycle/unshipped-test-switch'
+import { APIMES_STUDIO_CLOUD_SHARED_HOST_ONE_LINK_FLAG } from '#shared/orca-profiles/orca-cloud-capabilities'
+import { unshippedTestSwitchOn } from '#shared/app-lifecycle/unshipped-test-switch'
 import {
   isActiveCloudFlagOn,
   onTeamCapabilitiesInvalidated

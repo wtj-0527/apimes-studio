@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from 'react'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
-import { documentQueryClient } from '../../../../test-support/rpc-recording/react-mounting/hook-mount'
+import { documentQueryClient } from '../../../../test-support/document-query-client'
 import { decodeAgentSessionQuestionAnswers } from '../../../../../../src/shared/agent-session/requests/prompts/agent-session-question-answer'
 import type { AgentJournalQuestion } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import { MobileNativeChatStructuredAsk } from './MobileNativeChatStructuredAsk'

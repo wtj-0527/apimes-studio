@@ -24,14 +24,25 @@ export function buildPosixCommandPathLookupScript(
   // Builtins only: minimal distros ship no awk (#65477).
   const mountPrelude = options.skipWindowsMountDirs
     ? [
-        `[ "\${_apimes_studio_win_mounts+set}" = set ] || { _apimes_studio_win_mounts=; while read -r _apimes_studio_mount_source _apimes_studio_mount_dir _apimes_studio_mount_type _apimes_studio_mount_rest; do case "$_apimes_studio_mount_type" in drvfs | 9p | virtiofs) _apimes_studio_win_mounts="$_apimes_studio_win_mounts $_apimes_studio_mount_dir" ;; esac; done < ${quotePosixShell(options.mountTable ?? '/proc/mounts')}; } 2>/dev/null || :`
+        `[ "\${_apimes_studio_win_mounts+set}" = set ] || { _apimes_studio_win_mounts=; while IFS=' ' read -r _apimes_studio_mount_source _apimes_studio_mount_dir _apimes_studio_mount_type _apimes_studio_mount_rest; do case "$_apimes_studio_mount_type" in drvfs | 9p | virtiofs) _apimes_studio_win_mounts="\${_apimes_studio_win_mounts}\${_apimes_studio_win_mounts:+ }$_apimes_studio_mount_dir" ;; esac; done < ${quotePosixShell(options.mountTable ?? '/proc/mounts')}; } 2>/dev/null || :`
       ]
     : []
   const skipMountComponent = options.skipWindowsMountDirs
     ? [
-        '      for _apimes_studio_win_mount in $_apimes_studio_win_mounts; do',
+        '      _apimes_studio_win_rest=$_apimes_studio_win_mounts',
+        '      while [ -n "$_apimes_studio_win_rest" ]; do',
+        '        case "$_apimes_studio_win_rest" in',
+        "          *' '*)",
+        '            _apimes_studio_win_mount=${_apimes_studio_win_rest%% *}',
+        '            _apimes_studio_win_rest=${_apimes_studio_win_rest#* }',
+        '            ;;',
+        '          *)',
+        '            _apimes_studio_win_mount=$_apimes_studio_win_rest',
+        '            _apimes_studio_win_rest=',
+        '            ;;',
+        '        esac',
         '        case "$_apimes_studio_lookup_component/" in',
-        '          "$_apimes_studio_win_mount"/*) _apimes_studio_lookup_component= ;;',
+        '          "$_apimes_studio_win_mount"/*) _apimes_studio_lookup_component=; break ;;',
         '        esac',
         '      done',
         '      if [ -z "$_apimes_studio_lookup_component" ]; then',

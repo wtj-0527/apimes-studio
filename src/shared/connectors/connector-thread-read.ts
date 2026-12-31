@@ -1,7 +1,8 @@
 // How a bot reads the thread its message came from, named from the message's ref.
-import { cliCommandName } from '../branding/apimes-machine-names'
+import { TEAMS_ID } from '../connector-bot-teams-contract'
 import type { ConnectorAsker } from './connector-cloud-contract'
 import type { ConnectorSource } from './external-conversation-link'
+import { cliCommandName } from '../branding/apimes-machine-names'
 
 // A Slack message's ref as its thread's ref and the message's own ts; only source ids pass.
 export function slackThreadOf(asker: ConnectorAsker): { thread: string; reply: boolean } | null {
@@ -20,6 +21,11 @@ export function discordPlaceOf(asker: ConnectorAsker): string | null {
   return ref ? (ref[2] ? `${ref[1]}:${ref[2]}` : ref[1]) : null
 }
 
+// A channel's thread alone: Teams lets no bot read a chat back.
+const TEAMS_THREAD_REF = new RegExp(
+  `^(teams:${TEAMS_ID}:19%3A[\\w-]+%40thread\\.(?:tacv2|skype):\\d{1,16})(?::\\d{1,16})?$`
+)
+
 // How the bot reads the whole thread where more was posted than its context carries.
 export function threadReadCommand(source: ConnectorSource, asker: ConnectorAsker): string | null {
   if (source === 'slack') {
@@ -29,6 +35,10 @@ export function threadReadCommand(source: ConnectorSource, asker: ConnectorAsker
   if (source === 'discord') {
     const place = discordPlaceOf(asker)
     return place ? `orca discord read ${place}` : null
+  }
+  if (source === 'teams') {
+    const thread = TEAMS_THREAD_REF.exec(asker.messageRef ?? '')?.[1]
+    return thread ? `orca teams read ${thread}` : null
   }
   const issue = source === 'github' ? /^([\w.-]+\/[\w.-]+)#(\d+)$/.exec(asker.place.id) : null
   return issue

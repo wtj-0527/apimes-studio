@@ -29,7 +29,9 @@ export type DurableDraftRowOwner = {
   backend: () => DurableDraftRowBackend
   // What the row should hold now; null removes it.
   snapshot: () => unknown
-  saved?: () => void
+  needsWrite?: () => boolean
+  saved?: (unchanged?: boolean) => void
+  readFailed?: () => void
   // Hands back what the row held; the owner puts it back only where the input is still untouched.
   restore: (saved: unknown) => void
 }
@@ -38,9 +40,12 @@ export type DurableDraftRow = {
   readonly key: string
   readonly state: () => 'pending' | 'loaded'
   /** Reads the row once per page; later calls wait for every earlier read and write. */
-  load: () => Promise<void>
+  load: (mode?: 'retry') => Promise<void>
   save: (timing: 'immediate' | 'deferred', edited?: boolean) => void
   tryEarlySave: () => void
+  /** Re-read a shared row on reopen only when no local edit is outstanding. */
+  refreshIfIdle: () => boolean
+  persisted: (value: unknown, allowMemoryOnly?: boolean) => boolean
 }
 
 type Row = {
@@ -155,11 +160,13 @@ export function workspaceDraftRowKey(
 /** Where a value that doesn't decode is kept once its own row is written again. */
 export const UNDECODED_DRAFTS = 'draft:undecoded:'
 
-/** `clearOverCap`: write a value past the store's cap as a clear, encoding it once, for owners that don't pre-fit. */
+type DeviceStoreDraftOptions = { shrinkOverCap?: (value: unknown) => unknown }
+
+/** `shrinkOverCap`: what to store instead of a value past the store's cap (null clears), for owners that don't pre-fit. */
 export function deviceStoreDraftBackend(
   store: PageDeviceStore,
   key: string,
-  options: { clearOverCap?: boolean } = {}
+  options: DeviceStoreDraftOptions = {}
 ): DurableDraftRowBackend {
   let undecoded: string | null = null
   return {
@@ -177,14 +184,17 @@ export function deviceStoreDraftBackend(
       return { ok: true, value: value ?? null }
     },
     write: async (value, signal) => {
-      const encoded = value === null ? null : encodeDeviceStoreValue(value)
-      // A value past the cap is refused and would leave an older one behind, so it is cleared instead.
-      const clear = options.clearOverCap && (encoded?.length ?? 0) > DEVICE_STORE_MAX_VALUE_LENGTH
+      let shrunk = value
+      let encoded = shrunk === null ? null : encodeDeviceStoreValue(shrunk)
+      // A value past the cap is refused and would leave an older one behind, so it is shrunk or cleared instead.
+      while (options.shrinkOverCap && (encoded?.length ?? 0) > DEVICE_STORE_MAX_VALUE_LENGTH) {
+        shrunk = options.shrinkOverCap(shrunk)
+        encoded = shrunk === null ? null : encodeDeviceStoreValue(shrunk)
+      }
       const kept = undecoded
         ? [{ key: `${UNDECODED_DRAFTS}${draftTextHash(key + undecoded)}`, value: undecoded }]
         : []
-      const ops = [...kept, { key, value: clear ? null : encoded }]
-      const { written } = await store.write('draft', ops, signal)
+      const { written } = await store.write('draft', [...kept, { key, value: encoded }], signal)
       if (written) {
         undecoded = null
       }
@@ -202,7 +212,7 @@ const MEMORY_BACKEND: DurableDraftRowBackend = {
 /** The device store when the shell grants it, else memory only, as before the store existed. */
 export function pageDraftRowBackend(
   key: string,
-  options: { clearOverCap?: boolean } = {}
+  options: DeviceStoreDraftOptions = {}
 ): DurableDraftRowBackend {
   const store = readPageDeviceStore()
   return store?.available() ? deviceStoreDraftBackend(store, key, options) : MEMORY_BACKEND
@@ -239,13 +249,13 @@ function releaseIfIdle(row: Row): void {
   }
 }
 
-async function load(row: Row, ignoreRetryWait = false): Promise<void> {
-  if (row.state !== 'pending' || (!ignoreRetryWait && Date.now() < row.retryReadAt)) {
+async function load(row: Row, now?: 'retry' | 'hiding'): Promise<void> {
+  if (row.state !== 'pending' || (!now && Date.now() < row.retryReadAt)) {
     return
   }
   row.backend ??= row.owner.backend()
   let read = await row.backend.read()
-  for (const wait of ignoreRetryWait ? [] : UNREAD_RETRY_MS) {
+  for (const wait of now === 'hiding' ? [] : UNREAD_RETRY_MS) {
     if (!read.ok || !read.isUnread) {
       break
     }
@@ -268,6 +278,7 @@ async function load(row: Row, ignoreRetryWait = false): Promise<void> {
     row.retryReadAt = Date.now() + DRAFT_READ_RETRY_MS
     row.backend = null
     setFailures(row, row.failures + 1)
+    row.owner.readFailed?.()
     return
   }
   if (row.failures > 0 && !row.writeFailed) {
@@ -291,6 +302,9 @@ async function write(row: Row, claim?: () => AbortSignal): Promise<void> {
   if (row.state !== 'loaded' || !row.backend) {
     // Still unread: save again once a read may be retried, so the text doesn't stay only in memory.
     row.timer ??= setTimeout(() => flush(row), Math.max(0, row.retryReadAt - Date.now()))
+    if (row.retryReadAt > 0) {
+      row.owner.readFailed?.()
+    }
     return
   }
   const value = row.owner.snapshot() ?? null
@@ -300,9 +314,9 @@ async function write(row: Row, claim?: () => AbortSignal): Promise<void> {
     return
   }
   row.editedSinceWrite = false
-  const changed = serialized !== row.latestSnapshot
+  const changed = serialized !== row.latestSnapshot || row.owner.needsWrite?.() === true
   if (!changed && !row.writeFailed) {
-    row.owner.saved?.()
+    row.owner.saved?.(true)
     return
   }
   row.latestSnapshot = serialized
@@ -350,7 +364,7 @@ function flush(row: Row, hiding = false): void {
     const queuedHiding = row.hidingQueued
     row.writeQueued = false
     row.hidingQueued = false
-    await load(row, queuedHiding)
+    await load(row, queuedHiding ? 'hiding' : undefined)
     await write(row)
   })
 }
@@ -360,12 +374,17 @@ function flushPendingOnHide(): void {
   if (document.visibilityState !== 'hidden') {
     return
   }
-  for (const row of rows.values()) {
+  for (const [key, row] of rows) {
     row.stopWaiting?.()
-    if (row.timer !== null || row.writeFailed) {
-      // Possibly the last chance before a kill, so a read waiting to be retried is tried now.
-      flush(row, true)
-    }
+    flushPendingDraftRow(key)
+  }
+}
+
+export function flushPendingDraftRow(key: string): void {
+  const row = rows.get(key)
+  if (row && (row.timer !== null || row.writeFailed)) {
+    // Possibly the last chance before a kill, so a read waiting to be retried is tried now.
+    flush(row, true)
   }
 }
 
@@ -406,14 +425,35 @@ export function durableDraftRow(key: string, owner: DurableDraftRowOwner): Durab
       state: () => row.state,
       // Why join: an editor asks again on every keystroke while a read is stalled. A joining call
       // waits for the queue's tail, so it still settles after writes queued since that read.
-      load: () => {
+      load: (mode) => {
         if (row.loading) {
           return row.chain
         }
-        row.loading = enqueue(row, () => load(row)).finally(() => {
+        row.loading = enqueue(row, () => load(row, mode)).finally(() => {
           row.loading = null
         })
         return row.loading
+      },
+      persisted: (value, allowMemoryOnly = false) =>
+        row.state === 'loaded' &&
+        (row.backend !== MEMORY_BACKEND || value === null || allowMemoryOnly) &&
+        !row.writeFailed &&
+        row.latestSnapshot === JSON.stringify(value),
+      refreshIfIdle: () => {
+        if (
+          row.state !== 'loaded' ||
+          row.loading ||
+          row.steps ||
+          row.timer !== null ||
+          row.writeFailed ||
+          row.backend === MEMORY_BACKEND
+        ) {
+          return false
+        }
+        row.state = 'pending'
+        row.backend = null
+        row.retryReadAt = 0
+        return true
       },
       tryEarlySave: () => {
         // An oversized draft can still block a reload without needing another snapshot.

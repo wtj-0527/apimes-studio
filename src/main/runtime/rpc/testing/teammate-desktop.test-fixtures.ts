@@ -1,13 +1,12 @@
 // One teammate's Orca, as it opens the agents shared with it from the host behind a stand-in cell.
 import nacl from 'tweetnacl'
-import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
-import { SharedHostLinks } from '../../../../shared/remote-runtime/control/shared-host-links'
-import type { AuthenticatedRuntimeChannel } from '../../../../shared/remote-runtime/control/remote-runtime-authenticated-channel'
-import { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
-import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
-import { runtimeRelayEndpoint } from '../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
-import { NODE_RELAY_CLIENT_PLATFORM } from '../../../../shared/remote-runtime/relay/client/node/node-relay-client-platform'
-import type { SharedHostLinkEntry } from '../../../../shared/remote-runtime/relay/client/shared-host-relay-link'
+import { SharedHostLinks } from '#shared/remote-runtime/control/shared-host-links'
+import type { AuthenticatedRuntimeChannel } from '#shared/remote-runtime/control/remote-runtime-authenticated-channel'
+import { RemoteRuntimeSharedControlConnection } from '#shared/remote-runtime/control/remote-runtime-shared-control-connection'
+import type { PairedRuntimeConnection } from '#shared/remote-runtime/pairing/paired-runtime-connection'
+import { runtimeRelayEndpoint } from '#shared/remote-runtime/pairing/runtime-relay-endpoint'
+import { NODE_RELAY_CLIENT_PLATFORM } from '#shared/remote-runtime/relay/client/node/node-relay-client-platform'
+import type { SharedHostLinkEntry } from '#shared/remote-runtime/relay/client/shared-host-relay-link'
 import {
   relayControlChannelOpener,
   relayDialing
@@ -16,6 +15,7 @@ import type {
   startShareHostBehindCappedCell,
   TestShare
 } from './share-host-behind-capped-cell.test-fixtures'
+import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
 
 export type ShareHost = Awaited<ReturnType<typeof startShareHostBehindCappedCell>>
 export type OpenedShare = {

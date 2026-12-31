@@ -4,29 +4,30 @@
 import {
   botAccountShare,
   withBotShareAnswer,
-  withBotShareDeviceRefused,
-  withBotShareUnsentCleared,
   withBotShareResolved,
   withBotSharesReached,
   type BotShareAnswer,
+  withBotShareDeviceRefused,
+  withBotShareUnsentCleared,
   type BotShareDeviceRefusal
-} from '../../../shared/bots/sharing/bot-team-shares'
-import type { ConnectorDelivery } from '../../../shared/connectors/connector-cloud-contract'
-import type { Bot } from '../../../shared/bot-types'
-import { setTimeout as delay } from 'node:timers/promises'
+} from '#shared/bots/sharing/bot-team-shares'
+import type { ConnectorDelivery } from '#shared/connectors/connector-cloud-contract'
+import type { Bot } from '#shared/bot-types'
 import * as z from 'zod'
 import {
   shareOfferPath,
-  UNKNOWN_SHARE_REFUSAL,
-  type ConnectorShareOfferRequest
-} from '../../../shared/connector-share-contract'
+  type ConnectorShareOfferRequest,
+  UNKNOWN_SHARE_REFUSAL
+} from '#shared/connector-share-contract'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import {
   sealBotTeamShareOffer,
   type BotTeamShareOffer
-} from '../../../shared/bots/sharing/bot-team-share-seal'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
+} from '#shared/bots/sharing/bot-team-share-seal'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+import type { BotHostUpdates } from '#shared/rpc-contract/bots-params'
+import { botSharedWithAccount } from '../team-share/bot-share-access'
+import { setTimeout as delay } from 'node:timers/promises'
 import { DeliverAgainError } from '../../connector-cloud/connector-deliver-again'
 import {
   connectorStop,
@@ -35,7 +36,6 @@ import {
 import { CONNECTOR_PLAN_REQUIRED } from '#shared/bots/connector-access'
 import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
 import { traceShareStep } from './share-pairing-trace'
-import { botSharedWithAccount } from '../team-share/bot-share-access'
 
 type ShareResolved = Extract<ConnectorDelivery, { kind: 'share_resolved' }>
 type SharedBotsEditor = {

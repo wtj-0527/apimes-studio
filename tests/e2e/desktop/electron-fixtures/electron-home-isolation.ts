@@ -1,6 +1,10 @@
-import { mkdirSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import {
+  HOME_ENV_KEYS,
+  isolatedHomeEnvironment
+} from '../../../../config/scripts/test-runtime/environment/isolated-home-environment.mjs'
+import { hideInheritedAgentPrograms } from './agent-free-path'
 
 // The released desktop and Node CLI read these before the test can attach.
 const offlineOrigin = 'https://127.0.0.1:1'
@@ -14,29 +18,6 @@ export const offlineApimesEnv = {
   APIMES_STUDIO_PUSH_GATEWAY_URL: offlineOrigin,
   APIMES_STUDIO_ARTIFACTS_API_URL: offlineOrigin
 } as const
-
-const RESTRICTED_ENV_KEYS = new Set([
-  'HOME',
-  'USERPROFILE',
-  'HOMEDRIVE',
-  'HOMEPATH',
-  'CODEX_HOME',
-  'APIMES_STUDIO_CODEX_HOME',
-  'APIMES_STUDIO_CLI_BIN_DIR',
-  'APIMES_STUDIO_CLI_COMMAND',
-  'APIMES_STUDIO_CLI_INSTALL_PATH',
-  'ZCODE_DATA_BASE_DIR',
-  'ZCODE_PERSONAL_PROVIDER_CONFIG_FILE',
-  // Why: Orca's spawn hook writes Claude folder trust into the config this names.
-  'CLAUDE_CONFIG_DIR',
-  'APIMES_STUDIO_E2E_USER_DATA_DIR',
-  'APIMES_STUDIO_E2E_HOME_DIR',
-  'APIMES_STUDIO_DISABLE_MACOS_LOGIN_SHELL',
-  'ZDOTDIR',
-  'APIMES_STUDIO_ORIG_ZDOTDIR',
-  'BASH_ENV',
-  'ENV'
-])
 
 type ElectronHomeIsolationOptions = {
   inheritedEnv: NodeJS.ProcessEnv
@@ -66,9 +47,7 @@ function assertOverlayDoesNotReplaceIsolation(
   overlay: NodeJS.ProcessEnv | Record<string, string>,
   overlayName: string
 ): void {
-  const restrictedKey = Object.keys(overlay).find((key) =>
-    RESTRICTED_ENV_KEYS.has(key.toUpperCase())
-  )
+  const restrictedKey = Object.keys(overlay).find((key) => HOME_ENV_KEYS.has(key.toUpperCase()))
   if (restrictedKey) {
     throw new Error(`${overlayName}.${restrictedKey} cannot override the E2E home boundary`)
   }
@@ -78,17 +57,14 @@ function definedEnvEntries(env: NodeJS.ProcessEnv): [string, string][] {
   return Object.entries(env).flatMap(([key, value]) => (value === undefined ? [] : [[key, value]]))
 }
 
-function stripAmbientHomeAndCodexEnv(env: NodeJS.ProcessEnv): Record<string, string> {
-  const clean = Object.fromEntries(
-    definedEnvEntries(env).filter(([key]) => !RESTRICTED_ENV_KEYS.has(key.toUpperCase()))
-  )
+/** The host app's own CLI folder must not shadow the test build's. */
+function withoutHostCliPath(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const hostBin = env.APIMES_STUDIO_CLI_BIN_DIR
-  if (hostBin && clean.PATH) {
-    clean.PATH = clean.PATH.split(path.delimiter)
-      .filter((dir) => !areSameHomePath(dir, hostBin))
-      .join(path.delimiter)
+  if (!hostBin || !env.PATH) {
+    return env
   }
-  return clean
+  const kept = env.PATH.split(path.delimiter).filter((dir) => !areSameHomePath(dir, hostBin))
+  return { ...env, PATH: kept.join(path.delimiter) }
 }
 
 export function createElectronHomeIsolation({
@@ -101,39 +77,40 @@ export function createElectronHomeIsolation({
   assertOverlayDoesNotReplaceIsolation(launchEnv, 'launchEnv')
   assertOverlayDoesNotReplaceIsolation(extraEnv, 'orcaAppExtraEnv')
 
-  const requestedIsolatedHome = path.join(userDataDir, 'home')
-  mkdirSync(requestedIsolatedHome, { recursive: true, mode: 0o700 })
-  // Canonicalize macOS symlinks/Windows 8.3 aliases like git or worktree path comparisons miss new rows.
-  const isolatedHome = realpathSync.native(requestedIsolatedHome)
-  // Create roaming AppData before Electron 43’s Windows home lookup, which otherwise crashes with 0xFFFF7003.
-  if (process.platform === 'win32') {
-    mkdirSync(path.join(isolatedHome, 'AppData', 'Roaming'), { recursive: true })
-    mkdirSync(path.join(isolatedHome, 'AppData', 'Local'), { recursive: true })
-  }
+  const hostEnv = withoutHostCliPath(inheritedEnv)
+  const isolatedEnv = isolatedHomeEnvironment(hostEnv, userDataDir)
+  const isolatedHome = isolatedEnv.HOME
   // Refuse real HOME before launch; userData isolation alone does not change app.getPath(home).
   if (areSameHomePath(isolatedHome, realHome)) {
     throw new Error('Refusing to launch E2E with the developer home as its isolated HOME')
+  }
+
+  const requestedEnv: Record<string, string> = {
+    ...isolatedEnv,
+    // Before the test's own env: a spec may point these at its loopback server.
+    ...offlineApimesEnv,
+    ...Object.fromEntries(definedEnvEntries(launchEnv)),
+    ...extraEnv
+  }
+  if (process.platform !== 'win32' && requestedEnv.PATH) {
+    requestedEnv.PATH = hideInheritedAgentPrograms({
+      inheritedPath: hostEnv.PATH ?? '',
+      requestedPath: requestedEnv.PATH,
+      isolatedHome
+    })
   }
 
   return {
     isolatedHome,
     realHome,
     env: {
-      ...stripAmbientHomeAndCodexEnv(inheritedEnv),
-      // Before the test's own env: a spec may point these at its loopback server.
-      ...offlineApimesEnv,
-      ...Object.fromEntries(definedEnvEntries(launchEnv)),
-      ...extraEnv,
+      ...requestedEnv,
       // Packaged serve otherwise replaces the first Studio launcher it finds on PATH.
       ...(process.platform !== 'win32'
         ? { APIMES_STUDIO_CLI_INSTALL_PATH: path.join(isolatedHome, '.local', 'bin', 'apimes') }
         : {}),
-      HOME: isolatedHome,
-      USERPROFILE: isolatedHome,
       APIMES_STUDIO_E2E_USER_DATA_DIR: userDataDir,
-      APIMES_STUDIO_E2E_HOME_DIR: isolatedHome,
-      // macOS login resets HOME to the native account before the shell starts.
-      ...(process.platform === 'darwin' ? { APIMES_STUDIO_DISABLE_MACOS_LOGIN_SHELL: '1' } : {})
+      APIMES_STUDIO_E2E_HOME_DIR: isolatedHome
     }
   }
 }

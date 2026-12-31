@@ -10,9 +10,8 @@ import {
   type ComputerRegisterRequest,
   type PendingComputerAsk,
   type PendingComputerOpen
-} from '../../shared/connector-computer-contract'
-import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
-import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
+} from '#shared/connector-computer-contract'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
 import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import type { ConnectorFailure } from '../connector-cloud/connector-cloud-request'
 import type { InviteWakeEvent } from '../connector-cloud/connector-invite-wake'
@@ -20,21 +19,22 @@ import type { ConnectorRuntimeKind } from '../connector-cloud/connector-machine'
 import { readableName } from '../connector-cloud/connector-places'
 import { connectorRetryDelayMs } from '../connector-cloud/connector-outbox'
 import {
-  getActiveCloudCapabilities,
   isTeamFeatureBlocked,
-  onTeamCapabilitiesInvalidated
+  onTeamCapabilitiesInvalidated,
+  getActiveCloudCapabilities
 } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { isBackgroundRefreshSuspended, onSystemResume } from '../power/system-power-lifecycle'
 import type { MobilePairingOffer } from '../runtime/rpc/server/runtime-rpc-pairing-types'
 import type { AccountPhone } from '../runtime/rpc/server/pairing/device-entry'
-import type { AccountPhonesStore } from './account-phones-store'
-import { PhoneApprovals } from './phone-approvals'
 import type { SignedInPhones } from './signed-in-phones'
 import type { TeammatePhones } from './teammate-phones'
 import { phoneOpenRefusal } from './phone-open-refusal'
 import { makePhoneCode, type MadeCode } from './phone-code'
 import type { PhonePass, PhonePassVerifier } from './phone-pass-verifier'
 import { phoneSignInOn } from './phone-sign-in-switch'
+import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
+import type { AccountPhonesStore } from './account-phones-store'
+import { PhoneApprovals } from './phone-approvals'
 
 // Between registers, unless the wake offer names its own; a phone is let in only within ten minutes of one.
 const REGISTER_INTERVAL_MS = 4 * 60_000
@@ -60,6 +60,8 @@ export type PhoneAccountAccessDeps = {
   /** Answers another computer of the account; 'later' to be asked again soon, null for no answer. */
   answerComputer?: (ask: PendingComputerAsk) => Promise<ComputerOpenAnswer | 'later' | null>
   onComputerReady: (listener: () => void) => () => void
+  /** The sign-in service knows this computer's key, or could not be told now. Never rejects. */
+  keyTold: () => Promise<unknown>
   passes: Pick<PhonePassVerifier, 'verify'>
   mintCode: (
     deviceName: string | undefined,
@@ -229,6 +231,12 @@ export class PhoneAccountAccess {
       return REGISTER_INTERVAL_MS
     }
     this.phones.retrySave()
+    // First, as phones list only a computer whose key the sign-in service knows.
+    await this.deps.keyTold()
+    // A pairing reset meanwhile gave this computer another key.
+    if (this.serving !== serving || this.deps.computer()?.publicKey !== computer.publicKey) {
+      return 0
+    }
     const unavailable: PhoneOpenRefusal | null = relayBlocked() ? 'company_rule' : null
     const details = await this.deps.details?.()
     const body = { v: 1, ...computer, ...details, ...(unavailable ? { unavailable } : {}) }

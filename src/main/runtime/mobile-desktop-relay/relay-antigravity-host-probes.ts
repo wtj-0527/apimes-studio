@@ -1,13 +1,13 @@
-import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
-import type { RelayedClientAudience } from '../../../shared/remote-runtime/relay/relayed-client-audience'
+import type { RelayedClientAudience } from '#shared/remote-runtime/relay/relayed-client-audience'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
-import { ANTIGRAVITY_HEADLESS_GENERATION_RUNTIME_CAPABILITY } from '../../../shared/source-control/runtime/source-control-runtime-capabilities'
-import type { RemoteRuntimePassthroughSocket } from '../../../shared/remote-runtime/remote-runtime-passthrough-socket'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import { ANTIGRAVITY_HEADLESS_GENERATION_RUNTIME_CAPABILITY } from '#shared/source-control/runtime/source-control-runtime-capabilities'
+import type { RemoteRuntimePassthroughSocket } from '#shared/remote-runtime/remote-runtime-passthrough-socket'
 import type { MobileDesktopRelayHost, MobileDesktopRelayHosts } from './mobile-desktop-relay-hosts'
 import type { RepoShowOutcome } from './relay-antigravity-repo-override'
 import type { RelayedPhoneReplies } from './relayed-phone-replies'
+import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
 
 /** Total budget for relayed Antigravity preflight probes, leaving ample headroom inside mobile's 30s RPC deadline. */
 export const RELAY_ANTIGRAVITY_PREFLIGHT_TIMEOUT_MS = 12_000

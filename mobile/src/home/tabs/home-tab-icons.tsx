@@ -1,14 +1,20 @@
-export { Bot as HomeBotIcon } from '../../components/icons/app-icons'
 // Bottom tab bar glyphs: the app's Hugeicons, drawn heavier when the tab is active.
 import {
   Activity,
+  Bell,
   Bot,
+  Files,
+  Folder,
+  Gauge,
+  ListTodo,
   MessageCircle,
   Monitor,
   Zap,
   type AppIcon
 } from '../../components/icons/app-icons'
-import type { HomeTabId } from './home-tabs'
+import type { HomeBarItemId } from './home-tabs'
+
+export { Bot as HomeBotIcon } from '../../components/icons/app-icons'
 
 export type HomeTabIconProps = { size: number; color: string; active: boolean }
 
@@ -23,10 +29,16 @@ function tabIcon(Icon: AppIcon) {
   return HomeTabIcon
 }
 
-export const HOME_TAB_ICONS: Record<HomeTabId, (props: HomeTabIconProps) => React.JSX.Element> = {
-  feed: tabIcon(Activity),
-  bots: tabIcon(Bot),
-  agents: tabIcon(MessageCircle),
-  automations: tabIcon(Zap),
-  computers: tabIcon(Monitor)
-}
+export const HOME_TAB_ICONS: Record<HomeBarItemId, (props: HomeTabIconProps) => React.JSX.Element> =
+  {
+    feed: tabIcon(Activity),
+    bots: tabIcon(Bot),
+    agents: tabIcon(MessageCircle),
+    automations: tabIcon(Zap),
+    computers: tabIcon(Monitor),
+    workspaces: tabIcon(Folder),
+    activity: tabIcon(Bell),
+    usage: tabIcon(Gauge),
+    tasks: tabIcon(ListTodo),
+    artifacts: tabIcon(Files)
+  }

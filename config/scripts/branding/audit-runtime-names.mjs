@@ -3,6 +3,8 @@ const machine =
   /\borca-(?:(?:daemon-)?runtime|provider-exec)(?:\.exe|\.libsqlite3\.dylib)?(?=['"`\s$])|\borca-(?:wsl-(?:exec-loop|exec\.XXXXXX|stdin-exec|delete|distro-holder)|ssh-stdin-exec|ssh-upgrade)\b|--[o]rcad-(?:args|native-preflight|profile-state-preflight|startup-preflight|smoke-load-check|structured-provider-load-check)|--[o]rca-internal-child|\borca-stdio-bridge\b|\borcad-main\b|\borcad-managed-serving(?![\w-])|\/tmp\/orca(?:d)?-[\w-]+|\.orca-(?:reauth|cow-probe)\b|(?<!\w)\.orcad-[\w.-]+|\/orcad-artifacts\/|\/orcad(?=\/|['"`\s])|\bORCAD?_[A-Z0-9_]+|\b[xX]-[Oo]rca-[\w-]+|\.git\/orca[\w.-]*|raw\.githubusercontent\.com\/stablyai\/orca\/main\//g
 
 const permitted = new Map([
+  // Entry names repeat their source folder; the CLI requires them at that path.
+  ['config/electron-builder.config.cjs', ["'out/main/orcad/instance-lock/"]],
   ['resources/plugins/declarative/orca-test-hooks.mjs', ['runtime:"orca-runtime"']],
   ['resources/plugins/declarative/orca-testing.mjs', ['runtime:"orca-runtime"']],
   ['src/shared/branding/apimes-legacy-machine.ts', ["runtime: 'orca-runtime'"]],
@@ -131,6 +133,7 @@ export function runtimeNameFindings(file, source) {
           'ORCA_UNIT_FULL_SHARD_COUNT',
           'ORCA_UNIT_NO_PACKAGE_SHARD_COUNT',
           'ORCA_POSTHOG_WRITE_KEY',
+          'ORCA_MOBILE_PAGE_SIGNING_KEYS',
           'ORCA_ORCAD_STANDALONE_BUN'
         ].includes(name)
       ) {

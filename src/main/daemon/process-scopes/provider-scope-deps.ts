@@ -5,6 +5,8 @@ export type ProviderOwnerScopeRuntime = Pick<
 > & {
   managerRuntimeDir: string | null
   sliceCgroupPath?: string
+  /** This user manager accepted `OOMPolicy=continue` on a scope. */
+  oomContinue: boolean
 }
 export type AppProviderScopeDeps = {
   platform?: NodeJS.Platform

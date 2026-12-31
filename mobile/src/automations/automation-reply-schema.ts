@@ -27,6 +27,7 @@ export const automationSchema = z.looseObject({
   rrule: z.string(),
   dtstart: z.number(),
   nextRunAt: z.number(),
+  bot: salvagedOptional('bot', z.looseObject({ botId: z.string() })),
   once: salvagedOptional('once', z.looseObject({ by: z.number().optional() })),
   createdAt: salvagedOptional('createdAt', z.number()),
   baseBranch: z.string().nullable(),
@@ -161,6 +162,8 @@ export type MobileAutomationRow = {
   automation: MobileAutomation
   item: z.output<typeof ownerItemSchema>
   firedWait?: boolean
+  /** The name of the paused bot stopping it; see `useRowsWithPausedBots`. */
+  pausedBot?: string
 }
 export type MobileAutomationRun = z.output<typeof runSchema>
 export type AutomationSetup = z.output<typeof setupInventorySchema>['setups'][number]

@@ -4,9 +4,9 @@ import {
   ComputersSchema,
   type ListedComputer
 } from '../../../../src/shared/connector-computer-contract'
-import { OFFICE, offerOf, STUDIO } from '../../test-support/account-cloud-fixture'
+import { OFFICE, offerOf, STUDIO } from '../../test-support/phone-account-cloud-fixture'
 import type { findLostDrafts } from '../../drafts/lost-drafts'
-import { pairingRelay } from '../../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
+import { pairingRelay } from '../../test-support/pairing-relay-fixture'
 
 // The real list, pairing and host store; the sign-in, the service and the socket are stand-ins.
 
@@ -114,11 +114,20 @@ vi.mock('../../device-store/device-store', async (original) => ({
   wipeHostStore: async (id: string) => void phone.wiped.push(id)
 }))
 vi.mock('../phone-account', () => ({
-  phoneAccount: { load: async () => {}, signInKey: () => cloud.signIn, subscribe: () => () => {} }
+  phoneAccount: {
+    load: async () => {},
+    signInKey: () => cloud.signIn,
+    heldSession: () => null,
+    computerKeys: async () => ({ keys: [], olderComputers: false, check: 'off' }),
+    subscribe: () => () => {}
+  }
 }))
 vi.mock('./computers-service', async (original) => ({
   ...(await original<object>()),
-  listComputers: async () => (cloud.isAway ? null : cloud.list),
+  listComputers: async () =>
+    cloud.isAway
+      ? null
+      : { serverNow: Date.now(), computers: cloud.list, unreadableKeys: [], complete: true },
   askForCode: async () => offerOf(STUDIO.publicKey)
 }))
 vi.mock('../../transport/rpc/direct-rpc-connect', () => ({

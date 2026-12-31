@@ -2,6 +2,10 @@
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { openEnum } from '../../validation/zod-salvage'
+export {
+  APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG,
+  APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG
+} from './orcad-stop-request-flags'
 
 /** Plain request in the slot directory: the same graceful stop as SIGTERM. */
 export const APIMES_DAEMON_STOP_REQUEST_FILENAME = '.apimes-studiod-stop-request'
@@ -9,7 +13,6 @@ export const APIMES_DAEMON_STOP_REQUEST_FILENAME = '.apimes-studiod-stop-request
 export const APIMES_DAEMON_MANAGED_STOP_REQUEST_PREFIX = '.apimes-studiod-managed-stop-request'
 export const APIMES_DAEMON_MANAGED_STOP_REQUEST_MAX_BYTES = 32 * 1024
 export const APIMES_DAEMON_STOP_RECEIPTS_DIRNAME = 'apimes-studiod-stop-receipts'
-export const APIMES_DAEMON_COMPLETE_MANAGED_STOP_FLAG = '--complete-managed-stop'
 /** Names a staged request file instead of inline JSON; Windows hosts never put the JSON on argv. */
 export const APIMES_DAEMON_MANAGED_STOP_REQUEST_FILE_FLAG = '--request-file'
 
@@ -110,7 +113,6 @@ export type OrcadCompletedStopReceipt = z.infer<typeof OrcadCompletedStopReceipt
 export type OrcadDaemonRetirementVerdict = z.infer<typeof OrcadDaemonRetirementVerdictSchema>
 export type OrcadDaemonRetirementRecord = z.infer<typeof OrcadDaemonRetirementRecordSchema>
 
-export const APIMES_DAEMON_CANCEL_MANAGED_STOP_FLAG = '--cancel-managed-stop'
 /** Readiness `health.stopRequests`: this build consumes stop files and both commands above. */
 export const APIMES_DAEMON_STOP_REQUESTS_CAPABILITY = 1
 

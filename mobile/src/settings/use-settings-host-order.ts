@@ -1,8 +1,8 @@
-import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { projectHomeHostConnections } from '../home/home-host-connection-projection'
 import { useCalmHomeHostStates } from '../home/use-calm-home-host-states'
 import { sortHostsForDisplay } from '../host-catalog/host-catalog-selection'
+import { useAppScreenFocus } from '../navigation/use-app-screen-focus'
 import { useRpcClientContext } from '../transport/connection/client-context'
 
 // Observe existing clients only. Opening settings must not dial another computer.
@@ -30,7 +30,7 @@ export function useSettingsHostOrder<T extends { id: string; lastConnected: numb
   }, [clients, hosts])
   const [saved, setSaved] = useState(() => ({ read, value: read() }))
   const snapshot = saved.read === read ? saved.value : read()
-  useFocusEffect(
+  useAppScreenFocus(
     useCallback(() => {
       const update = () => setSaved({ read, value: read() })
       const stops = hosts?.map(({ id }) => clients.subscribeHostState(id, update))

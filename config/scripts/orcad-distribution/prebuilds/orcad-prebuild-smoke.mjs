@@ -13,10 +13,12 @@ import {
   slotNeedsWorktreeCowClone
 } from './orcad-prebuild-slot-contents.mjs'
 import {
+  APIMES_DAEMON_PROCESS_QUERY_SLOT_FILE,
   APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE,
   APIMES_DAEMON_TERMINAL_HOST_FILENAME,
   APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE,
-  APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE
+  APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE,
+  orcadTargetShipsProcessQuery
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import { ensurePinnedNodeExecutable } from './pinned-node-downloads.mjs'
 import { runProcessSync } from '@orca/process-host'
@@ -94,6 +96,12 @@ export async function runOrcadPrebuildSmoke({ slot, prebuildsDir }) {
       join(prebuildsDir, slot, ...APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE.split('/'))
     )
   }
+  if (orcadTargetShipsProcessQuery(slot)) {
+    smokeProcessQuery(
+      slot,
+      join(prebuildsDir, slot, ...APIMES_DAEMON_PROCESS_QUERY_SLOT_FILE.split('/'))
+    )
+  }
   console.log(
     `[orcad-prebuilds] ${slot} loads and spawns under pinned Node ${NODE_RUNTIME_PIN.version}`
   )
@@ -117,6 +125,16 @@ function smokeWorktreeCowClone(slot, helper) {
   if (result.code !== 2) {
     throw new Error(
       `[orcad-prebuilds] ${slot} worktree clone helper did not run (exit ${result.code}${result.timedOut ? ', timed out' : ''})`
+    )
+  }
+}
+
+function smokeProcessQuery(slot, helper) {
+  chmodSync(helper, 0o755)
+  const result = runProcessSync({ program: helper, args: ['--version'], timeoutMs: 10_000 })
+  if (result.code !== 0 || !result.stdout.startsWith('apimes-studio-process-query ')) {
+    throw new Error(
+      `[orcad-prebuilds] ${slot} process query helper did not run (exit ${result.code}${result.timedOut ? ', timed out' : ''})`
     )
   }
 }

@@ -1,5 +1,4 @@
-import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
-import type { CliInstallStatus } from '../../../shared/cli/cli-install-types'
+import type { CliInstallStatus } from '#shared/cli/cli-install-types'
 import {
   buildManagedLegacyRemoveCommand,
   buildRegistrationLockPrelude,
@@ -11,7 +10,8 @@ import {
   getWslBridgeMarker,
   getWslLauncherMarker
 } from './wsl-cli-scripts'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 
 const MANAGED_MARKER = getWslLauncherMarker()
 const BRIDGE_MANAGED_MARKER = getWslBridgeMarker()

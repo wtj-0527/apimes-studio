@@ -4,6 +4,7 @@ import {
 } from '../../../../src/shared/onboarding/onboarding-defaults'
 import { FEATURE_INTERACTION_IDS } from '../../../../src/shared/feature-education/interactions/feature-interaction-catalog'
 import { FEATURE_TIP_IDS } from '../../../../src/shared/feature-education/feature-tips'
+import { agentCliUpdateSettingsForMode } from '../../../../src/shared/updater/agent-cli-update-mode'
 
 const SEEN_FIRST_RUN_CONTEXTUAL_TOUR_IDS = [
   'workspace-board',
@@ -20,6 +21,8 @@ export function getE2ECompletedOnboardingProfile() {
     settings: {
       // Layout tests locate menu items by their English accessible names.
       uiLanguage: 'en',
+      // Keep update checks from unpacking installed CLIs into each disposable test home.
+      ...agentCliUpdateSettingsForMode('off'),
       telemetry: {
         optedIn: true,
         installId: '00000000-0000-4000-8000-000000000000',
@@ -43,13 +46,9 @@ export function getE2ECompletedOnboardingProfile() {
       ),
       contextualToursSeenIds: [...SEEN_FIRST_RUN_CONTEXTUAL_TOUR_IDS],
       contextualToursAutoEligible: false,
-      projectOrderManualDefaultNoticeDismissed: true,
       worktreeCardsIntroNoticeSeen: true,
       // Keep the browser import hint out of split-test pointer paths.
       browserImportHintHidden: true,
-      // Suppress the usage-display toast in completed-user fixtures.
-      usagePercentageDisplayChangeNoticeDismissed: true,
-      statusBarCompactChangeNoticeDismissed: true,
       // Shown once when a Codex terminal appears; it can land mid-test and close an open menu.
       codexTerminalServerIsolationNoticeSeen: true
     }

@@ -19,7 +19,7 @@ import {
   publishPageDeviceStore
 } from '../mobile-web-shell/bridge/page-storage/page-device-store'
 import { serveDeviceStoreVerb } from '../mobile-web-shell/native-capabilities/device-store-verb-server'
-import { MOBILE_WEB_SHELL_GRANTS } from '../mobile-web-shell/routing/page-route-policy'
+import { grantsForRoute } from '../mobile-web-shell/routing/page-route-policy'
 import { findLostDrafts as findAll } from './lost-drafts'
 import {
   loadOrphanedMarkdownDrafts,
@@ -251,6 +251,32 @@ it('finds file edits, pull request texts and comments too', async () => {
     ['app', 'a comment'],
     ['app', 'new body']
   ])
+})
+
+it('lists a launcher draft whose place is never empty, and edits typed over older ones', async () => {
+  const disk = createFakeGenerationFileSystem()
+  const launcher = (hostId: string) => durableDraftRowKey('workspaceCreate', '', hostId)
+  const cutOff = { id: 's', at: 1, prompt: 'sent and cut off', note: '', attachments: '' }
+  const edit = { content: 'newest', baseHash: 'x', savedAt: 2 }
+  const older = { content: 'typed over', baseHash: 'x', savedAt: 1 }
+  const fileKey = workspaceDraftRowKey('fileEdit', appScope, 'src/a.ts')
+  await sealIn(storeOn(disk), 'old', [
+    [
+      launcher('old'),
+      { prompt: 'fix the login', agentChoice: 'codex', sending: JSON.stringify([cutOff]) }
+    ],
+    [fileKey, { ...edit, older }]
+  ])
+  await sealIn(storeOn(disk), 'new', [[launcher('new'), { agentChoice: 'claude' }]])
+  const find = async () => findLostDrafts(storeOn(disk), unnamed)
+  expect(shown(await find())).toEqual([
+    ['', 'sent and cut off\n\nfix the login'],
+    ['app · a.ts', 'newest'],
+    ['app · a.ts', 'typed over']
+  ])
+  expect(await (await find()).find(({ text }) => text === 'newest')!.remove()).toBe('removed')
+  expect(await textAt(storeOn(disk), 'old', fileKey)).toEqual(older)
+  expect(await textAt(storeOn(disk), 'new', launcher('new'))).toEqual({ agentChoice: 'claude' })
 })
 
 const FILE_ROW: [string, unknown] = [
@@ -500,10 +526,11 @@ it('keeps a tab listed whose draft or list the page could not open this time', a
     [listKey, [{ tabId: 'doc', title: 'Notes', relativePath: 'notes.md' }]],
     [tabKey, { content: '# Unsaved', baseHash: 'x', savedAt: 1 }]
   ])
+  const native = grantsForRoute([{ pathname: '/tab', grants: ['native.store.rows'] }], '/tab')
   publishPageDeviceStore(
     createPageDeviceStore({
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store reads only these grants of the session.
-      getShellSession: () => ({ grants: { native: MOBILE_WEB_SHELL_GRANTS } }) as never,
+      getShellSession: () => ({ grants: { native } }) as never,
       nativeRequestRoom: () => 64,
       callNativeVerb: async (_verb: string, params: unknown) =>
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store parses the result itself.

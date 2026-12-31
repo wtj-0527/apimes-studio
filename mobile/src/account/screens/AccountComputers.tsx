@@ -1,6 +1,6 @@
-import { useCallback, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
-import { useFocusEffect, useRouter } from 'expo-router'
+import { useRouter } from 'expo-router'
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { KeyedBottomDrawer } from '../../components/bottom-drawer/keyed-bottom-drawer'
 import { Laptop } from '../../components/icons/app-icons'
@@ -11,28 +11,16 @@ import { SettingsSection } from '../../settings/settings-screen-frame'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { usePhoneAccountOn } from '../phone-account'
-import { phoneComputers } from '../computers/phone-computers'
+import { useAppScreenFocused } from '../../navigation/use-app-screen-focus'
+import { useAccountComputersRefresh, useListedComputers } from '../computers/use-account-computers'
 import type { RefusedComputer } from '../computers/open-listed-computer'
 import { useOpenComputer, type OpeningComputer } from '../computers/use-open-computer'
 import { computerRefusalMessage } from './computer-refusal-message'
 
-/** The account's computers, read again while the screen is in front. */
-export function useAccountComputers(refreshMs = 10_000): readonly ListedComputer[] {
-  const signedInAs = usePhoneAccountOn()?.account?.email
-  const { computers } = useSyncExternalStore(phoneComputers.subscribe, phoneComputers.getState)
-  useFocusEffect(
-    useCallback(() => {
-      if (!signedInAs) {
-        return undefined
-      }
-      const refresh = () => void phoneComputers.refresh().catch(() => undefined)
-      refresh()
-      const timer = setInterval(refresh, refreshMs)
-      return () => clearInterval(timer)
-    }, [refreshMs, signedInAs])
-  )
-  return computers
+/** The account's computers, read again often while the screen is in front. */
+export function useAccountComputers(): readonly ListedComputer[] {
+  useAccountComputersRefresh(useAppScreenFocused(), true)
+  return useListedComputers()
 }
 
 /** Opens one of the account's computers, with the sheet that shows how it goes. */

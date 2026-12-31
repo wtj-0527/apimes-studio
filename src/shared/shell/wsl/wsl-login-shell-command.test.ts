@@ -234,7 +234,7 @@ describe('guest ready marker for a held startup command', () => {
     () => {
       const zsh = runGuestScript({ shellName: 'zsh', features: 'ready', wrapperRoot: 'zsh' })
       expect(zsh.stdout).not.toContain(MARKER)
-      expect(zsh.stdout).toContain('EXEC features=ready args=-l')
+      expect(zsh.stdout).toContain('EXEC features=overlay,markers,ready,user-codex-home args=-l')
       const bash = runGuestScript({ shellName: 'bash', features: 'ready', wrapperRoot: 'bash' })
       expect(bash.stdout).not.toContain(MARKER)
       expect(bash.stdout).toMatch(/EXEC features=ready args=--rcfile .*\/bash\/rcfile/)

@@ -1,18 +1,21 @@
 import { OrchestrationStore } from '../orchestration-store'
 import { undeliveredInboxQuery, type UndeliveredInboxOptions } from './undelivered-inbox-query'
 import { noteQuestionEdge } from './question-edges'
-import { schedulePruneReadMessagesFromAudienceCache } from './run-mailbox-audience-cache'
+import {
+  resetRunMailboxAudienceCache,
+  schedulePruneReadMessagesFromAudienceCache
+} from './run-mailbox-audience-cache'
 import type { MessageType, MessageRow } from '../orchestration-records'
 import { exposeMessageTimestamps, exposeMessageListTimestamps } from '../utc-timestamp'
 import { addLifecycleRejectionMarker } from '../lifecycle-rejection-marker'
 import type { OrchestrationDb } from '../orchestration-db'
 import { MESSAGE_COLUMN_LIST } from '../row-column-lists'
-import { verbatim } from '../../../../../shared/branding/apimes-brand'
-import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 import { orcaSessionAddressSql } from '../orca-session-address-sql'
 import { runOwnsDirectMessageSql } from '../runs/run-coordinator-mail-routing'
 import { stampQuestionTakes, type MailTaker } from './mail-taker'
 import { MESSAGE_ID_UPDATE_BATCH_SIZE, captureMailboxRead } from './message-read-mailboxes'
+import { verbatim } from '../../../../../shared/branding/apimes-brand'
+import { appMailInOwnName } from '../../../../../shared/orchestration/mailbox/mail-text-as-written'
 
 const MESSAGE_MUTATION_SAVEPOINT = 'message_id_mutation'
 
@@ -166,6 +169,11 @@ export class MessageInboxStore extends OrchestrationStore {
        WHERE id = ?`
         )
         .run(subject, body, payload, messageId)
+      // Cached readers hold its old type and priority, or have scanned past its new place.
+      if (message.read === 0) {
+        resetRunMailboxAudienceCache(this.orchestration, message.to_handle)
+        resetRunMailboxAudienceCache(this.orchestration, `direct:${message.to_handle}`)
+      }
       return this.getMessageById(messageId)
     })
   }
@@ -260,6 +268,20 @@ export class MessageInboxStore extends OrchestrationStore {
   }
 
   markAsUndelivered(ids: string[]): void {
+    this.clearDelivered(ids, '')
+  }
+
+  /** Mail its reader was only told about is to be announced again. Mail in a chat's card waits for that
+   *  card's own settlement, and a pointer being typed for its Enter. */
+  markUnheldAsUndelivered(ids: string[]): void {
+    this.clearDelivered(
+      ids,
+      `AND delivered_at IS NOT NULL AND pointer_enter_pending = 0
+         AND id NOT IN (SELECT message_id FROM structured_mail_sends)`
+    )
+  }
+
+  private clearDelivered(ids: string[], onlySql: string): void {
     runBatchedMessageMutation(
       this.orchestration,
       ids,
@@ -267,7 +289,7 @@ export class MessageInboxStore extends OrchestrationStore {
         `UPDATE messages
        SET delivered_at = NULL, pointer_enter_pending = 0, pointer_pty_id = NULL,
            pointer_process_incarnation = NULL
-       WHERE read = 0 AND id IN (${placeholders})`
+       WHERE read = 0 AND id IN (${placeholders}) ${onlySql}`
     )
   }
 
@@ -318,11 +340,11 @@ export class MessageInboxStore extends OrchestrationStore {
     return exposeMessageListTimestamps(this.db.prepare(sql).all(...args) as MessageRow[])
   }
 
-  // Resume after the outbound ask and return only replies addressed to this worker.
-  getThreadMessagesFor(threadId: string, toHandle: string, afterSequence = 0): MessageRow[] {
+  /** A null `toHandle` reads every mailbox: a follow-up's claim moves its worker's mail. */
+  getThreadMessagesFor(threadId: string, toHandle: string | null, afterSequence = 0): MessageRow[] {
     return selectMessageRows(
       this.orchestration,
-      'FROM messages WHERE thread_id = ? AND to_handle = ? AND sequence > ? ORDER BY sequence ASC',
+      'FROM messages WHERE thread_id = ?1 AND (?2 IS NULL OR to_handle = ?2) AND sequence > ?3 ORDER BY sequence ASC',
       threadId,
       toHandle,
       afterSequence

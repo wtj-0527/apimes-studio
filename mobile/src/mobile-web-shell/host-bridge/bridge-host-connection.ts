@@ -10,13 +10,14 @@ import type { BridgeVerdictHold } from './bridge-host-verdict-hold'
 
 export function bridgeHostConnection(
   client: RpcClient,
-  host: BridgeInitHost,
+  /** None: the app's own page, which belongs to no computer. */
+  host: BridgeInitHost | undefined,
   verdict: BridgeVerdictHold
 ) {
   // Use the event’s state; listeners can run before the mirrored getter updates.
   const snapshot = (state?: ConnectionState) => ({
     ...verdict.snapshot(client, state),
-    relayTrialEndsAt: hostRelayTrialEnd(host)
+    relayTrialEndsAt: host && hostRelayTrialEnd(host)
   })
   function subscribe(
     publish: (type: 'state' | 'connectionPath', connection: BridgeConnectionSnapshot) => void
@@ -24,18 +25,20 @@ export function bridgeHostConnection(
     const stopState = client.onStateChange((state) => publish('state', snapshot(state)))
     const path = () => publish('connectionPath', snapshot())
     const stopPath = client.onConnectionPathChange?.(path)
-    let trialEnd = hostRelayTrialEnd(host)
-    const stopDescriptor = subscribeHostDescriptor(host.id, () => {
-      const next = hostRelayTrialEnd(host)
-      if (next !== trialEnd) {
-        trialEnd = next
-        path()
-      }
-    })
+    let trialEnd = host && hostRelayTrialEnd(host)
+    const stopDescriptor =
+      host &&
+      subscribeHostDescriptor(host.id, () => {
+        const next = hostRelayTrialEnd(host)
+        if (next !== trialEnd) {
+          trialEnd = next
+          path()
+        }
+      })
     return () => {
       stopState()
       stopPath?.()
-      stopDescriptor()
+      stopDescriptor?.()
     }
   }
   return { snapshot, subscribe }

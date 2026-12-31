@@ -5,8 +5,8 @@ import { BRIDGE_MAX_REPLY_BYTES } from '../protocol/bridge-caps'
 // The shell binds the host; keys are the page's own strings and the shell gives them no meaning.
 export const BRIDGE_STORE_VERB = 'native.store.rows'
 
-/** Lets a page tell a draft that doesn't open from none. Only a page that declares it asks, and only
- *  such a one is answered so: the others' readers take no field they don't know. */
+/** Lets a page tell a draft that doesn't open from none. The shell adds it wherever it grants the store,
+ *  and only a page that asks is answered so: older pages' readers take no field they don't know. */
 export const BRIDGE_STORE_UNREAD_GRANT = 'storeUnread'
 
 export const BRIDGE_STORE_MAX_KEYS = 64

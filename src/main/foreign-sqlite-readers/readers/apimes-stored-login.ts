@@ -2,7 +2,7 @@
 // a sign-in in its own database. Their model listings succeed signed out, so the picker needs this to
 // stay empty until the user signs in to the agent or to APIMes (src/main/apimes/apimes/apimes-own-sign-in.ts).
 import { readOpenCodeDatabase } from '../../ai-vault/scanners/opencode/sqlite/session-scanner-opencode-sqlite-open'
-import { tableExists } from '../../opencode-usage/schema-helpers'
+import { tableExists } from '../../sqlite/sqlite-schema-probes'
 import type { ApimesStoredLoginRead } from '../apimes-stored-login-result'
 
 // /connect credentials, and the console sign-ins `<cli> auth login` writes (packages/core schema).

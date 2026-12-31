@@ -2,10 +2,7 @@ import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client
 import { PairingCodeRejectedError, racePairingCandidates } from './pairing-candidate-race'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { startPreProfilePairing } from './pre-profile-pairing-coordinator'
-import {
-  pairingOffer,
-  pairingRelay
-} from '../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
+import { pairingOffer, pairingRelay } from '../test-support/pairing-relay-fixture'
 import type { connect } from '../transport/rpc/direct-rpc-connect'
 import type { connectMobileRelayForPairing } from './mobile-relay-physical-client'
 

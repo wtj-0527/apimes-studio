@@ -130,7 +130,7 @@ export function SlackConnectOnly(props: {
   )
 }
 
-/** Slack asks about Orca once for the whole workspace; Orca then adds this bot and later ones. */
+/** Slack asks about APIMes Studio once for the whole workspace, which then adds this bot and later ones. */
 export function SlackOrcaStep(props: {
   step: OrcaStep
   botName: string
@@ -142,38 +142,51 @@ export function SlackOrcaStep(props: {
   const t = useMobileTranslation()
   const { step, botName: name } = props
   const disabled = !props.online || step.busy === true
-  const opened = !step.already && step.link === null
+  const { screen } = step
+  const waiting = screen === 'waiting'
+  const words = {
+    first: t(
+      'bots.slack.orca.first',
+      'Approve APIMes Studio in Slack to add {{name}}. You only do this once.',
+      { name }
+    ),
+    already: t(
+      'bots.slack.orca.already',
+      '{{workspace}} already has APIMes Studio in Slack. Press Allow there to add {{name}}.',
+      { workspace: step.teamName ?? step.teamId, name }
+    ),
+    declined: t('bots.slack.orca.declined', 'APIMes Studio wasn’t approved in Slack.'),
+    unopened: t('bots.slack.orca.unopened', 'Approve APIMes Studio in Slack to add {{name}}.', {
+      name
+    }),
+    waiting: t(
+      'bots.slack.orca.waitingDetail',
+      'Finish in Slack. If an admin has to approve APIMes Studio, come back here once they do.'
+    )
+  }[screen]
   return (
     <>
-      <SettingsSection
-        first
-        footer={
-          step.already
-            ? t(
-                'bots.slack.orca.already',
-                '{{workspace}} already has APIMes Studio in Slack. Press Allow there to add {{name}}.',
-                { workspace: step.teamName ?? step.teamId, name }
-              )
-            : t(
-                'bots.slack.orca.waitingDetail',
-                'Finish in Slack. If an admin has to approve APIMes Studio, come back here once they do.'
-              )
-        }
-      >
+      <SettingsSection first footer={words}>
         <ListRow
-          leading={<ArrowUpRight size={18} color={colors.accentBlue} />}
-          accent
-          title={t('bots.slack.orca.continue', 'Continue in Slack')}
-          subtitle={opened ? t('bots.slack.setup.waiting', 'Waiting for Slack…') : undefined}
+          leading={
+            <ArrowUpRight size={18} color={waiting ? colors.textSecondary : colors.accentBlue} />
+          }
+          accent={!waiting}
+          title={
+            screen === 'declined'
+              ? t('bots.slack.setup.retry', 'Try again')
+              : t('bots.slack.orca.continue', 'Continue in Slack')
+          }
+          subtitle={waiting ? t('bots.slack.setup.waiting', 'Waiting for Slack…') : undefined}
           accessory={
-            opened ? <ActivityIndicator size="small" color={colors.textSecondary} /> : undefined
+            waiting ? <ActivityIndicator size="small" color={colors.textSecondary} /> : undefined
           }
           accessibilityRole="link"
           disabled={disabled}
           onPress={props.onContinue}
         />
       </SettingsSection>
-      {step.already && step.teamName ? null : (
+      {screen === 'already' && step.teamName ? null : (
         <SlackConnectOnly botName={name} disabled={disabled} onPress={props.onOnly} />
       )}
     </>
@@ -226,7 +239,7 @@ export function SlackAdminStep(props: {
   )
 }
 
-/** Slack may hold an app Orca has no secrets for: the person looks before another one is made. */
+/** Slack may hold an app APIMes Studio has no secrets for: the person looks before another one is made. */
 export function SlackUncertainStep(props: {
   botName: string
   online: boolean

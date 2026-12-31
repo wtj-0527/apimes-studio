@@ -13,6 +13,7 @@ import {
 import {
   clearOrcaCloudSession,
   flushUnsavedOrcaCloudSessions,
+  loadDesktopSession,
   orcaCloudSessionKey,
   readOrcaCloudSession,
   saveOrcaCloudSession,
@@ -79,6 +80,15 @@ function relink(
   return list
 }
 
+export function loadCloudSessionOnMiss(
+  profileId: string,
+  userDataPath: string
+): Promise<OrcaCloudSessionReadResult | undefined> | undefined {
+  return ownerOf(profileId, userDataPath).signedOut
+    ? undefined
+    : loadDesktopSession(profileId, userDataPath)
+}
+
 export function readCloudSession(
   profileId: string,
   userDataPath: string
@@ -107,6 +117,7 @@ export function sessionFromExchange(exchange: OrcaCloudSessionExchangeResponse):
     capabilities: exchange.capabilities,
     identity: { userId: exchange.cloud.userId, cloudProfileId: exchange.cloud.cloudProfileId },
     wakeToken: exchange.wakeToken,
+    computerKey: exchange.computerKey,
     connectorPass: exchange.connectorPass,
     desktopPass: exchange.desktopPass,
     desktopKeyTicket: exchange.desktopKeyTicket
@@ -206,6 +217,8 @@ export function commitCloudSessionRotation(
     expiresAt: rotated.expiresAt,
     // Replaced on every rotation: an older token's object may no longer be this sign-in's.
     wakeToken: rotated.wakeToken,
+    // Absent while the pairing key is still loading; the service then keeps the one it was told.
+    computerKey: rotated.computerKey ?? spent.computerKey,
     ...keptSignInPasses(rotated, current.session)
   }
   const linkUnmoved = owner.linkVersion === ticket.linkVersion && ticket.sequence > owner.committed

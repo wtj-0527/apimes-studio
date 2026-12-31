@@ -2,15 +2,20 @@ import { checkHookOwnerPresence } from '../../../shared/agent-hook-listener/pres
 import type { HookRootEvidenceReader } from '../../../shared/agent-hook-listener/presence/hook-process-root-evidence'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { HOOK_REQUEST_SLOWLORIS_MS } from '../../../shared/agent-hook-listener/listener-limits'
+import { translateCustomStatusHookBody } from '#shared/agent-hook-listener/custom-status-hook'
 import { mergeAgentHookRequestHeaders } from '../../../shared/agent-hook-listener/hook-envelope'
 import {
   isHookRequestPayloadTooLargeError,
   readRequestBody
 } from '../../../shared/agent-hook-listener/request-body'
-import { resolveHookSource } from '../../../shared/agent-hook-listener/source-routing'
-import { hookRequestTokenMatches } from '../../../shared/agent-hook-listener/transport/agent-hook-token-check'
-import type { createHookTransportInterferenceTracker } from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
-import { isHookRequestTruncatedError } from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
+import {
+  resolveCustomHookRoute,
+  resolveHookSource
+} from '../../../shared/agent-hook-listener/source-routing'
+import {
+  type createHookTransportInterferenceTracker,
+  isHookRequestTruncatedError
+} from '../../../shared/agent-hook-listener/transport/agent-hook-transport-interference'
 import type { HookListenerState } from '../../../shared/agent-hook-listener/listener-state'
 import type { AgentHookEventPayload } from '../../../shared/agent-hook-listener/listener-event'
 import type { AgentHookSource } from '../../../shared/agent-hook-listener/transport/agent-hook-relay'
@@ -26,6 +31,7 @@ import { CLAUDE_AGENT_VIEW_PATH } from '../../../shared/agent-hook-listener/prov
 import { withPrefetchedAntigravityTranscriptReads } from '../../../shared/agent-hook-listener/providers/antigravity/antigravity-transcript-prefetch-scope'
 import { withStopTranscriptReadsSkipped } from '../../../shared/agent-hook-listener/transcript-lines'
 import { errorMessage } from '../../../shared/errors/error-message'
+import { hookRequestTokenMatches } from '../../../shared/agent-hook-listener/transport/agent-hook-token-check'
 
 export async function handleRelayHookRequest(
   req: IncomingMessage,
@@ -78,7 +84,8 @@ export async function handleRelayHookRequest(
       res.end(JSON.stringify(reply ?? {}))
       return
     }
-    const source = resolveHookSource(pathname)
+    const customRoute = resolveCustomHookRoute(pathname)
+    const source = resolveHookSource(pathname) ?? customRoute?.source ?? null
     if (!source) {
       res.writeHead(404)
       res.end()
@@ -90,7 +97,15 @@ export async function handleRelayHookRequest(
       res.end()
       return
     }
-    const hookBody = mergeAgentHookRequestHeaders(body, req.headers)
+    const mergedBody = mergeAgentHookRequestHeaders(body, req.headers)
+    const hookBody = customRoute?.translateStatusPayload
+      ? translateCustomStatusHookBody(mergedBody, {
+          isTurnActive: (paneKey) => {
+            const state = options.state.lastStatusByPaneKey.get(paneKey)?.payload.state
+            return state === 'working' || state === 'waiting'
+          }
+        })
+      : mergedBody
     if (await options.ingestTmuxHook?.(source, hookBody)) {
       res.writeHead(204)
       res.end()
@@ -106,7 +121,8 @@ export async function handleRelayHookRequest(
         options.applyEvent(event, source, hookBodyEnv(hookBody), hookBodyVersion(hookBody), {
           checkPresence: false
         })
-      )
+      ),
+      customRoute?.agentId
     )
     const antigravityPrefetch =
       source === 'antigravity'
@@ -128,6 +144,7 @@ export async function handleRelayHookRequest(
         options.providerNormalization.normalize(options.state, source, hookBody, options.env, {
           deferCompactOwnershipToClient: true,
           deferRowRestatementToClient: true,
+          ...(customRoute ? { agentTypeOverride: customRoute.agentId } : {}),
           admitOpenCodeTui: (identity) => {
             const admission = admitRelayOpenCodeTui(options, identity)
             admittedOpenCodeTuiOwner = admission === true

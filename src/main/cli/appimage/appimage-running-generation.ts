@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
-import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment } from '#shared/app-lifecycle/app-environment'
 
 export const APIMES_STUDIO_APPIMAGE_GENERATION_ROOT_ENV = 'APIMES_STUDIO_APPIMAGE_GENERATION_ROOT'
 export const APIMES_STUDIO_APPIMAGE_APP_VERSION_ENV = 'APIMES_STUDIO_APPIMAGE_APP_VERSION'
