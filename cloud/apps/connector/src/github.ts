@@ -9,6 +9,7 @@ import {
 import type { Outbox, Owner } from './outbox.js'
 import { numeric, repo, type Reply, type GitHubConfig } from './github-auth.js'
 import { OWN_MARK, parseCommand, resolveRequest, type Bot, type CommentRequest } from './github-requests.js'
+import { botReaches, repoPath } from './github-names.js'
 import { Full, GitHubWatch } from './github-watch.js'
 import {
   changeEvents,
@@ -145,7 +146,7 @@ CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KE
   private async postAnswer({ installation, repository, number, body }: Answer) {
     try {
       const token = await this.issueWriteToken(installation, repository.id)
-      await this.api(`/repos/${repository.full_name}/issues/${number}/comments`, token, {
+      await this.api(`${repoPath(repository.id)}/issues/${number}/comments`, token, {
         method: 'POST',
         json: { body }
       })
@@ -196,6 +197,7 @@ CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KE
     const ci = kind === 'check_suite' && action === 'completed' ? checkSuite.parse(payload) : null
     const reports = this.config.github4 ? reportEvents(kind, action, payload) : []
     const alert = reports.find((event) => event.alert)
+    await this.settleNames(installation.id, payload)
     const first = this.guard((): Reply | null => {
       if (
         !this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(id, Date.now()).changes
@@ -203,7 +205,7 @@ CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KE
         this.outbox.metrics?.inc('duplicates_total')
         return [200, { status: 'duplicate' }]
       }
-      this.noteCurrent(installation.id, payload)
+      this.notePermissions(installation.id, payload.installation?.permissions)
       if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {
         this.revoke(installation.id)
       } else if (kind === 'installation_repositories' && action === 'removed') {
@@ -272,7 +274,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (!Number.isFinite(askedAt) || askedAt > now + 60000 || askedAt < now - 86400000) {
       return 0
     }
-    const candidates = this.hosts(installation.id, repository).flatMap((row): Candidate[] => {
+    const candidates = this.hosts(installation.id, repository.id).flatMap((row): Candidate[] => {
       const owner: Owner = [String(row.account), String(row.machine)]
       const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
       if (!hello.sources.includes('github')) {
@@ -496,7 +498,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
   private async checks(p: CheckSuite): Promise<GitHubEvent[]> {
     const s = p.check_suite
     const wanted = new Set(
-      this.hosts(p.installation.id, p.repository).flatMap((row) =>
+      this.hosts(p.installation.id, p.repository.id).flatMap((row) =>
         (JSON.parse(String(row.hello)) as ConnectorHelloRequest).triggers?.flatMap((rule) =>
           rule.source === 'github' && 'event' in rule ? [rule.event] : []
         )
@@ -572,7 +574,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     for (let page = 1; page <= 5; page++) {
       const answer = suites.parse(
         await this.api(
-          `/repos/${p.repository.full_name}/commits/${p.check_suite.head_sha}/check-suites?per_page=100&page=${page}`,
+          `${repoPath(p.repository.id)}/commits/${p.check_suite.head_sha}/check-suites?per_page=100&page=${page}`,
           token,
           { signal }
         )
@@ -607,9 +609,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       return 0
     }
     const { installation, repository } = first
-    const { id, full_name: name } = repository
+    const { id } = repository
     const ref = `github:${installation}:${id}`
-    const rows = this.hosts(installation, repository)
+    const rows = this.hosts(installation, id)
     for (const e of events) {
       // A flood of new issues neither spends the bot's turns nor fills its owner's queue.
       const flood = FLOOD_EVENTS[e.event]
@@ -617,12 +619,13 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         this.outbox.metrics?.inc(`${e.event}_limited_total`)
         continue
       }
-      const subject = e.number ? `${name}#${e.number}` : undefined
       const subjectRef = e.number ? `${ref}:${e.number}` : undefined
       const actorId = e.sender.id
       for (const row of rows) {
         const owner: Owner = [String(row.account), String(row.machine)]
         const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
+        const name = String(row.name)
+        const subject = e.number ? `${name}#${e.number}` : undefined
         if (
           !hello.sources.includes('github') ||
           !hello.features.includes('trigger') ||
@@ -651,9 +654,10 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
                 source: 'github',
                 event: e.event,
                 actorId,
-                in: name,
+                // Two repositories kept under one name: a rule by name could mean either.
+                in: row.contested ? '' : name,
                 inRef: ref,
-                subject,
+                subject: row.contested ? undefined : subject,
                 subjectRef,
                 text: e.text,
                 ...(e.label ? { label: e.label } : {}),
@@ -665,14 +669,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
             continue
           }
           const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
-          if (
-            !bot?.sharedAppWorkspaces?.some(
-              (w) =>
-                w.source === 'github' &&
-                w.workspaceId === installation &&
-                (!w.repos || w.repos.includes(id))
-            )
-          ) {
+          if (!bot || !botReaches(bot, installation, id)) {
             continue
           }
           // The bot opens its own as its owner; the desktop tells the unmarked ones by their branch.

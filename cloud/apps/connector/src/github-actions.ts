@@ -13,10 +13,10 @@ import {
 } from '@apimes-cloud/connector-contract'
 import type { Outbox, Owner } from './outbox.js'
 import { GitHubError, type GitHubConfig, type Reply } from './github-auth.js'
+import { repoPath, type HostBot } from './github-names.js'
 import {
   commentSchema,
   GitHubIssues,
-  type HostBot,
   marker,
   NO_FIELDS,
   Refusal,
@@ -144,9 +144,6 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
       return this.place(owner, bot, q)
     }
     const actions = this.config.actions ?? refuse('unsupported', ACTIONS_OFF)
-    const installations = (bot.sharedAppWorkspaces ?? []).flatMap((w) =>
-      w.source === 'github' ? [w.workspaceId] : []
-    )
     const writer = actions.writeBots.includes(bot.id)
     if (q.verb !== 'read' && q.verb !== 'post' && q.verb !== 'set') {
       return refuse(
@@ -154,13 +151,10 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
         'GitHub takes only read, post and set, on an issue, and finding a repository.'
       )
     }
-    const target = this.target(owner, q.ref)
+    const target = this.target(owner, bot, q.ref)
     log.installation = target.installation
     log.repo = target.repo
     log.issue = target.number
-    if (!installations.includes(target.installation)) {
-      refuse('not_shared', "The bot isn't connected to that GitHub account.")
-    }
     if (q.verb === 'read') {
       const canPost = writer && actions.writeRepos.includes(target.repo)
       return this.read(target, q.args.limit ?? 30, q.args.before, canPost)
@@ -231,7 +225,7 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
         .run(owner[0], postId, requestSha, 'pending', now)
       try {
         const comment = commentSchema.parse(
-          await this.api(`/repos/${t.name}/issues/${t.number}/comments`, token, {
+          await this.api(`${repoPath(t.repo)}/issues/${t.number}/comments`, token, {
             method: 'POST',
             json: { body: `${q.args.text}\n\n${marker(postId)}` }
           })

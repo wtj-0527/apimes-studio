@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import type { ConnectorHelloRequest } from '@apimes-cloud/connector-contract'
-import { GitHubError, numeric, repo, type GitHubConfig, type Reply } from './github-auth.js'
+import { GitHubError, numeric, type GitHubConfig, type repo, type Reply } from './github-auth.js'
 import { clip, eventSender as sender, inRepo, type GitHubEvent as RoutedEvent } from './github-events.js'
-import { GitHubPermissions } from './github-permissions.js'
+import { GitHubNames, repoPath } from './github-names.js'
 import type { Outbox } from './outbox.js'
 
 // GitHub works a pull request's mergeability out on request; ask again until it has.
@@ -30,7 +30,7 @@ const baseChange = inRepo.extend({
 export class Full extends Error {}
 
 /** What GitHub never says in an event, so it is read: who may see an alert, and what conflicts. */
-export abstract class GitHubWatch extends GitHubPermissions {
+export abstract class GitHubWatch extends GitHubNames {
   constructor(box: Outbox, config: GitHubConfig) {
     super(box, config)
     this.db.exec(
@@ -54,30 +54,6 @@ export abstract class GitHubWatch extends GitHubPermissions {
       }
       throw error
     }
-  }
-  /** What an event says of its installation now: its permissions, and its repository's name, which
-   *  `hosts` matches beside the id, so a rename must not cut a repository off. */
-  protected noteCurrent(
-    installation: string,
-    payload: { installation?: { permissions?: unknown }; repository?: unknown }
-  ) {
-    this.notePermissions(installation, payload.installation?.permissions)
-    const now = repo.safeParse(payload.repository).data
-    if (now) {
-      for (const table of ['gh_repos', 'gh_conflicts']) {
-        this.db
-          .prepare(`UPDATE ${table} SET name=? WHERE installation=? AND repo=? AND name<>?`)
-          .run(now.full_name, installation, now.id, now.full_name)
-      }
-    }
-  }
-  protected hosts(installation: string, repository: z.infer<typeof repo>) {
-    return this.db
-      .prepare(`SELECT r.account,r.machine,l.user,l.login,h.hello,g.bot,g.users FROM gh_repos r
-JOIN gh_links l USING(account,machine) JOIN hosts h USING(account,machine)
-LEFT JOIN gh_rules g ON g.account=r.account AND g.machine=r.machine AND g.installation=r.installation AND g.repo=r.repo AND g.user=l.user
-WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
-      .all(installation, repository.id, repository.full_name)
   }
   /** Keeps an alert until GitHub has said who may see it, across restarts and outages. */
   protected keepAlert(event: RoutedEvent) {
@@ -120,7 +96,7 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
   /** Who, of the people linked to this repository, GitHub itself would show this alert. */
   private async alertViewers(event: RoutedEvent, only: string[] | null) {
     const people = new Map(
-      this.hosts(event.installation, event.repository)
+      this.hosts(event.installation, event.repository.id)
         .filter((row) => this.rulesOf(row).some((rule) => rule.event === event.event))
         .map((row) => [String(row.user), String(row.login)])
         .filter(([id]) => !only || only.includes(id!)) as [string, string][]
@@ -141,7 +117,7 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
               .object({ permission: z.string(), user: z.object({ id: numeric }) })
               .parse(
                 await this.api(
-                  `/repos/${event.repository.full_name}/collaborators/${login}/permission`,
+                  `${repoPath(event.repository.id)}/collaborators/${login}/permission`,
                   token,
                   { signal }
                 )
@@ -186,7 +162,7 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
   }
   private followed(installation: string, repository: z.infer<typeof repo>) {
     const numbers = new Set<number>()
-    for (const row of this.hosts(installation, repository)) {
+    for (const row of this.hosts(installation, repository.id)) {
       for (const rule of this.rulesOf(row)) {
         const number = Number(/[#:](\d{1,10})$/.exec(rule.subject ?? '')?.[1])
         if (rule.event === 'pr_conflicted' && number) {
@@ -241,7 +217,10 @@ WHERE ? IS NULL OR base IS NULL OR base=?`)
   }
   private async checkConflict(row: Record<string, unknown>, now: number) {
     const installation = String(row.installation)
-    const repository = { id: String(row.repo), full_name: String(row.name) }
+    const id = String(row.repo)
+    // The kept name, not the one an event followed it under, which may be late.
+    const full_name = String(this.hosts(installation, id)[0]?.name ?? row.name)
+    const repository = { id, full_name }
     const number = Number(row.number)
     const key = [installation, repository.id, number]
     if (!this.followed(installation, repository).has(number)) {
@@ -251,7 +230,7 @@ WHERE ? IS NULL OR base IS NULL OR base=?`)
       return
     }
     const pr = await this.installationToken(installation)
-      .then((token) => this.api(`/repos/${repository.full_name}/pulls/${number}`, token))
+      .then((token) => this.api(`${repoPath(repository.id)}/pulls/${number}`, token))
       .then((answer) => pullState.parse(answer))
       .catch(() => null)
     if (!pr || (pr.state === 'open' && pr.mergeable === null)) {

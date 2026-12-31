@@ -1,8 +1,8 @@
 # Cloud files over the size cap, with their code lines (not blank, not comment).
 # This is a RATCHET: sizes may only go DOWN. Split the file instead of raising one.
 # Prune after a fix: pnpm check:ratchets cloud-file-size --prune
-604 cloud/apps/connector/src/github-auth.ts
-711 cloud/apps/connector/src/github.ts
+583 cloud/apps/connector/src/github-auth.ts
+707 cloud/apps/connector/src/github.ts
 696 cloud/apps/relay-edge/src/splice-relay.ts
 2436 cloud/apps/relay/src/app.ts
 9224 cloud/apps/relay/src/assignment/assignment-store.ts

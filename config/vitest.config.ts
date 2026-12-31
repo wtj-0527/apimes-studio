@@ -157,6 +157,11 @@ const transforms = {
         ? [{ find: /^zod$/, replacement: process.env.APIMES_STUDIO_UNIT_ZOD_BUNDLE }]
         : []),
       ...createWorkspaceSourceResolver().aliases,
+      // The connector service's test runs its source here, where cloud/ has no install or build.
+      {
+        find: /^@apimes-cloud\/(connector-contract|push-contract)$/,
+        replacement: resolve('cloud/packages/$1/src/index.ts')
+      },
       { find: '@renderer', replacement: resolve('src/renderer/src') },
       { find: '@', replacement: resolve('src/renderer/src') },
       { find: 'fs/promises', replacement: 'node:fs/promises' },

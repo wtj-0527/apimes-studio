@@ -83,7 +83,7 @@ export async function linked(
                 repositories: repositories.slice(page - 1, page)
               })
             }
-            case `/repos/${repository.full_name}/commits/${'a'.repeat(40)}/check-suites`: {
+            case `/repositories/${repository.id}/commits/${'a'.repeat(40)}/check-suites`: {
               const list = checkSuites()
               return Response.json({ total_count: list.length, check_suites: list })
             }

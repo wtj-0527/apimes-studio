@@ -20,6 +20,8 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
   const tokens = new Map<string, { repos: number[] | null; write: boolean }>()
   let next = 1000
   let fail: number | null = null
+  let namesRefused: number | null = null
+  let onName: () => unknown = () => {}
   const at = () => new Date().toISOString()
   const request: typeof fetch = async (url, init) => {
     const u = new URL(String(url))
@@ -58,11 +60,18 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
       })
       return Response.json({ token: t, expires_at: '2999-01-01T00:00:00Z' })
     }
+    const named = repos.find((r) => path === `/repositories/${r.id}`)
+    if (named) {
+      onName()
+      return namesRefused === null
+        ? Response.json({ id: named.id, full_name: named.full_name })
+        : new Response(null, { status: namesRefused })
+    }
     const m =
-      /^\/repos\/([^/]+\/[^/]+)\/(issues|labels)(?:\/(\d+))?(?:\/(comments|labels))?(?:\/(.+))?$/.exec(
+      /^\/(?:repos\/([^/]+\/[^/]+)|repositories\/(\d+))\/(issues|labels)(?:\/(\d+))?(?:\/(comments|labels))?(?:\/(.+))?$/.exec(
         path
       )
-    const repo = repos.find((r) => r.full_name === m?.[1])
+    const repo = repos.find((r) => r.full_name === m?.[1] || String(r.id) === m?.[2])
     const grant = tokens.get(token)
     if (!m || !repo || !grant || (grant.repos && !grant.repos.includes(repo.id))) {
       return new Response(null, { status: 404 })
@@ -70,10 +79,10 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
     if (method !== 'GET' && !grant.write) {
       return new Response(null, { status: 403 })
     }
-    if (m[2] === 'labels') {
+    if (m[3] === 'labels') {
       return Response.json(repo.labels.map((name) => ({ name })))
     }
-    const issue = repo.issues.find((i) => i.number === Number(m[3]))
+    const issue = repo.issues.find((i) => i.number === Number(m[4]))
     if (!issue) {
       return new Response(null, { status: 404 })
     }
@@ -81,7 +90,7 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
       ...c,
       html_url: `https://github.com/${repo.full_name}/issues/${issue.number}#issuecomment-${c.id}`
     })
-    if (!m[4]) {
+    if (!m[5]) {
       if (method === 'PATCH') {
         issue.state = body.state
         issue.state_reason = body.state_reason ?? null
@@ -100,7 +109,7 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
         ...(issue.pull ? { pull_request: {} } : {})
       })
     }
-    if (m[4] === 'comments' && method === 'POST') {
+    if (m[5] === 'comments' && method === 'POST') {
       const comment = {
         id: next++,
         body: body.body,
@@ -115,7 +124,7 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
       }
       return Response.json(view(comment), { status: 201 })
     }
-    if (m[4] === 'comments') {
+    if (m[5] === 'comments') {
       const per = Number(u.searchParams.get('per_page') ?? 30)
       const page = Number(u.searchParams.get('page') ?? 1)
       return Response.json(issue.comments.slice((page - 1) * per, page * per).map(view))
@@ -123,13 +132,22 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
     if (method === 'POST') {
       issue.labels = [...new Set([...issue.labels, ...body.labels])]
     } else if (method === 'DELETE') {
-      issue.labels = issue.labels.filter((l) => l !== decodeURIComponent(m[5] ?? ''))
+      issue.labels = issue.labels.filter((l) => l !== decodeURIComponent(m[6] ?? ''))
     }
     return Response.json(issue.labels.map((name) => ({ name })))
   }
   return {
     request,
     calls,
+    repos,
+    /** Asked what a repository is called, answers this status; null answers again. */
+    refuseNames: (status: number | null) => {
+      namesRefused = status
+    },
+    /** Runs while GitHub is being asked what a repository is called. */
+    beforeName: (run: () => unknown) => {
+      onName = run
+    },
     writes: () =>
       calls.filter(
         (c) => c.method !== 'GET' && !c.path.startsWith('/app/') && !c.path.startsWith('/login/')

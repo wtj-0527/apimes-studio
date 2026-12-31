@@ -62,6 +62,7 @@ export function parseCommand(
       return before.trim() || rest.trim() ? { via: 'mention', before, rest } : undefined
     }
   }
+  return undefined
 }
 /** Who the request names, among the bots that may take it, and what it asks. */
 export function resolveRequest(ask: CommentRequest, bots: Bot[]) {

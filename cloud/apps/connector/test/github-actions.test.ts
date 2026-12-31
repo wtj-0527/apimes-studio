@@ -1,14 +1,6 @@
-import { generateKeyPairSync } from 'node:crypto'
 import { expect, it, vi } from 'vitest'
-import { ConnectorHelloRequestSchema } from '@apimes-cloud/connector-contract'
-import { Outbox, type Owner } from '../src/outbox.js'
-import { GitHubConnector } from '../src/github-actions.js'
-import { root } from '../src/github-auth.js'
-import { fakeGitHub, type FakeRepo } from './github-fake.js'
+import { linkedActions, type FakeRepo } from './github-actions-host.js'
 
-const pem = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  .privateKey.export({ type: 'pkcs8', format: 'pem' })
-  .toString()
 const issue = (number: number, pull?: true) => ({
   number,
   title: `Issue ${number}`,
@@ -21,14 +13,8 @@ const issue = (number: number, pull?: true) => ({
   ...(pull ? { pull } : {})
 })
 
-/** A host linked to installation 10 (both repositories) through the real connect flow, its bot
- *  sharing the installation; only the feedback repository and `writer` may write. */
-async function linked(
-  actions: { writeRepos: string[]; writeBots: string[] } | null = {
-    writeRepos: ['30'],
-    writeBots: ['writer']
-  }
-) {
+/** Both repositories are the installation's; only the feedback one and `writer` may write. */
+async function linked(actions?: { writeRepos: string[]; writeBots: string[] } | null) {
   const feedback: FakeRepo = {
     id: 30,
     full_name: 'wtj-0527/apimes-studio-feedback',
@@ -36,59 +22,7 @@ async function linked(
     issues: [issue(17), issue(18, true)]
   }
   const studio: FakeRepo = { id: 20, full_name: 'wtj-0527/apimes-studio', labels: ['spam'], issues: [issue(5)] }
-  const github = fakeGitHub([feedback, studio])
-  const db = new Outbox(':memory:')
-  const app = new GitHubConnector(
-    db,
-    {
-      appId: '123',
-      slug: 'test-app',
-      clientId: 'client',
-      clientSecret: 'secret',
-      secret: 'local test key'.repeat(4),
-      pem,
-      origin: 'https://connector.apimes.com',
-      ...(actions ? { actions } : {}),
-      request: github.request
-    },
-    () => {}
-  )
-  const owner: Owner = ['7', 'host']
-  const manage = (path: string, data?: object) =>
-    db.transaction(() => app.manage(owner, data ? 'POST' : 'GET', new URL(root + path, 'https://localhost'), data))
-  const start = manage('/connect', { v: 1 })[1] as { authorizeUrl: string }
-  const query = new URL(start.authorizeUrl).searchParams
-  query.set('installation_id', '10')
-  query.set('code', 'abc')
-  const callback = await app.callback(query)
-  expect(manage('/connect/redeem', { v: 1, result: new URL(String(callback)).searchParams.get('t') })[0]).toBe(200)
-  const bot = (id: string, repos?: string[]) => ({
-    id,
-    agent: 'test',
-    name: id,
-    members: [],
-    paused: false,
-    sharedAppWorkspaces: [
-      { source: 'github', workspaceId: '10', members: [], ...(repos ? { repos } : {}) }
-    ]
-  })
-  db.hello(
-    owner,
-    ConnectorHelloRequestSchema.parse({
-      v: 1,
-      contract: 1,
-      hostName: 'test',
-      runtime: 'desktop',
-      platform: 'mac',
-      orcaVersion: 'test',
-      features: ['trigger'],
-      sources: ['github'],
-      promptKinds: [],
-      bots: [bot('writer'), bot('other'), bot('scoped', ['30'])]
-    })
-  )
-  const act = async (request: object, as: Owner = owner) => (await app.act(as, { v: 1, ...request }))[1]
-  return { db, app, github, feedback, studio, act }
+  return { ...(await linkedActions([feedback, studio], actions === undefined ? {} : { actions })), feedback, studio }
 }
 
 const comment = (args: object = {}) => ({
@@ -128,9 +62,9 @@ it('writes only the allowed repository, for the allowed bot, on an owner-approve
     ).toMatchObject({ ok: true, result: { url: expect.stringContaining('apimes-studio-feedback/issues/17') } })
     const writes = github.writes()
     expect(writes.map((c) => `${c.method} ${c.path}`)).toEqual([
-      'POST /repos/wtj-0527/apimes-studio-feedback/issues/17/comments',
-      'POST /repos/wtj-0527/apimes-studio-feedback/issues/17/labels',
-      'PATCH /repos/wtj-0527/apimes-studio-feedback/issues/17'
+      'POST /repositories/30/issues/17/comments',
+      'POST /repositories/30/issues/17/labels',
+      'PATCH /repositories/30/issues/17'
     ])
     expect(writes[0]?.body).toEqual({ body: 'Thanks, fixed in 1.2\n\n<!-- apimes:p1 -->' })
     expect(writes[1]?.body).toEqual({ labels: ['type:bug'] })
@@ -142,6 +76,24 @@ it('writes only the allowed repository, for the allowed bot, on an owner-approve
     expect(log).toHaveLength(refusals.length + 2)
     expect(log.at(-1)).toMatchObject({ outcome: 'ok', repo: '30', text_len: 20 })
     expect(JSON.stringify(log)).not.toContain('Thanks')
+  } finally {
+    db.close()
+  }
+})
+
+it('reads and writes no issue in a repository its bot is not turned on for', async () => {
+  const { db, github, act } = await linked({ writeRepos: ['20', '30'], writeBots: ['scoped'] })
+  try {
+    const asked = github.calls.length
+    const nowhere = await act({ ...comment(), botId: 'scoped', ref: 'someone/else#5' })
+    expect(nowhere).toMatchObject({ ok: false, refusal: 'not_found' })
+    for (const verb of ['read', 'post', 'set']) {
+      for (const ref of ['wtj-0527/apimes-studio#5', 'github:10:20:5']) {
+        expect(await act({ ...comment(), botId: 'scoped', verb, ref })).toEqual(nowhere)
+      }
+    }
+    expect(github.calls).toHaveLength(asked)
+    expect(await act({ ...comment(), botId: 'scoped' })).toMatchObject({ ok: true })
   } finally {
     db.close()
   }
@@ -224,10 +176,12 @@ it('finds only repositories this host connected and this bot may use, with write
     for (const ref of ['rival/secret', 'rival/nothing', 'github:77:99', 'github:77:98']) {
       expect(await act(find(ref))).toEqual({ ok: true, result: { matches: [] } })
     }
-    expect(await act(find('wtj-0527/apimes-studio', { botId: 'scoped' }))).toMatchObject({
-      ok: false,
-      refusal: 'not_shared'
-    })
+    // So does one this computer connected but the bot may not use.
+    for (const botId of ['scoped', 'unshared']) {
+      for (const ref of ['wtj-0527/apimes-studio', 'github:10:20', 'rival/nothing']) {
+        expect(await act(find(ref, { botId }))).toEqual({ ok: true, result: { matches: [] } })
+      }
+    }
     expect(await act(find('wtj-0527/apimes-studio'), ['7', 'other'])).toMatchObject({
       refusal: 'unknown_bot'
     })
@@ -245,11 +199,9 @@ it('finds only repositories this host connected and this bot may use, with write
     }
     expect(github.calls).toHaveLength(asked)
 
-    // Revoked: the same words whatever is asked for.
+    // And one that was removed.
     db.db.prepare("DELETE FROM gh_repos WHERE account='7'").run()
-    const gone = await act(find('wtj-0527/apimes-studio'))
-    expect(gone).toMatchObject({ ok: false, refusal: 'disconnected' })
-    expect(await act(find('rival/secret'))).toEqual(gone)
+    expect(await act(find('wtj-0527/apimes-studio'))).toEqual({ ok: true, result: { matches: [] } })
     expect(app.actionsEnabled).toBe(false)
   } finally {
     db.close()

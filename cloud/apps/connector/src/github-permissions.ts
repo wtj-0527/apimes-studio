@@ -25,6 +25,8 @@ export class GitHubPermissions extends GitHubAuth {
       this.db
         .prepare('INSERT OR REPLACE INTO gh_permissions VALUES(?,?)')
         .run(installation, JSON.stringify(read.data))
+      // An event may be late: the next hello or state reads GitHub's own answer again.
+      this.checked.delete(`i:${installation}`)
     }
   }
   private async refresh(key: string, path: string, keep: (answer: unknown) => void) {

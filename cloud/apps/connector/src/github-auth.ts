@@ -80,6 +80,7 @@ CREATE TRIGGER IF NOT EXISTS gh_remove_rule AFTER DELETE ON gh_repos BEGIN
  DELETE FROM gh_rules WHERE account=OLD.account AND machine=OLD.machine AND installation=OLD.installation AND repo=OLD.repo;
 END;
 CREATE INDEX IF NOT EXISTS gh_owner ON gh_repos(account,machine);
+CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machine);
 CREATE TABLE IF NOT EXISTS gh_seen(id TEXT PRIMARY KEY,at INTEGER);
 CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
 `)
@@ -160,29 +161,6 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
         })
       )
     this.tokens.set(id, { token, until: Date.parse(expires_at) - 600000 })
-    return token
-  }
-  private scoped = new Map<string, { token: string; until: number }>()
-  /** A token that writes only one repository's issues, whatever the installation itself may do. */
-  protected async issueWriteToken(id: string, repository: string, signal?: AbortSignal) {
-    const key = `${id}:${repository}`
-    const kept = this.scoped.get(key)
-    if (kept && kept.until > Date.now()) {
-      return kept.token
-    }
-    const { token, expires_at } = z
-      .object({ token: z.string().min(1), expires_at: z.iso.datetime() })
-      .parse(
-        await this.api(`/app/installations/${id}/access_tokens`, await this.appJwt(), {
-          method: 'POST',
-          json: {
-            repository_ids: [Number(repository)],
-            permissions: { issues: 'write', metadata: 'read' }
-          },
-          signal
-        })
-      )
-    this.scoped.set(key, { token, until: Date.parse(expires_at) - 600000 })
     return token
   }
   private authorize(state: string) {
