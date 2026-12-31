@@ -19,7 +19,9 @@ const importFault = vi.hoisted(() => {
   const fault: { duringRead: (() => Promise<void>) | null; lastChunk: string; hardLinks: boolean } =
     { duringRead: null, lastChunk: '', hardLinks: true }
   // Whether looking a file up by its path reports no ID, as some volumes do.
-  return Object.assign(fault, { noPathIds: false })
+  // Files still being written whose path reports an old size, as network shares can; null when off.
+  const oldSizes: { oldSizeWhileOpen: Set<string> | null } = { oldSizeWhileOpen: null }
+  return Object.assign(fault, { noPathIds: false }, oldSizes)
 })
 const withoutId = (stats: BigIntStats): BigIntStats =>
   importFault.noPathIds ? Object.assign(stats, { dev: 0n, ino: 0n }) : stats
@@ -44,10 +46,24 @@ vi.mock('../filesystem/asar-transparent-fs', async (importOriginal) => {
   const original = await importOriginal<typeof AsarTransparentFs>()
   return {
     ...original,
-    lstatBigInt: async (path: string) => withoutId(await original.lstatBigInt(path)),
+    lstatBigInt: async (path: string) => {
+      const stats = withoutId(await original.lstatBigInt(path))
+      return importFault.oldSizeWhileOpen?.has(path) ? Object.assign(stats, { size: 0n }) : stats
+    },
     open: async (...args: Parameters<typeof original.open>) => {
       const handle = await original.open(...args)
-      const { duringRead } = importFault
+      const { duringRead, oldSizeWhileOpen } = importFault
+      if (oldSizeWhileOpen && args[1] === 'wx') {
+        const path = String(args[0])
+        const close = handle.close.bind(handle)
+        oldSizeWhileOpen.add(path)
+        return Object.assign(handle, {
+          close: async () => {
+            await close()
+            oldSizeWhileOpen.delete(path)
+          }
+        })
+      }
       return duringRead && args[1] !== 'wx' && String(args[0]).includes('slow.')
         ? Object.assign(handle, {
             // Not a stream: that would read ahead of the copy's writes.
@@ -549,5 +565,29 @@ it.each([
     } finally {
       Object.assign(importFault, { duringRead: null, noPathIds: false, hardLinks: true })
     }
+  }
+)
+
+it.each([
+  ['with hard links', true],
+  ['without hard links', false]
+])(
+  'imports when the path reports an old size until the file is closed, %s',
+  async (_volume, hardLinks) => {
+    const f = await openBackend('orca-import-old-size-')
+    const source = join(f.dir, 'a.png')
+    await fs.writeFile(source, 'picture')
+    try {
+      Object.assign(importFault, { oldSizeWhileOpen: new Set<string>(), hardLinks })
+      expect(
+        await f.invoke('fs:importExternalPaths', 11, [
+          { sourcePaths: [source], destDir: f.repoDir }
+        ])
+      ).toMatchObject({ results: [{ status: 'imported', destPath: join(f.repoDir, 'a.png') }] })
+    } finally {
+      Object.assign(importFault, { oldSizeWhileOpen: null, hardLinks: true })
+    }
+    expect(await fs.readdir(f.repoDir)).toEqual(['a.png'])
+    expect(await fs.readFile(join(f.repoDir, 'a.png'), 'utf8')).toBe('picture')
   }
 )

@@ -98,11 +98,8 @@ export async function confirmWrittenFile(
 ): Promise<DownloadDestinationVersion | null> {
   const written = await handle.stat({ bigint: true })
   const atPath = await lstatBigInt(filePath).catch(() => null)
-  const size = BigInt(bytesWritten)
-  return written.size === size &&
-    atPath?.isFile() &&
-    atPath.size === size &&
-    mayBeSameFile(written, atPath)
+  // The open file's own size: a network share can still report an old one for the path.
+  return written.size === BigInt(bytesWritten) && atPath?.isFile() && mayBeSameFile(written, atPath)
     ? fileVersionOf(written)
     : null
 }
