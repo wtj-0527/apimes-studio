@@ -8,6 +8,7 @@ import { setMainHttpClient } from '../network/http-client'
 import {
   BunAotDownloadError,
   downloadAndVerifyBunAotBinary,
+  bunAotRuntimeBundledPath,
   bunAotRuntimeInstallPath,
   resolveAvailableBunAotBinary
 } from './bun-aot-runtime-download'
@@ -212,7 +213,7 @@ describe('Windows runs only the signed runtime in the installer', () => {
     const dir = await mkdtemp(join(tmpdir(), 'bun-aot-unsigned-'))
     const resourcesPath = join(dir, 'resources')
     const downloaded = bunAotRuntimeInstallPath(dir, '1.2.3', 'win32')
-    const bundled = join(resourcesPath, 'runtime', 'bun-aot', 'orca-runtime.exe')
+    const bundled = bunAotRuntimeBundledPath(resourcesPath, 'win32')!
     const find = () =>
       resolveAvailableBunAotBinary({
         userDataPath: dir,

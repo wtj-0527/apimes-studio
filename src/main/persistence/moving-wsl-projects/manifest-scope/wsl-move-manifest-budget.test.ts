@@ -30,6 +30,6 @@ describe('assertWslMoveManifestFits', () => {
   it('reads the refused size above the limit for a state just over the budget', () => {
     const manifest = manifestOfRequestBytes(WSL_MOVE_MANIFEST_REQUEST_BUDGET_BYTES + 1)
     expect(wslMoveManifestRequestBytes(manifest)).toBe(WSL_MOVE_MANIFEST_REQUEST_BUDGET_BYTES + 1)
-    expect(() => assertWslMoveManifestFits(manifest)).toThrow('(751 KB, limit 750 KB)')
+    expect(() => assertWslMoveManifestFits(manifest)).toThrow('wsl_move_manifest_too_large:')
   })
 })

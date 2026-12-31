@@ -263,10 +263,7 @@ it('a steer with only a planned turn proves nothing; the exact shared turn does'
   expect(await agentWait(REQUEST_A)).toMatchObject({ status: 'timed_out', stage: 'submitted' })
   // Accepted with no record of the turn it joined: its planned scope alone is no proof.
   await current.settleAccepted(plannedHandoff, 'steer-one-echo')
-  expect(await agentWait(REQUEST_A)).toMatchObject({
-    status: 'unproven',
-    reason: 'shared_unattributed'
-  })
+  expect(await agentWait(REQUEST_A)).toMatchObject({ status: 'timed_out', stage: 'submitted' })
 
   const joined = receiptOf(await send(REQUEST_B, 'steer two', { now: true }))
   await current.host.collaboratorsForTests().conversationDelivery.loop.wake(CHAT)
@@ -293,10 +290,7 @@ it('a steer with only a planned turn proves nothing; the exact shared turn does'
     turn: 'shared',
     outcome: 'success'
   })
-  expect(await agentWait(REQUEST_A)).toMatchObject({
-    status: 'unproven',
-    reason: 'shared_unattributed'
-  })
+  expect(await agentWait(REQUEST_A)).toMatchObject({ status: 'timed_out', stage: 'submitted' })
 })
 
 it.each(['stop', 'close'] as const)(

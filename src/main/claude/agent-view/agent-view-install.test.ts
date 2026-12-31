@@ -12,6 +12,7 @@ import {
 } from '../theme-sync/claude-code-theme-ownership'
 import { syncClaudeCodeThemeConfigDirs } from '../theme-sync/claude-code-theme-sync'
 import { reconcileClaudeAgentViewConfig } from './agent-view-config'
+import { markerName } from './agent-view-binding-plan'
 import { claudeAgentViewChord } from './agent-view-keybindings'
 import {
   installClaudeAgentView,
@@ -213,8 +214,8 @@ it('never recreates a removed account home across Agent View off/on while keepin
   })
 
   await service.reconcile(settings(true))
-  expect(existsSync(join(removed, 'apimes-studio-agent-view.json'))).toBe(true)
-  expect(existsSync(join(orphan, 'apimes-studio-agent-view.json'))).toBe(true)
+  expect(existsSync(join(removed, markerName))).toBe(true)
+  expect(existsSync(join(orphan, markerName))).toBe(true)
 
   rmSync(join(userData, 'claude-profiles', 'removed'), { recursive: true, force: true })
   await service.reconcile(settings(false))
@@ -228,12 +229,12 @@ it('never recreates a removed account home across Agent View off/on while keepin
   // Controls: sign-in in progress still gets setup (including a path skipped while missing); uninstall still cleans an existing old folder.
   mkdirSync(provisional, { recursive: true })
   await service.prepareProfile(provisional)
-  expect(existsSync(join(provisional, 'apimes-studio-agent-view.json'))).toBe(true)
+  expect(existsSync(join(provisional, markerName))).toBe(true)
   mkdirSync(removed, { recursive: true })
   await service.prepareProfile(removed)
-  expect(existsSync(join(removed, 'apimes-studio-agent-view.json'))).toBe(true)
+  expect(existsSync(join(removed, markerName))).toBe(true)
   await forgetClaudeAgentViewMarkers()
-  expect(existsSync(join(orphan, 'apimes-studio-agent-view.json'))).toBe(false)
+  expect(existsSync(join(orphan, markerName))).toBe(false)
 })
 
 it('does not install Agent View before Claude CLI admission after a failed disable', async () => {
@@ -243,7 +244,7 @@ it('does not install Agent View before Claude CLI admission after a failed disab
   const userData = join(root, 'userData')
   const home = join(userData, 'claude-profiles', 'acct', 'home')
   const external = join(root, 'external-claude')
-  for (const dir of [testHome, home, join(external, 'apimes-studio-agent-view.json')]) {
+  for (const dir of [testHome, home, join(external, markerName)]) {
     mkdirSync(dir, { recursive: true })
   }
   const service = new ClaudeAgentViewService(userData, {
@@ -267,7 +268,7 @@ it('does not install Agent View before Claude CLI admission after a failed disab
     })
   ])
   expect(existsSync(join(home, 'keybindings.json'))).toBe(false)
-  expect(existsSync(join(home, 'apimes-studio-agent-view.json'))).toBe(false)
+  expect(existsSync(join(home, markerName))).toBe(false)
 })
 
 it('keeps a working account across a transient empty listing while creating new external folders', async () => {
@@ -303,11 +304,11 @@ it('keeps a working account across a transient empty listing while creating new 
   await service.reconcile(settings(false))
   emptyOnce = true
   await service.reconcile(settings(true))
-  expect(existsSync(join(working, 'apimes-studio-agent-view.json'))).toBe(true)
+  expect(existsSync(join(working, markerName))).toBe(true)
   expect(claudeAgentViewChord(readFileSync(join(working, 'keybindings.json'), 'utf8'))).toBe(
     'ctrl+alt+g'
   )
-  expect(existsSync(join(newExternal, 'apimes-studio-agent-view.json'))).toBe(true)
+  expect(existsSync(join(newExternal, markerName))).toBe(true)
 })
 
 it('does not recreate an account home removed after listing and before writing', async () => {
@@ -339,7 +340,7 @@ it('does not recreate an account home removed after listing and before writing',
     disabledTuiAgents: []
   })
   expect(existsSync(raced)).toBe(false)
-  expect(existsSync(join(working, 'apimes-studio-agent-view.json'))).toBe(true)
+  expect(existsSync(join(working, markerName))).toBe(true)
 })
 
 it('clears theme ownership without recreating a removed account home while restoring existing external folders', async () => {
