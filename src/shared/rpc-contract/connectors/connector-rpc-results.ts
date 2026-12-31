@@ -178,6 +178,11 @@ export type ConnectorRpcResults = {
   'bots.telegram.retry': BotSlackResult<undefined>
   'bots.telegram.startPairing': BotSlackResult<ConnectorTelegramPairingStartResult>
   'bots.telegram.state': BotSlackResult<ConnectorTelegramState>
+  'connector.chatFiles':
+    | { uploadId: string }
+    | { receivedBytes: number }
+    | { aborted: true }
+    | { files: number }
   'connector.leaveThread': { ok: true; already?: true }
   'connector.postOwner': {
     status: 'queued'

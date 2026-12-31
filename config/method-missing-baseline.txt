@@ -20,6 +20,7 @@
 1 mobile/src/transport/rpc/mobile-method-unavailable.ts
 1 mobile/src/transport/rpc/rpc-acceptance-policies.ts
 1 mobile/src/transport/web-bundle/mobile-web-bundle-pack-fetch.ts
+1 src/cli/runtime/connection/app-environment-transport.ts # reads the reply of this computer’s own app, before any error object exists
 1 src/main/ai-vault/runtime-hosts/runtime-session-scanner.ts
 1 src/main/bots/team-share/bot-share-chats.ts
 2 src/main/bots/team-share/teammate-call-admission.ts
@@ -29,6 +30,7 @@
 2 src/main/runtime/rpc/dispatch/bot-share-call-admission.ts
 2 src/main/runtime/rpc/dispatch/rpc-request-admission-prologue.ts
 1 src/main/runtime/workspace-layout/remote-server-upstream-session.ts
+1 src/renderer/src/components/bots/sharing/use-shared-bot-menu-reads.ts # one of the codes that mean the owner will not answer, not an age check
 1 src/renderer/src/lib/agent-session/launch/structured-agent-session-launch-create-call.ts
 1 src/renderer/src/lib/agent-session/resume/history/ai-vault-session-resume-preparation.ts
 1 src/renderer/src/lib/bot-read-retry.ts

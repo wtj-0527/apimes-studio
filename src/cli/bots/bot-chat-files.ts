@@ -6,6 +6,7 @@ import { CONNECTOR_REPLY_MAX_FILES } from '../../shared/connector-action-contrac
 import { getPresentNonBlankRepeatedStringFlag } from '../arguments/flags'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { printResult } from '../output/command-result-output'
 import { localFile } from '../slack/slack-action-files'
 import { readMessageText } from '../slack/slack-action-args'
@@ -31,7 +32,9 @@ export const sendChatFiles: CommandHandler = async ({ client, flags, cwd, json }
     for (const file of files) {
       const {
         result: { uploadId }
-      } = await client.call<{ uploadId: string }>('connector.chatFiles', {
+      } = await client.call<
+        Extract<RpcResultByMethod['connector.chatFiles'], { uploadId: string }>
+      >('connector.chatFiles', {
         sessionId,
         action: { kind: 'start', name: file.name, byteLength: file.size }
       })
@@ -48,7 +51,9 @@ export const sendChatFiles: CommandHandler = async ({ client, flags, cwd, json }
         offset += bytes.length
       }
     }
-    const sent = await client.call<{ files: number }>('connector.chatFiles', {
+    const sent = await client.call<
+      Extract<RpcResultByMethod['connector.chatFiles'], { files: number }>
+    >('connector.chatFiles', {
       sessionId,
       action: { kind: 'send', uploads, text, replyId: randomUUID() }
     })

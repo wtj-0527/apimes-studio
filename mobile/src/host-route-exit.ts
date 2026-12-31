@@ -1,16 +1,3 @@
-/** Back to the previous screen, or Home when a link or pairing left nothing beneath. */
-export function backOrHome(router: {
-  canGoBack: () => boolean
-  back: () => void
-  replace: (href: '/') => void
-}): void {
-  if (router.canGoBack()) {
-    router.back()
-  } else {
-    router.replace('/')
-  }
-}
-
 type HostRouteExitRouter = {
   dismissTo: (href: '/') => void
 }

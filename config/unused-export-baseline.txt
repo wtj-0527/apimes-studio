@@ -3,11 +3,6 @@
 # Prune after deleting or wiring one: pnpm check:unused-export-ratchet --prune
 ConnectorPlanNotice.tsx ConnectorPlanDialog
 GhSignedOutLine.tsx ghSignedOutStatus
-MobileActivityRow.tsx ACTIVITY_ROW_TEXT_INSET
-MobileActivityUnreadToggle.tsx MobileActivityUnreadToggle
-MobileArtifacts.tsx MobileArtifacts
-MobileBotGitHubSections.tsx GitHubAccountSection
-MobileBotGitHubSections.tsx GitHubRepositoriesSection
 MobileCrashReportPrompt.tsx MobileCrashReportPrompt
 MobileGhSignedOutLine.tsx MobileGhSignedOutLine
 MobileHomeTabBar.tsx HOME_TAB_BAR_HEIGHT
@@ -21,9 +16,6 @@ acp-kept-agent-state.ts acpKeptSessionIds
 acp-kept-temp-folders.ts acpSharedRelayAttemptId
 acp-kept-temp-folders.ts adoptAcpKeptTempFolderForRelay
 acp-relay-turns.ts acpRelayFloorsBySession
-activity-entries.ts buildActivityList
-activity-item-clears.ts clearActivityItem
-activity-order.ts useActivityOrder
 agent-hook-consent-offer.ts AgentHookConsentOffer
 agent-hook-consent.ts agentHookConsentPatch
 agent-hook-consent.ts isAgentHookConsentGranted
@@ -92,6 +84,7 @@ declarative-renderer.ts OrcaPanelContext
 declarative-renderer.ts OrcaPanelModule
 declarative-renderer.ts OrcaWireNode
 desktop-core-composition.ts DesktopCorePaths
+direct-pairing-installations.ts readDirectPairingInstallations
 dispatch-brief-delivery.ts buildWindowsDispatchBriefPointer
 dispatch-brief.ts DispatchBriefRowFields
 dispatch-context-store.ts DISPATCHES_CREATED_BY_ANY_SQL
@@ -109,10 +102,6 @@ home-bot-pins.ts homeComputers
 home-bot-pins.ts useHomeBotPinState
 home-bot-pins.ts withPinMoved
 home-tab-icons.tsx HomeBotIcon
-home-tab-order.ts HOME_BAR_SLOTS
-home-tab-order.ts isDefaultHomeTabOrder
-home-tab-order.ts setHomeTabOrder
-home-tab-order.ts useHomeTabOrder
 host-app-version-store.ts loadHostAppVersion
 host-app-version-store.web.ts loadHostAppVersion
 host-copy.ts GitHostCopyCode
@@ -131,7 +120,6 @@ journal-outcome-format-3.ts OutcomeFormat3DeclaresPauseKeys
 journal-storage-row-schema.ts JournalRowsAreDeclared
 journal-storage-schema.ts StoredValuesAreDeclared
 label-colors.ts normalizeGitHubLabelList
-last-visited-worktree-by-host.ts lastVisitedHostId
 launch-parity-window-request.test-fixture.ts expectedWindowProvider
 launch-parity-window-request.test-fixture.ts windowSpawnRequest
 layout-owner-pane-intents.ts hasHeldDragEnds
@@ -155,7 +143,6 @@ onboarding-cohort-classifier.ts _setStoreForTests
 one-link-burst-streams.test-fixtures.ts openBurst
 opencode-inline-config.ts openCodeDisabledBackgroundCompactionConfig
 orca-runtime-layout-owner-start-fixture.ts OTHER_WORKTREE_ID
-orcad-endpoint-probe.ts probeOrcadEndpoint
 orcad-migration-destination-fake.ts storeBackedOrcadMigrationDestination
 orcad-release-archive.ts cleanupStaleOrcadStagingDirs
 orcad-source-dormant-state.ts emptyDormantPayload
@@ -165,7 +152,6 @@ pane-agent-identity-adapter.ts PaneReplacementProof
 pane-agent-identity-adapter.ts buildPaneAgentIdentityEvidenceWire
 parked-terminal-tab-candidates.ts indexUniqueTerminalTabsById
 peer-session.ts MobileSocketTransportMetadata
-phone-slack-install-wait.ts PhoneSlackSetupStep
 popup-identity-electron-probe.ts createPopupIdentityProbeRoot
 popup-identity-electron-probe.ts launchPopupIdentityProbe
 primary-state-writes.ts MAX_DURABLE_MUTATION_BATCH_APPLY_MS
@@ -238,8 +224,6 @@ terminal-worker-restart-resume.ts RESTART_RESUME_REOPEN_WAIT_MS
 testing-host.ts MockHostError
 testing-panel.ts StoredValue
 testing-plugin-data.ts MockPluginData
-use-activity-projects.ts useActivityProjects
-use-artifact-hosts.ts useArtifactHosts
 use-mcp-host-workspaces.ts useMcpHostWorkspacesLoading
 use-phone-bot-item-question-steps.ts useBotItemHeldAnswers
 usePetUrl.ts revokeCustomPetBlobUrl
