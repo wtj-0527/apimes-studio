@@ -97,7 +97,10 @@ describe.skipIf(process.platform === 'win32')('installDaemonJitRuntime', () => {
     const installed = await readFile(daemonJitInstallPath(root, VERSION))
     expect(installed.length).toBe(good.length)
     expect(installed.equals(good)).toBe(true)
-    expect(await installedFiles()).toEqual(['orca-daemon-runtime', 'orca-daemon-runtime.checked'])
+    expect(await installedFiles()).toEqual([
+      'apimes-studio-daemon-runtime',
+      'apimes-studio-daemon-runtime.checked'
+    ])
   })
 
   it('no longer counts as checked once the file changed or cannot run', async () => {

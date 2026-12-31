@@ -5,6 +5,7 @@
 // - `session-scanner-service-entry`
 // - `computer-sidecar`
 // `--core` builds a separate dev-only binary that also holds the desktop core and its workers.
+import { BUN_RUNTIME_NAME, bunRuntimeAsset } from '../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { spawn, spawnSync } from 'node:child_process'
 const childFlag = '--apimes-studio-internal-child'
 import { createHash } from 'node:crypto'
@@ -87,10 +88,9 @@ if (recordOrder && process.platform !== 'linux') {
 if (recordOrder && !bunSupportsOrder) {
   throw new Error('--record-order requires Bun 1.5.0 or newer.')
 }
-const exeSuffix = process.platform === 'win32' ? '.exe' : ''
 const binaryFileName = isReleaseAsset
-  ? `apimes-studio-runtime-${process.platform}-${process.arch}${exeSuffix}`
-  : `apimes-studio-runtime${includeCore ? '-core' : ''}${exeSuffix}`
+  ? bunRuntimeAsset(process.platform, process.arch)
+  : `${BUN_RUNTIME_NAME}${includeCore ? '-core' : ''}${process.platform === 'win32' ? '.exe' : ''}`
 const runtimeBinPath = join(outDir, binaryFileName)
 const entryPoint = join(ROOT, 'config/scripts/desktop-build/orca-runtime-bun-entry.ts')
 const bundledWorkerEntries = [
@@ -188,7 +188,7 @@ function promoteBinary(sourcePath, targetPath) {
 
 /** Without its library the chat host must exit before ready, which moves chats to Electron. */
 function assertChatHostNeedsBundledSqlite(binPath, cwd) {
-  const loneBinPath = join(cwd, 'orca-runtime-without-sqlite')
+  const loneBinPath = join(cwd, 'apimes-studio-runtime-without-sqlite')
   copyFileSync(binPath, loneBinPath)
   const res = spawnSync(
     loneBinPath,
@@ -296,10 +296,10 @@ try {
         return { res, ms }
       }
 
-      const directVer = runProbe('orca-runtime --version', ['--version'], orderEnv('cli'))
+      const directVer = runProbe('apimes-studio-runtime --version', ['--version'], orderEnv('cli'))
       if (directVer.res.stdout.trim() !== cliVersion) {
         throw new Error(
-          `orca-runtime --version mismatch: expected ${cliVersion}, got ${directVer.res.stdout.trim()}`
+          `apimes-studio-runtime --version mismatch: expected ${cliVersion}, got ${directVer.res.stdout.trim()}`
         )
       }
       const cliVer = runProbe(
@@ -311,7 +311,7 @@ try {
           `internal cli --version mismatch: expected ${cliVersion}, got ${cliVer.res.stdout.trim()}`
         )
       }
-      const sqliteProbe = runProbe('orca-runtime SQLite probe', [
+      const sqliteProbe = runProbe('apimes-studio-runtime SQLite probe', [
         '--apimes-studio-internal-child',
         'sqlite-probe'
       ])

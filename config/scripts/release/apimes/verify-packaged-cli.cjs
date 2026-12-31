@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
-const { mkdtempSync, rmSync } = require('node:fs')
+const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { resolve } = require('node:path')
 
@@ -35,6 +35,26 @@ for (const directory of resources) {
       }).trim()
     assert.equal(run('--version'), version)
     assert.match(run('--help'), /^Usage: apimes /m)
+    if (
+      process.platform === 'win32' &&
+      process.env.APIMES_STUDIO_REQUIRE_BUNDLED_BUN_AOT_RUNTIME === '1'
+    ) {
+      const profile = resolve(home, 'runtime', 'bun-aot', version)
+      mkdirSync(profile, { recursive: true })
+      writeFileSync(resolve(profile, '.cli-enabled'), '1')
+      for (const mode of ['electron', 'bundled']) {
+        env.APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME = mode === 'electron' ? '1' : '0'
+        assert.equal(run('--version'), version)
+        const samples = Array.from({ length: 11 }, () => {
+          const start = performance.now()
+          assert.equal(run('--version'), version)
+          return performance.now() - start
+        })
+        console.log(
+          `Windows CLI ${mode} --version median (11 runs): ${samples.sort((a, b) => a - b)[5].toFixed(1)} ms`
+        )
+      }
+    }
     console.log(`Verified ${launcher} (${version})`)
   } finally {
     rmSync(home, { recursive: true, force: true })

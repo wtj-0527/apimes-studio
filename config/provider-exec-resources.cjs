@@ -54,4 +54,8 @@ function finalizePackagedProviderExec(resourcesDir, platform) {
   return helper
 }
 
-module.exports = { ensureBundledProviderExec, finalizePackagedProviderExec }
+module.exports = {
+  ensureBundledProviderExec,
+  finalizePackagedProviderExec,
+  packagedProviderExecPath
+}

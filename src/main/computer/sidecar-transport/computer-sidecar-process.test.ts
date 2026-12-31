@@ -33,7 +33,7 @@ import { ComputerSidecarProcess } from './computer-sidecar-process'
 const ENTRY_PATH = '/app/out/main/computer-sidecar.js'
 const RESOURCES = '/Applications/Orca.app/Contents/Resources'
 const HELPER_APP = `${RESOURCES}/Orca Computer Use.app`
-const BUNDLED_RUNTIME = join(RESOURCES, 'runtime', 'bun-aot', 'orca-runtime')
+const BUNDLED_RUNTIME = join(RESOURCES, 'runtime', 'bun-aot', 'apimes-studio-runtime')
 const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
 
 function answeringChild(error?: { code: string; message: string }): EventEmitter {
@@ -81,7 +81,8 @@ describe('ComputerSidecarProcess runtime selection', () => {
 
   it('never offers the unsigned downloaded runtime to a release helper', async () => {
     setPlatform('darwin')
-    runtime.path = '/Users/me/Library/Application Support/orca/runtime/bun-aot/1.0.0/orca-runtime'
+    runtime.path =
+      '/Users/me/Library/Application Support/orca/runtime/bun-aot/1.0.0/apimes-studio-runtime'
     sidecar = new ComputerSidecarProcess(ENTRY_PATH)
 
     await sidecar.call('capabilities', {})

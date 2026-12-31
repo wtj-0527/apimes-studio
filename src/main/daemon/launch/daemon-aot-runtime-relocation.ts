@@ -1,3 +1,4 @@
+import { BUN_RUNTIME_NAME } from '../../../shared/runtime/bun-aot-artifacts'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises'
@@ -126,7 +127,7 @@ export async function resolveAotDaemonExecutablePath(options: {
       getDaemonHostRootDir(),
       getAppEnvironment().getVersion(),
       'bun-aot',
-      `orca-runtime-${sourceSha256.slice(0, 16)}.exe`
+      `${BUN_RUNTIME_NAME}-${sourceSha256.slice(0, 16)}.exe`
     )
     if (isWindowsBundledInstallTreeAotPath(targetPath)) {
       return undefined

@@ -1,4 +1,5 @@
 // apimes-rename: keep plugin CLI protocol
+import { BUN_RUNTIME_NAME } from '../../../../shared/runtime/bun-aot-artifacts'
 import {
   access,
   constants,
@@ -163,7 +164,7 @@ async function installRuntime(dir: string, runtime: string): Promise<string> {
     return target
   }
   // The stock Windows script dispatches compiled runtimes by executable basename.
-  const target = join(dir, 'orca-runtime.exe')
+  const target = join(dir, `${BUN_RUNTIME_NAME}.exe`)
   const temp = `${target}.${randomUUID()}.tmp`
   try {
     await link(runtime, temp)

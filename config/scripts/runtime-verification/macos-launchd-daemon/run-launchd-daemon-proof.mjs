@@ -286,7 +286,7 @@ await verifyPackagedMacDaemonJitHostBoots(jitHelper, { arch, required: true })
 reportHelperSizes(
   nodeHelper,
   jitHelper,
-  join(assets, 'good', `orca-daemon-runtime-darwin-${arch}.zst`)
+  join(assets, 'good', `apimes-studio-daemon-runtime-darwin-${arch}.zst`)
 )
 const proof = join(scratch, 'proof.cjs')
 await build({

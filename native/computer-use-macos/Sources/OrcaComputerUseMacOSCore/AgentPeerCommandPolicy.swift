@@ -2,7 +2,7 @@ import Foundation
 
 /// Which sidecar host a peer claims to be. Peers can forge arguments, so a match never authorizes on its own.
 public enum AgentPeerCommandPolicy {
-    public static let bunRuntimeSigningIdentifier = "orca-runtime"
+    public static let bunRuntimeSigningIdentifier = "apimes-studio-runtime"
 
     public static func isElectronSidecar(command: String) -> Bool {
         command.contains("/out/main/computer-sidecar.js")
@@ -10,9 +10,9 @@ public enum AgentPeerCommandPolicy {
 
     /// `executablePath` must come from the kernel, not from the peer's arguments.
     public static func isBunSidecar(executablePath: String, arguments: [String]) -> Bool {
-        executablePath.hasSuffix("/orca-runtime")
+        executablePath.hasSuffix("/" + bunRuntimeSigningIdentifier)
             && arguments.count == 3
-            && arguments[1] == "--orca-internal-child"
+            && arguments[1] == "--apimes-studio-internal-child"
             && arguments[2] == "computer-sidecar"
     }
 

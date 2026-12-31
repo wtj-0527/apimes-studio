@@ -39,7 +39,7 @@ export function getInstalledBunAotRuntimePath(): string | null {
 }
 
 /**
- * Resolves the compiled multi-dispatch `orca-runtime` Bun AOT binary for Desktop helper processes
+ * Resolves the compiled multi-dispatch `apimes-studio-runtime` Bun AOT binary for Desktop helper processes
  * (`daemon-entry`, `daemon-relay-entry`, `session-scanner-service-entry`, `computer-sidecar`,
  * `backend-entry`). Respects `APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME=1` as an instant kill-switch.
  */
@@ -102,7 +102,7 @@ export const DAEMON_JIT_HELPERS: Partial<Record<NodeJS.Platform, BunAotStagedHel
 }
 
 /** The daemon-only AOT runtime, which only Macs download. */
-export const DAEMON_JIT_RUNTIME_NAME = 'orca-daemon-runtime'
+export { DAEMON_JIT_RUNTIME_NAME } from './bun-aot-artifacts'
 
 export function resolveDaemonJitRuntimePath(env: NodeJS.ProcessEnv = process.env): string | null {
   const helper = DAEMON_JIT_HELPERS[process.platform]
@@ -136,7 +136,7 @@ function resolveDevRuntimePath(name: string, env: NodeJS.ProcessEnv): string | n
 
 /**
  * Physical directory holding Electron's packaged resources (or checkout root in dev) so external
- * `orca-runtime` children in userData can resolve packaged native addons and bundled assets.
+ * `apimes-studio-runtime` children in userData can resolve packaged native addons and bundled assets.
  */
 export function resolveDesktopAppResourcesPath(
   relocatedExecPath?: string,

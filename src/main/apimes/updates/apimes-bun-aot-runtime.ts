@@ -5,6 +5,7 @@
 //   /desktop/<channel>/<version>/runtime/apimes-studio-runtime-<platform>-<arch>[.exe]   (+ .sha256)
 // The runners build only their own architecture, so only the targets below are published.
 
+import { bunRuntimeAsset } from '../../../shared/runtime/bun-aot-artifacts'
 import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../../shared/apimes/apimes-studio-downloads'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 
@@ -28,6 +29,5 @@ export function apimesBunAotRuntimeUrl(
   const version = appVersion.replace(/^v/, '')
   // Same rule as apimesUpdateChannel (apimes-update-feed.ts, which needs Electron).
   const channel = /-nightly\./.test(version) ? 'nightly' : 'stable'
-  const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/desktop/${channel}/${version}/runtime/apimes-studio-runtime-${platform}-${arch}${exeSuffix}`
+  return `${APIMES_STUDIO_DOWNLOAD_ORIGIN}/desktop/${channel}/${version}/runtime/${bunRuntimeAsset(platform, arch)}`
 }

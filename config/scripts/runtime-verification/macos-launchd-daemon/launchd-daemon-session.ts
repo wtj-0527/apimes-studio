@@ -77,7 +77,7 @@ export class Session {
 export async function spawnProvider(session: Session, userData: string): Promise<void> {
   const dir = join(userData, 'provider')
   mkdirSync(dir, { recursive: true })
-  const program = join(dir, 'orca-provider-exec')
+  const program = join(dir, 'apimes-studio-provider-exec')
   writeFileSync(
     program,
     `#!/bin/sh\n${HOSTED_PROVIDER_PIPE_FDS.map((fd) => `echo pipe${fd} >&${fd}`).join('\n')}\n`

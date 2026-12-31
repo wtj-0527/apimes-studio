@@ -1,0 +1,27 @@
+name: Windows CLI runtime
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-cli-runtime.yml'
+      - 'native/windows-cli-launcher/**'
+      - 'config/scripts/native-build/windows/build-windows-cli-launcher.mjs'
+      - 'config/bundled-bun-aot-runtime.cjs'
+      - 'src/shared/runtime/bun-aot-artifacts.ts'
+permissions:
+  contents: read
+jobs:
+  launcher:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node config/scripts/native-build/windows/build-windows-cli-launcher.mjs --output apimes.exe
+      - run: rustc --edition=2021 native/windows-cli-launcher/verify.rs -o verify.exe
+      - run: .\verify.exe apimes.exe

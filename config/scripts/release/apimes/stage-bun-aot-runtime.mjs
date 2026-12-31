@@ -6,6 +6,7 @@
 //
 // Usage: node stage-bun-aot-runtime.mjs <build dir> <out dir>
 
+import { bunRuntimeAsset } from '../../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { createHash } from 'node:crypto'
 import {
   copyFileSync,
@@ -35,7 +36,11 @@ if (binaries.length === 0) {
 
 mkdirSync(outDir, { recursive: true })
 for (const name of binaries) {
-  const staged = name.replace(/^orca-runtime-/, 'apimes-studio-runtime-')
+  const [, platform, arch] = name.match(/-runtime-([a-z0-9]+)-([a-z0-9]+)/)
+  const staged = bunRuntimeAsset(platform, arch)
+  if (name !== staged && binaries.includes(staged)) {
+    continue
+  }
   const companion = name.includes('-darwin-') ? ['.libsqlite3.dylib'] : []
   for (const suffix of [...companion, '']) {
     const target = join(outDir, staged + suffix)
