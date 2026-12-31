@@ -9,6 +9,7 @@ import type {
   AttachmentTextChunk,
   AttachmentTextRequest
 } from '../../../shared/attachment-text/attachment-text-source'
+import { realAttachmentFile } from './agent-session-attachment-real-file'
 import { parseAgentSessionAttachmentStorePath } from './agent-session-attachment-references'
 
 export async function readAttachmentTextChunk(
@@ -36,6 +37,9 @@ export async function readAttachmentTextChunk(
     authorizedRootPaths: []
   })
   try {
+    if ((await realAttachmentFile(root, request.path)) === null) {
+      throw new Error('Not a committed chat attachment')
+    }
     const snapshot = async () => {
       const [opened, current, canonical] = await Promise.all([
         handle.stat({ bigint: true }),

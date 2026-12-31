@@ -201,7 +201,14 @@ export class AgentSessionAttachmentStore {
     return { receivedBytes: settledBytes }
   }
 
-  async commitUpload(args: OwnedUpload): Promise<AgentSessionAttachmentUploadCommitResult> {
+  commitUpload(args: OwnedUpload): Promise<AgentSessionAttachmentUploadCommitResult> {
+    return this.commit(args, true)
+  }
+
+  private async commit(
+    args: OwnedUpload,
+    keepsOriginal: boolean
+  ): Promise<AgentSessionAttachmentUploadCommitResult> {
     const upload = this.requireOwned(args.uploadId, args.callerKey)
     if (this.uploads.isWorking(args.uploadId)) {
       throw new Error('Attachment chunk is still being written')
@@ -223,6 +230,9 @@ export class AgentSessionAttachmentStore {
         join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE),
         finalPath
       )
+      if (keepsOriginal) {
+        await this.versions.keepOriginal(finalPath)
+      }
       this.uploadedFor.remember(args.uploadId, upload, result)
     } catch (error) {
       await this.settleFailed(args.uploadId, upload, error)
@@ -234,7 +244,7 @@ export class AgentSessionAttachmentStore {
 
   /** A finished upload's bytes, for an edit too big for one call; the upload is then gone. */
   async takeUpload(args: OwnedUpload): Promise<Buffer> {
-    const { path } = await this.commitUpload(args)
+    const { path } = await this.commit(args, false)
     try {
       return await readFile(path)
     } finally {
@@ -249,12 +259,15 @@ export class AgentSessionAttachmentStore {
 
   /** One committed upload whose hidden part file `write` fills, renamed into place; returns its
    *  path. Not in flight meanwhile: the sweep leaves a folder this new alone for an hour. */
-  storeWith(
+  async storeWith(
     name: string,
     write: (partPath: string) => Promise<void>,
     signal?: AbortSignal
   ): Promise<string> {
-    return writeNewAttachment(this.rootDir, sanitizeAgentSessionAttachmentName(name), write, signal)
+    const stored = sanitizeAgentSessionAttachmentName(name)
+    const path = await writeNewAttachment(this.rootDir, stored, write, signal)
+    await this.versions.keepOriginal(path)
+    return path
   }
 
   /** Same bytes, same path (see `attachmentContentUploadId`), so a re-sent image keeps one file. The

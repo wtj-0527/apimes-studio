@@ -261,6 +261,7 @@ export function NativeChatStructuredSession(props: Omit<NativeChatStructuredView
     <NativeChatAntigravityAuthProvider target={install.antigravityAuth}>
       <NativeChatSlackMirrorContext.Provider value={slackMirror}>
         <ChatFileEditsProvider
+          sessionId={props.sessionId}
           journalItems={controller.journalItems}
           target={props.target}
           agentName={chatBot?.name}

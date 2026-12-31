@@ -1,0 +1,170 @@
+// The one queue of chat files whose edits aren't in their chat yet. It outlives the page showing a file, and
+// leaving, reconnecting and sending a message all empty it.
+import {
+  releaseDocumentEditDraft,
+  saveDocumentEditDraft
+} from '../../drafts/document-edit-draft-rows'
+import { onPageAppInactive } from '../../mobile-web-shell/bridge/page-lifecycle/bridge-app-inactive'
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import { listMobileChatFileVersions, saveMobileChatFile } from './mobile-chat-file-client'
+import {
+  createMobileChatFileEditing,
+  type MobileChatFileDraft,
+  type MobileChatFileEditing
+} from './mobile-chat-file-editing'
+import { noteMobileChatFileVersions } from './mobile-chat-file-edits'
+
+type OpenFile = {
+  path: string
+  editing: MobileChatFileEditing
+  /** The pages showing it. */
+  shown: number
+  useClient: (client: RpcClient) => void
+  dispose: () => void
+}
+const files = new Map<string, OpenFile>()
+/** Whether each mounted chat mentions a file. */
+const chats = new Map<string, (path: string) => boolean>()
+
+/** The file's edits, still held from an earlier look at it. */
+export function heldMobileChatFile(
+  draftKey: string,
+  client: RpcClient
+): MobileChatFileEditing | null {
+  const file = files.get(draftKey)
+  if (!file) {
+    return null
+  }
+  file.shown += 1
+  file.useClient(client)
+  return file.editing
+}
+
+export function openMobileChatFile({
+  draftKey,
+  path,
+  client,
+  hostText,
+  draft
+}: {
+  draftKey: string
+  path: string
+  client: RpcClient
+  hostText: string
+  draft: MobileChatFileDraft | null
+}): MobileChatFileEditing {
+  const held = heldMobileChatFile(draftKey, client)
+  if (held) {
+    return held
+  }
+  let current = client
+  const editing = createMobileChatFileEditing({
+    hostText,
+    draft,
+    connected: () => current.getState() === 'connected',
+    keepDraft: (kept) => saveDocumentEditDraft(draftKey, kept && { ...kept, savedAt: Date.now() }),
+    onSaved: () =>
+      void listMobileChatFileVersions(current, path).then(
+        (versions) => noteMobileChatFileVersions(path, versions),
+        () => {}
+      ),
+    save: ({ content, base, overwrite, aside }) =>
+      saveMobileChatFile(current, {
+        path,
+        content: new TextEncoder().encode(content),
+        ...(base ? { base: { signature: base } } : {}),
+        ...(overwrite ? { overwrite } : {}),
+        ...(aside ? { aside } : {})
+      })
+  })
+  const follow = (): (() => void) =>
+    current.onStateChange((state) => {
+      if (state === 'connected') {
+        void editing.flush()
+      }
+    })
+  let unfollow = follow()
+  const stops = [
+    onPageAppInactive(
+      () => void editing.flush(),
+      () => editing.read().unsaved
+    ),
+    editing.subscribe(() => dropIfDone(draftKey))
+  ]
+  files.set(draftKey, {
+    path,
+    editing,
+    shown: 1,
+    useClient: (next) => {
+      if (next !== current) {
+        unfollow()
+        current = next
+        unfollow = follow()
+      }
+    },
+    dispose: () => {
+      unfollow()
+      stops.forEach((stop) => stop())
+      editing.dispose()
+    }
+  })
+  return editing
+}
+
+/** The page showing it is gone; edits that aren't in the chat yet stay here until they are. */
+export function closeMobileChatFile(draftKey: string): void {
+  const file = files.get(draftKey)
+  if (file) {
+    file.shown -= 1
+    void file.editing.flush().finally(() => dropIfDone(draftKey))
+  }
+}
+
+function dropIfDone(draftKey: string): void {
+  const file = files.get(draftKey)
+  if (file && file.shown === 0 && !file.editing.read().unsaved) {
+    files.delete(draftKey)
+    file.dispose()
+    releaseDocumentEditDraft(draftKey)
+  }
+}
+
+/** Says which files a chat holds, for as long as it is on the page. */
+export function noteMobileChatFilesOf(
+  sessionId: string,
+  mentions: (path: string) => boolean
+): () => void {
+  chats.set(sessionId, mentions)
+  return () => {
+    if (chats.get(sessionId) === mentions) {
+      chats.delete(sessionId)
+    }
+  }
+}
+
+/** Saves the chat's own waiting files; null when there are none. Never waits for another chat's. */
+export function flushMobileChatFilesOf(
+  sessionId: string,
+  client: RpcClient,
+  maxMs = 2_000
+): Promise<void> | null {
+  const mentions = chats.get(sessionId)
+  const waiting = [...files.values()].filter(
+    ({ path, editing }) => editing.read().unsaved && mentions?.(path)
+  )
+  if (waiting.length === 0) {
+    return null
+  }
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, maxMs)
+    void Promise.all(
+      waiting.map((file) => {
+        file.useClient(client)
+        return file.editing.flush()
+      })
+    ).finally(() => {
+      clearTimeout(timer)
+      resolve()
+    })
+  })
+}

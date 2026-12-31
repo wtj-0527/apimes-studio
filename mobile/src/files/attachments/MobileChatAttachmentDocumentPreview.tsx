@@ -1,7 +1,8 @@
 import { fileEditDraftKey } from '../../drafts/document-edit-draft-rows'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useKeyboardOcclusion } from '../../platform/keyboard/keyboard-occlusion'
-import { MobileChatFileNotice, mobileChatFileSaveLabel } from '../chat-files/MobileChatFileNotice'
+import { MobileChatFileNotice } from '../chat-files/MobileChatFileNotice'
+import { mobileChatFileSaveLabel } from '../chat-files/mobile-chat-file-save-label'
 import { useMobileChatFileEditor } from '../chat-files/use-mobile-chat-file-editor'
 import { useMarkdownTaskToggle } from '../markdown/use-markdown-task-toggle'
 import { useConflictComputerName } from '../preview/MobileFilePreviewConflictBar'
@@ -122,7 +123,7 @@ export function MobileChatAttachmentDocumentPreview({
 
   const retry = useCallback(() => setAttempt((count) => count + 1), [])
   const {
-    offered,
+    refusal,
     editing,
     shown: edited,
     leave
@@ -193,9 +194,14 @@ export function MobileChatAttachmentDocumentPreview({
   const write = (): void => {
     if (!editing) {
       showToast(
-        t('files.chatFile.updateHost', 'Update APIMes Studio on “{{computer}}” to edit here.', {
-          computer: computer ?? t('files.chatFile.thatComputer', 'the chat’s computer')
-        })
+        refusal === 'original'
+          ? t(
+              'files.chatFile.noOriginal',
+              'This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.'
+            )
+          : t('files.chatFile.updateHost', 'Update APIMes Studio on “{{computer}}” to edit here.', {
+              computer: computer ?? t('files.chatFile.thatComputer', 'the chat’s computer')
+            })
       )
       return
     }
@@ -285,7 +291,7 @@ export function MobileChatAttachmentDocumentPreview({
           }
           trailing={
             <>
-              {writing || editing || (offered === false && canCopy) ? (
+              {writing || editing || (refusal && canCopy) ? (
                 <NavBarButton
                   icon={writing ? Check : Pencil}
                   accessibilityLabel={writing ? t('common.done', 'Done') : t('common.edit', 'Edit')}

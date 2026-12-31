@@ -13,8 +13,12 @@ import type { StructuredAgentSessionTurnContext } from '../agent-session-wire/st
 const CHANGES_MAX_CHARS = 4000
 const DIFFED_MAX_BYTES = 1024 * 1024
 const FILES_MAX = 5
+const FILES_AT_ONCE = 8
+const READ_MAX_MS = 2000
 
 type Plan = Awaited<ReturnType<StructuredAgentSessionTurnContext['plan']>>
+/** A version an agent was told of, and the one it knew before. */
+type Said = { path: string; revision: number; before: number | null }
 type Untold = { path: string; version: ChatFileVersion; before: Buffer; now: Buffer }
 
 export type ChatFileTurnNoteSources = {
@@ -28,29 +32,70 @@ export function withChatFileTurnNotes(
   inner: StructuredAgentSessionTurnContext | undefined,
   sources: ChatFileTurnNoteSources
 ): StructuredAgentSessionTurnContext {
-  const saidIn = new Map<string, { path: string; before: number | null }[]>()
+  // Set before anything is written, so a message taken back at once still finds what to undo.
+  const saidIn = new Map<string, Promise<Said[]>>()
+  // What each chat's agent knows is being written; the next plan reads it after.
+  const recording = new Map<string, Promise<unknown>>()
+  const record = <T>(sessionId: string, work: () => Promise<T>): Promise<T> => {
+    const done = (recording.get(sessionId) ?? Promise.resolve()).then(work, work)
+    recording.set(sessionId, done)
+    const forget = (): void => {
+      if (recording.get(sessionId) === done) {
+        recording.delete(sessionId)
+      }
+    }
+    done.then(forget, forget)
+    return done
+  }
   const editedIn = async (sessionId: string): Promise<string[]> => {
     const store = sources.store()
     return store ? store.versions.edited(await store.claimedUploads(sessionId)) : []
   }
   const untoldIn = async (sessionId: string): Promise<Untold[]> => {
+    await recording.get(sessionId)?.catch(() => {})
     const versions = sources.store()?.versions
-    const found = await Promise.all(
-      (await editedIn(sessionId)).map(async (path) => {
-        const untold = await versions?.untold(path, sessionId).catch(() => null)
-        return untold ? [{ path, ...untold }] : []
+    const paths = await editedIn(sessionId)
+    const found: Untold[] = []
+    // The rest are told on the turn after.
+    for (let next = 0; next < paths.length && found.length < FILES_MAX; next += FILES_AT_ONCE) {
+      const some = await Promise.all(
+        paths.slice(next, next + FILES_AT_ONCE).map(async (path) => {
+          const untold = await versions?.untold(path, sessionId).catch(() => null)
+          return untold ? [{ path, ...untold }] : []
+        })
+      )
+      found.push(...some.flat())
+    }
+    return found.slice(0, FILES_MAX)
+  }
+  const tellEach = async (sessionId: string, edits: readonly Untold[]): Promise<Said[]> => {
+    const said = await Promise.all(
+      edits.map(async ({ path, version: { revision } }): Promise<Said[]> => {
+        try {
+          const before = await sources.store()?.versions.tell(path, sessionId, revision)
+          return [{ path, revision, before: before ?? null }]
+        } catch (error) {
+          console.warn('[chat-files] note not recorded', error)
+          return []
+        }
       })
     )
-    // The rest are told on the turn after.
-    return found.flat().slice(0, FILES_MAX)
+    return said.flat()
   }
   const withNotes = async (
     planned: Promise<Plan>,
     sessionId: string,
     clientMessageId: string | undefined
   ): Promise<Plan> => {
-    // A failed read never holds a message back; the next turn tells of the edit.
-    const [plan, edits] = await Promise.all([planned, untoldIn(sessionId).catch(() => [])])
+    // A slow or failed read never holds a message back; the next turn tells of the edit.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<Untold[]>((resolve) => {
+      timer = setTimeout(() => resolve([]), READ_MAX_MS)
+    })
+    const [plan, edits] = await Promise.all([
+      planned,
+      Promise.race([untoldIn(sessionId).catch(() => []), late]).finally(() => clearTimeout(timer))
+    ])
     if (edits.length === 0) {
       return plan
     }
@@ -62,22 +107,14 @@ export function withChatFileTurnNotes(
       text: [rest.text, text].filter(Boolean).join('\n\n'),
       given: (receipt) => {
         given(receipt)
-        void Promise.all(
-          edits.map(async ({ path, version }) => {
-            const before = await sources.store()?.versions.tell(path, sessionId, version.revision)
-            return { path, before: before ?? null }
-          })
-        )
-          .then((said) => {
-            if (clientMessageId !== undefined) {
-              saidIn.set(`${sessionId}:${clientMessageId}`, said)
-              const [oldest = ''] = saidIn.keys()
-              if (saidIn.size > 200) {
-                saidIn.delete(oldest)
-              }
-            }
-          })
-          .catch((error: unknown) => console.warn('[chat-files] note not recorded', error))
+        const said = record(sessionId, () => tellEach(sessionId, edits))
+        if (clientMessageId !== undefined) {
+          saidIn.set(`${sessionId}:${clientMessageId}`, said)
+          const [oldest = ''] = saidIn.keys()
+          if (saidIn.size > 200) {
+            saidIn.delete(oldest)
+          }
+        }
       }
     }
   }
@@ -93,28 +130,31 @@ export function withChatFileTurnNotes(
       ),
     unrun: (sessionId, id) => {
       const key = `${sessionId}:${id}`
-      for (const { path, before } of saidIn.get(key) ?? []) {
-        void sources
-          .store()
-          ?.versions.tell(path, sessionId, before)
-          .catch(() => {})
-      }
+      const said = saidIn.get(key)
       saidIn.delete(key)
+      if (said) {
+        void record(sessionId, async () => {
+          for (const { path, revision, before } of await said) {
+            await sources
+              .store()
+              ?.versions.tell(path, sessionId, before, revision)
+              .catch(() => {})
+          }
+        })
+      }
       return inner?.unrun?.(sessionId, id)
     },
     turnEnded: (sessionId, ...rest) => {
       // An agent that wrote over a chat's file by its path: what it replaced is kept.
       void editedIn(sessionId)
-        .then((paths) =>
-          Promise.all(
-            paths.map(async (path) => {
-              await sources
-                .store()
-                ?.versions.observe(path)
-                .catch(() => {})
-            })
-          )
-        )
+        .then(async (paths) => {
+          for (const path of paths) {
+            await sources
+              .store()
+              ?.versions.observe(path)
+              .catch(() => {})
+          }
+        })
         .catch(() => {})
       inner?.turnEnded?.(sessionId, ...rest)
     }

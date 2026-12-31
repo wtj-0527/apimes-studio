@@ -18,7 +18,7 @@ import {
   isSshWorkspaceGrantRefusal
 } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
 import { grantPreviewsInPlace } from '@/runtime/files/grants/in-place-file-preview'
-import { hostOffersChatFiles } from '@/runtime/files/chat-files/chat-file-client'
+import { chatFileRefusalOf } from '@/runtime/files/chat-files/chat-file-client'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { grantRestoredHostFile } from './restored-host-file-grant'
 
@@ -51,7 +51,7 @@ export async function placeAbsoluteTab(
   if (
     readTarget.kind === 'environment' &&
     isCommittedAgentSessionAttachmentPath(tab.filePath) &&
-    (await hostOffersChatFiles(readTarget))
+    (await chatFileRefusalOf(readTarget, tab.filePath)) === null
   ) {
     return { kind: 'read' }
   }

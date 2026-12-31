@@ -9,10 +9,13 @@ import type { MobileChatFileCardControls, MobileChatFileTool } from './use-mobil
 /** The file's name, cut before its extension, over what's new about it or `fallback`. */
 export function MobileChatFileNameLines({
   controls,
-  fallback
+  fallback,
+  hint
 }: {
   controls: Pick<MobileChatFileCardControls, 'name' | 'news' | 'failed' | 'openNote'>
   fallback: string
+  /** What pressing does, said after `fallback` only where it fits whole. */
+  hint?: string | undefined
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
@@ -26,13 +29,20 @@ export function MobileChatFileNameLines({
         </Text>
         <Text style={styles.name}>{extension}</Text>
       </View>
-      <Text
-        style={[styles.meta, failed && { color: colors.statusRed }]}
-        numberOfLines={failed || openNote ? 2 : 1}
-        accessibilityLiveRegion="polite"
-      >
-        {controls.news ?? fallback}
-      </Text>
+      {hint && !controls.news ? (
+        <View style={styles.hintLine}>
+          <Text style={styles.meta}>{fallback}</Text>
+          <Text style={styles.meta}>{`· ${hint}`}</Text>
+        </View>
+      ) : (
+        <Text
+          style={[styles.meta, failed && { color: colors.statusRed }]}
+          numberOfLines={failed || openNote ? 2 : 1}
+          accessibilityLiveRegion="polite"
+        >
+          {controls.news ?? fallback}
+        </Text>
+      )}
     </View>
   )
 }

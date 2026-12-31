@@ -224,6 +224,7 @@ it('deletes a file’s earlier versions only with the file', async () => {
       }
     ])
     for (const path of [kept, orphan]) {
+      await store.versions.keepOriginal(path)
       await store.versions.save({
         path,
         base: { revision: 0 },
@@ -239,5 +240,34 @@ it('deletes a file’s earlier versions only with the file', async () => {
     )
     expect(await readdir(store.versions.rootDir)).toEqual([KEPT])
     expect((await store.versions.read(kept, 0)).toString()).toBe('bytes')
+  })
+})
+
+it('removes versions an earlier sweep left behind, but none a chat still holds', async () => {
+  await withSweep(async (database, store) => {
+    const claimed = await upload(store, KEPT, 'plan.md')
+    const orphan = await upload(store, ORPHAN, 'plan.md')
+    await database.effects([
+      {
+        kind: 'claim',
+        claim: {
+          sessionId: 'chat',
+          required: false,
+          body: { kind: 'message', role: 'user', blocks: [{ type: 'image-ref', path: claimed }] },
+          now: NOW
+        }
+      }
+    ])
+    for (const path of [claimed, orphan]) {
+      await store.versions.keepOriginal(path)
+      // The claimed one was deleted by hand, and can still be restored.
+      await rm(dirname(path), { recursive: true })
+    }
+    await sweepAgentSessionAttachments(
+      store,
+      structuredAgentSessionAttachmentSweepFacts(database),
+      NOW
+    )
+    expect(await readdir(store.versions.rootDir)).toEqual([KEPT])
   })
 })

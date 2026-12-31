@@ -1,9 +1,10 @@
 // Edits of a chat's file: its path always holds the newest text, and every text it held before is
 // kept beside the store, out of the folders agents are given.
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, readFile, readdir, realpath, rm } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, open, readFile, readdir, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { isUtf8 } from 'node:buffer'
 import {
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
@@ -19,30 +20,43 @@ import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialize
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { isBinaryBuffer } from '#shared/file-preview/binary-buffer'
 import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
-import { diskSignatureOfUtf16Text } from '../../../filesystem/local-file-io/utf16-disk-signature'
-import { diskSignatureOfUtf8 } from '../../../filesystem/local-file-io/utf8-disk-signature'
+import { realAttachmentFile } from '../agent-session-attachment-real-file'
 import { attachmentContentUploadId } from '../agent-session-attachment-content-id'
 import {
   AGENT_SESSION_ATTACHMENT_PART_FILE,
   isAgentSessionAttachmentPartFile,
+  isAgentSessionAttachmentUploadId,
   parseAgentSessionAttachmentStorePath
 } from '../agent-session-attachment-references'
 import {
   type ChatFileManifest,
+  commitChatFileManifest,
+  type DiskMark,
+  diskMarkOf,
   type KeptVersion,
-  prunedVersions,
   readChatFileManifest,
+  tidyChatFileVersions,
   versionedFileName,
   versionFileName,
   withNewVersion,
-  writeChatFileManifest,
   writeDurably
 } from './chat-file-manifest'
+import {
+  baseVersionOf,
+  headOf,
+  keepText,
+  sha256,
+  shownVersion,
+  versionOf,
+  versionText
+} from './chat-file-kept-text'
 import { mergeChatFileText } from './chat-file-text-merge'
 
 export const CHAT_FILE_VERSIONS_DIR_NAME = `${AGENT_SESSION_ATTACHMENTS_DIR_NAME.slice(0, -1)}-versions`
 
 const NOT_EDITABLE = 'This chat file can’t be edited'
+const NO_ORIGINAL =
+  'This chat has no safe copy of the file as it was sent, so it can’t be changed here. Send the changed file as a new one.'
 
 export type ChatFileSave = {
   path: string
@@ -69,8 +83,7 @@ export type ChatFileChange = {
 
 type Target = { path: string; uploadId: string; name: string; folder: string }
 type Opened = { manifest: ChatFileManifest; disk: Buffer | null }
-
-const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex')
+type Latest = { bytes: Buffer; mark: DiskMark }
 
 export class ChatFileVersions {
   readonly rootDir: string
@@ -84,6 +97,26 @@ export class ChatFileVersions {
   onChanged(listener: (change: ChatFileChange) => void): () => void {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
+  }
+
+  /** Keeps and checks a new file as it is, before anyone is given its path. False when it can't be:
+   *  the file still goes out, and is then only ever edited as a copy. */
+  async keepOriginal(path: string): Promise<boolean> {
+    try {
+      return await this.within(path, async (target) => {
+        if (await readChatFileManifest(target.folder, target.name)) {
+          return true
+        }
+        const latest = await this.readLatest(target)
+        if (latest) {
+          await this.begin(target, latest)
+        }
+        return latest !== null
+      })
+    } catch (error) {
+      console.warn('[chat-files] could not keep a file as it was sent', error)
+      return false
+    }
   }
 
   save(request: ChatFileSave): Promise<ChatFileSaveResult> {
@@ -107,7 +140,7 @@ export class ChatFileVersions {
       if (disk === null || request.overwrite) {
         return this.publish(target, manifest, request, { alone: true })
       }
-      const base = await this.baseOf(target, manifest, request.base)
+      const base = await baseVersionOf(target.folder, manifest, request.base)
       if (base?.revision !== head.revision) {
         return this.mergeOrRefuse(target, manifest, request, base, disk)
       }
@@ -119,10 +152,14 @@ export class ChatFileVersions {
     })
   }
 
-  /** Newest first, the file as it was sent last. */
+  /** Newest first, the file as it was sent last; none for a file that can't be edited in place. */
   list(path: string): Promise<ChatFileVersion[]> {
     return this.within(path, async (target) => {
-      const { manifest } = await this.open(target)
+      const opened = await this.openKept(target)
+      if (!opened) {
+        return []
+      }
+      const { manifest } = opened
       return manifest.versions
         .filter((version) => !version.folded)
         .map((version) => shownVersion(manifest, version))
@@ -135,7 +172,7 @@ export class ChatFileVersions {
   read(path: string, revision: number): Promise<Buffer> {
     return this.within(path, async (target) => {
       const { manifest } = await this.open(target)
-      return this.contentOf(target, versionOf(manifest, revision))
+      return versionText(target.folder, versionOf(manifest, revision))
     })
   }
 
@@ -149,12 +186,12 @@ export class ChatFileVersions {
       const { manifest, disk } = await this.open(target)
       const head = headOf(manifest)
       if (disk !== null && request.base) {
-        const base = await this.baseOf(target, manifest, request.base)
+        const base = await baseVersionOf(target.folder, manifest, request.base)
         if (base?.revision !== head.revision) {
           return { status: 'conflict', revision: head.revision, by: head.by }
         }
       }
-      const content = await this.contentOf(target, versionOf(manifest, request.revision))
+      const content = await versionText(target.folder, versionOf(manifest, request.revision))
       if (disk !== null && sha256(content) === head.sha256) {
         return { status: 'saved', revision: head.revision, unchanged: true }
       }
@@ -162,10 +199,12 @@ export class ChatFileVersions {
     })
   }
 
-  /** Records what a file holds before anyone can change it, or what a program changed since. */
+  /** Records what a program changed since. */
   async observe(path: string): Promise<void> {
     await this.within(path, async (target) => {
-      await this.open(target)
+      if (!(await this.unwritten(target))) {
+        await this.openKept(target)
+      }
     })
   }
 
@@ -175,29 +214,45 @@ export class ChatFileVersions {
     sessionId: string
   ): Promise<{ version: ChatFileVersion; before: Buffer; now: Buffer } | null> {
     return this.within(path, async (target) => {
-      const { manifest, disk } = await this.open(target)
-      const head = headOf(manifest)
-      const known =
+      const known = (manifest: ChatFileManifest): KeptVersion =>
         manifest.versions.find(({ revision }) => revision === manifest.told[sessionId]) ??
         manifest.versions[0]!
-      if (disk === null || known.sha256 === head.sha256) {
+      const same = (manifest: ChatFileManifest): boolean =>
+        known(manifest).sha256 === headOf(manifest).sha256
+      const unwritten = await this.unwritten(target)
+      if (unwritten && same(unwritten)) {
         return null
       }
+      const opened = await this.openKept(target)
+      if (!opened || opened.disk === null || same(opened.manifest)) {
+        return null
+      }
+      const { manifest, disk } = opened
+      const head = headOf(manifest)
       return {
         version: shownVersion(manifest, head),
-        before: await this.contentOf(target, known),
+        before: await versionText(target.folder, known(manifest)),
         now: disk
       }
     })
   }
 
-  /** Records which version the agent knows; answers the one it knew, to take a lost turn back. */
-  tell(path: string, sessionId: string, revision: number | null): Promise<number | null> {
+  /** Records which version the agent knows; answers the one it knew, to take a lost turn back.
+   *  `onlyIf`: changes nothing once the agent was told of another. */
+  tell(
+    path: string,
+    sessionId: string,
+    revision: number | null,
+    onlyIf?: number
+  ): Promise<number | null> {
     return this.within(path, async (target) => {
-      const { manifest } = await this.open(target)
-      const before = manifest.told[sessionId] ?? null
+      const manifest = await readChatFileManifest(target.folder, target.name)
+      const before = manifest?.told[sessionId] ?? null
+      if (!manifest || (onlyIf !== undefined && before !== onlyIf)) {
+        return before
+      }
       const { [sessionId]: _, ...told } = manifest.told
-      await writeChatFileManifest(target.folder, {
+      await commitChatFileManifest(target.folder, {
         ...manifest,
         told: revision === null ? told : { ...told, [sessionId]: revision }
       })
@@ -222,11 +277,23 @@ export class ChatFileVersions {
     return found.flat()
   }
 
-  /** The upload is gone for good, and so are its versions. */
+  /** The upload is gone for good, and so are its versions; rejects while they can't be removed. */
   async forget(uploadId: string): Promise<void> {
     await runKeyedSerializedOperation(this.work, uploadId, () =>
-      rm(join(this.rootDir, uploadId), { recursive: true, force: true }).catch(() => {})
+      rm(join(this.rootDir, uploadId), { recursive: true, force: true })
     )
+  }
+
+  /** Every upload that has versions, whether or not its file is still there. */
+  async uploadIds(): Promise<string[]> {
+    return (
+      await readdir(this.rootDir).catch((error: unknown) => {
+        if (isDefinitiveAbsence(error)) {
+          return []
+        }
+        throw error
+      })
+    ).filter(isAgentSessionAttachmentUploadId)
   }
 
   private async within<T>(path: string, run: (target: Target) => Promise<T>): Promise<T> {
@@ -245,7 +312,7 @@ export class ChatFileVersions {
   }
 
   /** What the file holds now, or null once it is gone; throws for one that isn't the chat's own. */
-  private async readLatest(target: Target): Promise<Buffer | null> {
+  private async readLatest(target: Target): Promise<Latest | null> {
     let stats: Awaited<ReturnType<typeof lstat>>
     try {
       stats = await lstat(target.path)
@@ -255,8 +322,7 @@ export class ChatFileVersions {
       }
       throw error
     }
-    const [root, file] = await Promise.all([realpath(this.storeRoot), realpath(target.path)])
-    if (!stats.isFile() || !parseAgentSessionAttachmentStorePath(root, file)) {
+    if (!stats.isFile() || !(await realAttachmentFile(this.storeRoot, target.path))) {
       throw new Error(NOT_EDITABLE)
     }
     if (stats.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
@@ -274,19 +340,38 @@ export class ChatFileVersions {
     ) {
       throw new Error(NOT_EDITABLE)
     }
-    return bytes
+    // Taken before the read, so a write during it is read again.
+    return { bytes, mark: diskMarkOf(stats) }
   }
 
   /** The file and its versions, after a save that stopped midway or a program's change is settled. */
   private async open(target: Target): Promise<Opened> {
-    const disk = await this.readLatest(target)
+    const opened = await this.openKept(target)
+    if (!opened) {
+      throw new Error(NO_ORIGINAL)
+    }
+    return opened
+  }
+
+  /** The list of a file nobody has written since it was last read; null when it must be read. */
+  private async unwritten(target: Target): Promise<ChatFileManifest | null> {
+    const manifest = await readChatFileManifest(target.folder, target.name)
+    if (!manifest?.disk || manifest.pending) {
+      return null
+    }
+    const now = await lstat(target.path).catch(() => null)
+    return now && isDeepStrictEqual(diskMarkOf(now), manifest.disk) ? manifest : null
+  }
+
+  private async openKept(target: Target): Promise<Opened | null> {
+    const latest = await this.readLatest(target)
+    const disk = latest?.bytes ?? null
     let manifest = await readChatFileManifest(target.folder, target.name)
     if (!manifest) {
       if (disk === null) {
         throw new Error('The attachment was moved or deleted.')
       }
-      manifest = await this.begin(target, disk)
-      return { manifest, disk }
+      return null
     }
     if (manifest.name !== target.name) {
       throw new Error(NOT_EDITABLE)
@@ -298,61 +383,59 @@ export class ChatFileVersions {
       manifest = landed
         ? withNewVersion(settled, pending)
         : { ...settled, versions: [...settled.versions, { ...pending, aside: true }] }
-      await writeChatFileManifest(target.folder, manifest)
+      manifest = await commitChatFileManifest(target.folder, manifest)
     }
     if (disk !== null && sha256(disk) !== headOf(manifest).sha256) {
-      const version = await this.keep(target, manifest, disk, { by: 'outside' })
-      manifest = withNewVersion(manifest, version, { alone: true })
-      await writeChatFileManifest(target.folder, manifest)
+      const version = await keepText(target.folder, manifest, disk, { by: 'outside' })
+      manifest = await commitChatFileManifest(target.folder, {
+        ...withNewVersion(manifest, version, { alone: true }),
+        disk: latest?.mark
+      })
       this.changed(target, manifest)
+    } else if (latest && !isDeepStrictEqual(latest.mark, manifest.disk)) {
+      manifest = await commitChatFileManifest(target.folder, { ...manifest, disk: latest.mark })
+    } else {
+      manifest = await tidyChatFileVersions(target.folder, manifest)
     }
     return { manifest, disk }
   }
 
-  private async begin(target: Target, disk: Buffer): Promise<ChatFileManifest> {
+  private async begin(target: Target, { bytes: disk, mark }: Latest): Promise<void> {
     const original: KeptVersion = {
       revision: 0,
       sha256: sha256(disk),
       size: disk.length,
-      at: Math.round((await lstat(target.path)).mtimeMs),
+      at: Math.round(mark.mtimeMs),
       by: { by: 'sent' }
     }
     await mkdir(target.folder, { recursive: true })
     const file = join(target.folder, versionFileName(original))
     // A clone costs no space where the disk can share it.
     const part = join(target.folder, `${AGENT_SESSION_ATTACHMENT_PART_FILE}-${randomUUID()}`)
-    await copyFile(target.path, part, constants.COPYFILE_FICLONE)
-    if (sha256(await readFile(part)) !== original.sha256) {
-      await rm(part, { force: true })
-      throw new Error('Attachment changed. Close it and try again.')
+    try {
+      await copyFile(target.path, part, constants.COPYFILE_FICLONE)
+      const kept = await open(part, 'r+')
+      try {
+        await kept.sync()
+        if (sha256(await kept.readFile()) !== original.sha256) {
+          throw new Error('Attachment changed. Close it and try again.')
+        }
+      } finally {
+        await kept.close()
+      }
+      await renameFileWithWindowsRetryAsync(part, file)
+      await commitChatFileManifest(target.folder, {
+        v: 1,
+        name: target.name,
+        head: 0,
+        versions: [original],
+        told: {},
+        disk: mark
+      })
+    } catch (error) {
+      await rm(target.folder, { recursive: true, force: true }).catch(() => {})
+      throw error
     }
-    await renameFileWithWindowsRetryAsync(part, file)
-    const manifest: ChatFileManifest = {
-      v: 1,
-      name: target.name,
-      head: 0,
-      versions: [original],
-      told: {}
-    }
-    await writeChatFileManifest(target.folder, manifest)
-    return manifest
-  }
-
-  private async keep(
-    target: Target,
-    manifest: ChatFileManifest,
-    content: Buffer,
-    by: ChatFileWriter
-  ): Promise<KeptVersion> {
-    const version: KeptVersion = {
-      revision: Math.max(...manifest.versions.map(({ revision }) => revision)) + 1,
-      sha256: sha256(content),
-      size: content.length,
-      at: Date.now(),
-      by
-    }
-    await writeDurably(target.folder, versionFileName(version), content)
-    return version
   }
 
   private async keepAside(
@@ -365,49 +448,15 @@ export class ChatFileVersions {
     if (held) {
       return held
     }
-    const version = { ...(await this.keep(target, manifest, content, by)), aside: true as const }
-    await writeChatFileManifest(target.folder, {
+    const version = {
+      ...(await keepText(target.folder, manifest, content, by)),
+      aside: true as const
+    }
+    await commitChatFileManifest(target.folder, {
       ...manifest,
       versions: [...manifest.versions, version]
     })
     return version
-  }
-
-  private async contentOf(target: Target, version: KeptVersion): Promise<Buffer> {
-    const bytes = await readFile(join(target.folder, versionFileName(version)))
-    if (sha256(bytes) !== version.sha256) {
-      throw new Error('This version is damaged.')
-    }
-    return bytes
-  }
-
-  private async baseOf(
-    target: Target,
-    manifest: ChatFileManifest,
-    base: ChatFileBase | undefined
-  ): Promise<KeptVersion | undefined> {
-    const head = headOf(manifest)
-    const newestFirst = [head, ...manifest.versions.toReversed()]
-    if (!base) {
-      return undefined
-    }
-    if ('revision' in base) {
-      return newestFirst.find(({ revision }) => revision === base.revision)
-    }
-    if ('sha256' in base) {
-      return newestFirst.find((version) => version.sha256 === base.sha256)
-    }
-    for (const version of newestFirst) {
-      const bytes = await this.contentOf(target, version).catch(() => null)
-      if (
-        bytes &&
-        ((await diskSignatureOfUtf16Text(bytes)) ?? (await diskSignatureOfUtf8(bytes))) ===
-          base.signature
-      ) {
-        return version
-      }
-    }
-    return undefined
   }
 
   private async mergeOrRefuse(
@@ -418,7 +467,7 @@ export class ChatFileVersions {
     disk: Buffer
   ): Promise<ChatFileSaveResult> {
     const head = headOf(manifest)
-    const old = base ? await this.contentOf(target, base).catch(() => null) : null
+    const old = base ? await versionText(target.folder, base).catch(() => null) : null
     const isText = [old, disk, request.content].every(
       (bytes) => bytes !== null && isUtf8(bytes) && !isBinaryBuffer(bytes)
     )
@@ -430,16 +479,33 @@ export class ChatFileVersions {
       return { status: 'conflict', revision: head.revision, by: head.by }
     }
     // An editor typed in during this save goes on from its own text, so that stays a known base.
-    const mine = {
-      ...(await this.keep(target, manifest, request.content, request.by)),
-      folded: true as const
-    }
-    const saved = await this.publish(
-      target,
-      { ...manifest, versions: [...manifest.versions, mine] },
-      { ...request, content: Buffer.from(merged) },
-      { alone: true }
+    const known = manifest.versions.some(
+      (version) => version.sha256 === sha256(request.content) && !version.aside
     )
+    const withMine = known
+      ? manifest
+      : {
+          ...manifest,
+          versions: [
+            ...manifest.versions,
+            {
+              ...(await keepText(target.folder, manifest, request.content, request.by)),
+              folded: true as const
+            }
+          ]
+        }
+    const content = Buffer.from(merged)
+    if (sha256(content) === head.sha256) {
+      // A save sent again because its answer was lost.
+      await commitChatFileManifest(target.folder, withMine)
+      return {
+        status: 'saved',
+        revision: head.revision,
+        unchanged: true,
+        merged: { content: merged, by: head.by }
+      }
+    }
+    const saved = await this.publish(target, withMine, { ...request, content }, { alone: true })
     return { ...saved, merged: { content: merged, by: head.by } }
   }
 
@@ -450,30 +516,26 @@ export class ChatFileVersions {
     { content, by, sessionId }: Pick<ChatFileSave, 'content' | 'by' | 'sessionId'>,
     options: { alone?: boolean } = {}
   ): Promise<Extract<ChatFileSaveResult, { status: 'saved' }>> {
-    const version = await this.keep(target, manifest, content, by)
-    await writeChatFileManifest(target.folder, { ...manifest, pending: version })
+    const version = await keepText(target.folder, manifest, content, by)
+    await commitChatFileManifest(target.folder, { ...manifest, pending: version })
     const folder = dirname(target.path)
     await mkdir(folder, { recursive: true })
     await this.dropLeftoverParts(folder)
     const before = headOf(manifest).sha256
-    await writeDurably(folder, basename(target.path), content, async () => {
+    const disk = await writeDurably(folder, basename(target.path), content, async () => {
       const now = await this.readLatest(target)
       // A program wrote it since: the next open keeps its text, and this save is refused.
-      if (now !== null && sha256(now) !== before) {
+      if (now !== null && sha256(now.bytes) !== before) {
         throw new Error('Attachment changed. Close it and try again.')
       }
     })
     const next = withNewVersion(manifest, version, options)
-    const settled = prunedVersions(
-      sessionId ? { ...next, told: { ...next.told, [sessionId]: version.revision } } : next
-    )
-    await writeChatFileManifest(target.folder, settled.manifest)
-    await Promise.all(
-      settled.dropped.map((dropped) =>
-        rm(join(target.folder, versionFileName(dropped)), { force: true }).catch(() => {})
-      )
-    )
-    this.changed(target, settled.manifest)
+    const settled = await commitChatFileManifest(target.folder, {
+      ...next,
+      disk,
+      ...(sessionId ? { told: { ...next.told, [sessionId]: version.revision } } : {})
+    })
+    this.changed(target, settled)
     return { status: 'saved', revision: version.revision }
   }
 
@@ -494,28 +556,5 @@ export class ChatFileVersions {
       told: manifest.told
     }
     this.listeners.forEach((listener) => listener(change))
-  }
-}
-
-function headOf(manifest: ChatFileManifest): KeptVersion {
-  return versionOf(manifest, manifest.head)
-}
-
-function versionOf(manifest: ChatFileManifest, revision: number): KeptVersion {
-  const version = manifest.versions.find((kept) => kept.revision === revision)
-  if (!version) {
-    throw new Error('This version is no longer kept.')
-  }
-  return version
-}
-
-function shownVersion(manifest: ChatFileManifest, version: KeptVersion): ChatFileVersion {
-  return {
-    revision: version.revision,
-    at: version.at,
-    size: version.size,
-    by: version.by,
-    ...(version.revision === manifest.head ? { current: true as const } : {}),
-    ...(version.revision === 0 ? { original: true as const } : {})
   }
 }

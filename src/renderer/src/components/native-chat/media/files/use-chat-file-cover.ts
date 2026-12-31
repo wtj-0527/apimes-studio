@@ -19,7 +19,7 @@ const reads = new PrioritySemaphore(2)
 /** An image this small is read itself instead. */
 const ORIGINAL_IMAGE_MAX_BYTES = 512 * 1024
 
-/** `readOriginal`: an image to show as it is, for it is small or its computer makes no covers. */
+/** `readOriginal`: an image small enough to show as it is. */
 export type KnownChatFileCover = ChatFileCover & { readOriginal?: true }
 
 const covers = new Map<string, KnownChatFileCover>()
@@ -48,7 +48,7 @@ export function useChatFileCover(
       return
     }
     const controller = new AbortController()
-    void loadCover(key, path, target, revision, controller.signal).then(
+    void loadChatFileCover(key, path, target, revision, controller.signal).then(
       (cover) => !controller.signal.aborted && setLoaded({ key, cover }),
       // Its host is away; the tile stays plain and asks again when it next comes near.
       () => {}
@@ -59,7 +59,7 @@ export function useChatFileCover(
 }
 
 /** One that scrolls past while it waits its turn is never asked for. */
-async function loadCover(
+export async function loadChatFileCover(
   key: string,
   path: string,
   target: RuntimeClientTarget,
@@ -82,7 +82,7 @@ async function askForCover(
   revision: number
 ): Promise<KnownChatFileCover> {
   if (!(await hostOffersChatFiles(target, CHAT_FILE_COVER_CAPABILITY))) {
-    return { readOriginal: true }
+    return {}
   }
   if (nativeChatAttachmentPreviewKind(path) === 'image') {
     const size = await botFileSize(path, target, revision)

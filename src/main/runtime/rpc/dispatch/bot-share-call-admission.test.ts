@@ -589,9 +589,11 @@ describe('the share guard', () => {
           clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
         }
       )
+    const originals = new AgentSessionAttachmentStore(root, { hasSession: () => true }).versions
     for (const path of [theirs, otherBots]) {
       mkdirSync(dirname(path), { recursive: true })
       writeFileSync(path, 'old')
+      await originals.keepOriginal(path)
     }
     expect(await save(theirs)).toMatchObject({
       ok: true,
@@ -605,6 +607,81 @@ describe('the share guard', () => {
     expect(errorCode(await read(owners))).toBeNull()
     expect(errorCode(await read(otherBots))).toBe('not_found')
     expect(errorCode(await read(join(directory, 'elsewhere.png')))).toBe('not_found')
+  })
+
+  it('never reads, writes or restores a file of another agent’s chat, however its path is written', async () => {
+    const root = join(directory, 'agent-session-attachments')
+    const [mine, others] = [
+      '11111111-1111-4111-8111-111111111111',
+      '33333333-3333-4333-8333-333333333333'
+    ]
+    const own = join(root, mine, 'a.md')
+    const secret = join(root, others, 'c.md')
+    const store = new AgentSessionAttachmentStore(root, {
+      hasSession: () => true,
+      claimingSessions: async (uploadId) =>
+        uploadId === mine ? [ids.alicesChat] : uploadId === others ? [ids.alicesOtherBotChat] : []
+    })
+    setAgentSessionAttachmentStore(store, async () => {})
+    for (const path of [own, secret]) {
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, 'old')
+      await store.versions.keepOriginal(path)
+    }
+    // Links the agent made in a chat's own folder: to another chat's file, and to its whole folder.
+    symlinkSync(secret, join(root, mine, 'link.md'))
+    symlinkSync(dirname(secret), join(root, mine, 'folder'), 'junction')
+    const change = { contentBase64: Buffer.from('new').toString('base64'), overwrite: true }
+    const calls: [string, object][] = [
+      ['agentSessionAttachment.readTextChunk', { offset: 0, length: 10 }],
+      ['agentSessionAttachment.versions', {}],
+      ['agentSessionAttachment.readVersion', { revision: 0, offset: 0 }],
+      ['agentSessionAttachment.cover', { maxEdge: 64 }],
+      ['agentSessionAttachment.saveVersion', change],
+      ['agentSessionAttachment.saveVersion', { ...change, aside: true }],
+      ['agentSessionAttachment.restoreVersion', { revision: 0 }]
+    ]
+    const send = (method: string, params: object) =>
+      dispatcher.dispatch(
+        { id: 'r1', authToken: '', method, params },
+        {
+          callerScope: SCOPE,
+          pairedDeviceId: 'share-device',
+          clientKind: 'runtime',
+          caller: { kind: 'paired-device', deviceId: 'share-device' },
+          clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
+        }
+      )
+    const windowsRoot = 'C:\\Users\\me\\agent-session-attachments'
+    for (const path of [
+      secret,
+      join(root, mine, 'link.md'),
+      join(root, mine, 'folder', 'c.md'),
+      `${root}/${mine}/../${others}/c.md`,
+      `${root}/${mine}/folder/../../${others}/c.md`,
+      `${root}\\${mine}\\..\\${others}\\c.md`,
+      `${root}/${mine}/..\\${others}\\c.md`,
+      `${windowsRoot}\\${others}\\c.md`,
+      `${windowsRoot}\\${mine}\\..\\${others}\\c.md`,
+      `\\\\?\\${windowsRoot}\\${others}\\c.md`,
+      `${secret}:stream`,
+      join(store.versions.rootDir, others, 'manifest.json')
+    ]) {
+      for (const [method, params] of calls) {
+        const reply = await send(method, { path, ...params })
+        // A cover of a file that can't be read is an empty one.
+        expect([path, method, reply.ok ? reply.result : null]).toEqual([
+          path,
+          method,
+          reply.ok ? {} : null
+        ])
+      }
+    }
+    expect(readFileSync(secret, 'utf8')).toBe('old')
+    expect(await store.versions.list(secret)).toHaveLength(1)
+    expect(
+      await send('agentSessionAttachment.saveVersion', { path: own, ...change })
+    ).toMatchObject({ ok: true, result: { status: 'saved' } })
   })
 
   // A composer chip's thumbnail reads the file back before any message claims it.

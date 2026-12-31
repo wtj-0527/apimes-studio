@@ -13,13 +13,20 @@ const COVER_MAX_EDGE = 640
 const KEPT_COVERS = 60
 const NEAR = '128px 0px'
 const reads = new PrioritySemaphore(2)
-const covers = new WeakMap<RpcClient, Map<string, Promise<ChatFileCover>>>()
+type Ask = {
+  cover: Promise<ChatFileCover>
+  waiting: number
+  started: boolean
+  stop: AbortController
+}
+const covers = new WeakMap<RpcClient, Map<string, Ask>>()
 
-/** Read once per version; at most two at a time. */
+/** Read once per version, at most two at a time. One nobody waits for any more is never asked for. */
 export function mobileChatFileCover(
   client: RpcClient,
   path: string,
-  revision: number
+  revision: number,
+  signal: AbortSignal
 ): Promise<ChatFileCover> {
   let kept = covers.get(client)
   if (!kept) {
@@ -27,26 +34,58 @@ export function mobileChatFileCover(
     covers.set(client, kept)
   }
   const key = mobileChatFileKey(path, revision)
-  const known = kept.get(key)
-  if (known) {
-    return known
-  }
   const held = kept
-  const cover = askForCover(client, path)
-  held.set(key, cover)
-  cover.catch(() => held.delete(key))
-  const oldest = held.keys().next()
-  if (held.size > KEPT_COVERS && !oldest.done) {
-    held.delete(oldest.value)
+  const ask = held.get(key) ?? startAsk(client, path)
+  const forget = (): void => {
+    if (held.get(key) === ask) {
+      held.delete(key)
+    }
   }
-  return cover
+  if (!held.has(key)) {
+    held.set(key, ask)
+    ask.cover.catch(forget)
+    const oldest = held.keys().next()
+    if (held.size > KEPT_COVERS && !oldest.done) {
+      held.delete(oldest.value)
+    }
+  }
+  ask.waiting++
+  const leave = (): void => {
+    ask.waiting--
+    if (ask.waiting === 0 && !ask.started) {
+      forget()
+      ask.stop.abort()
+    }
+  }
+  if (signal.aborted) {
+    leave()
+  } else {
+    signal.addEventListener('abort', leave, { once: true })
+  }
+  return ask.cover
 }
 
-async function askForCover(client: RpcClient, path: string): Promise<ChatFileCover> {
+function startAsk(client: RpcClient, path: string): Ask {
+  const stop = new AbortController()
+  const ask: Omit<Ask, 'cover'> = { waiting: 0, started: false, stop }
+  return Object.assign(ask, {
+    cover: askForCover(client, path, stop.signal, () => {
+      ask.started = true
+    })
+  })
+}
+
+async function askForCover(
+  client: RpcClient,
+  path: string,
+  signal: AbortSignal,
+  onStart: () => void
+): Promise<ChatFileCover> {
   if (!(await hostOffersChatFiles(client, CHAT_FILE_COVER_CAPABILITY))) {
     return {}
   }
-  const release = await reads.acquire(0)
+  const release = await reads.acquire(0, signal)
+  onStart()
   try {
     return await readMobileChatFileCover(client, path, COVER_MAX_EDGE)
   } finally {
@@ -58,7 +97,32 @@ export function mobileChatFileCoverUri({ cover }: ChatFileCover): string | undef
   return cover && `data:${cover.mimeType};base64,${cover.contentBase64}`
 }
 
-/** Null until it is known: asked for once the card comes near the screen. */
+/** Whether a view is on the screen or close to it. */
+export function useNearScreen(node: HostInstance | null, watch: boolean): boolean {
+  const [near, setNear] = useState(false)
+  useEffect(() => {
+    if (!watch || typeof Element === 'undefined' || !(node instanceof Element)) {
+      return
+    }
+    // scrollMargin widens the transcript's own scroll area, which rootMargin leaves alone.
+    const options: IntersectionObserverInit & { scrollMargin?: string } = {
+      rootMargin: NEAR,
+      scrollMargin: NEAR
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setNear(entries.at(-1)?.isIntersecting === true),
+      options
+    )
+    observer.observe(node)
+    return () => {
+      observer.disconnect()
+      setNear(false)
+    }
+  }, [node, watch])
+  return near
+}
+
+/** Null until it is known: asked for while the card is near the screen. */
 export function useMobileChatFileCover(
   client: RpcClient | null,
   path: string,
@@ -71,31 +135,17 @@ export function useMobileChatFileCover(
   const [loaded, setLoaded] = useState<{ key: string; cover: ChatFileCover } | null>(null)
   const cover = loaded?.key === key ? loaded.cover : null
   const wanted = connected && cover === null
+  const near = useNearScreen(node, wanted)
   useEffect(() => {
-    if (!client || !wanted || typeof Element === 'undefined' || !(node instanceof Element)) {
+    if (!client || !wanted || !near) {
       return
     }
-    let live = true
-    // scrollMargin widens the transcript's own scroll area, which rootMargin leaves alone.
-    const options: IntersectionObserverInit & { scrollMargin?: string } = {
-      rootMargin: NEAR,
-      scrollMargin: NEAR
-    }
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.at(-1)?.isIntersecting) {
-        return
-      }
-      observer.disconnect()
-      mobileChatFileCover(client, path, revision).then(
-        (read) => live && setLoaded({ key, cover: read }),
-        () => {}
-      )
-    }, options)
-    observer.observe(node)
-    return () => {
-      live = false
-      observer.disconnect()
-    }
-  }, [client, key, node, path, revision, wanted])
+    const leaving = new AbortController()
+    mobileChatFileCover(client, path, revision, leaving.signal).then(
+      (read) => !leaving.signal.aborted && setLoaded({ key, cover: read }),
+      () => {}
+    )
+    return () => leaving.abort()
+  }, [client, key, near, path, revision, wanted])
   return cover
 }

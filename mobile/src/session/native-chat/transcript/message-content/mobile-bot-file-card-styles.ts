@@ -58,6 +58,14 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     marginTop: 2,
     fontVariant: ['tabular-nums']
   },
+  // One line tall, so a hint that doesn't fit wraps out of sight.
+  hintLine: {
+    height: typography.metaSize + 6,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.xs,
+    overflow: 'hidden'
+  },
   // 44pt: the phone's touch target, the card's height less its border.
   action: {
     width: 44,

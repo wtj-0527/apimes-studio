@@ -80,9 +80,15 @@ export const sendChatFiles: CommandHandler = async ({ client, flags, cwd, json }
       action: { kind: 'send', uploads, text, replyId: randomUUID() }
     })
     printResult(sent, json, ({ files: count, paths: stored = [] }) =>
-      [`Sent ${count} file(s) to this chat.`, ...stored.map((path) => `Chat file: ${path}`)].join(
-        '\n'
-      )
+      [
+        `Sent ${count} file(s) to this chat.`,
+        ...stored.map((path) => `Chat file: ${path}`),
+        ...(stored.length > 0
+          ? [
+              'To change one, use --chat --update <chat file> --file <new file> --base 0. Never write to its path: people edit it too.'
+            ]
+          : [])
+      ].join('\n')
     )
   } catch (error) {
     await Promise.allSettled(

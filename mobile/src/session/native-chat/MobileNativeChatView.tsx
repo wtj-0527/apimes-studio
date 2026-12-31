@@ -229,7 +229,7 @@ export function MobileNativeChatView({
     [loadEarlierNearTop, scrollMayLoadEarlier, recordScrollMetrics]
   )
 
-  useNoteMobileChatFileEdits(messages)
+  useNoteMobileChatFileEdits(messages, sessionId)
   const turnBot = useContext(MobileNativeChatBotIdentityContext)
   const firstScreen = useMobileBotFirstScreen(
     messages,

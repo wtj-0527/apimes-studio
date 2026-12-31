@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'r
 import { rereadEditedChatImage } from '@/components/editor/document-images/local-image-src-cache'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
+import { noteChatFilesOf } from '@/lib/files/access/chat-file-flush'
 import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { AgentJournalRenderItem } from '#shared/agent-session/journal/agent-session-journal-types'
@@ -26,16 +27,19 @@ export function useChatFileWords(): ChatFileWords {
 }
 
 export function ChatFileEditsProvider({
+  sessionId,
   journalItems,
   target,
   agentName,
   children
 }: {
+  sessionId: string
   journalItems: readonly AgentJournalRenderItem[]
   target: RuntimeClientTarget
   agentName?: string | undefined
   children: ReactNode
 }): React.JSX.Element {
+  useEffect(() => noteChatFilesOf(sessionId, journalItems), [sessionId, journalItems])
   // As text, so a reply streaming in below redraws no card.
   const told = JSON.stringify(
     journalItems.flatMap((item) => {

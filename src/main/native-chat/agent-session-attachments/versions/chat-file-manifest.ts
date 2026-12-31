@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto'
-import { open, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
+import { open, readFile, readdir, rename, rm, stat, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
 import { parseChatFileWriter, type ChatFileWriter } from '#shared/chat-files/chat-file-edit'
-import { AGENT_SESSION_ATTACHMENT_PART_FILE } from '../agent-session-attachment-references'
+import {
+  AGENT_SESSION_ATTACHMENT_PART_FILE,
+  isAgentSessionAttachmentPartFile
+} from '../agent-session-attachment-references'
 
 const MANIFEST = 'manifest.json'
 const SHOWN_VERSIONS_MAX = 10
@@ -14,6 +17,7 @@ const SHOWN_VERSIONS_MAX = 10
 const FOLDED_VERSIONS_MAX = 20
 const VERSIONS_BYTES_MAX = 200 * 1024 * 1024
 const SAME_SITTING_MS = 10 * 60 * 1000
+const VERSION_FILE = /^(\d+)-([0-9a-f]{64})$/
 
 export type KeptVersion = {
   revision: number
@@ -29,6 +33,9 @@ export type KeptVersion = {
   aside?: true | undefined
 }
 
+/** Tells a file nobody has written since from one that must be read again. */
+export type DiskMark = { mtimeMs: number; size: number; ino: number }
+
 export type ChatFileManifest = {
   v: 1
   name: string
@@ -39,6 +46,8 @@ export type ChatFileManifest = {
   told: Record<string, number>
   /** Being put in the chat's file; a stop before it is settled leaves it here. */
   pending?: KeptVersion | undefined
+  /** The chat's file when it was last known to hold `head`. */
+  disk?: DiskMark | undefined
 }
 
 const writerSchema = lazyZodSchema(() =>
@@ -69,7 +78,8 @@ const ManifestSchema = lazyZodSchema(() => {
       head: z.number().int().nonnegative(),
       versions: z.array(version).min(1),
       told: z.record(z.string(), z.number().int()),
-      pending: version.optional()
+      pending: version.optional(),
+      disk: z.object({ mtimeMs: z.number(), size: z.number(), ino: z.number() }).optional()
     })
     .refine(({ head, versions }) => versions.some(({ revision }) => revision === head))
 })
@@ -95,9 +105,13 @@ export async function readChatFileManifest(
   if (!newest) {
     return null
   }
-  const rebuilt: ChatFileManifest = { v: 1, name, head: newest.revision, versions, told: {} }
-  await writeChatFileManifest(folder, rebuilt)
-  return rebuilt
+  return commitChatFileManifest(folder, {
+    v: 1,
+    name,
+    head: newest.revision,
+    versions,
+    told: {}
+  })
 }
 
 /** The name of the file a folder's versions are of; null when its list can't say. */
@@ -134,7 +148,7 @@ async function keptVersionsIn(folder: string): Promise<KeptVersion[]> {
   })
   const found = await Promise.all(
     entries.map(async (entry): Promise<KeptVersion[]> => {
-      const [, revision, sha256] = /^(\d+)-([0-9a-f]{64})$/.exec(entry) ?? []
+      const [, revision, sha256] = VERSION_FILE.exec(entry) ?? []
       if (revision === undefined || sha256 === undefined) {
         return []
       }
@@ -146,9 +160,46 @@ async function keptVersionsIn(folder: string): Promise<KeptVersion[]> {
   return found.flat().toSorted((a, b) => a.revision - b.revision)
 }
 
-export function writeChatFileManifest(folder: string, manifest: ChatFileManifest): Promise<void> {
-  return writeDurably(folder, MANIFEST, Buffer.from(JSON.stringify(manifest)))
+/** The only way a list is written: within its limits, and leaving no text on the disk it doesn't name. */
+export async function commitChatFileManifest(
+  folder: string,
+  manifest: ChatFileManifest
+): Promise<ChatFileManifest> {
+  const settled = prunedVersions(manifest)
+  await writeDurably(folder, MANIFEST, Buffer.from(JSON.stringify(settled)))
+  await dropUnlistedVersions(folder, settled)
+  return settled
 }
+
+/** Finishes what an interrupted write or cleanup left behind. */
+export async function tidyChatFileVersions(
+  folder: string,
+  manifest: ChatFileManifest
+): Promise<ChatFileManifest> {
+  if (prunedVersions(manifest).versions.length < manifest.versions.length) {
+    return commitChatFileManifest(folder, manifest)
+  }
+  await dropUnlistedVersions(folder, manifest)
+  return manifest
+}
+
+async function dropUnlistedVersions(folder: string, manifest: ChatFileManifest): Promise<void> {
+  const listed = new Set(
+    [...manifest.versions, ...(manifest.pending ? [manifest.pending] : [])].map(versionFileName)
+  )
+  const names = await readdir(folder).catch(() => [])
+  await Promise.all(
+    names
+      .filter(
+        (name) =>
+          isAgentSessionAttachmentPartFile(name) || (VERSION_FILE.test(name) && !listed.has(name))
+      )
+      // One that won't go now goes the next time the file is opened.
+      .map((name) => rm(join(folder, name), { force: true }).catch(() => {}))
+  )
+}
+
+export const diskMarkOf = ({ mtimeMs, size, ino }: DiskMark): DiskMark => ({ mtimeMs, size, ino })
 
 /** On the disk before it takes the name, so a power cut leaves the old file or the whole new one. */
 export async function writeDurably(
@@ -156,18 +207,21 @@ export async function writeDurably(
   name: string,
   content: Buffer,
   beforeRename?: () => Promise<void>
-): Promise<void> {
+): Promise<DiskMark> {
   const part = join(folder, `${AGENT_SESSION_ATTACHMENT_PART_FILE}-${randomUUID()}`)
   try {
-    const file = await open(part, 'wx')
+    const file: FileHandle = await open(part, 'wx')
+    let mark: DiskMark
     try {
       await file.writeFile(content)
       await file.sync()
+      mark = diskMarkOf(await file.stat())
     } finally {
       await file.close()
     }
     await beforeRename?.()
     await renameFileWithWindowsRetryAsync(part, join(folder, name))
+    return mark
   } catch (error) {
     await rm(part, { force: true }).catch(() => {})
     throw error
@@ -209,10 +263,7 @@ export function withNewVersion(
 }
 
 /** Drops the oldest texts past the limits, never the original, the newest or one an agent last knew. */
-export function prunedVersions(manifest: ChatFileManifest): {
-  manifest: ChatFileManifest
-  dropped: KeptVersion[]
-} {
+function prunedVersions(manifest: ChatFileManifest): ChatFileManifest {
   const told = new Set(Object.values(manifest.told))
   const droppable = manifest.versions.filter(
     ({ revision }) => revision !== 0 && revision !== manifest.head && !told.has(revision)
@@ -227,17 +278,15 @@ export function prunedVersions(manifest: ChatFileManifest): {
     (total, version) => total + (dropped.has(version) || version.revision === 0 ? 0 : version.size),
     0
   )
+  const newest = Math.max(...manifest.versions.map(({ revision }) => revision))
   for (const version of [...folded, ...shown]) {
     if (bytes <= VERSIONS_BYTES_MAX) {
       break
     }
-    if (!dropped.has(version)) {
+    if (!dropped.has(version) && version.revision !== newest) {
       dropped.add(version)
       bytes -= version.size
     }
   }
-  return {
-    manifest: { ...manifest, versions: manifest.versions.filter((kept) => !dropped.has(kept)) },
-    dropped: [...dropped]
-  }
+  return { ...manifest, versions: manifest.versions.filter((kept) => !dropped.has(kept)) }
 }

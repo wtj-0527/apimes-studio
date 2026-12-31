@@ -182,6 +182,13 @@ function Versions({
             setRound((value) => value + 1)
           }}
         />
+      ) : listed.length === 0 ? (
+        <Text style={styles.note}>
+          {t(
+            'files.chatFile.noOriginal',
+            'This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.'
+          )}
+        </Text>
       ) : (
         <ListGroup style={styles.list}>
           {listed.map((version) => {

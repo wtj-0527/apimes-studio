@@ -175,18 +175,24 @@ it('offers Start for a stopped WSL host instead of asking it for a grant', async
 })
 
 it.each([
-  ['read-only on a host that cannot take edits back', false],
-  ['to edit on a host that takes edits back', true]
-])('opens a file stored with a chat on another host %s', async (_how, takesEdits) => {
+  ['read-only on a host that cannot take edits back', false, true],
+  ['read-only while its chat holds no original of it', true, false],
+  ['to edit on a host that takes edits back', true, true]
+])('opens a file stored with a chat on another host %s', async (_how, offered, kept) => {
+  const takesEdits = offered && kept
   const status = createCompatibleRuntimeStatusResponse(HOST)
   status.result.capabilities = [
     ...(status.result.capabilities ?? []).filter((name) => name !== CHAT_FILE_EDIT_CAPABILITY),
-    ...(takesEdits ? [CHAT_FILE_EDIT_CAPABILITY] : [])
+    ...(offered ? [CHAT_FILE_EDIT_CAPABILITY] : [])
   ]
   const readOnlyAt = async (absolutePath: string): Promise<unknown> => {
     callHost.mockImplementation(async (args: Parameters<typeof answerAsPairedHost>[0]) => {
       if (args.method === 'status.get') {
         return status
+      }
+      if (args.method === 'agentSessionAttachment.versions') {
+        const sent = { revision: 1, by: { by: 'host' }, at: 1, size: 1, current: true }
+        return answer({ versions: kept ? [sent] : [] })
       }
       return args.method === 'files.resolveTerminalPath'
         ? answer({

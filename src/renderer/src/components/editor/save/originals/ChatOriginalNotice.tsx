@@ -10,9 +10,10 @@ import {
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { chatFileNoOriginalWords } from '@/components/native-chat/media/files/versions/chat-file-no-original'
 import { ChatFileNotice } from '../chat-files/ChatFileNotice'
 import { useSavesIntoChat } from '../chat-files/ChatFileSaveLabel'
-import { subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
+import { chatFileRefusal, subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
 import {
   askWhetherChatOriginal,
   hasUnsavedChatOriginalEdits,
@@ -39,29 +40,43 @@ export function ChatOriginalNotice({
     }
   }, [worktreeId, filePath, runtimeEnvironmentId, mode, readOnly])
   const intoChat = useSavesIntoChat(file)
+  const noOriginal = useSyncExternalStore(
+    subscribeChatStoreFiles,
+    () => chatFileRefusal(file) === 'original'
+  )
   if (intoChat) {
     return <ChatFileNotice file={file} reloadContent={reloadContent} />
   }
   if (unsaved) {
-    return <UnsavedNotice onSaveCopy={onSaveCopy} />
+    return <UnsavedNotice noOriginal={noOriginal} onSaveCopy={onSaveCopy} />
   }
   const environmentId = file.runtimeEnvironmentId?.trim()
   return environmentId && isRemoteChatOriginal(file) ? (
-    <RemoteNotice path={file.filePath} environmentId={environmentId} />
+    <RemoteNotice path={file.filePath} environmentId={environmentId} noOriginal={noOriginal} />
   ) : null
 }
 
 /** Edits to a chat's file stay in the tab until a copy is saved, which nothing else would say. */
-function UnsavedNotice({ onSaveCopy }: { onSaveCopy: () => Promise<unknown> }): React.JSX.Element {
+function UnsavedNotice({
+  noOriginal,
+  onSaveCopy
+}: {
+  noOriginal: boolean
+  onSaveCopy: () => Promise<unknown>
+}): React.JSX.Element {
   const t = useTranslate()
   const [saving, setSaving] = useState(false)
   return (
     <EditorNoticeBar
       role="status"
-      message={t(
-        'components.editor.chatOriginal.savesCopy',
-        'Your changes aren’t saved yet. Save them as a copy.'
-      )}
+      message={
+        noOriginal
+          ? chatFileNoOriginalWords(t)
+          : t(
+              'components.editor.chatOriginal.savesCopy',
+              'Your changes aren’t saved yet. Save them as a copy.'
+            )
+      }
       actions={
         <Button
           type="button"
@@ -82,10 +97,12 @@ function UnsavedNotice({ onSaveCopy }: { onSaveCopy: () => Promise<unknown> }): 
 
 function RemoteNotice({
   path,
-  environmentId
+  environmentId,
+  noOriginal
 }: {
   path: string
   environmentId: string
+  noOriginal: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const [target] = useState<RuntimeClientTarget>({ kind: 'environment', environmentId })
@@ -100,15 +117,17 @@ function RemoteNotice({
       message={
         download.status === 'failed'
           ? download.reason
-          : t(
-              'components.editor.chatOriginal.updateHost',
-              'Update APIMes Studio on “{{computer}}” to edit here.',
-              {
-                computer:
-                  computer ??
-                  t('components.native-chat.typedBy.anotherComputer', 'another computer')
-              }
-            )
+          : noOriginal
+            ? chatFileNoOriginalWords(t)
+            : t(
+                'components.editor.chatOriginal.updateHost',
+                'Update APIMes Studio on “{{computer}}” to edit here.',
+                {
+                  computer:
+                    computer ??
+                    t('components.native-chat.typedBy.anotherComputer', 'another computer')
+                }
+              )
       }
       actions={
         <Button

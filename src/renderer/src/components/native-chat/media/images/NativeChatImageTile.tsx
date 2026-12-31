@@ -291,7 +291,7 @@ function NativeChatImageTileContent({
           <ImageIcon className="size-4 shrink-0" />
         )}
         <span className="max-w-full truncate">{unavailableLabel ?? label}</span>
-        {remote.show === 'none' ? (
+        {remote.show === 'none' || remote.show === 'waiting' ? (
           <button
             type="button"
             aria-label={`${viewImageLabel}: ${label}`}

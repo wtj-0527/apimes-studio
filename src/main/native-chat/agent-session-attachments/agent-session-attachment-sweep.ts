@@ -199,6 +199,15 @@ export async function sweepAgentSessionAttachments(
       facts.onUploadRemoved?.(uploadDir)
       removed.push(uploadDir)
     }
+    const versionsLeft = await sweepLeftVersions(store, facts, {
+      now,
+      stopped,
+      admitCustody,
+      retainedUploads
+    })
+    if (versionsLeft === 'unknown') {
+      return hold()
+    }
     if (!stopped() && !(await facts.pruneClaims(stopped, admitCustody))) {
       return hold()
     }
@@ -209,14 +218,55 @@ export async function sweepAgentSessionAttachments(
   }
 }
 
+/** Versions whose file went in a sweep that stopped or failed before they did. */
+async function sweepLeftVersions(
+  store: AgentSessionAttachmentStore,
+  facts: AgentSessionAttachmentSweepFacts,
+  sweep: {
+    now: number
+    stopped: () => boolean
+    admitCustody: () => Promise<boolean>
+    retainedUploads: () => Promise<ReadonlySet<string> | null>
+  }
+): Promise<'done' | 'unknown'> {
+  for (const uploadId of await store.versions.uploadIds()) {
+    if (sweep.stopped()) {
+      return 'done'
+    }
+    if (store.isUploadInFlight(uploadId) || !(await isGone(join(store.rootDir, uploadId)))) {
+      continue
+    }
+    if (!(await sweep.admitCustody())) {
+      return 'unknown'
+    }
+    const kept = await sweep.retainedUploads()
+    if (sweep.stopped()) {
+      return 'done'
+    }
+    if (kept === null || kept.has(uploadId)) {
+      continue
+    }
+    const custody = await facts.candidate(uploadId, sweep.now, false)
+    if (custody === 'unknown') {
+      return 'unknown'
+    }
+    if (custody === 'unclaimed' && !sweep.stopped()) {
+      await store.versions.forget(uploadId).catch(() => {})
+    }
+  }
+  return 'done'
+}
+
 /** Its earlier versions go only once the file itself is gone. */
 async function removeUpload(store: AgentSessionAttachmentStore, uploadDir: string): Promise<void> {
   await removeQuietly(uploadDir)
-  const gone = await stat(uploadDir).then(() => false, isDefinitiveAbsence)
-  if (gone) {
-    await store.versions.forget(basename(uploadDir).toLowerCase())
+  if (await isGone(uploadDir)) {
+    // Versions that won't go now go in a later sweep.
+    await store.versions.forget(basename(uploadDir).toLowerCase()).catch(() => {})
   }
 }
+
+const isGone = (path: string): Promise<boolean> => stat(path).then(() => false, isDefinitiveAbsence)
 
 async function listDirectories(dir: string): Promise<string[]> {
   try {

@@ -7,6 +7,7 @@ import {
   assertPreviewWithinTransportBudget,
   previewableBinaryByteLimit
 } from '../../runtime/files/file-preview-budget'
+import { realAttachmentFile } from './agent-session-attachment-real-file'
 import { parseAgentSessionAttachmentStorePath } from './agent-session-attachment-references'
 
 const NOT_AN_IMAGE = 'Not an attachment image'
@@ -31,6 +32,9 @@ export async function readAttachmentPreview(
   await whenWritten(filePath)
   let read: Awaited<ReturnType<typeof readAuthorizedDocPreviewFile>>
   try {
+    if ((await realAttachmentFile(rootDir, filePath)) === null) {
+      throw new Error(NOT_AN_IMAGE)
+    }
     read = await readAuthorizedDocPreviewFile({
       boundaryPath: rootDir,
       entryPath: filePath,

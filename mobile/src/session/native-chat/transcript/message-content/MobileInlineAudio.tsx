@@ -93,11 +93,8 @@ export function MobileInlineAudio({
         </Pressable>
         <MobileChatFileNameLines
           controls={controls}
-          fallback={
-            pressed
-              ? controls.size
-              : t('chat.botFile.tapToPlay', '{{size}} · Tap to play', { size: controls.size })
-          }
+          fallback={controls.size}
+          hint={pressed ? undefined : t('chat.botFile.tapToPlay', 'Tap to play')}
         />
         <MobileChatFileTools tools={controls.tools} name={name} />
       </View>

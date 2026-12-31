@@ -153,7 +153,7 @@ export async function attemptStructuredAgentSessionSend(args: {
       )
     }
     // So the agent reads what the person sees in the files they edited.
-    await saveChatFilesBeforeSending()
+    await saveChatFilesBeforeSending(entry.sessionId)
     fence = shared ? null : await knownFence(target, entry.sessionId)
     if (
       body.skills?.length &&

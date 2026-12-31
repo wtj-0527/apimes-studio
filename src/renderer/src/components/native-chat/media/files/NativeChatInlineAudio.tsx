@@ -130,16 +130,20 @@ export function NativeChatInlineAudio({
           </span>
           <span
             className={cn(
-              'truncate text-xs tabular-nums',
+              'text-xs tabular-nums',
               failed ? 'text-destructive' : 'text-chat-foreground-faint'
             )}
             aria-live="polite"
           >
-            {!showsBar && size !== null
-              ? t('components.native-chat.botFile.clickToPlay', '{{size}} · Click to play', {
-                  size
-                })
-              : meta}
+            {!showsBar && size !== null ? (
+              // What doesn't fit wraps out of sight whole, never cut mid-word.
+              <span className="flex h-[1lh] flex-wrap gap-x-1 overflow-hidden">
+                <span>{size}</span>
+                <span>{`· ${t('components.native-chat.botFile.clickToPlay', 'Click to play')}`}</span>
+              </span>
+            ) : (
+              <span className="block truncate">{meta}</span>
+            )}
           </span>
         </span>
         {action}

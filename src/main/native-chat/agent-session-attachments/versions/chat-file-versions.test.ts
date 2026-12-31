@@ -1,4 +1,14 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, writeFile } from 'node:fs/promises'
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  unlink,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -7,7 +17,8 @@ import { getDiskBaselineSignature } from '#shared/file-write/disk-baseline-signa
 import { attachmentContentUploadId } from '../agent-session-attachment-content-id'
 
 // The nth change to the disk fails, as a crash or a full disk there would.
-const fault = vi.hoisted(() => ({ after: -1 }))
+const fault = vi.hoisted(() => ({ after: -1, copy: false }))
+const reads = vi.hoisted((): string[] => [])
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof FsPromises>()
   const step = (): void => {
@@ -18,6 +29,16 @@ vi.mock('node:fs/promises', async (original) => {
   }
   return {
     ...fs,
+    readFile: async (...args: Parameters<typeof fs.readFile>) => {
+      reads.push(String(args[0]))
+      return fs.readFile(...args)
+    },
+    copyFile: async (...args: Parameters<typeof fs.copyFile>) => {
+      if (fault.copy) {
+        throw Object.assign(new Error('disk full'), { code: 'ENOSPC' })
+      }
+      return fs.copyFile(...args)
+    },
     rename: async (...args: Parameters<typeof fs.rename>) => {
       step()
       return fs.rename(...args)
@@ -30,6 +51,8 @@ vi.mock('node:fs/promises', async (original) => {
     }
   }
 })
+import { AgentSessionAttachmentStore } from '../agent-session-attachment-store'
+import { readChatFileCover } from '../covers/chat-file-cover'
 import { ChatFileVersions } from './chat-file-versions'
 
 const UPLOAD = '11111111-1111-4111-8111-111111111111'
@@ -46,6 +69,7 @@ const LIST = '# List\n- [ ] one\ntext\n- [ ] two\ntext\n- [ ] three\n'
 const roots: string[] = []
 afterEach(async () => {
   fault.after = -1
+  fault.copy = false
   vi.useRealTimers()
   for (const root of roots.splice(0)) {
     await rm(root, { recursive: true, force: true })
@@ -61,6 +85,7 @@ async function chatFile(content = LIST, name = '发布 清单.md') {
   await writeFile(path, content)
   const open = () => new ChatFileVersions(root)
   const versions = open()
+  await versions.keepOriginal(path)
   const save = (
     from: string,
     to: string,
@@ -86,7 +111,9 @@ async function chatFile(content = LIST, name = '发布 清单.md') {
 it('keeps the file as it was sent through every edit, and restores it byte for byte', async () => {
   const sent = Buffer.from([0xef, 0xbb, 0xbf, ...Buffer.from('a\r\nb'), 0])
   const { path, versions } = await chatFile()
+  await versions.forget(UPLOAD)
   await writeFile(path, sent)
+  await versions.keepOriginal(path)
   let revision = 0
   vi.useFakeTimers({ toFake: ['Date'] })
   for (let edit = 1; edit <= 15; edit += 1) {
@@ -144,6 +171,21 @@ it('answers a save whose reply was lost as saved, not as a conflict', async () =
   await save('one\n', 'two\n')
   expect(await save('one\n', 'two\n')).toMatchObject({ status: 'saved', unchanged: true })
   expect(await versions.list(path)).toHaveLength(2)
+})
+
+it('takes a merged save sent again as the same save, not as one more version', async () => {
+  const { save, versions, path } = await chatFile(LIST)
+  await save(LIST, LIST.replace('[ ] one', '[x] one'))
+  const mine = LIST.replace('[ ] three', '[x] three')
+  const first = await save(LIST, mine, MINA)
+  const kept = await versions.list(path)
+  expect(await save(LIST, mine, MINA)).toMatchObject({
+    status: 'saved',
+    unchanged: true,
+    merged: { content: LIST.replaceAll('[ ] one', '[x] one').replace('[ ] three', '[x] three') }
+  })
+  expect(first.status).toBe('saved')
+  expect(await versions.list(path)).toEqual(kept)
 })
 
 it('reads whole after a stop at any step of a save, keeping both texts', async () => {
@@ -220,6 +262,35 @@ it('refuses paths outside the store, links out of it and pictures stored by thei
   expect((await readFile(shared)).equals(bytes)).toBe(true)
 })
 
+it('reads no other chat’s file through a link in a chat’s own folder', async () => {
+  const root = join(await mkdtemp(join(tmpdir(), 'chat-file-link-')), 'agent-session-attachments')
+  roots.push(dirname(root))
+  const picture = join(root, '33333333-3333-4333-8333-333333333333', 'c.png')
+  const linked = join(root, UPLOAD, 'link.png')
+  await Promise.all([picture, linked].map((path) => mkdir(dirname(path), { recursive: true })))
+  await writeFile(picture, 'old')
+  await symlink(picture, linked)
+  const store = new AgentSessionAttachmentStore(root, { hasSession: () => true })
+  const thumbnail = async () => ({
+    bytes: new Uint8Array(1),
+    mimeType: 'image/png' as const,
+    width: 1,
+    height: 1
+  })
+  const reads = (path: string) => [
+    () => store.readPreview(path),
+    () => store.readTextChunk({ path, offset: 0, length: 3 }),
+    () => readChatFileCover(root, path, 64, thumbnail)
+  ]
+  for (const read of reads(picture)) {
+    await expect(read()).resolves.toBeDefined()
+  }
+  for (const read of reads(linked)) {
+    await expect(read()).rejects.toThrow()
+  }
+  expect(await store.versions.keepOriginal(linked)).toBe(false)
+})
+
 it('rebuilds a damaged list of versions from the kept files', async () => {
   const { parent, save, kept, open } = await chatFile('one\n')
   await save('one\n', 'two\n')
@@ -229,4 +300,95 @@ it('rebuilds a damaged list of versions from the kept files', async () => {
   expect((await readdir(folder)).some((name) => name.startsWith('manifest.json.damaged'))).toBe(
     true
   )
+})
+
+it.each([
+  ['a document over 10 MB', 'long.md', 11 * 1024 * 1024],
+  ['a picture', 'shot.png', 64],
+  ['a recording', 'call.mp3', 64]
+])('has %s as it was sent before anyone is given its path', async (_what, name, size) => {
+  const { root } = await chatFile()
+  const store = new AgentSessionAttachmentStore(root, { hasSession: () => true })
+  const sent = Buffer.alloc(size, 'a')
+  const path = await store.storeFile(name, sent)
+  await writeFile(path, 'written over by an agent')
+  expect((await store.versions.read(path, 0)).equals(sent)).toBe(true)
+
+  const upload = { callerKey: 'me', name, byteLength: 3 }
+  const { uploadId } = await store.stageUpload(upload)
+  await store.appendBytes({ callerKey: 'me', uploadId }, 0, Buffer.from('abc'))
+  const committed = await store.commitUpload({ callerKey: 'me', uploadId })
+  await writeFile(committed.path, 'written over by an agent')
+  expect((await store.versions.read(committed.path, 0)).toString()).toBe('abc')
+})
+
+it('still sends a file whose original can’t be kept, and never writes over it', async () => {
+  const { root } = await chatFile()
+  const store = new AgentSessionAttachmentStore(root, { hasSession: () => true })
+  fault.copy = true
+  const path = await store.storeFile('plan.md', Buffer.from('sent'))
+  fault.copy = false
+  expect(await readFile(path, 'utf8')).toBe('sent')
+  expect(await store.versions.list(path)).toEqual([])
+  const change = { path, content: Buffer.from('x'), by: ME }
+  await expect(store.versions.save({ ...change, overwrite: true })).rejects.toThrow('safe copy')
+  await expect(store.versions.save({ ...change, aside: true })).rejects.toThrow('safe copy')
+  await expect(store.versions.restore({ path, revision: 0, by: ME })).rejects.toThrow('safe copy')
+  expect(await readFile(path, 'utf8')).toBe('sent')
+})
+
+it('keeps to its limits however texts are added, leaving no other text on the disk', async () => {
+  const { path, parent, versions, open } = await chatFile('sent\n')
+  const folder = join(parent, 'agent-session-attachment-versions', UPLOAD)
+  const onDisk = async (): Promise<string[]> =>
+    (await readdir(folder)).filter((name) => name !== 'manifest.json')
+  for (let edit = 1; edit <= 14; edit += 1) {
+    await versions.save({ path, content: Buffer.from(`aside ${edit}`), by: MINA, aside: true })
+  }
+  // The file, still as it was sent, and ten more.
+  expect(await versions.list(path)).toHaveLength(11)
+  expect(await onDisk()).toHaveLength(11)
+  for (let edit = 1; edit <= 14; edit += 1) {
+    await writeFile(path, `by a program ${edit}`)
+    await versions.observe(path)
+  }
+  expect(await versions.list(path)).toHaveLength(12)
+  expect(await onDisk()).toHaveLength(12)
+  // The same text, once kept aside, is the file now: only one copy of it stays.
+  await versions.save({ path, content: Buffer.from('again'), by: MINA, aside: true })
+  await versions.save({ path, content: Buffer.from('again'), by: ME, overwrite: true })
+  expect(await onDisk()).toHaveLength((await versions.list(path)).length)
+  // A cleanup that stopped midway.
+  const [first = ''] = await onDisk()
+  await copyFile(join(folder, first), join(folder, `900-${'a'.repeat(64)}`))
+  await writeFile(join(folder, `.upload.part-${UPLOAD}`), 'half')
+  await open().list(path)
+  expect(await onDisk()).toHaveLength((await versions.list(path)).length)
+  expect((await versions.read(path, 0)).toString()).toBe('sent\n')
+})
+
+// Longer timeout: 270 MB is written and synced, which a busy disk does slowly.
+it('keeps no more than 200 MB of older texts', async () => {
+  const { path, parent, versions } = await chatFile('sent\n')
+  for (let edit = 1; edit <= 6; edit += 1) {
+    await versions.save({ path, content: Buffer.alloc(45 << 20, edit), by: MINA, aside: true })
+  }
+  const folder = join(parent, 'agent-session-attachment-versions', UPLOAD)
+  // Four of 45 MB, the original and the list.
+  expect(await readdir(folder)).toHaveLength(6)
+  expect((await versions.read(path, 6)).equals(Buffer.alloc(45 << 20, 6))).toBe(true)
+}, 30_000)
+
+it('reads a chat’s file for its agent only once somebody has written it', async () => {
+  const { path, versions } = await chatFile('sent\n')
+  reads.length = 0
+  expect(await versions.untold(path, 'chat')).toBeNull()
+  await versions.observe(path)
+  expect(reads.filter((read) => read === path)).toEqual([])
+  await writeFile(path, 'by a program\n')
+  expect(await versions.untold(path, 'chat')).toMatchObject({ version: { revision: 1 } })
+  await versions.tell(path, 'chat', 1)
+  reads.length = 0
+  expect(await versions.untold(path, 'chat')).toBeNull()
+  expect(reads.filter((read) => read === path)).toEqual([])
 })

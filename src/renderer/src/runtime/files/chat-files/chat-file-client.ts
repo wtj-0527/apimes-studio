@@ -55,6 +55,29 @@ export async function hostOffersChatFiles(
     : runtimeEnvironmentSupportsCapability(environmentId, capability, 15_000)
 }
 
+/** Files whose chat holds them as they were sent, which stays so. */
+const keptOriginals = new Set<string>()
+
+/** Why edits of a chat's file can't go into the chat: its host is older, or it holds no original of it. */
+export type ChatFileRefusal = 'host' | 'original'
+
+export async function chatFileRefusalOf(
+  target: RuntimeClientTarget,
+  path: string
+): Promise<ChatFileRefusal | null> {
+  if (!(await hostOffersChatFiles(target))) {
+    return 'host'
+  }
+  const key = JSON.stringify([chatFileEnvironmentId(target), path])
+  if (!keptOriginals.has(key)) {
+    if ((await listChatFileVersions(target, path)).length === 0) {
+      return 'original'
+    }
+    keptOriginals.add(key)
+  }
+  return null
+}
+
 export type ChatFileSaveRequest = {
   path: string
   content: Uint8Array

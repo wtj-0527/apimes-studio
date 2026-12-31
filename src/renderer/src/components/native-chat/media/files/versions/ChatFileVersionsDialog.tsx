@@ -1,6 +1,7 @@
 import { errorMessage } from '#shared/errors/error-message'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { chatFileNoOriginalWords } from './chat-file-no-original'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -123,6 +124,8 @@ export function ChatFileVersionsDialog({
                 {t('common.retry', 'Retry')}
               </Button>
             </div>
+          ) : listed.versions.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{chatFileNoOriginalWords(t)}</p>
           ) : (
             <ul className="scrollbar-sleek -mx-2 min-h-0 overflow-y-auto">
               {listed.versions.map((version) => {

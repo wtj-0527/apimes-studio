@@ -6,6 +6,7 @@ import { openAuthorizedDocPreviewTarget } from '#shared/document-preview/doc-pre
 import { IMAGE_FILE_MIME_TYPES } from '#shared/file-preview/image-mime-types'
 import { mediaFileKind } from '#shared/file-preview/media-mime-types'
 import type { RuntimeDesktopSurface } from '../../../runtime/construction/runtime-desktop-surface'
+import { realAttachmentFile } from '../agent-session-attachment-real-file'
 import { parseAgentSessionAttachmentStorePath } from '../agent-session-attachment-references'
 
 const VIDEO_COVER_BYTES = 60 * 1024
@@ -29,6 +30,9 @@ export async function readChatFileCover(
     authorizedRootPaths: []
   })
   await handle.close()
+  if ((await realAttachmentFile(root, path)) === null) {
+    throw new Error('Not a committed chat attachment')
+  }
   const media = mediaFileKind(path)
   const video = media === 'video'
   const pictured = video || IMAGE_FILE_MIME_TYPES[extname(path).toLowerCase()] !== undefined

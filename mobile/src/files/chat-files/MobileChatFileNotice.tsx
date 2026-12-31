@@ -17,25 +17,6 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { MobileChatFileEditing, MobileChatFileSaveStatus } from './mobile-chat-file-editing'
 import { MobileChatFileCompareSheet } from './MobileChatFileCompareSheet'
 
-/** The save's one or two words for the bar over the file; null when there is nothing to say. */
-export function mobileChatFileSaveLabel(
-  shown: { unsaved: boolean; status: MobileChatFileSaveStatus | null } | null,
-  words: ChatFileWords
-): string | null {
-  const { t } = words
-  const status = shown?.status
-  if (status?.state === 'saving') {
-    return t('files.chatFile.saving', 'Saving…')
-  }
-  if (status?.state !== 'saved') {
-    return status ? t('files.chatFile.notSaved', 'Not saved') : null
-  }
-  const who = status.merged && chatFileWriterName(status.merged, words)
-  return who && 'name' in who
-    ? t('files.chatFile.merged', 'Merged with {{name}}’s changes', { name: who.name })
-    : t('files.chatFile.saved', 'Saved')
-}
-
 /** Why the edits aren't in the chat yet, and what the person can do. */
 export function MobileChatFileNotice({
   editing,

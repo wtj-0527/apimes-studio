@@ -17,7 +17,7 @@ const versions: ChatFileVersion[] = [
   { revision: 0, at: at(9, 18), size: 860, by: { by: 'sent' }, original: true }
 ]
 
-const history = (language: 'en' | 'zh'): ComponentFixture =>
+const history = (language: 'en' | 'zh', kept = versions): ComponentFixture =>
   defineFixture({
     width: 560,
     setup: () => {
@@ -25,7 +25,7 @@ const history = (language: 'en' | 'zh'): ComponentFixture =>
       window.api.runtime.call = (async () => ({
         id: 'versions',
         ok: true,
-        result: { versions },
+        result: { versions: kept },
         _meta: { runtimeId: 'fixture' }
       })) as typeof window.api.runtime.call
     },
@@ -55,3 +55,5 @@ const history = (language: 'en' | 'zh'): ComponentFixture =>
 
 export const chinese = history('zh')
 export const english = history('en')
+export const noOriginalChinese = history('zh', [])
+export const noOriginalEnglish = history('en', [])

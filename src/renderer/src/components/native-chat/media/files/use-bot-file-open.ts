@@ -1,7 +1,13 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
+import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
-import { savesIntoChat, savesIntoChatNow } from '@/lib/files/access/chat-store-file'
+import {
+  chatFileRefusal,
+  savesIntoChat,
+  savesIntoChatNow
+} from '@/lib/files/access/chat-store-file'
 import {
   OPEN_WITH_BUILT_IN,
   OPEN_WITH_DEFAULT_APP
@@ -19,6 +25,7 @@ import { useNativeChatFileOpen } from '../../links/actions/native-chat-link-clic
 import { forgetSavedBotFile, startBotFileDownload } from './bot-file-download-store'
 import { openSavedBotFile } from './saved-bot-file-open'
 import type { ChatFileOpenWith } from './chat-file-card-menu'
+import { chatFileNoOriginalWords } from './versions/chat-file-no-original'
 
 /** Opens a card's file with the plugin, editor, preview or app its format uses, asking each time
  *  several plugins could. An editor gets the chat's own file, so its edits go back into the chat. */
@@ -37,6 +44,7 @@ export function useBotFileOpen({
   /** Null for a file the chat cannot preview. */
   showPreview: (() => void) | null
 }) {
+  const t = useTranslate()
   const editor = useNativeChatFileOpen()
   const [ask, setAsk] = useState<{ openWith: FileOpenWith; button: HTMLElement } | null>(null)
   /** An Office file no plugin opened; `BotFileNoPluginNote` says why, while that is still so. */
@@ -83,9 +91,12 @@ export function useBotFileOpen({
       editor.openChatFile(path, customEditor)
       return
     }
-    // Its computer runs an older version that takes no edits.
+    // Its computer takes no edits of it, so a copy is edited instead.
     const copy = await localCopy()
     if (copy) {
+      if (chatFileRefusal(file) === 'original') {
+        toast.info(chatFileNoOriginalWords(t))
+      }
       editor.openClientFile(copy, customEditor)
     }
   }

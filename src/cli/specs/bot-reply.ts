@@ -32,7 +32,7 @@ export const BOT_REPLY_COMMAND_SPEC: CommandSpec = {
   repeatableFlags: ['note', 'file', 'choice'],
   notes: [
     '--chat sends files to this Bot chat, including Home. Repeat --file for multiple files. Settings > Bots > Item file limit applies.',
-    '--chat --update replaces a file already in this chat with --file. --base is the version you last read (0 as you sent it); if someone changed it since, separate changes are merged and overlapping ones are refused.',
+    '--chat --update replaces a file already in this chat with --file. --base is the version you last read (0 as you sent it); if someone changed it since, separate changes are merged and overlapping ones are refused. Never write to a chat file yourself.',
     'For a progress note, a question or line notes before your final message, which Orca posts there for you. Anywhere else, use `gh`, `orca linear` or `orca slack`.',
     'On a pull request, each --note posts as an inline review note (up to 30) with --text as the review, and your final message is then not posted; elsewhere notes follow the text as path:line lines.',
     `--file attaches a file (up to ${CONNECTOR_REPLY_MAX_FILES} files, within the service's limit) in the Slack or Feishu / Lark chat that woke you. Repeat it to send several, with optional --text in the same call. Services that take no files refuse --file without posting.`,

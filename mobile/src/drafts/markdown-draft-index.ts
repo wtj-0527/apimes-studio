@@ -10,12 +10,19 @@ import {
 } from './durable-draft-rows'
 
 /** Unsaved edits to a file or Markdown tab, with the hash of the host's version they were made against. */
-export type DocumentEditDraft = { content: string; baseHash: string; savedAt: number }
+export type DocumentEditDraft = {
+  content: string
+  baseHash: string
+  savedAt: number
+  /** An earlier text of these edits whose save was never answered, so the host may hold it. */
+  sentHash?: string | undefined
+}
 
 export const documentEditDraftSchema = z.object({
   content: z.string(),
   baseHash: z.string(),
-  savedAt: z.number()
+  savedAt: z.number(),
+  sentHash: z.string().optional()
 })
 
 const entrySchema = z.object({

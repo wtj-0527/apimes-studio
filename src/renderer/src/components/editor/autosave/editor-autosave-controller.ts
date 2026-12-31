@@ -204,10 +204,11 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
   const stopChatFileFeeds = [
     subscribeEditorBytes(syncAutoSave),
     subscribeChatStoreFiles(syncAutoSave),
-    registerChatFileFlush(async () => {
+    registerChatFileFlush(async (inChat) => {
       const state = store.getState()
       const unsaved = restartSaveTargets(state).filter(
-        (file) => savesIntoChat(file) === true && !holdsChatFileAutosave(file)
+        (file) =>
+          savesIntoChat(file) === true && !holdsChatFileAutosave(file) && inChat(file.filePath)
       )
       await Promise.allSettled(
         unsaved.map((file) => queueSave(file, state.editorDrafts[file.id] ?? '', 'autosave'))

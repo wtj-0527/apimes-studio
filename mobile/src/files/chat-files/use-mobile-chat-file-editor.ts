@@ -6,24 +6,23 @@ import {
   useState,
   useSyncExternalStore
 } from 'react'
-import {
-  loadDocumentEditDraft,
-  releaseDocumentEditDraft,
-  saveDocumentEditDraft
-} from '../../drafts/document-edit-draft-rows'
-import { onPageAppInactive } from '../../mobile-web-shell/bridge/page-lifecycle/bridge-app-inactive'
+import { loadDocumentEditDraft } from '../../drafts/document-edit-draft-rows'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import {
-  hostOffersChatFiles,
-  listMobileChatFileVersions,
-  saveMobileChatFile
-} from './mobile-chat-file-client'
-import { createMobileChatFileEditing, type MobileChatFileEditing } from './mobile-chat-file-editing'
+import { hostOffersChatFiles, listMobileChatFileVersions } from './mobile-chat-file-client'
+import type { MobileChatFileEditing } from './mobile-chat-file-editing'
 import { noteMobileChatFileVersions, useMobileChatFileEdit } from './mobile-chat-file-edits'
+import {
+  closeMobileChatFile,
+  heldMobileChatFile,
+  openMobileChatFile
+} from './mobile-chat-file-saves'
 
 const LEAVE_WAIT_MS = 2_000
 const nothing = (): null => null
 const quiet = (): (() => void) => () => {}
+
+/** Why a file isn't edited in place: its computer can't, or its original couldn't be kept. */
+export type MobileChatFileRefusal = 'host' | 'original'
 
 /** Edits an open chat file and keeps it current. Null `editing` until the file, this phone's draft of
  *  it and the host's say are all in. */
@@ -46,7 +45,7 @@ export function useMobileChatFileEditor({
   readOf: unknown
   reload: () => void
 }) {
-  const [offered, setOffered] = useState<boolean | null>(null)
+  const [offered, setOffered] = useState<MobileChatFileRefusal | 'yes' | null>(null)
   const [editing, setEditing] = useState<MobileChatFileEditing | null>(null)
   const live = useRef({ client, connected, hostText })
   useLayoutEffect(() => {
@@ -54,98 +53,78 @@ export function useMobileChatFileEditor({
   })
   const seen = useRef(0)
   const savesAtReload = useRef(0)
-  const learnVersions = useCallback(async (): Promise<void> => {
-    const { client: host } = live.current
-    if (host) {
-      noteMobileChatFileVersions(path, await listMobileChatFileVersions(host, path))
-    }
-  }, [path])
 
   useEffect(() => {
     if (!client || !connected) {
       return
     }
     let current = true
-    hostOffersChatFiles(client).then(
-      (offers) => {
-        if (current) {
-          setOffered(offers)
-          if (offers) {
-            void learnVersions().catch(() => {})
-          }
-        }
-      },
+    const ask = async (): Promise<MobileChatFileRefusal | 'yes'> => {
+      if (!(await hostOffersChatFiles(client))) {
+        return 'host'
+      }
+      const versions = await listMobileChatFileVersions(client, path).catch(() => null)
+      if (versions) {
+        noteMobileChatFileVersions(path, versions)
+      }
+      return versions?.length === 0 ? 'original' : 'yes'
+    }
+    ask().then(
+      (answer) => current && setOffered(answer),
       () => {}
     )
     return () => {
       current = false
     }
-  }, [client, connected, learnVersions])
+  }, [client, connected, path])
 
-  const ready = offered === true && hostText !== null
+  const ready = offered === 'yes' && hostText !== null
   useEffect(() => {
     if (!ready) {
       return
     }
     let current = true
-    let opened: MobileChatFileEditing | null = null
-    void loadDocumentEditDraft(draftKey).then((draft) => {
-      const { hostText: text } = live.current
-      if (!current || text === null) {
-        return
-      }
-      opened = createMobileChatFileEditing({
-        hostText: text,
-        draft: draft ?? null,
-        connected: () => live.current.connected && live.current.client !== null,
-        keepDraft: (kept) =>
-          saveDocumentEditDraft(draftKey, kept && { ...kept, savedAt: Date.now() }),
-        onSaved: (revision) => {
-          seen.current = Math.max(seen.current, revision)
-          void learnVersions().catch(() => {})
-        },
-        save: ({ content, base, overwrite, aside }) => {
-          const { client: host } = live.current
-          if (!host) {
-            throw new Error('offline')
-          }
-          return saveMobileChatFile(host, {
-            path,
-            content: new TextEncoder().encode(content),
-            ...(base ? { base: { signature: base } } : {}),
-            ...(overwrite ? { overwrite } : {}),
-            ...(aside ? { aside } : {})
-          })
+    let opened = false
+    const show = (found: MobileChatFileEditing): void => {
+      opened = true
+      // An earlier page's saves may be newer than what this one read.
+      savesAtReload.current = found.saves() > 0 ? -1 : 0
+      setEditing(found)
+    }
+    const { client: host } = live.current
+    const held = host && heldMobileChatFile(draftKey, host)
+    if (held) {
+      show(held)
+    } else {
+      void loadDocumentEditDraft(draftKey).then((draft) => {
+        const { hostText: text, client: now } = live.current
+        if (current && text !== null && now) {
+          show(
+            openMobileChatFile({
+              draftKey,
+              path,
+              client: now,
+              hostText: text,
+              draft: draft ?? null
+            })
+          )
         }
       })
-      savesAtReload.current = 0
-      setEditing(opened)
-    })
+    }
     return () => {
       current = false
       setEditing(null)
-      void opened?.flush().finally(() => {
-        opened?.dispose()
-        releaseDocumentEditDraft(draftKey)
-      })
+      if (opened) {
+        closeMobileChatFile(draftKey)
+      }
     }
-  }, [draftKey, learnVersions, path, ready])
+  }, [draftKey, path, ready])
 
   useEffect(() => {
     if (editing && connected) {
       void editing.flush()
     }
   }, [connected, editing])
-  useEffect(
-    () =>
-      editing
-        ? onPageAppInactive(
-            () => void editing.flush(),
-            () => editing.read().unsaved
-          )
-        : undefined,
-    [editing]
-  )
   useEffect(() => {
     if (!editing || hostText === null) {
       return
@@ -167,7 +146,7 @@ export function useMobileChatFileEditor({
   const newest = useMobileChatFileEdit(path)?.revision ?? 0
   const unsaved = shown?.unsaved === true
   useEffect(() => {
-    if (editing && !unsaved && newest > seen.current) {
+    if (editing && !unsaved && newest > Math.max(seen.current, editing.savedRevision())) {
       seen.current = newest
       savesAtReload.current = editing.saves()
       reload()
@@ -182,5 +161,5 @@ export function useMobileChatFileEditor({
       ])
     }
   }, [editing])
-  return { offered, editing, shown, leave }
+  return { refusal: offered === 'yes' ? null : offered, editing, shown, leave }
 }
