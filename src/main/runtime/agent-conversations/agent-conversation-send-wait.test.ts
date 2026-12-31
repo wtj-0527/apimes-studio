@@ -249,12 +249,14 @@ it('a steer with only a planned turn proves nothing; the exact shared turn does'
   const { send, agentWait, rig: current } = await start()
   const person = await liveTurn(current, 'person-turn')
   const planned = receiptOf(await send(REQUEST_A, 'steer one', { now: true }))
+  await current.host.collaboratorsForTests().conversationDelivery.loop.wake(CHAT)
   const plannedHandoff = await handoffOf(current, planned.chat.operationId)
   // Accepted with no record of the turn it joined: its planned scope alone is no proof.
   await current.settleAccepted(plannedHandoff, 'steer-one-echo')
   expect((await agentWait(REQUEST_A)).status).toBe('timed_out')
 
   const joined = receiptOf(await send(REQUEST_B, 'steer two', { now: true }))
+  await current.host.collaboratorsForTests().conversationDelivery.loop.wake(CHAT)
   const joinedHandoff = await handoffOf(current, joined.chat.operationId)
   const turn = {
     provider: 'codex' as const,

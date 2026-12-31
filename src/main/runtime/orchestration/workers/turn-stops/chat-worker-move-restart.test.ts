@@ -63,11 +63,12 @@ it.each([
   const phase = scenario.replace('paired ', '')
   const w = await worker({ paired, prompt: phase === 'prompt Cancel' })
   const old = rig.host
+  await old.collaboratorsForTests().conversationDelivery.loop.wake(id)
   const controller = new AbortController()
   const move = () => old.moveAccount({ ...w.input, signal: controller.signal })
   if (phase === 'failed start') {
     rig.failNextStart(new Error('failed start'))
-    await move()
+    expect(await move()).toMatchObject({ outcome: 'interrupted-without-resume', exitProven: true })
   } else if (phase === 'personal Stop') {
     expect((await w.cancel()).ok).toBe(true)
     await restart(w)
