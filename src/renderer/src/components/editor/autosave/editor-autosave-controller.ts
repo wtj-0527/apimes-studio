@@ -13,7 +13,8 @@ import { flushPendingEditorBuffer } from '@/store/slices/editor/buffers/editor-p
 import { dropEditsOnClose } from '../save/flush/discard-editor-file-changes'
 import {
   autosaveSubscriberInputsEqual,
-  getAutosaveSubscriberInputs
+  getAutosaveSubscriberInputs,
+  restartSaveTargets
 } from './editor-autosave-state-projections'
 import { createEditorSaveQueue } from '../save/queue/editor-save-queue'
 import type { AppStoreApi } from '../save/queue/editor-save-queue-contract'
@@ -28,7 +29,10 @@ import {
   forgetSavedChatCopy,
   showSavedChatCopy
 } from '../save/originals/chat-original-copy'
-import { hasEditorBytesDraft } from '../save/bytes/editor-bytes-documents'
+import { hasEditorBytesDraft, subscribeEditorBytes } from '../save/bytes/editor-bytes-documents'
+import { savesIntoChat, subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
+import { holdsChatFileAutosave } from '@/lib/files/access/chat-file-save-status'
+import { registerChatFileFlush } from '@/lib/files/access/chat-file-flush'
 import {
   APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT,
   APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT
@@ -196,6 +200,20 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
     syncAutoSave()
   })
   syncAutoSave()
+  // Edits as bytes, and what a chat's host answers, change outside the store.
+  const stopChatFileFeeds = [
+    subscribeEditorBytes(syncAutoSave),
+    subscribeChatStoreFiles(syncAutoSave),
+    registerChatFileFlush(async () => {
+      const state = store.getState()
+      const unsaved = restartSaveTargets(state).filter(
+        (file) => savesIntoChat(file) === true && !holdsChatFileAutosave(file)
+      )
+      await Promise.allSettled(
+        unsaved.map((file) => queueSave(file, state.editorDrafts[file.id] ?? '', 'autosave'))
+      )
+    })
+  ]
 
   window.addEventListener(
     APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT,
@@ -224,6 +242,7 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
 
   return () => {
     unsubscribe()
+    stopChatFileFeeds.forEach((stop) => stop())
     window.removeEventListener(
       APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT,
       handleSaveDirtyFiles as EventListener

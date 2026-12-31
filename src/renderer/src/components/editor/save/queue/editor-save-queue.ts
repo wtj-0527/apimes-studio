@@ -24,7 +24,10 @@ import {
   recordSelfWrite,
   SELF_WRITE_REMOTE_TTL_MS
 } from '@/lib/editor/external-changes/editor-self-write-registry'
-import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
+import {
+  getDiskBaselineSignature,
+  getWrittenContentDiskSignature
+} from '../../../../../../shared/file-write/disk-baseline-signature'
 import {
   settleEditorRecordAfterWrite,
   setModelExternalMutation,
@@ -46,7 +49,9 @@ import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slo
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
-import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
+import { isChatStoreFileNow, savesIntoChatNow } from '@/lib/files/access/chat-store-file'
+import { noteChatFileSaveError } from '@/lib/files/access/chat-file-save-status'
+import { writeToChatFile } from '../chat-files/chat-file-save'
 import { canClientOsOpenWorkspaceFile } from '@/runtime/files/workspace-file-host-routing'
 import { saveChatOriginalCopy } from '../originals/chat-original-copy'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
@@ -130,15 +135,29 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       }
       return current
     }
-    const keepsOriginal = await isChatStoreFileNow(
+    const inChatStore = await isChatStoreFileNow(
       liveFile,
       canClientOsOpenWorkspaceFile(fileContext)
     )
+    const intoChat =
+      inChatStore &&
+      (await savesIntoChatNow(liveFile).catch((error: unknown) => {
+        noteChatFileSaveError(liveFile, error)
+        throw error
+      }))
+    const keepsOriginal = inChatStore && !intoChat
     if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
       return 'failed'
     }
     if (discarded()) {
       return nothingToWrite
+    }
+    // Remote host checks await; a discard during them must still prevent the write.
+    const assertStillWanted = (): void => {
+      assertWriterCurrent()
+      if (discarded()) {
+        throw new EditorSaveDiscardedError()
+      }
     }
     if (hasEditorBytesDraft(fileId)) {
       return saveEditorBytesDraft(
@@ -148,11 +167,19 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         trigger,
         discarded,
         assertWriterCurrent,
-        keepsOriginal ? (bytes) => saveChatOriginalCopy(liveFile, fileContext, bytes) : undefined
+        keepsOriginal
+          ? async (bytes) => {
+              await saveChatOriginalCopy(liveFile, fileContext, bytes)
+              return { ok: true }
+            }
+          : intoChat
+            ? (bytes, sha256) =>
+                writeToChatFile(liveFile, bytes, { sha256 }, trigger, assertStillWanted)
+            : undefined
       )
     }
-    // A copy replaces nothing of the original's, so a restored draft needs no disk baseline.
-    const precondition = keepsOriginal
+    // A copy replaces nothing of the original's, and the chat's host checks its own file.
+    const precondition = inChatStore
       ? ({ kind: 'explicit-overwrite' } as const)
       : editorSavePrecondition(liveFile, trigger)
     if (precondition.kind === 'blocked') {
@@ -183,10 +210,22 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       connectionId || liveFile.runtimeEnvironmentId?.trim() ? SELF_WRITE_REMOTE_TTL_MS : undefined
     )
     let writeResult: FileWriteResult
+    let merged: string | undefined
     try {
       if (keepsOriginal) {
         await saveChatOriginalCopy(liveFile, fileContext, contentToSave)
         writeResult = { ok: true }
+      } else if (intoChat) {
+        const signature = liveFile.lastKnownDiskSignature
+        const written = await writeToChatFile(
+          liveFile,
+          new TextEncoder().encode(contentToSave),
+          signature === undefined ? undefined : { signature },
+          trigger,
+          assertStillWanted
+        )
+        writeResult = written
+        merged = written.merged
       } else {
         writeResult = await writeEditorSave(
           fileContext,
@@ -194,13 +233,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
           contentToSave,
           access,
           precondition,
-          // Remote host checks await; a discard during them must still prevent the write.
-          () => {
-            assertWriterCurrent()
-            if (discarded()) {
-              throw new EditorSaveDiscardedError()
-            }
-          },
+          assertStillWanted,
           editorSaveGrant(liveFile, fileContext, () => store.getState())
         )
       }
@@ -223,6 +256,25 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       )
     }
 
+    if (merged !== undefined && merged !== contentToSave) {
+      const now = store.getState()
+      const typedOn =
+        (now.editorDrafts[fileId] ?? contentToSave) !== contentToSave ||
+        hasPendingEditorBufferChange(now, fileId)
+      if (typedOn) {
+        // The newer text never saw the merge; the chat's host merges it in turn from what was sent.
+        now.setLastKnownDiskSignature(fileId, getWrittenContentDiskSignature(contentToSave))
+        return 'written'
+      }
+      contentToSave = merged
+      recordSelfWrite(
+        liveFile.filePath,
+        merged,
+        liveFile.runtimeEnvironmentId,
+        SELF_WRITE_REMOTE_TTL_MS
+      )
+      now.setEditorDraft(fileId, merged)
+    }
     if (writeResult.unchanged) {
       clearSelfWrite(liveFile.filePath, liveFile.runtimeEnvironmentId)
     }

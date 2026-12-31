@@ -7,6 +7,7 @@ import {
   BotCreateOfferSchema,
   type BotCreateOfferRecord
 } from '../../bots/create/bot-proposal'
+import { chatFileEditOf } from '../../chat-files/chat-file-edit'
 import { botSentFilesOf } from '../../bots/connectors/bot-sent-files'
 import type { NativeChatTextBlock } from '../native-chat-types'
 import type {
@@ -66,13 +67,17 @@ const STATUS_LINE_CARDS = {
   sentFilesFrame: (block: NativeChatBotCardBlock) => {
     const value = botSentFilesOf(block)
     return value ? ({ kind: 'sentFiles', value } as const) : null
+  },
+  fileEditFrame: (block: NativeChatBotCardBlock) => {
+    const value = chatFileEditOf(block)
+    return value ? ({ kind: 'fileEdit', value } as const) : null
   }
 } satisfies {
   [F in CardField]: (block: NativeChatBotCardFields) => {
     kind: string
     value: NativeChatBotCardFieldValues[F]
   } | null
-} & { sentFilesFrame: (block: NativeChatBotCardBlock) => object | null }
+} & Record<'sentFilesFrame' | 'fileEditFrame', (block: NativeChatBotCardBlock) => object | null>
 
 /** Each message card field's reader and kind. */
 const MESSAGE_CARDS = {

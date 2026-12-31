@@ -129,12 +129,16 @@ describe('binary custom editor saves', () => {
 describe('a binary file kept with a chat message', () => {
   it('writes only the copy, and keeps the edit when the copy fails', async () => {
     setEditorBytesDraft('book', edited)
-    const saveCopy = (write: (bytes: Uint8Array) => Promise<void>) =>
+    const saveCopy = (write: (bytes: Uint8Array) => Promise<{ ok: true }>) =>
       saveEditorBytesDraft(getState, file, context, 'user', () => false, undefined, write)
     await expect(saveCopy(() => Promise.reject(new Error('disk full')))).rejects.toThrow()
     expect(state.openFiles[0].isDirty).toBe(true)
     const written: Uint8Array[] = []
-    await expect(saveCopy(async (bytes) => void written.push(bytes))).resolves.toBe('written')
+    const copied = saveCopy(async (bytes) => {
+      written.push(bytes)
+      return { ok: true }
+    })
+    await expect(copied).resolves.toBe('written')
     expect(written).toEqual([edited.bytes])
     expect(writeRuntimeFileBytes).not.toHaveBeenCalled()
     expect(state.openFiles[0].isDirty).toBe(false)

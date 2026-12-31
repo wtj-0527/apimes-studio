@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import { savesIntoChat } from '@/lib/files/access/chat-store-file'
 import { EditorNoticeBar } from './EditorNoticeBar'
 import { ExternalFileChangeCompareDialog } from './ExternalFileChangeCompareDialog'
 import { getDiskBaselineSignature } from '../../../../../shared/file-write/disk-baseline-signature'
@@ -147,13 +148,12 @@ export function overwriteDiskWithTabEdits(file: OpenFile): Promise<boolean> {
     : Promise.resolve(false)
 }
 
-export function ExternalFileChangeBanner({
-  file,
-  currentContent,
-  reloadContent,
-  binary = false,
-  readOnly = false
-}: {
+export function ExternalFileChangeBanner(props: ExternalFileChangeBannerProps) {
+  // Its own notice says when both sides changed; any other change merges as it saves.
+  return savesIntoChat(props.file) ? null : <DiskChangeBanner {...props} />
+}
+
+type ExternalFileChangeBannerProps = {
   file: OpenFile
   /** The tab's live buffer (draft if dirty) — what "Keep My Edits" keeps. */
   currentContent: string
@@ -163,7 +163,15 @@ export function ExternalFileChangeBanner({
   binary?: boolean
   /** Read-only diff surfaces (such as unstaged symlinks) must not overwrite or keep drafts over disk. */
   readOnly?: boolean
-}): React.JSX.Element {
+}
+
+function DiskChangeBanner({
+  file,
+  currentContent,
+  reloadContent,
+  binary = false,
+  readOnly = false
+}: ExternalFileChangeBannerProps): React.JSX.Element {
   const t = useTranslate()
   const [compareOpen, setCompareOpen] = useState(false)
   // A sibling of this code model may own its unsaved text.

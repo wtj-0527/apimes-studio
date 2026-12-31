@@ -96,14 +96,15 @@ export class ChatFileVersions {
         const { revision } = await this.keepAside(target, manifest, request)
         return { status: 'saved', revision }
       }
-      if (disk === null) {
+      // Only the person's word brings a deleted file back.
+      if (disk === null && !request.overwrite) {
         return { status: 'missing' }
       }
       const head = headOf(manifest)
-      if (sha256(request.content) === head.sha256) {
+      if (disk !== null && sha256(request.content) === head.sha256) {
         return { status: 'saved', revision: head.revision, unchanged: true }
       }
-      if (request.overwrite) {
+      if (disk === null || request.overwrite) {
         return this.publish(target, manifest, request, { alone: true })
       }
       const base = await this.baseOf(target, manifest, request.base)
@@ -428,9 +429,14 @@ export class ChatFileVersions {
     if (merged === null) {
       return { status: 'conflict', revision: head.revision, by: head.by }
     }
+    // An editor typed in during this save goes on from its own text, so that stays a known base.
+    const mine = {
+      ...(await this.keep(target, manifest, request.content, request.by)),
+      folded: true as const
+    }
     const saved = await this.publish(
       target,
-      manifest,
+      { ...manifest, versions: [...manifest.versions, mine] },
       { ...request, content: Buffer.from(merged) },
       { alone: true }
     )

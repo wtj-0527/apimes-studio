@@ -46,6 +46,8 @@ export type NativeChatFileOpener = {
   /** Opens a file on this computer in an editor tab, whichever host the chat's workspace is on.
    *  `customEditor` is the plugin editor picked for this open. */
   openClientFile: (absolutePath: string, customEditor?: string) => void
+  /** Opens a file of this chat on the paired computer that keeps it, in an editor tab. */
+  openChatFile: (absolutePath: string, customEditor?: string) => void
   /** Whether that tab is read-only, where only editors that read bytes can show the file. */
   clientFileReadOnly: () => boolean
 }
@@ -93,6 +95,17 @@ function createNativeChatExplicitFileOpener(
         sourceTabId: context.sourceTabId,
         explicitDestination: 'editor',
         clientFile: true,
+        customEditor,
+        onOpenFailure: (failure) => showFileLinkOpenFailureToast(absolutePath, failure)
+      }),
+    openChatFile: (absolutePath, customEditor) =>
+      openDetectedFilePath(absolutePath, null, null, {
+        worktreeId: context.worktreeId,
+        worktreePath: context.worktreePath,
+        runtimeEnvironmentId: context.runtimeEnvironmentId,
+        sourceTabId: context.sourceTabId,
+        explicitDestination: 'editor',
+        chatFile: true,
         customEditor,
         onOpenFailure: (failure) => showFileLinkOpenFailureToast(absolutePath, failure)
       }),

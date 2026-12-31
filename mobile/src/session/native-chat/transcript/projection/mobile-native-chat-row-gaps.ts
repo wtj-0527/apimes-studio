@@ -160,6 +160,7 @@ function drawsBotLine(notice: Chat.NativeChatTextBlock): boolean {
   return (
     kind === 'memoryUpdated' ||
     kind === 'botRequest' ||
+    kind === 'fileEdit' ||
     kind === 'sentSessionRequest' ||
     [notice.botContext, notice.tidyUp, notice.lookAroundOff, notice.tidyUpOff].some(Boolean)
   )

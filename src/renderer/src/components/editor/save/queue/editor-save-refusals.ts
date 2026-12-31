@@ -3,7 +3,7 @@ import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { isAutosaveSuspendedForFile } from '@/lib/editor/autosave/editor-autosave'
 import type { FileWriteDiskConflict } from '#shared/file-write/file-write-disk-precondition'
 import type { AutoSaveHolds } from '../../autosave/editor-autosave-holds'
-import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
+import { isChatStoreFile, savesIntoChat } from '@/lib/files/access/chat-store-file'
 import type { EditorSaveResult, EditorSaveTrigger } from './editor-save-disk-precondition'
 import { markEditorSaveRefusal } from './editor-save-rebaseline'
 import { sameEditorSaveResource } from './editor-save-writer-view'
@@ -19,7 +19,11 @@ export function refusesEditorSave(
   if (file.readOnly === true) {
     return true
   }
-  if (isChatStoreFile(file) && (trigger === 'autosave' || trigger === 'restart')) {
+  if (
+    isChatStoreFile(file) &&
+    savesIntoChat(file) !== true &&
+    (trigger === 'autosave' || trigger === 'restart')
+  ) {
     return true
   }
   if (file.pendingOwnerMigration === true) {

@@ -147,6 +147,7 @@ export function EditorPanelShell({
       <ChatOriginalNotice
         key={activeFile.id}
         file={activeFile}
+        reloadContent={onReloadContent}
         onSaveCopy={() => onSaveForFile(activeFile, editorDrafts[activeFile.id] ?? '')}
       />
       <Suspense fallback={<EditorLoadingFallback />}>

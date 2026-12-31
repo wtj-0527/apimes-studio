@@ -288,6 +288,7 @@ describe('a file an enabled plugin opens', () => {
             destinationFor: () => 'editor',
             open: vi.fn(),
             openClientFile,
+            openChatFile: vi.fn(),
             clientFileReadOnly: () => elsewhere
           }}
         >

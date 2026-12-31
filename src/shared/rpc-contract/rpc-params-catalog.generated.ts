@@ -1113,6 +1113,7 @@ import {
   ChatFileCoverParams,
   ChatFileRestoreParams,
   ChatFileSaveParams,
+  ChatFileSaveStartParams,
   ChatFileVersionReadParams
 } from './structured-agent-session/agent-session-attachment-params'
 import { CurrentRequestsParams } from './structured-agent-session/agent-session-current-requests-params'
@@ -1512,6 +1513,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSessionAttachment.readTextChunk': AttachmentTextReadParams,
   'agentSessionAttachment.readVersion': ChatFileVersionReadParams,
   'agentSessionAttachment.restoreVersion': ChatFileRestoreParams,
+  'agentSessionAttachment.saveStart': ChatFileSaveStartParams,
   'agentSessionAttachment.saveVersion': ChatFileSaveParams,
   'agentSessionAttachment.uploadAbort': AttachmentUploadIdParams,
   'agentSessionAttachment.uploadAppend': AttachmentUploadAppendParams,

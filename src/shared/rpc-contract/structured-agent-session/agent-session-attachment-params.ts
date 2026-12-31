@@ -63,6 +63,13 @@ const ChatFileBaseParam = lazyZodSchema(() =>
   ])
 )
 
+/** Room for an edited chat file too big for one call. */
+export const ChatFileSaveStartParams = lazyZodSchema(() =>
+  AttachmentReadParams.extend({
+    byteLength: z.number().int().nonnegative().max(AGENT_SESSION_ATTACHMENT_MAX_BYTES)
+  }).strict()
+)
+
 /** An edited chat file: its bytes in the call, or an upload the caller finished sending. */
 export const ChatFileSaveParams = lazyZodSchema(() =>
   AttachmentReadParams.extend({

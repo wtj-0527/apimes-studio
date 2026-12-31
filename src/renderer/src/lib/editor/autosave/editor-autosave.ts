@@ -12,7 +12,8 @@ import { isAutosavePausedForNonUtf8File, type PausedFile } from './editor-non-ut
 import type { WorktreeOperationRouteState } from '@/lib/workspace/ownership/worktree-operation-route'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
-import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
+import { isChatStoreFile, savesIntoChat } from '@/lib/files/access/chat-store-file'
+import { holdsChatFileAutosave } from '@/lib/files/access/chat-file-save-status'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 
 export const APIMES_STUDIO_EDITOR_QUIESCE_FILE_SAVES_EVENT = `${orcaIdPrefix()}editor-quiesce-file-saves`
@@ -128,12 +129,14 @@ export function isAutosaveSuspendedForFile(
   file: PausedFile & Pick<OpenFile, 'externalMutation' | 'pendingOwnerMigration'>,
   state: WorktreeOperationRouteState
 ): boolean {
+  // Its host merges or refuses an edit made on an older version, so another's change is no reason to wait.
+  const intoChat = savesIntoChat(file) === true
   return (
-    file.externalMutation === 'changed' ||
+    (intoChat ? holdsChatFileAutosave(file) : file.externalMutation === 'changed') ||
     file.pendingOwnerMigration === true ||
     isEditDroppedOnClose(file.id) ||
     // Its first save asks where the copy goes, so it waits for the user.
-    isChatStoreFile(file) ||
+    (!intoChat && isChatStoreFile(file)) ||
     isAutosavePausedForNonUtf8File(file, state)
   )
 }

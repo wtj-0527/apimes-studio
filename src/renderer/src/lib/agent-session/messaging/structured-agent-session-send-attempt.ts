@@ -1,3 +1,4 @@
+import { saveChatFilesBeforeSending } from '@/lib/files/access/chat-file-flush'
 import type { AgentJournalCursor } from '../../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalSubmission } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type {
@@ -151,6 +152,8 @@ export async function attemptStructuredAgentSessionSend(args: {
         entry.dispatchQueuedAt ?? entry.queuedAt
       )
     }
+    // So the agent reads what the person sees in the files they edited.
+    await saveChatFilesBeforeSending()
     fence = shared ? null : await knownFence(target, entry.sessionId)
     if (
       body.skills?.length &&

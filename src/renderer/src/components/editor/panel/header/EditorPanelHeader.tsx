@@ -20,6 +20,7 @@ import type { EditorHeaderOpenFileState } from './editor-header'
 import { DiffNotesSendMenu } from '../../diff/review/DiffNotesSendMenu'
 import { SendNotesSlot } from '../../review-note-delivery/SendNotesButton'
 import { useClearNotesConfirm } from '../../review-note-delivery/notes-copy-clear'
+import { useChatFileHeader } from '../../save/chat-files/use-chat-file-header'
 import { EditorPanelActionsMenu } from './EditorPanelActionsMenu'
 import { EditorFileLocationMenuItems } from './EditorFileLocationMenuItems'
 import { useTranslate } from '@/i18n/use-translate'
@@ -113,7 +114,13 @@ export function EditorPanelHeader({
 }: EditorPanelHeaderProps): React.JSX.Element {
   const t = useTranslate()
   const headerRef = useRef<HTMLDivElement>(null)
-  const reloadControls = useEditorHeaderReloadControls(activeFile, headerRef, onReloadFromDisk)
+  const chatFile = useChatFileHeader(activeFile)
+  const reloadControls = useEditorHeaderReloadControls(
+    activeFile,
+    headerRef,
+    // A chat's file shows each new version by itself.
+    chatFile.intoChat ? undefined : onReloadFromDisk
+  )
   const { owner: commentOwner, comments: diffComments } = useVisibleWorktreeDiffComments(
     activeFile.worktreeId,
     activeFile
@@ -189,6 +196,7 @@ export function EditorPanelHeader({
         </SendNotesSlot>
       )}
       {clearNotes.dialog}
+      {chatFile.label}
       {reloadControls.headerControls}
       {canOpenPreview && (
         <TooltipProvider>
@@ -234,11 +242,12 @@ export function EditorPanelHeader({
       ) : null}
       <EditorPanelActionsMenu
         fileLocationActions={
-          activeFile.mode === 'edit' ||
+          chatFile.menuItems ??
+          (activeFile.mode === 'edit' ||
           activeFile.mode === 'markdown-preview' ||
           (isSingleDiff && openFileState.canOpen) ? (
             <EditorFileLocationMenuItems file={activeFile} onCopyPath={onCopyPath} />
-          ) : undefined
+          ) : undefined)
         }
         reloadAction={reloadControls.menuItem}
         isDiffSurface={isDiffSurface}
@@ -257,6 +266,7 @@ export function EditorPanelHeader({
         onToggleMarkdownFrontmatter={onToggleMarkdownFrontmatter}
         onExportMarkdownToPdf={onExportMarkdownToPdf}
       />
+      {chatFile.dialog}
     </div>
   )
 }

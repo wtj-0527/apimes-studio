@@ -9,6 +9,9 @@ import {
 } from '@/components/native-chat/media/files/bot-file-download-store'
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { ChatFileNotice } from '../chat-files/ChatFileNotice'
+import { useSavesIntoChat } from '../chat-files/ChatFileSaveLabel'
 import { subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
 import {
   askWhetherChatOriginal,
@@ -19,9 +22,11 @@ import {
 /** What a chat's file needs said above it: its edits aren't saved yet, or why it can't be edited. */
 export function ChatOriginalNotice({
   file,
+  reloadContent,
   onSaveCopy
 }: {
   file: OpenFile
+  reloadContent: (file: OpenFile) => void
   onSaveCopy: () => Promise<unknown>
 }): React.JSX.Element | null {
   const { worktreeId, filePath, runtimeEnvironmentId, mode, readOnly } = file
@@ -33,6 +38,10 @@ export function ChatOriginalNotice({
       askWhetherChatOriginal({ worktreeId, filePath, runtimeEnvironmentId })
     }
   }, [worktreeId, filePath, runtimeEnvironmentId, mode, readOnly])
+  const intoChat = useSavesIntoChat(file)
+  if (intoChat) {
+    return <ChatFileNotice file={file} reloadContent={reloadContent} />
+  }
   if (unsaved) {
     return <UnsavedNotice onSaveCopy={onSaveCopy} />
   }
@@ -50,8 +59,8 @@ function UnsavedNotice({ onSaveCopy }: { onSaveCopy: () => Promise<unknown> }): 
     <EditorNoticeBar
       role="status"
       message={t(
-        'components.editor.chatOriginal.unsaved',
-        'Your changes aren’t saved yet, and the file in the chat won’t change.'
+        'components.editor.chatOriginal.savesCopy',
+        'Your changes aren’t saved yet. Save them as a copy.'
       )}
       actions={
         <Button
@@ -81,6 +90,10 @@ function RemoteNotice({
   const t = useTranslate()
   const [target] = useState<RuntimeClientTarget>({ kind: 'environment', environmentId })
   const download = useBotFileDownloadState(path, target)
+  const computer = useAppStoreKey(
+    'runtimeEnvironments',
+    (environments) => environments.find(({ id }) => id === environmentId)?.name
+  )
   return (
     <EditorNoticeBar
       role="status"
@@ -88,8 +101,13 @@ function RemoteNotice({
         download.status === 'failed'
           ? download.reason
           : t(
-              'components.editor.chatOriginal.remoteReadOnly',
-              'This chat file is on another computer, so it can’t be edited here.'
+              'components.editor.chatOriginal.updateHost',
+              'Update APIMes Studio on “{{computer}}” to edit here.',
+              {
+                computer:
+                  computer ??
+                  t('components.native-chat.typedBy.anotherComputer', 'another computer')
+              }
             )
       }
       actions={

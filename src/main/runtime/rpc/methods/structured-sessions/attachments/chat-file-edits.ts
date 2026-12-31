@@ -1,3 +1,4 @@
+import { basename } from 'node:path'
 import { SHARE_BY_ATTACHMENT } from '../../../../../../shared/bots/sharing/bot-share-rpc-methods'
 import { AGENT_SESSION_ATTACHMENT_CHUNK_BYTES } from '../../../../../../shared/agent-session/agent-session-attachments'
 import type { ChatFileWriter } from '../../../../../../shared/chat-files/chat-file-edit'
@@ -6,6 +7,7 @@ import {
   ChatFileCoverParams,
   ChatFileRestoreParams,
   ChatFileSaveParams,
+  ChatFileSaveStartParams,
   ChatFileVersionReadParams
 } from '../../../../../../shared/rpc-contract/structured-agent-session/agent-session-attachment-params'
 import { readChatFileCover } from '../../../../../native-chat/agent-session-attachments/covers/chat-file-cover'
@@ -30,6 +32,17 @@ const callers = {
 } as const
 
 export const CHAT_FILE_EDIT_METHODS = [
+  defineMethod({
+    name: 'agentSessionAttachment.saveStart',
+    permission: 'workspace',
+    share: SHARE_BY_ATTACHMENT,
+    callers,
+    params: ChatFileSaveStartParams,
+    handler: async ({ path, byteLength }, ctx) => {
+      const { store, callerKey } = await requireAttachmentStore(ctx)
+      return store.stageUpload({ callerKey, name: basename(path), byteLength })
+    }
+  }),
   defineMethod({
     name: 'agentSessionAttachment.saveVersion',
     permission: 'workspace',

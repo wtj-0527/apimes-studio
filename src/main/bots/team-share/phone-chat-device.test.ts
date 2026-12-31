@@ -64,6 +64,7 @@ const ALLOWED = [
   'agentSessionAttachment.readTextChunk',
   'agentSessionAttachment.readVersion',
   'agentSessionAttachment.restoreVersion',
+  'agentSessionAttachment.saveStart',
   'agentSessionAttachment.saveVersion',
   'agentSessionAttachment.uploadAbort',
   'agentSessionAttachment.uploadAppend',

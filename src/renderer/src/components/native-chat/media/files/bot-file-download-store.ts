@@ -14,7 +14,7 @@ import { chatFileBaseName } from '../../../../../../shared/native-chat/attachmen
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { formatAttachmentPreviewError } from '../text/native-chat-text-attachment-error'
 import { createChatAttachmentReader } from '../text/native-chat-text-attachment-read'
-import { saveNativeChatAttachment } from './native-chat-attachment-save'
+import { attachmentSaveChunks, saveNativeChatAttachment } from './native-chat-attachment-save'
 
 export type BotFileDownloadState =
   | { status: 'idle' }
@@ -183,14 +183,6 @@ export async function startBotFileDownload(
   }
 }
 
-const COPY_CHUNK_BYTES = 384 * 1024
-
-function* copyChunks(bytes: Uint8Array): Generator<Uint8Array> {
-  for (let offset = 0; offset < bytes.length; offset += COPY_CHUNK_BYTES) {
-    yield bytes.subarray(offset, offset + COPY_CHUNK_BYTES)
-  }
-}
-
 /** Saves an edited version of this computer's chat file where the user picks; its card then opens
  *  that copy. `images` are saved beside it, and `contentFor` writes the names they got there. */
 export async function saveEditedBotFile(
@@ -200,7 +192,7 @@ export async function saveEditedBotFile(
 ): Promise<string | null> {
   const save = await saveNativeChatAttachment(
     chatFileBaseName(path),
-    (names) => copyChunks(contentFor(names)),
+    (names) => attachmentSaveChunks(contentFor(names)),
     undefined,
     images
   )

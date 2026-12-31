@@ -9,7 +9,7 @@ import { detectLanguage } from '../../../../../shared/editor-language/editor-lan
 export function openDocumentInFloatingWorkspace(
   openFile: EditorFilesSlice['openFile'],
   document: Pick<FileDocument, 'filePath' | 'relativePath'>,
-  options: { targetGroupId?: string } = {}
+  options: { targetGroupId?: string; customEditor?: string } = {}
 ) {
   return openFile(
     {
@@ -23,6 +23,7 @@ export function openDocumentInFloatingWorkspace(
     {
       preview: false,
       targetGroupId: options.targetGroupId,
+      ...(options.customEditor ? { customEditor: options.customEditor } : {}),
       suppressActiveRuntimeFallback: true
     }
   )
@@ -31,7 +32,8 @@ export function openDocumentInFloatingWorkspace(
 /** Opens files on this computer in the floating workspace and shows it. */
 export async function openLocalDocuments(
   documents: readonly Pick<FileDocument, 'filePath' | 'relativePath'>[],
-  onFailure?: (error: unknown) => void
+  onFailure?: (error: unknown) => void,
+  customEditor?: string
 ): Promise<void> {
   const store = useAppStore.getState()
   let shown: Promise<void> | undefined
@@ -40,7 +42,7 @@ export async function openLocalDocuments(
       let fileId: string | undefined
       // Isolate per-file failures so a multi-file selection still opens the remaining documents.
       try {
-        fileId = await openDocumentInFloatingWorkspace(store.openFile, document)
+        fileId = await openDocumentInFloatingWorkspace(store.openFile, document, { customEditor })
       } catch (error) {
         onFailure?.(error)
       }

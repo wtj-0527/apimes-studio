@@ -44,6 +44,8 @@ export type TerminalFileOpenDeps = {
   hostFileOnly?: boolean
   /** The path is on this computer whatever the workspace's host; from another host's workspace it opens read-only. */
   clientFile?: boolean
+  /** The path is a file of a chat kept on the workspace's host, which its tab reads and saves by. */
+  chatFile?: boolean
   /** The plugin editor picked for this open. */
   customEditor?: string
   /** Reports a path that could not be verified before opening; skipped once a later open supersedes it. */
@@ -269,6 +271,18 @@ export async function resolveOrStatTerminalFile(
     throw new Error(`Unable to open terminal file target: ${mappedFilePath}`)
   }
 
+  if (deps.chatFile) {
+    return {
+      worktreeId,
+      worktreePath,
+      mappedFilePath,
+      fileContext,
+      hostWorkspaceFile: null,
+      hostGrant: null,
+      clientLocal: false,
+      statResult: { isDirectory: false, escapesWorktree: true }
+    }
+  }
   if (deps.clientFile && clientFileOpensReadOnly(fileContext)) {
     const { isDirectory } = await statUserOpenedPath(
       { target: CLIENT_LOCAL_FILE_TARGET, worktreeId: null, worktreePath: null },

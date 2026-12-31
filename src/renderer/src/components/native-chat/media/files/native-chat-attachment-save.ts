@@ -72,3 +72,11 @@ export function downloadNativeChatBlob(blob: Blob, name: string): void {
     setTimeout(() => URL.revokeObjectURL(url), 30_000)
   }
 }
+
+const SAVE_CHUNK_BYTES = 384 * 1024
+
+export function* attachmentSaveChunks(bytes: Uint8Array): Generator<Uint8Array> {
+  for (let offset = 0; offset < bytes.length; offset += SAVE_CHUNK_BYTES) {
+    yield bytes.subarray(offset, offset + SAVE_CHUNK_BYTES)
+  }
+}

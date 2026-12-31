@@ -1,4 +1,9 @@
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
+import {
+  chatFileEnvironmentId,
+  hostOffersChatFiles
+} from '@/runtime/files/chat-files/chat-file-client'
 
 type StoredFile = { filePath: string; runtimeEnvironmentId?: string | null }
 
@@ -40,7 +45,7 @@ function askMain(filePath: string): Promise<boolean> {
 }
 
 /**
- * A file kept with a chat message, which everyone in the chat reads: it is never written.
+ * A file kept with a chat message, which everyone in the chat reads: only its host writes it.
  * One in a folder that only has the store's name counts too, until this computer says it is not;
  * one reached through another name counts once this computer says it is.
  */
@@ -65,4 +70,55 @@ export async function isChatStoreFileNow(
   return onThisComputer || (named && !file.runtimeEnvironmentId?.trim())
     ? askMain(file.filePath)
     : named
+}
+
+export function chatFileTarget(file: StoredFile): RuntimeClientTarget {
+  const environmentId = file.runtimeEnvironmentId?.trim()
+  return environmentId ? { kind: 'environment', environmentId } : { kind: 'local' }
+}
+
+/** Per paired computer: whether it takes edits of its chats' files. */
+const editingHosts = new Map<string, boolean>()
+const askedHosts = new Set<string>()
+const HOST_ASK_AGAIN_MS = 15_000
+
+/** Whether edits of this tab go into the chat itself; null until its computer answers. */
+export function savesIntoChat(file: StoredFile): boolean | null {
+  if (!isCommittedAgentSessionAttachmentPath(file.filePath) || !isChatStoreFile(file)) {
+    return false
+  }
+  const environmentId = chatFileEnvironmentId(chatFileTarget(file))
+  if (environmentId === null) {
+    return true
+  }
+  const known = editingHosts.get(environmentId)
+  if (known === undefined && !askedHosts.has(environmentId)) {
+    askedHosts.add(environmentId)
+    savesIntoChatNow(file).catch(() => {
+      // It is away; whoever still shows or saves the file asks again.
+      setTimeout(() => {
+        askedHosts.delete(environmentId)
+        listeners.forEach((listener) => listener())
+      }, HOST_ASK_AGAIN_MS)
+    })
+  }
+  return known ?? null
+}
+
+/** The same answered by its computer now; rejects when that can't be reached. */
+export async function savesIntoChatNow(file: StoredFile): Promise<boolean> {
+  if (!isCommittedAgentSessionAttachmentPath(file.filePath)) {
+    return false
+  }
+  const target = chatFileTarget(file)
+  const environmentId = chatFileEnvironmentId(target)
+  if (environmentId === null) {
+    return true
+  }
+  const offered = await hostOffersChatFiles(target)
+  if (editingHosts.get(environmentId) !== offered) {
+    editingHosts.set(environmentId, offered)
+    listeners.forEach((listener) => listener())
+  }
+  return offered
 }

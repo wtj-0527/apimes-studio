@@ -44,6 +44,7 @@ export const PHONE_CHAT_METHODS: ReadonlySet<string> = new Set([
   'agentSessionAttachment.uploadAppend',
   'agentSessionAttachment.uploadCommit',
   'agentSessionAttachment.uploadAbort',
+  'agentSessionAttachment.saveStart',
   'agentSessionAttachment.saveVersion',
   'agentSessionAttachment.versions',
   'agentSessionAttachment.readVersion',

@@ -7,6 +7,10 @@ import { flushPendingEditorBuffer } from '@/store/slices/editor/buffers/editor-p
 import { editorMoveOwnerFromContext } from '@/lib/editor/file-operations/open-editor-move-owner'
 import { remapOpenEditorTabsForPathChange } from '@/lib/editor/file-operations/remap-open-editor-tabs-for-path-change'
 import { saveEditedBotFile } from '@/components/native-chat/media/files/bot-file-download-store'
+import {
+  attachmentSaveChunks,
+  saveNativeChatAttachment
+} from '@/components/native-chat/media/files/native-chat-attachment-save'
 import { isChatStoreFile, isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
 import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
@@ -108,6 +112,30 @@ export async function saveChatOriginalCopy(
   }
   warnImagesNotCopied(missing)
   copies.set(file.id, { path, context, images, renamed })
+}
+
+/** Saves the tab's text as a file of the person's own; the tab stays on the chat's file. */
+export async function saveChatFileAs(file: OpenFile, content: Uint8Array | string): Promise<void> {
+  const { beside, elsewhere } = imagesShownBy(file, typeof content === 'string' ? content : null)
+  // Its images are on the chat's computer, which only that computer can copy from.
+  const images = file.runtimeEnvironmentId?.trim() ? [] : beside
+  let missing: string[] = []
+  const save = await saveNativeChatAttachment(
+    basename(file.filePath),
+    (names) => {
+      missing = [...beside.filter((image) => names[image] === undefined), ...elsewhere]
+      return attachmentSaveChunks(
+        typeof content === 'string'
+          ? new TextEncoder().encode(withCopiedImageNames(content, file.filePath, names))
+          : content
+      )
+    },
+    undefined,
+    images
+  )
+  if (!save.canceled) {
+    warnImagesNotCopied(missing)
+  }
 }
 
 function imagesShownBy(

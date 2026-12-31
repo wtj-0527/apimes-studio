@@ -132,6 +132,10 @@ it('merges edits to separate lines and refuses edits to the same or touching lin
     merged: { by: ME, content: mine.replace('[ ] three', '[x] three') }
   })
   expect(await text()).toBe(mine.replace('[ ] three', '[x] three'))
+  // Typed on the same line while that save ran, from text the merge never reached.
+  const typedOn = theirs.replace('[x] three', '[x] three, today')
+  expect(await save(theirs, typedOn, MINA)).toMatchObject({ status: 'saved' })
+  expect(await text()).toBe(mine.replace('[ ] three', '[x] three, today'))
   expect((await save(LIST, LIST.replace('# List', '# Other'), MINA)).status).toBe('conflict')
 })
 
