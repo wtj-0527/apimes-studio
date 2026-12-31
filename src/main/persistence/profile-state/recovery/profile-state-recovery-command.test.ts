@@ -173,20 +173,28 @@ it('keeps them out after damaged settings gave way to the older JSON copy', () =
   })
 })
 
+// Every fourth cut each: all of them in one test outlast its time limit on Windows.
+const CUTS_FROM = [0, 1, 2, 3]
 it.each([
-  ['on', { theme: 'dark' }, { theme: 'dark' }],
-  ['damaged as a whole', [], { apimesSameAccountComputers: false }]
+  ...CUTS_FROM.map((from) => ['on', from, { theme: 'dark' }, { theme: 'dark' }] as const),
+  ...CUTS_FROM.map(
+    (from) => ['damaged as a whole', from, [], { apimesSameAccountComputers: false }] as const
+  )
 ])(
-  'ends a restore of the latest JSON that was cut off anywhere when it is run again, %s before',
-  async (_name, settings, expected) => {
+  'ends a restore of the latest JSON that was cut off anywhere when it is run again, %s before, cuts from %i',
+  async (_name, from, settings, expected) => {
+    await backUp({ settings: { theme: 'light' }, ui: {} })
+    writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, '{"settings":{"theme":"light"}}')
+    save({ settings, ui: {} })
+    const before = files()
     const restore = () => rollbackProfileState(root, { kind: 'latest-json' }, maintenance)
-    let cuts = 0
-    for (let isCut = true; isCut; cuts += 1) {
+    let cuts = from
+    for (let isCut = true; isCut; cuts += CUTS_FROM.length) {
       closeProfile()
       openProfile()
-      await backUp({ settings: { theme: 'light' }, ui: {} })
-      writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, '{"settings":{"theme":"light"}}')
-      save({ settings, ui: {} })
+      for (const [name, hex] of Object.entries(before)) {
+        writeFileSync(join(dirname(profile.databaseFile), name), hex, 'hex')
+      }
       let left = cuts
       disk.onChange = () => {
         left -= 1
