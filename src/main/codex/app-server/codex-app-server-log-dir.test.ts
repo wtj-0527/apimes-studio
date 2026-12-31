@@ -117,6 +117,8 @@ posixIt.each([
 ])('while another server is stalled mid-write, Codex %s', async (_, version, saved) => {
   const { open } = codexHome()
   const [stalled, other] = await Promise.all([open(version), open(version)])
+  // One still creating the shared table would wait out its timeout behind the stalled write, and exit.
+  await Promise.all([stalled, other].map((server) => server.request('initialize')))
 
   await stalled.request('stall')
 
