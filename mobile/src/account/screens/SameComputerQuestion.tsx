@@ -1,85 +1,123 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { KeyedBottomDrawer } from '../../components/bottom-drawer/keyed-bottom-drawer'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import type { StoredHostProfile } from '../../host-catalog/host-profile'
+import { cachedHostWorktrees } from '../../host-screen/catalog/host-list-queries'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { ConnectionState } from '../../transport/connection/connection-state'
-import { phoneComputers, type SameQuestion } from '../computers/phone-computers'
+import { routeExecutionHostOf } from '../../worktree/row-presentation/host-list-highlight'
+import { phoneComputers, type HostsSeen, type SameQuestion } from '../computers/phone-computers'
 
-/** Asks whether a computer is the one an old offline entry named `name` stands for. */
+/** Asks whether an old offline entry and one that connects are the same computer. */
 export function SameComputerContent({
-  name,
-  onAnswer
+  old,
+  kept,
+  onAnswer,
+  onClose
 }: {
-  name: string
+  old: string
+  kept: string
   onAnswer: (yes: boolean) => void
+  /** Runs after either answer too. */
+  onClose: () => void
 }) {
   const t = useMobileTranslation()
   return (
     <ConfirmContent
       title={t('account.open.sameTitle', 'Is this the same computer?')}
-      message={t(
-        'account.open.sameMessage',
-        '{{name}} has an old offline entry. Merging keeps the one that connects, with its name, drafts and pins.',
-        { name }
-      )}
+      message={[
+        t('account.open.sameOld', 'Old entry: {{name}} (offline)', { name: old }),
+        t('account.open.sameKept', 'Entry to keep: {{name}} (connected)', { name: kept }),
+        t(
+          'account.open.sameMoves',
+          'Merging keeps the name and moves drafts and pins over. If this computer’s data was cleared, those from its old workspaces may not show by themselves.'
+        )
+      ]}
       confirmLabel={t('account.open.sameMerge', 'Yes, merge')}
       cancelLabel={t('account.open.sameNot', 'No')}
       onConfirm={() => onAnswer(true)}
-      onCancel={() => onAnswer(false)}
+      onCancelPress={() => onAnswer(false)}
+      onCancel={onClose}
     />
   )
 }
 
 // Put away without an answer, a question waits for the next launch.
 const putAway = new Set<string>()
-const pairOf = ({ hostId, earlier }: SameQuestion) => `${hostId}\n${earlier.hostId}`
+const pairOf = ({ kept, old }: SameQuestion) => `${kept.hostId}\n${old.hostId}`
 
-/** Asks once about two entries on this phone that may be one computer, as its rows show them. */
+/** Asks once about two entries on this phone that may be one computer, as its rows show them, and goes
+ *  on with a merge that was broken off. */
 export function useSameComputerQuestion(
-  hosts: readonly Pick<StoredHostProfile, 'id'>[],
+  hosts: readonly Pick<StoredHostProfile, 'id' | 'merging'>[],
   states: Readonly<Record<string, ConnectionState>>,
   isShown: boolean
 ): ReactNode {
+  const queryClient = useQueryClient()
+  const { computers, list } = useSyncExternalStore(
+    phoneComputers.subscribe,
+    phoneComputers.getState
+  )
   const [question, setQuestion] = useState<SameQuestion | null>(null)
+  // A merge asks again while it runs, so it reads the rows as they are then.
+  const latest = useRef(states)
+  const seen = useMemo(
+    (): HostsSeen => ({
+      isConnected: (id) => latest.current[id] === 'connected',
+      isAway: (id) => latest.current[id] === 'disconnected' || latest.current[id] === 'auth-failed',
+      workspacesOf: (id) =>
+        (cachedHostWorktrees(queryClient, id) ?? []).map((row) => ({
+          id: row.worktreeId,
+          name: row.displayName || row.branch || undefined,
+          executionHost: routeExecutionHostOf(row.hostId)
+        }))
+    }),
+    [queryClient]
+  )
   useEffect(() => {
+    latest.current = states
     if (!isShown || hosts.length < 2) {
       return undefined
     }
     let isStale = false
-    const isAway = (id: string) => states[id] === 'disconnected' || states[id] === 'auth-failed'
+    if (hosts.some(({ merging }) => merging)) {
+      void phoneComputers.resumeMerges(seen).catch(() => {})
+    }
     void phoneComputers
-      .sameQuestion((id) => states[id] === 'connected', isAway)
+      .sameQuestion(seen)
       .then((found) => {
-        // One being read stays, whatever its rows do meanwhile.
-        if (!isStale && found && !putAway.has(pairOf(found))) {
-          setQuestion((shown) => shown ?? found)
+        if (!isStale) {
+          // One that no longer holds closes by itself.
+          setQuestion(found && !putAway.has(pairOf(found)) ? found : null)
         }
       })
       .catch(() => {})
     return () => {
       isStale = true
     }
-  }, [hosts, isShown, states])
-  const close = () => {
-    if (question) {
-      putAway.add(pairOf(question))
-    }
+  }, [computers, hosts, isShown, list, seen, states])
+  const close = (shown: SameQuestion) => {
+    putAway.add(pairOf(shown))
     setQuestion(null)
   }
-  const answer = ({ hostId, publicKey, earlier }: SameQuestion, yes: boolean) => {
-    close()
-    // One that breaks off goes on by itself.
-    void (
-      yes
-        ? phoneComputers.merge(hostId, earlier)
-        : phoneComputers.keepApart({ publicKey }, earlier.hostId)
-    ).catch(() => {})
+  const answer = async (shown: SameQuestion, yes: boolean) => {
+    if (!yes) {
+      await phoneComputers.keepApart(shown)
+    } else if (!(await phoneComputers.merge(shown, seen))) {
+      // Nothing was merged, so it may be asked again once it holds.
+      putAway.delete(pairOf(shown))
+    }
   }
   return (
     <KeyedBottomDrawer sheet={question} sheetKey={pairOf} onClose={close}>
       {(shown) => (
-        <SameComputerContent name={shown.earlier.name} onAnswer={(yes) => answer(shown, yes)} />
+        <SameComputerContent
+          old={shown.old.name}
+          kept={shown.kept.name}
+          onAnswer={(yes) => void answer(shown, yes).catch(() => {})}
+          onClose={() => close(shown)}
+        />
       )}
     </KeyedBottomDrawer>
   )

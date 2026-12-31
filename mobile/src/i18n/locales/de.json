@@ -29,9 +29,11 @@
       "failed": "Verbindung zu diesem Computer fehlgeschlagen. Versuche es erneut.",
       "computerOutdated": "Auf diesem Computer läuft eine ältere Version von APIMes Studio. Aktualisiere sie dort und versuche es erneut.",
       "sameTitle": "Ist das derselbe Computer?",
-      "sameMessage": "Für {{name}} gibt es einen alten Offline-Eintrag. Beim Zusammenführen bleibt nur der Eintrag, der sich verbindet – mit Name, Entwürfen und angehefteten Elementen.",
       "sameMerge": "Ja, zusammenführen",
-      "sameNot": "Nein"
+      "sameNot": "Nein",
+      "sameOld": "Alter Eintrag: {{name}} (offline)",
+      "sameKept": "Bleibt: {{name}} (verbunden)",
+      "sameMoves": "Der Name bleibt, Entwürfe und angepinnte Elemente ziehen um. Wurden die Daten dieses Computers gelöscht, erscheinen die aus alten Workspaces eventuell nicht von selbst."
     },
     "delete": {
       "confirmEmail": "Gib zur Bestätigung deine E-Mail-Adresse ein",
@@ -3528,6 +3530,19 @@
       "summary": "{{online}} von {{count}} Computern online",
       "showAll": "Alle Computer",
       "all": "Alle"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} Entwurf ohne passenden Workspace",
+      "notice_other": "{{count}} Entwürfe ohne passenden Workspace",
+      "title": "Entwürfe",
+      "note": "Ihre Workspaces gibt es auf diesem Computer nicht mehr. Entwürfe bleiben auf diesem Smartphone, bis du sie löschst.",
+      "actions": "Aktionen für den Entwurf aus {{name}}",
+      "attachments_one": "{{count}} Anhang",
+      "attachments_other": "{{count}} Anhänge",
+      "deleteTitle": "Diesen Entwurf löschen?",
+      "deleteMessage": "Das lässt sich nicht rückgängig machen.",
+      "deleteFailed": "Der Entwurf konnte nicht gelöscht werden",
+      "copyFailed": "Der Entwurf konnte nicht kopiert werden"
     }
   },
   "hooks": {

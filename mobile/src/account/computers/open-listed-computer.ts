@@ -49,9 +49,7 @@ async function hasRefused(
   }
 }
 
-type Opener = Pick<PhoneComputers, 'known' | 'open' | 'earlier' | 'keepApart' | 'merge'>
-/** Whether a computer is the one an old entry stands for; null when its person left without a word. */
-export type AskSame = (name: string) => Promise<boolean | null>
+type Opener = Pick<PhoneComputers, 'known' | 'open'>
 
 type Opening = {
   computers: Opener
@@ -62,7 +60,9 @@ type Opening = {
   refused?: boolean
 }
 
-async function openIt(
+/** Opens one of the account's computers: the one this phone has, or by asking the computer. One that
+ *  turned phones off, or signed out, since then asks its person again. */
+export async function openListedComputer(
   computer: ListedComputer,
   { computers, connections, signal, onAsked, refused = false }: Opening
 ): Promise<OpenResult> {
@@ -88,35 +88,6 @@ async function openIt(
   if (known && result.status === 'opened') {
     // The connection at hand still has the old pairing.
     connections.refreshHostClient(result.hostId)
-  }
-  return result
-}
-
-/** Opens one of the account's computers: the one this phone has, or by asking the computer. One that
- *  turned phones off, or signed out, since then asks its person again. */
-export async function openListedComputer(
-  computer: ListedComputer,
-  { askSame, ...opening }: Opening & { askSame?: AskSame }
-): Promise<OpenResult> {
-  const result = await openIt(computer, opening)
-  if (result.status !== 'opened' || !askSame) {
-    return result
-  }
-  // Only once it is open: until then the old entry is all this phone has of it.
-  const { computers, connections, signal } = opening
-  const earlier = await computers.earlier(
-    computer,
-    (hostId) => connections.getState(hostId) === 'connected'
-  )
-  const isSame = earlier && (await askSame(earlier.name))
-  if (signal.aborted) {
-    return { status: 'cancelled' }
-  }
-  if (earlier && isSame) {
-    // One that breaks off goes on by itself, so the computer opens either way.
-    await computers.merge(result.hostId, earlier).catch(() => undefined)
-  } else if (earlier && isSame === false) {
-    await computers.keepApart(computer, earlier.hostId)
   }
   return result
 }

@@ -219,6 +219,62 @@ it("passes a computer's ask to its own account's updated computers only, and nev
   }
 })
 
+it('says for good that two copies of one machine are two, as the phone’s tests read it', async () => {
+  const t = await accounts()
+  const sockets: WebSocket[] = []
+  try {
+    const phone = t.signIn({ id: '9', user: '7', kind: 'phone', email: null, key: key32(5) })
+    const start = async (n: number) => {
+      const session: Session = { id: String(n), user: '7', kind: 'desktop', email: null }
+      const at = { 'x-apimes-studio-machine-id': machine(n) }
+      const body = { v: 1, name: 'Studio Mac', platform: 'darwin', publicKey: key32(n) }
+      await t.call(
+        t.signIn(session),
+        'PUT',
+        '/v1/computers/this',
+        { ...body, installMark: 'a'.repeat(64) },
+        at
+      )
+      const socket = new WebSocket(`ws://127.0.0.1:${t.port}/v1/connector/wake`, {
+        headers: { authorization: `Bearer ${await t.sign(session, 'wake', machine(n))}` }
+      })
+      sockets.push(socket)
+      await once(socket, 'open')
+      return async () => {
+        socket.close()
+        await once(socket, 'close')
+      }
+    }
+    // Ids and times differ in every run.
+    const listed = async (online: number) => {
+      const read = async () => (await t.call(phone, 'GET', '/v1/computers')).body
+      type Row = { publicKey: string; online: boolean }
+      const on = (rows: Row[]) => rows.filter((row) => row.online).length
+      await vi.waitFor(async () => expect(on((await read()).computers)).toBe(online))
+      const { computers, ...rest } = await read()
+      const rows = computers.map((row: Row) => ({
+        ...row,
+        computerId: row.publicKey === key32(1) ? 'computer-1' : 'computer-2',
+        lastActiveAt: 1
+      }))
+      const byId = (a: { computerId: string }, b: typeof a) => a.computerId.localeCompare(b.computerId)
+      return { ...rest, serverNow: 1, computers: rows.toSorted(byId) }
+    }
+    const stop = await start(2)
+    await stop()
+    await start(1)
+    const wiped = await listed(1)
+    const stopAgain = await start(2)
+    const bothOn = await listed(2)
+    await stopAgain()
+    const lists = { wiped, bothOn, copyOff: await listed(1) }
+    await expect(`${JSON.stringify(lists, null, 2)}\n`).toMatchFileSnapshot('./copied-computers.json')
+  } finally {
+    sockets.forEach((socket) => socket.terminate())
+    t.close()
+  }
+})
+
 it('keeps both rows of one install, and forgets for good what joins two that both ran', async () => {
   const t = await accounts()
   try {

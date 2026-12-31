@@ -37,12 +37,17 @@ export type HostProfile = {
   installMark?: string
   /** Keys of computers known not to be this one. */
   apartFrom?: string[]
-  /** The host whose name, drafts and pins are moving here; kept until all of it has. */
-  merging?: string
+  /** The account says a copy of this computer runs too, so it is never another one after a wipe. */
+  copied?: boolean
+  /** The host whose name, drafts and pins are moving here, and both keys as its person was shown them;
+   *  kept until all of it has. */
+  merging?: { hostId: string; publicKey: string; oldKey: string }
   /** Hosts merged into this one, whose drafts it still reads. */
   mergedFrom?: string[]
   /** The keys those hosts had. */
   formerKeys?: string[]
+  /** Their workspaces that may still hold drafts this computer has no place for. */
+  formerWorkspaces?: { id: string; name?: string; executionHost?: string }[]
   /** Set by Disconnect; pairing again drops it. */
   userDisconnected?: boolean
   /** Relay routing, joined from the overlay; only `setRelayRouting` and pairing write it. */
@@ -106,9 +111,23 @@ export const StoredHostProfileSchema = z.object({
   openedBy: openedByField,
   installMark: salvagedOptional('installMark', z.string().min(1)).optional(),
   apartFrom: salvagedOptional('apartFrom', z.array(z.string())).optional(),
-  merging: salvagedOptional('merging', z.string().min(1)).optional(),
+  copied: salvagedOptional('copied', z.boolean()).optional(),
+  merging: salvagedOptional(
+    'merging',
+    z.object({ hostId: z.string(), publicKey: z.string(), oldKey: z.string() })
+  ).optional(),
   mergedFrom: salvagedOptional('mergedFrom', z.array(z.string())).optional(),
   formerKeys: salvagedOptional('formerKeys', z.array(z.string())).optional(),
+  formerWorkspaces: salvagedOptional(
+    'formerWorkspaces',
+    z.array(
+      z.object({
+        id: z.string(),
+        name: z.string().optional(),
+        executionHost: z.string().optional()
+      })
+    )
+  ).optional(),
   userDisconnected: salvagedOptional('userDisconnected', z.boolean()).optional()
 })
 

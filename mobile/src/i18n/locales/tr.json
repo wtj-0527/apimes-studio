@@ -25,9 +25,11 @@
       "failed": "O bilgisayara bağlanılamadı. Lütfen yeniden deneyin.",
       "computerOutdated": "O bilgisayarda eski bir APIMes Studio sürümü var. Orada güncelleyip yeniden deneyin.",
       "sameTitle": "Bu aynı bilgisayar mı?",
-      "sameMessage": "{{name}} için çevrimdışı eski bir kayıt var. Birleştirince bağlanan kayıt; adı, taslakları ve sabitlenenleriyle kalır.",
       "sameMerge": "Evet, birleştir",
-      "sameNot": "Hayır"
+      "sameNot": "Hayır",
+      "sameOld": "Eski kayıt: {{name}} (çevrimdışı)",
+      "sameKept": "Kalacak kayıt: {{name}} (bağlı)",
+      "sameMoves": "Ad korunur, taslaklar ve sabitlenenler taşınır. Bu bilgisayarın verileri silindiyse eski çalışma alanlarındakiler kendiliğinden görünmeyebilir."
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",
@@ -3366,6 +3368,19 @@
       "summary": "{{online}}/{{count}} bilgisayar çevrimiçi",
       "showAll": "Tüm bilgisayarlar",
       "all": "Tümü"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} taslağın eşleşen çalışma alanı yok",
+      "notice_other": "{{count}} taslağın eşleşen çalışma alanı yok",
+      "title": "Taslaklar",
+      "note": "Çalışma alanları artık bu bilgisayarda değil. Taslaklar siz silene kadar bu telefonda kalır.",
+      "actions": "{{name}} taslağı için işlemler",
+      "attachments_one": "{{count}} ek",
+      "attachments_other": "{{count}} ek",
+      "deleteTitle": "Bu taslak silinsin mi?",
+      "deleteMessage": "Geri getirilemez.",
+      "deleteFailed": "Taslak silinemedi",
+      "copyFailed": "Taslak kopyalanamadı"
     }
   },
   "hooks": {

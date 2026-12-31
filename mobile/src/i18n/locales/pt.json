@@ -29,9 +29,11 @@
       "failed": "Não foi possível conectar a esse computador. Tente novamente.",
       "computerOutdated": "Esse computador usa uma versão antiga do APIMes Studio. Atualize-o e tente novamente.",
       "sameTitle": "É o mesmo computador?",
-      "sameMessage": "{{name}} tem uma entrada antiga offline. Ao mesclar, fica a que se conecta, com o nome, os rascunhos e os itens fixados.",
       "sameMerge": "Sim, mesclar",
-      "sameNot": "Não"
+      "sameNot": "Não",
+      "sameOld": "Entrada antiga: {{name}} (offline)",
+      "sameKept": "Entrada mantida: {{name}} (conectada)",
+      "sameMoves": "O nome é mantido, e os rascunhos e itens fixados são movidos. Se os dados deste computador foram apagados, os dos espaços de trabalho antigos podem não aparecer sozinhos."
     },
     "delete": {
       "confirmEmail": "Digite seu e-mail para confirmar",
@@ -3613,6 +3615,21 @@
       "summary": "{{online}} de {{count}} computadores online",
       "showAll": "Todos os computadores",
       "all": "Todos"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} rascunho sem espaço de trabalho correspondente",
+      "notice_many": "{{count}} rascunhos sem espaço de trabalho correspondente",
+      "notice_other": "{{count}} rascunhos sem espaço de trabalho correspondente",
+      "title": "Rascunhos",
+      "note": "Os espaços de trabalho deles não estão mais neste computador. Os rascunhos ficam neste celular até você excluí-los.",
+      "actions": "Ações do rascunho de {{name}}",
+      "attachments_one": "{{count}} anexo",
+      "attachments_many": "{{count}} anexos",
+      "attachments_other": "{{count}} anexos",
+      "deleteTitle": "Excluir este rascunho?",
+      "deleteMessage": "Não é possível recuperá-lo.",
+      "deleteFailed": "Não foi possível excluir o rascunho",
+      "copyFailed": "Não foi possível copiar o rascunho"
     }
   },
   "hooks": {

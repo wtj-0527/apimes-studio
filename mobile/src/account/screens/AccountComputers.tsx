@@ -15,7 +15,6 @@ import { usePhoneAccountOn } from '../phone-account'
 import { phoneComputers } from '../computers/phone-computers'
 import type { RefusedComputer } from '../computers/open-listed-computer'
 import { useOpenComputer, type OpeningComputer } from '../computers/use-open-computer'
-import { SameComputerContent } from './SameComputerQuestion'
 import { computerRefusalMessage } from './computer-refusal-message'
 
 /** The account's computers, read again while the screen is in front. */
@@ -135,7 +134,7 @@ export function AccountComputers({
 }
 
 function OpeningSheet({
-  opening: { name, digits, refusal, same },
+  opening: { name, digits, refusal },
   onScan,
   onClose
 }: {
@@ -146,9 +145,6 @@ function OpeningSheet({
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  if (same) {
-    return <SameComputerContent name={same.name} onAnswer={same.answer} />
-  }
   const waiting = digits
     ? t(
         'account.open.allow',

@@ -249,6 +249,7 @@ export class Computers {
           publicKey: row.public_key,
           ...(row.unavailable ? { unavailable: row.unavailable } : {}),
           ...(row.mark && !row.apart ? { installMark: row.mark } : {}),
+          ...(row.apart ? { copied: true } : {}),
           ...(row.device_key ? { deviceKey: row.device_key } : {}),
           ...(row.opens ? { opensToComputers: true } : {}),
           online: this.online(row),

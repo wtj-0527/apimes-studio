@@ -1,0 +1,74 @@
+{
+  "wiped": {
+    "v": 1,
+    "serverNow": 1,
+    "computers": [
+      {
+        "computerId": "computer-1",
+        "name": "Studio Mac",
+        "platform": "darwin",
+        "publicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+        "installMark": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "online": true,
+        "lastActiveAt": 1
+      },
+      {
+        "computerId": "computer-2",
+        "name": "Studio Mac",
+        "platform": "darwin",
+        "publicKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+        "installMark": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "online": false,
+        "lastActiveAt": 1
+      }
+    ]
+  },
+  "bothOn": {
+    "v": 1,
+    "serverNow": 1,
+    "computers": [
+      {
+        "computerId": "computer-1",
+        "name": "Studio Mac",
+        "platform": "darwin",
+        "publicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+        "copied": true,
+        "online": true,
+        "lastActiveAt": 1
+      },
+      {
+        "computerId": "computer-2",
+        "name": "Studio Mac",
+        "platform": "darwin",
+        "publicKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+        "copied": true,
+        "online": true,
+        "lastActiveAt": 1
+      }
+    ]
+  },
+  "copyOff": {
+    "v": 1,
+    "serverNow": 1,
+    "computers": [
+      {
+        "computerId": "computer-1",
+        "name": "Studio Mac",
+        "platform": "darwin",
+        "publicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
+        "copied": true,
+        "online": true,
+        "lastActiveAt": 1
+      },
+      {
+        "computerId": "computer-2",
+        "name": "Studio Mac",
+        "platform": "darwin",
+        "publicKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
+        "copied": true,
+        "online": false,
+        "lastActiveAt": 1
+      }
+    ]
+  }
+}

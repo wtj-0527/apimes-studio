@@ -6,7 +6,11 @@ import {
 } from '../../session/native-chat/composer/drafts/mobile-native-chat-saved-drafts'
 import { appKey } from '../../storage/app-storage-names'
 import { persistMirrored } from '../../storage/mirrored-storage-keys'
-import { isHostWorkspaceStorageKey, PAGE_STORAGE_MAX_VALUE_CHARS } from './page-storage-keys'
+import {
+  isHostWorkspaceStorageKey,
+  PAGE_STORAGE_MAX_VALUE_CHARS,
+  workspaceOfStorageKey
+} from './page-storage-keys'
 
 function parsed(raw: string): unknown {
   try {
@@ -83,4 +87,10 @@ export async function copyHostPageStorage(fromHostId: string, toHostId: string):
       await persistMirrored(to, next)
     }
   }
+}
+
+/** The workspaces this phone kept anything for on a host. */
+export async function hostWorkspaceIds(hostId: string): Promise<string[]> {
+  const keys = await AsyncStorage.getAllKeys()
+  return keys.flatMap((key) => workspaceOfStorageKey(key, hostId) ?? [])
 }

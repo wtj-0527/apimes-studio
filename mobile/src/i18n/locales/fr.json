@@ -29,9 +29,11 @@
       "failed": "Impossible de se connecter à cet ordinateur. Veuillez réessayer.",
       "computerOutdated": "Cet ordinateur utilise une ancienne version d’APIMes Studio. Mettez-la à jour sur l’ordinateur, puis réessayez.",
       "sameTitle": "Est-ce le même ordinateur ?",
-      "sameMessage": "{{name}} a une ancienne entrée hors ligne. La fusion garde celle qui se connecte, avec son nom, ses brouillons et ses éléments épinglés.",
       "sameMerge": "Oui, fusionner",
-      "sameNot": "Non"
+      "sameNot": "Non",
+      "sameOld": "Ancienne entrée : {{name}} (hors ligne)",
+      "sameKept": "Entrée conservée : {{name}} (connectée)",
+      "sameMoves": "Le nom est conservé, les brouillons et les épingles sont déplacés. Si les données de cet ordinateur ont été effacées, ceux de ses anciens espaces de travail peuvent ne pas s’afficher d’eux-mêmes."
     },
     "delete": {
       "confirmEmail": "Saisissez votre e-mail pour confirmer",
@@ -3613,6 +3615,21 @@
       "summary": "Ordinateurs en ligne : {{online}} sur {{count}}",
       "showAll": "Tous les ordinateurs",
       "all": "Tous"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} brouillon sans espace de travail correspondant",
+      "notice_many": "{{count}} brouillons sans espace de travail correspondant",
+      "notice_other": "{{count}} brouillons sans espace de travail correspondant",
+      "title": "Brouillons",
+      "note": "Leurs espaces de travail ne sont plus sur cet ordinateur. Les brouillons restent sur ce téléphone jusqu’à ce que vous les supprimiez.",
+      "actions": "Actions pour le brouillon de {{name}}",
+      "attachments_one": "{{count}} pièce jointe",
+      "attachments_many": "{{count}} pièces jointes",
+      "attachments_other": "{{count}} pièces jointes",
+      "deleteTitle": "Supprimer ce brouillon ?",
+      "deleteMessage": "Il ne pourra pas être récupéré.",
+      "deleteFailed": "Impossible de supprimer le brouillon",
+      "copyFailed": "Impossible de copier le brouillon"
     }
   },
   "hooks": {

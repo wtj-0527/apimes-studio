@@ -140,6 +140,8 @@ export const ListedComputerSchema = z.object({
   ...ComputerFields,
   // The mark is left out for good once two computers that carry it both ran, such as a copied machine.
   ...ComputerDetails,
+  // Set then, so a reader never takes one for the other by its name either.
+  copied: z.literal(true).optional().catch(undefined),
   online: z.boolean(),
   lastActiveAt: Time
 })

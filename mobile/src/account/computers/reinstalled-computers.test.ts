@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs'
 import { beforeEach, expect, it, vi } from 'vitest'
-import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
-import type { ConnectionState } from '../../transport/connection/connection-state'
+import {
+  ComputersSchema,
+  type ListedComputer
+} from '../../../../src/shared/connector-computer-contract'
 import { OFFICE, offerOf, STUDIO } from '../../test-support/account-cloud-fixture'
 import { pairingRelay } from '../../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
 
@@ -17,7 +20,20 @@ const phone = vi.hoisted(() => ({
     write: async (id: string, value: string) => void phone.shares.files.set(id, value)
   }
 }))
-const cloud = { list: new Array<ListedComputer>() }
+/** Lists the service itself answered; its own test keeps them true. */
+const SERVICE: Record<string, unknown> = JSON.parse(
+  readFileSync(
+    new URL('../../../../cloud/apps/connector/test/copied-computers.json', import.meta.url),
+    'utf8'
+  )
+)
+const answered = (name: 'wiped' | 'bothOn' | 'copyOff') =>
+  ComputersSchema.parse(SERVICE[name]).computers
+const cloud: { list: ListedComputer[]; isAway: boolean; signIn: string | null } = {
+  list: [],
+  isAway: false,
+  signIn: 'sign-in'
+}
 const computer = { isAway: false, installs: new Map<string, object>() }
 
 vi.mock('react-native', () => ({
@@ -50,11 +66,11 @@ vi.mock('expo-file-system', () => ({}))
 vi.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => phone.shares }))
 vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({}))
 vi.mock('../phone-account', () => ({
-  phoneAccount: { load: async () => {}, signInKey: () => 'sign-in', subscribe: () => () => {} }
+  phoneAccount: { load: async () => {}, signInKey: () => cloud.signIn, subscribe: () => () => {} }
 }))
 vi.mock('./computers-service', async (original) => ({
   ...(await original<object>()),
-  listComputers: async () => cloud.list,
+  listComputers: async () => (cloud.isAway ? null : cloud.list),
   askForCode: async () => offerOf(STUDIO.publicKey)
 }))
 vi.mock('../../transport/rpc/direct-rpc-connect', () => ({
@@ -140,33 +156,31 @@ async function phoneWith(...publicKeys: string[]) {
   const byKey = async (publicKey: string) =>
     (await loadHostCatalog()).find((host) => host.publicKeyB64 === publicKey)
   const keys = async () => (await loadHostCatalog()).map((host) => host.publicKeyB64).sort()
-  const asked: string[] = []
-  /** Taps the listed new computer; the old one is not connected. */
-  const tap = async (answer: boolean | null) => {
-    const { openListedComputer } = await import('./open-listed-computer')
-    const { hostId: newId } = (await phoneComputers.known(STUDIO)) ?? {}
-    return finish(
-      openListedComputer(STUDIO, {
-        computers: phoneComputers,
-        connections: {
-          acquire: () => null,
-          release: () => {},
-          getState: (id): ConnectionState => (id === newId ? 'connected' : 'disconnected'),
-          isPairingRejected: () => false,
-          getRelayHostReachability: () => 'unreachable',
-          subscribeHostState: () => () => {},
-          refreshHostClient: () => {}
-        },
-        signal: new AbortController().signal,
-        onAsked: () => {},
-        askSame: async (old) => {
-          asked.push(old)
-          return answer
-        }
-      })
-    )
+  const oldId = (await byKey(OLD_KEY))?.id
+  /** What Home sees: the old one away and every other one connected, until a test says otherwise. */
+  const home = { connected: (id: string) => id !== oldId, away: (id: string) => id === oldId }
+  const seen = {
+    isConnected: (id: string) => home.connected(id),
+    isAway: (id: string) => home.away(id),
+    workspacesOf: (id: string) => (id === oldId ? [{ id: 'repo::/app', name: 'Checkout' }] : [])
   }
-  return { phoneComputers, start, keys, byKey, loadHostCatalog, mutateStoredHosts, asked, tap }
+  /** Reads the account's list, then asks what Home would. */
+  const question = async (list = cloud.list) => {
+    cloud.list = list
+    await phoneComputers.refresh()
+    return phoneComputers.sameQuestion(seen)
+  }
+  return {
+    phoneComputers,
+    start,
+    keys,
+    byKey,
+    loadHostCatalog,
+    mutateStoredHosts,
+    home,
+    seen,
+    question
+  }
 }
 
 /** What a person leaves on the phone for one computer. */
@@ -198,7 +212,7 @@ beforeEach(() => {
   phone.refusesWrite = () => false
   phone.shares.files.clear()
   computer.isAway = false
-  cloud.list = [STUDIO]
+  Object.assign(cloud, { list: answered('wiped'), isAway: false, signIn: 'sign-in' })
   vi.useFakeTimers()
   return () => {
     vi.useRealTimers()
@@ -231,14 +245,18 @@ it('merges two paired entries when their person says so, losing nothing of eithe
   }
   phone.shares.files.set('index', JSON.stringify([chat]))
 
-  // Nothing is merged, or asked for good, while its person has said nothing.
-  expect(await app.tap(null)).toEqual({ status: 'opened', hostId: now.id })
+  const asked = await app.question()
+  expect(asked).toMatchObject({ kept: { name: 'Studio Mac' }, old: { name: 'My studio' } })
   expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
-
-  expect(await app.tap(true)).toEqual({ status: 'opened', hostId: now.id })
-  expect(app.asked).toEqual(['My studio', 'My studio'])
+  expect(await app.phoneComputers.merge(asked!, app.seen)).toBe(true)
   expect(await app.loadHostCatalog()).toMatchObject([
-    { id: now.id, publicKeyB64: NEW_KEY, name: 'My studio', credentialStatus: 'ready' }
+    {
+      id: now.id,
+      publicKeyB64: NEW_KEY,
+      name: 'My studio',
+      credentialStatus: 'ready',
+      formerWorkspaces: [{ id: 'repo::/app', name: 'Checkout' }]
+    }
   ])
   expect(work.draftOf(now.id)).toBe('a newer one\nhalf a message')
   expect(work.pinsOf(now.id)).toEqual(['repo::/new', 'repo::/app'])
@@ -248,11 +266,7 @@ it('merges two paired entries when their person says so, losing nothing of eithe
   expect(JSON.parse(phone.shares.files.get('index')!)).toMatchObject([{ hostId: now.id }])
   // The entry it left in the account's list isn't offered as another computer.
   const { computersToConnect } = await import('./computers-to-connect')
-  const offered = computersToConnect(
-    [STUDIO, { ...OFFICE, online: false }],
-    await app.loadHostCatalog()
-  )
-  expect(offered).toEqual([])
+  expect(computersToConnect(answered('wiped'), await app.loadHostCatalog())).toEqual([])
 })
 
 it('keeps both entries until every pin and draft has moved, and goes on after a restart', async () => {
@@ -262,60 +276,129 @@ it('keeps both entries until every pin and draft has moved, and goes on after a 
   const { HOME_BOT_PINS_KEY } = await import('../../home/bots/home-bot-pins')
   phone.storage.set(HOME_BOT_PINS_KEY, JSON.stringify({ keys: [`${old.id}\nlocal\nbot-1`] }))
   phone.refusesWrite = (key) => key === HOME_BOT_PINS_KEY
-  expect(await app.tap(true)).toEqual({ status: 'opened', hostId: now.id })
+  const asked = await app.question()
+  await expect(app.phoneComputers.merge(asked!, app.seen)).rejects.toThrow('could not be moved')
   expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
   expect([work.draftOf(old.id), work.pinsOf(old.id)]).toEqual(['half a message', ['repo::/app']])
 
   phone.refusesWrite = () => false
-  app.start()
-  await vi.waitFor(async () => expect(await app.keys()).toEqual([NEW_KEY]))
+  // Until the new one is connected again, nothing can be told, so it waits.
+  app.home.connected = () => false
+  await app.phoneComputers.resumeMerges(app.seen)
+  expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
+  app.home.connected = (id) => id === now.id
+  await app.phoneComputers.resumeMerges(app.seen)
+  expect(await app.keys()).toEqual([NEW_KEY])
   expect([work.draftOf(now.id), work.pinsOf(now.id)]).toEqual(['half a message', ['repo::/app']])
   expect(JSON.parse(phone.storage.get(HOME_BOT_PINS_KEY)!).keys).toEqual([
     `${now.id}\nlocal\nbot-1`
   ])
 })
 
-it('asks about a computer opened anew only once it is in, and never again after a no', async () => {
-  const app = await phoneWith(OLD_KEY)
-  computer.isAway = true
-  expect(await app.tap(true)).toEqual({ status: 'failed' })
-  expect([app.asked, await app.keys()]).toEqual([[], [OLD_KEY]])
-  computer.isAway = false
-  await app.tap(false)
-  await app.tap(true)
-  expect(app.asked).toHaveLength(1)
-  expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
-  const isNew = (id: string) => id !== oldId
-  const oldId = (await app.byKey(OLD_KEY))!.id
-  expect(await app.phoneComputers.sameQuestion(isNew, () => true)).toBeNull()
+it('never asks about a copy of a machine, whatever the phone saw of it first', async () => {
+  // The service told them apart before this phone was ever online.
+  const late = await phoneWith(OLD_KEY, NEW_KEY)
+  expect(await late.question(answered('copyOff'))).toBeNull()
+  cloud.signIn = null
+  late.start()
+  expect(await late.phoneComputers.sameQuestion(late.seen)).toBeNull()
+  cloud.signIn = 'sign-in'
+  // An older service only stops sending the mark, so the phone keeps that both ran at once.
+  const unsaid = (list: ListedComputer[]) => list.map((row) => ({ ...row, copied: undefined }))
+  vi.resetModules()
+  phone.keychain.clear()
+  phone.storage.clear()
+  const early = await phoneWith(OLD_KEY, NEW_KEY)
+  expect(await early.question(unsaid(answered('bothOn')))).toBeNull()
+  expect(await early.question(unsaid(answered('copyOff')))).toBeNull()
+  expect(await early.question(answered('wiped'))).toBeNull()
 })
 
-it('never merges by itself, nor takes a copied machine that ran beside this one', async () => {
-  const MARK = 'a'.repeat(64)
+it('keeps two apart for good once both were connected to this phone', async () => {
   const app = await phoneWith(OLD_KEY, NEW_KEY)
-  const oldId = (await app.byKey(OLD_KEY))!.id
-  const question = () =>
-    app.phoneComputers.sameQuestion(
-      (id) => id !== oldId,
-      (id) => id === oldId
-    )
-  const list = async (...computers: ListedComputer[]) => {
-    cloud.list = computers
-    await app.phoneComputers.refresh()
-    await vi.advanceTimersByTimeAsync(0)
-  }
-  const [now, was] = [
-    { ...STUDIO, installMark: MARK },
-    { ...OFFICE, installMark: MARK }
+  cloud.signIn = null
+  app.start()
+  const { connected } = app.home
+  app.home.connected = () => true
+  expect(await app.phoneComputers.sameQuestion(app.seen)).toBeNull()
+  app.home.connected = connected
+  expect(await app.phoneComputers.sameQuestion(app.seen)).toBeNull()
+})
+
+it('asks nothing until the account says what it knows, nor again after a no', async () => {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  expect(await app.phoneComputers.sameQuestion(app.seen)).toBeNull()
+  cloud.isAway = true
+  expect(await app.question()).toBeNull()
+  cloud.isAway = false
+  const { connected } = app.home
+  // Opened is not yet connected.
+  app.home.connected = () => false
+  expect(await app.question()).toBeNull()
+  app.home.connected = connected
+  const asked = await app.question()
+  expect(asked).not.toBeNull()
+  await app.phoneComputers.keepApart(asked!)
+  expect(await app.question()).toBeNull()
+})
+
+const CHANGES: [string, (app: Awaited<ReturnType<typeof phoneWith>>) => unknown][] = [
+  ['the old one connected', (app) => (app.home.connected = () => true)],
+  ['the new one left', (app) => (app.home.connected = () => false)],
+  ['the service now knows two copies', () => (cloud.list = answered('copyOff'))],
+  ['both are online', () => (cloud.list = answered('bothOn'))],
+  ['the account can no longer be asked', () => (cloud.isAway = true)],
+  [
+    'the old entry has another key',
+    (app) =>
+      app.mutateStoredHosts((hosts) =>
+        hosts.map((host) =>
+          host.publicKeyB64 === OLD_KEY
+            ? { ...host, publicKeyB64: Buffer.alloc(32, 9).toString('base64') }
+            : host
+        )
+      )
   ]
-  // One seen running after the other was may be a wiped computer, so its person is asked.
-  await list({ ...was, online: false }, now)
-  expect(await question()).toMatchObject({ earlier: { hostId: oldId } })
+]
+
+it.each(CHANGES)('merges nothing on a yes when %s meanwhile', async (_name, change) => {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  const asked = (await app.question())!
+  await change(app)
+  expect(await app.phoneComputers.merge(asked, app.seen)).toBe(false)
+  expect(await app.keys()).toHaveLength(2)
+  expect((await app.byKey(NEW_KEY))?.merging).toBeUndefined()
+})
+
+it.each(CHANGES)('goes on with no broken off merge when %s meanwhile', async (_name, change) => {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  const work = await leaveWorkOn((await app.byKey(OLD_KEY))!.id)
+  const asked = (await app.question())!
+  const { HOME_BOT_PINS_KEY } = await import('../../home/bots/home-bot-pins')
+  phone.storage.set(HOME_BOT_PINS_KEY, JSON.stringify({ keys: [`${asked.old.hostId}\nlocal\nb`] }))
+  phone.refusesWrite = (key) => key === HOME_BOT_PINS_KEY
+  await expect(app.phoneComputers.merge(asked, app.seen)).rejects.toThrow('could not be moved')
+  phone.refusesWrite = () => false
+  await change(app)
+  await app.phoneComputers.refresh()
+  await app.phoneComputers.resumeMerges(app.seen)
+  expect(await app.keys()).toHaveLength(2)
+  expect(work.draftOf(asked.old.hostId)).toBe('half a message')
+})
+
+it('leaves both when the old one comes back while its drafts are moving', async () => {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  await leaveWorkOn((await app.byKey(OLD_KEY))!.id)
+  const asked = (await app.question())!
+  phone.refusesWrite = (key) => {
+    if (key.includes(asked.kept.hostId)) {
+      app.home.connected = () => true
+    }
+    return false
+  }
+  expect(await app.phoneComputers.merge(asked, app.seen)).toBe(false)
   expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
-  // Both running once settles it for good.
-  await list(was, now)
-  await list(now)
-  expect(await question()).toBeNull()
+  expect((await app.byKey(NEW_KEY))?.merging).toBeUndefined()
 })
 
 it('goes on with sealed drafts of a merged entry, the newer one first', async () => {

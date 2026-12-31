@@ -25,7 +25,7 @@ const entrySchema = z.object({
   filePath: z.string().default(''),
   refreshedAt: z.number().default(0)
 })
-const parseIndexEntries = (value: unknown): MarkdownDraftIndexEntry[] =>
+export const parseIndexEntries = (value: unknown): MarkdownDraftIndexEntry[] =>
   Array.isArray(value)
     ? value.flatMap((item) => {
         const entry = entrySchema.safeParse(item)

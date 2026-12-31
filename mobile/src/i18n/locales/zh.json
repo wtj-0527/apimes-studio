@@ -3446,6 +3446,19 @@
       "summary": "{{online}} 台电脑在线，共 {{count}} 台",
       "all": "全部",
       "showAll": "全部电脑"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} 条草稿没有对应的工作区",
+      "notice_other": "{{count}} 条草稿没有对应的工作区",
+      "title": "草稿",
+      "note": "这些草稿的工作区已不在这台电脑上。删除之前，草稿会一直留在这部手机上。",
+      "actions": "来自 {{name}} 的草稿的操作",
+      "attachments_one": "{{count}} 个附件",
+      "attachments_other": "{{count}} 个附件",
+      "deleteTitle": "删除这条草稿？",
+      "deleteMessage": "删除后无法恢复。",
+      "deleteFailed": "无法删除这条草稿",
+      "copyFailed": "无法复制这条草稿"
     }
   },
   "hooks": {
@@ -10989,9 +11002,11 @@
     "open": {
       "computerOutdated": "那台电脑上的 APIMes Studio 版本较旧。请先在电脑上更新，再试一次。",
       "sameTitle": "这是同一台电脑吗？",
-      "sameMessage": "“{{name}}”有一条离线的旧记录。合并后只保留能连接的这条，名称、草稿和置顶会留下。",
       "sameMerge": "是，合并",
-      "sameNot": "不是"
+      "sameNot": "不是",
+      "sameOld": "旧记录：{{name}}（离线）",
+      "sameKept": "保留的记录：{{name}}（已连接）",
+      "sameMoves": "名称会保留，草稿和置顶会搬过去。如果这台电脑的数据清空过，旧工作区的草稿和置顶可能不会自动显示。"
     },
     "unsentSignOut": {
       "title": "仅在这台手机上退出了登录",

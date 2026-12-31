@@ -3,8 +3,18 @@ import { createListenerSet } from '../../../../src/shared/collections/listener-s
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
 import { isLeftover, loadStoredHostProfiles } from '../../host-catalog/host-metadata-store'
-import { keepHostApart, learnInstallMarks } from '../../host-catalog/host-install-marks'
-import { mergeHosts, resumeHostMerges } from '../../host-catalog/host-merge'
+import {
+  areApart,
+  keepHostApart,
+  learnConnectedHosts,
+  learnListedComputers
+} from '../../host-catalog/host-install-marks'
+import {
+  mergeHosts,
+  resumeHostMerges,
+  type HostPair,
+  type MergeContext
+} from '../../host-catalog/host-merge'
 import type { StoredHostProfile } from '../../host-catalog/host-profile'
 import { loadHostCatalog, loadKeptHosts } from '../../host-catalog/host-store'
 import type { PairingOffer } from '../../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
@@ -29,10 +39,10 @@ export type OpenResult = { status: 'opened'; hostId: string } | { status: OpenRe
 type Opened = Extract<OpenResult, { status: 'opened' }>
 export type KnownHost = Opened & { bySignIn: boolean }
 
-/** An offline host that may be the same computer as one that connects, which its person decides. */
-export type EarlierHost = { hostId: string; name: string }
-/** Two hosts on this phone that may be one computer. */
-export type SameQuestion = { hostId: string; publicKey: string; earlier: EarlierHost }
+/** A host that connects and an offline one that may be the same computer, which its person decides. */
+export type SameQuestion = HostPair & { kept: { name: string }; old: { name: string } }
+/** What Home sees of the hosts right now. `isAway`: tried, and not reached. */
+export type HostsSeen = { isConnected: IsHost; isAway: IsHost } & Pick<MergeContext, 'workspacesOf'>
 
 type OnHost = (hostId: string) => Promise<void>
 type OnMerged = (hostId: string) => Promise<void>
@@ -59,15 +69,15 @@ export type PhoneComputers = {
     /** The computer no longer takes the pairing this phone has, so it is asked again. */
     again?: boolean
   ) => Promise<OpenResult>
-  /** The offline host this computer may have been before its data was wiped, or null. */
-  earlier: (computer: ListedComputer, isConnected: IsHost) => Promise<EarlierHost | null>
-  /** The first two hosts here that may be one computer. `isAway`: tried, and not reached. */
-  sameQuestion: (isConnected: IsHost, isAway: IsHost) => Promise<SameQuestion | null>
+  /** The first two hosts here that may be one computer. */
+  sameQuestion: (seen: HostsSeen) => Promise<SameQuestion | null>
   /** Never asks again whether these two are one. */
-  keepApart: (computer: Pick<ListedComputer, 'publicKey'>, hostId: string) => Promise<void>
+  keepApart: (question: SameQuestion) => Promise<void>
   /** Moves the old host's name, drafts and pins to the one that connects and takes the old one off.
-   *  Broken off, both stay and it goes on by itself later. */
-  merge: (hostId: string, earlier: EarlierHost) => Promise<void>
+   *  False, with both kept, once anything asked about has changed. */
+  merge: (question: SameQuestion, seen: HostsSeen) => Promise<boolean>
+  /** Goes on with merges that were broken off, under the same conditions. */
+  resumeMerges: (seen: HostsSeen) => Promise<void>
   /** Forgets the pairing of a computer the sign-in opened that no longer takes this phone: listed by the
    *  account, a tap there asks it afresh. `isRefused` is asked again right before. `byComputer`: it said
    *  so itself, which counts even while the list can't be had. */
@@ -85,48 +95,34 @@ const OFF: PhoneComputers = {
   find: async () => null,
   known: async () => null,
   open: async () => ({ status: 'failed' }),
-  earlier: async () => null,
   sameQuestion: async () => null,
   keepApart: async () => {},
-  merge: async () => {},
+  merge: async () => false,
+  resumeMerges: async () => {},
   forgetRefused: async () => {},
   start: () => () => {}
 }
 
-type Described = { publicKey: string; name: string; platform?: string; installMark?: string }
-
 const systemName = (host: StoredHostProfile) => host.lastKnownMachineName ?? host.name
 
-/** The one old host that has this computer's mark, or its name and system where one has no mark. */
+/** The one other host with this one's mark, or its name and system where one has no mark. */
 function onlyAlike(
-  computer: Described,
-  hosts: readonly StoredHostProfile[],
-  isAway: (host: StoredHostProfile) => boolean
-): EarlierHost | null {
-  const own = hosts.find((host) => host.publicKeyB64 === computer.publicKey)
-  const others = hosts.filter(
-    (host) =>
-      host !== own &&
-      !host.apartFrom?.includes(computer.publicKey) &&
-      !own?.apartFrom?.includes(host.publicKeyB64)
-  )
-  const marked = others.filter(
-    (host) => host.installMark && host.installMark === computer.installMark
-  )
+  host: StoredHostProfile,
+  hosts: readonly StoredHostProfile[]
+): StoredHostProfile | null {
+  const others = hosts.filter((one) => one !== host && !areApart(one, host))
+  const marked = others.filter((one) => one.installMark && one.installMark === host.installMark)
   const alike =
     marked.length > 0
       ? marked
       : others.filter(
-          (host) =>
-            !(host.installMark && computer.installMark) &&
-            computer.platform !== undefined &&
-            host.lastKnownHostPlatform === computer.platform &&
-            systemName(host) === computer.name
+          (one) =>
+            !(one.installMark && host.installMark) &&
+            host.lastKnownHostPlatform !== undefined &&
+            one.lastKnownHostPlatform === host.lastKnownHostPlatform &&
+            systemName(one) === systemName(host)
         )
-  const [host] = alike
-  return host && alike.length === 1 && !host.userDisconnected && isAway(host)
-    ? { hostId: host.id, name: host.name }
-    : null
+  return alike.length === 1 && !alike[0]!.userDisconnected ? alike[0]! : null
 }
 
 const opened = ({ hostId }: KnownHost): Opened => ({ status: 'opened', hostId })
@@ -194,11 +190,13 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   function refresh(): Promise<void> {
     const askedBy = signIn
     refreshing ??= listComputers(serviceUrl, account)
-      .then((computers) => {
+      .then(async (computers) => {
+        if (computers && askedBy === signIn) {
+          // First, so nobody is asked about two that this list tells apart.
+          await learnListedComputers(computers).catch(() => {})
+        }
         if (askedBy && askedBy === signIn) {
           show(computers ? { computers, list: 'listed' } : { ...state, list: 'unreachable' })
-          void learnInstallMarks(computers ?? []).catch(() => {})
-          void resumeHostMerges(removeMerged).catch(() => {})
         }
       })
       .finally(() => {
@@ -217,35 +215,56 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   const isListedOnline = ({ publicKeyB64 }: StoredHostProfile) =>
     state.computers.some(({ publicKey, online }) => online && publicKey === publicKeyB64)
 
-  async function earlier(
-    computer: ListedComputer,
-    isConnected: IsHost
-  ): Promise<EarlierHost | null> {
-    return onlyAlike(
-      computer,
-      await loadKeptHosts(),
-      (host) => !isConnected(host.id) && !isListedOnline(host)
-    )
+  /** What the account and the connections say of two hosts now. */
+  function checkPair(
+    { isConnected, isAway }: HostsSeen,
+    kept: StoredHostProfile,
+    old: StoredHostProfile
+  ): 'same' | 'wait' | 'apart' {
+    const listed = (host: StoredHostProfile) =>
+      state.computers.find(({ publicKey }) => publicKey === host.publicKeyB64)
+    if (
+      areApart(kept, old) ||
+      listed(kept)?.copied ||
+      listed(old)?.copied ||
+      isListedOnline(old) ||
+      isConnected(old.id)
+    ) {
+      return 'apart'
+    }
+    // Signed in, the account may know the two for copies of one machine.
+    const isTold = account.signInKey() === null || state.list === 'listed'
+    return isTold && isConnected(kept.id) && isAway(old.id) ? 'same' : 'wait'
   }
 
-  async function sameQuestion(isConnected: IsHost, isAway: IsHost): Promise<SameQuestion | null> {
+  const mergeContext = (seen: HostsSeen): MergeContext => ({
+    check: (kept, old) => checkPair(seen, kept, old),
+    workspacesOf: seen.workspacesOf,
+    remove: removeMerged
+  })
+
+  async function sameQuestion(seen: HostsSeen): Promise<SameQuestion | null> {
+    const connected = (await loadKeptHosts()).filter(({ id }) => seen.isConnected(id))
+    await learnConnectedHosts(connected.map(({ id }) => id))
     const hosts = await loadKeptHosts()
-    for (const host of hosts.filter(({ id }) => isConnected(id))) {
-      const found = onlyAlike(
-        {
-          publicKey: host.publicKeyB64,
-          name: systemName(host),
-          platform: host.lastKnownHostPlatform,
-          installMark: host.installMark
-        },
-        hosts,
-        (one) => isAway(one.id) && !isListedOnline(one)
-      )
-      if (found) {
-        return { hostId: host.id, publicKey: host.publicKeyB64, earlier: found }
+    const asked = ({ id, publicKeyB64, name }: StoredHostProfile) => ({
+      hostId: id,
+      publicKey: publicKeyB64,
+      name
+    })
+    for (const kept of hosts) {
+      const old = kept.merging ? null : onlyAlike(kept, hosts)
+      if (old && checkPair(seen, kept, old) === 'same') {
+        return { kept: asked(kept), old: asked(old) }
       }
     }
     return null
+  }
+
+  async function merge(question: SameQuestion, seen: HostsSeen): Promise<boolean> {
+    // The answer may come long after the list it was asked on.
+    await refresh()
+    return mergeHosts(question, mergeContext(seen))
   }
 
   async function pair(
@@ -383,17 +402,16 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     refresh,
     find,
     known,
-    earlier,
     sameQuestion,
-    keepApart: ({ publicKey }, hostId) => keepHostApart(hostId, publicKey),
-    merge: (hostId, old) => mergeHosts(hostId, old.hostId, removeMerged),
+    keepApart: ({ kept, old }) => keepHostApart(old.hostId, kept.publicKey),
+    merge,
+    resumeMerges: (seen) => resumeHostMerges(mergeContext(seen)),
     open,
     forgetRefused,
     start: (remove, forget, merged = removeMerged) => {
       removeHost = remove
       forgetPairing = forget
       removeMerged = merged
-      void resumeHostMerges(removeMerged).catch(() => {})
       follow()
       const stops = [account.subscribe(follow), subscribeRunningScans(followScan)]
       return () => stops.forEach((stop) => stop())

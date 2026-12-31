@@ -147,7 +147,9 @@ const ListedComputerSchema = lazyZodSchema(() =>
     lastActiveAt: Time,
     installMark: InstallMark.optional().catch(undefined),
     deviceKey: DeviceKey.optional().catch(undefined),
-    opensToComputers: z.literal(true).optional().catch(undefined)
+    opensToComputers: z.literal(true).optional().catch(undefined),
+    // Two computers with its mark both ran, so it is never another one after its data was wiped.
+    copied: z.literal(true).optional().catch(undefined)
   })
 )
 

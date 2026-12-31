@@ -29,9 +29,11 @@
       "failed": "No se pudo conectar con ese equipo. Inténtalo de nuevo.",
       "computerOutdated": "Ese equipo usa una versión antigua de APIMes Studio. Actualízala allí e inténtalo de nuevo.",
       "sameTitle": "¿Es el mismo equipo?",
-      "sameMessage": "{{name}} tiene una entrada antigua sin conexión. Al combinarlas se conserva la que se conecta, con su nombre, borradores y elementos fijados.",
       "sameMerge": "Sí, combinar",
-      "sameNot": "No"
+      "sameNot": "No",
+      "sameOld": "Entrada antigua: {{name}} (sin conexión)",
+      "sameKept": "Entrada que se conserva: {{name}} (conectada)",
+      "sameMoves": "Se conserva el nombre y se trasladan los borradores y los elementos fijados. Si se borraron los datos de este equipo, los de sus espacios de trabajo antiguos quizá no aparezcan solos."
     },
     "delete": {
       "confirmEmail": "Escribe tu correo electrónico para confirmar",
@@ -3613,6 +3615,21 @@
       "summary": "{{online}} de {{count}} equipos en línea",
       "showAll": "Todos los equipos",
       "all": "Todos"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} borrador sin espacio de trabajo correspondiente",
+      "notice_many": "{{count}} borradores sin espacio de trabajo correspondiente",
+      "notice_other": "{{count}} borradores sin espacio de trabajo correspondiente",
+      "title": "Borradores",
+      "note": "Sus espacios de trabajo ya no están en este equipo. Los borradores se quedan en este teléfono hasta que los elimines.",
+      "actions": "Acciones del borrador de {{name}}",
+      "attachments_one": "{{count}} adjunto",
+      "attachments_many": "{{count}} adjuntos",
+      "attachments_other": "{{count}} adjuntos",
+      "deleteTitle": "¿Eliminar este borrador?",
+      "deleteMessage": "No se puede recuperar.",
+      "deleteFailed": "No se pudo eliminar el borrador",
+      "copyFailed": "No se pudo copiar el borrador"
     }
   },
   "hooks": {

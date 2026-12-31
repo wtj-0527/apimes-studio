@@ -1155,6 +1155,19 @@
       "summary": "{{online}} of {{count}} computers online",
       "showAll": "All computers",
       "all": "All"
+    },
+    "lostDrafts": {
+      "attachments_one": "{{count}} attachment",
+      "attachments_other": "{{count}} attachments",
+      "actions": "Actions for the draft from {{name}}",
+      "deleteTitle": "Delete this draft?",
+      "deleteMessage": "It can’t be brought back.",
+      "deleteFailed": "Couldn’t delete the draft",
+      "title": "Drafts",
+      "copyFailed": "Couldn’t copy the draft",
+      "note": "Their workspaces are no longer on this computer. Drafts stay on this phone until you delete them.",
+      "notice_one": "{{count}} draft has no matching workspace",
+      "notice_other": "{{count}} drafts have no matching workspace"
     }
   },
   "hooks": {
@@ -11052,9 +11065,11 @@
       "failed": "Couldn’t connect to that computer. Please try again.",
       "computerOutdated": "That computer runs an older APIMes Studio. Update it there, then try again.",
       "sameTitle": "Is this the same computer?",
-      "sameMessage": "{{name}} has an old offline entry. Merging keeps the one that connects, with its name, drafts and pins.",
       "sameMerge": "Yes, merge",
-      "sameNot": "No"
+      "sameNot": "No",
+      "sameOld": "Old entry: {{name}} (offline)",
+      "sameKept": "Entry to keep: {{name}} (connected)",
+      "sameMoves": "Merging keeps the name and moves drafts and pins over. If this computer’s data was cleared, those from its old workspaces may not show by themselves."
     },
     "delete": {
       "confirmEmail": "Type your email to confirm",
