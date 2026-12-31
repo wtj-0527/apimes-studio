@@ -144,7 +144,11 @@ export function desktopConnectorCredentials(
     mintFor: (account, claimTrial) =>
       desktopConnectorTokenMint(authConfig, userDataPath, account, globalThis.fetch, claimTrial),
     signIn: {
-      call: (operation) => cloudCall((accessToken) => operation(accessToken)),
+      // Older auth services issue no pass; the access token would then be the only way in.
+      call: (operation) =>
+        cloudCall((accessToken, _origin, session) =>
+          operation(session.connectorPass?.token ?? accessToken)
+        ),
       machineId: () => loadOrCreateHostInstallationId(userDataPath),
       // The session's usual refresh runs first if its access token is about to expire.
       freshWakeToken: async () => {

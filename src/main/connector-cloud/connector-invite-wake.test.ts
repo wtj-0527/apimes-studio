@@ -58,6 +58,9 @@ let wake: FakeWakeSockets
 // What the auth service and the connector's shares route do and saw.
 let cloud: {
   issuesWakeTokens: boolean
+  issuesPasses: boolean
+  // The connector refuses every token.
+  refusesAll: boolean
   // The rollout's switch: off, a sign-in read carries no wake URL.
   sendsWakeUrl: boolean
   refreshes: Record<string, unknown>[]
@@ -77,6 +80,9 @@ const fetchImpl: typeof globalThis.fetch = async (input, init) => {
       expiresAt: Date.now() + HOUR_MS,
       cloud: cloudSummary,
       capabilities: { flags: {}, refreshedAt: 1 },
+      ...(cloud.issuesPasses
+        ? { connectorPass: { token: `pass-${n}`, expiresAt: Date.now() + HOUR_MS } }
+        : {}),
       ...(cloud.issuesWakeTokens && body.machineId
         ? { wakeToken: { token: `wake-${n}`, expiresAt: Date.now() + HOUR_MS + 15 * MINUTE_MS } }
         : {})
@@ -100,6 +106,9 @@ const fetchImpl: typeof globalThis.fetch = async (input, init) => {
     const headers = new Headers(init?.headers)
     const token = headers.get('authorization')?.slice('Bearer '.length) ?? null
     cloud.mineReads.push({ token, machineId: headers.get('x-orca-machine-id') })
+    if (cloud.refusesAll) {
+      return new Response(null, { status: 401 })
+    }
     // The wake URL rides only on a read made with the sign-in token, as the rollout sends it.
     const signIn = token?.startsWith('access-') === true
     return Response.json(
@@ -170,7 +179,15 @@ beforeEach(() => {
   })
   fake = new FakeConnectorCloud()
   wake = new FakeWakeSockets()
-  cloud = { issuesWakeTokens: true, sendsWakeUrl: true, refreshes: [], signIns: [], mineReads: [] }
+  cloud = {
+    issuesWakeTokens: true,
+    issuesPasses: false,
+    refusesAll: false,
+    sendsWakeUrl: true,
+    refreshes: [],
+    signIns: [],
+    mineReads: []
+  }
   // Signed in before this build: a session with no wake token, about to expire.
   const profileId = ensureActiveOrcaProfile(userDataPath).profile.id
   signInCloudSession(profileId, userDataPath, {
@@ -282,6 +299,23 @@ describe('the invite wake on a desktop with no connector', () => {
     expect(wake.dialed).toHaveLength(0)
     hosts.stop()
   })
+})
+
+it('never sends the access token to a connector that refuses the pass, until the service issues none', async () => {
+  cloud.issuesPasses = true
+  cloud.refusesAll = true
+  const { connector } = setUp({ connector: false })
+  const read = () => connector.invites.callComputers(MINE, undefined, z.unknown(), { method: 'GET' })
+  const tokens = () => cloud.mineReads.map(({ token }) => token)
+  expect(await read()).toMatchObject({ ok: false, status: 401 })
+  expect(await read()).toMatchObject({ ok: false, status: 401 })
+  expect(tokens()).toEqual(['pass-1', 'pass-2', 'pass-2'])
+  // The sign-in service went back to a version without passes: the next refresh drops the last one.
+  cloud.issuesPasses = false
+  cloud.refusesAll = false
+  await vi.advanceTimersByTimeAsync(HOUR_MS)
+  expect(await read()).toMatchObject({ ok: true })
+  expect(tokens().at(-1)).toBe('access-3')
 })
 
 /** A desktop with no connector whose invite socket is open after its first read. */

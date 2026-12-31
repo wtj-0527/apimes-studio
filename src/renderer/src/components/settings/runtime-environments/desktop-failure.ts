@@ -12,6 +12,11 @@ export function useDesktopFailure(error?: string, name?: string) {
     case 'pending':
     case 'approved':
       return ''
+    case 'computer_not_found':
+      return t(
+        'desktopAccess.notFound',
+        'This computer wasn’t found, so nothing was removed. Check the list again.'
+      )
     case 'storage':
       return t('desktopAccess.storage', 'Unlock secure storage and try again.')
     case 'denied':
@@ -81,6 +86,18 @@ function openFailure(t: Translate, error: string, name: string): string | null {
       )
     case 'too_many':
       return t('desktopAccess.tooMany', 'Too many tries. Wait 10 minutes, then try again.')
+    case 'device_unproven':
+    case 'sign_in_again':
+      return t(
+        'desktopAccess.signInAgainFirst',
+        'Sign in again on this computer first, or use a pairing code.'
+      )
+    case 'host_unproven':
+      return t(
+        'desktopAccess.signInAgainThere',
+        'Sign in to APIMes Studio again on {{name}} first, or use a pairing code.',
+        { name }
+      )
     case 'trial_needed':
       return t(
         'desktopAccess.trialNeeded',

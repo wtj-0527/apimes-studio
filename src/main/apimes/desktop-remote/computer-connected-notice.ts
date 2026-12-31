@@ -8,8 +8,8 @@ import { showDesktopNotification } from '../../notifications/desktop-notificatio
 import type { Grant } from './desktop-api'
 
 /** Tells whoever is at this computer that another one connected without anyone allowing it here. */
-export function announceComputer({ grantId, name }: Grant): void {
-  const computer: ConnectedComputer = { id: grantId, name: readableName(name) }
+export function announceComputer({ deviceKey, name }: Grant): void {
+  const computer: ConnectedComputer = { id: deviceKey, name: readableName(name) }
   const windows = BrowserWindow.getAllWindows().filter((window) => !window.isDestroyed())
   for (const window of windows) {
     window.webContents.send(COMPUTER_CONNECTED_CHANNEL, computer)

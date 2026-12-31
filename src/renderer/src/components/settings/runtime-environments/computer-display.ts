@@ -1,3 +1,4 @@
+import type { DesktopView } from '#shared/apimes/desktop-remote'
 import { translate } from '@/i18n/i18n'
 import {
   compareAppVersions,
@@ -45,6 +46,10 @@ export function computerName(
     ? t('desktopAccess.platform', '{{platform}} computer', { platform: label })
     : t('desktopAccess.computer', 'Computer')
 }
+/** The computers connected with this one in either direction, each once. */
+export const connectedNames = (devices: DesktopView['devices'] = [], t: Translate) => [
+  ...new Set(devices.map((d) => computerName(d.name, d.machineName, undefined, undefined, t)))
+]
 export function computerVersion(version: string | null | undefined, t: Translate) {
   if (!version) {
     return null

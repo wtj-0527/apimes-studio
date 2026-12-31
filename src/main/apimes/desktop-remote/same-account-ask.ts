@@ -24,6 +24,8 @@ const AskPayload = lazyZodSchema(() =>
       .string()
       .regex(/^[a-f0-9]{64}$/)
       .optional(),
+    /** The website's word that the signing key is a sign-in's of this account. */
+    pass: z.string().min(1).max(3000).optional(),
     name: z.string().max(200)
   })
 )

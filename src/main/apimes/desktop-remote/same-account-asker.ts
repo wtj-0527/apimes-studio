@@ -55,7 +55,7 @@ export async function askForCode(
   api: Pick<DesktopApi, 'publicKey' | 'sign' | 'userId'>,
   call: CallComputers,
   computer: ListedComputer,
-  own: { name: string; mark?: string; trial: boolean },
+  own: { name: string; mark?: string; trial: boolean; pass: string },
   cancelled: AbortSignal
 ): Promise<string> {
   const { encodeBase64, generateKeyPair } = NODE_PAIRED_E2EE_PRIMITIVES

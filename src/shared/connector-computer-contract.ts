@@ -44,6 +44,8 @@ export type ComputerRefusal =
   | 'too_many'
   | 'trial_needed'
   | 'studio_plan_required'
+  | 'device_unproven'
+  | 'host_unproven'
 
 // Merges rows and never authorizes: the same for one install's data folder after it is wiped.
 const InstallMark = lazyZodSchema(() => z.string().regex(/^[a-f0-9]{64}$/))

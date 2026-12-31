@@ -25,7 +25,7 @@ export async function leaveAccount(
   if (machineId) {
     await requestConnector(
       {
-        token: session.accessToken,
+        token: session.connectorPass?.token ?? session.accessToken,
         fetchImpl,
         timeoutMs: TIMEOUT_MS,
         method: 'DELETE',

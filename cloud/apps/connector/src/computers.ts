@@ -42,31 +42,6 @@ type Ask = {
 type Row = Record<string, unknown>
 type Details = Pick<ComputerRegisterRequest, 'installMark' | 'deviceKey' | 'opensToComputers'>
 
-/** The account's rows without the older ones of a computer whose data was wiped: the same mark, on none
- *  that is still running. Marks two running computers share are taken off both. */
-function withoutReplaced(rows: Row[], online: (row: Row) => boolean): Row[] {
-  const newest = new Map<unknown, Row>()
-  const shared = new Set<unknown>()
-  for (const row of rows) {
-    const first = newest.get(row.mark)
-    if (row.mark === null || !first) {
-      newest.set(row.mark, row)
-    } else if (online(row)) {
-      shared.add(row.mark)
-    }
-    if (row.apart) {
-      shared.add(row.mark)
-    }
-  }
-  return rows.flatMap((row) =>
-    row.mark === null || shared.has(row.mark)
-      ? [{ ...row, mark: null }]
-      : newest.get(row.mark) === row
-        ? [row]
-        : []
-  )
-}
-
 /** An account's computers, and its signed-in phones' asks to open one. The computer decides. */
 export class Computers {
   // Only in memory: an ask lives two minutes, and carries a phone's pass.
@@ -81,7 +56,7 @@ export class Computers {
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS computer_sessions(computer TEXT PRIMARY KEY,session TEXT NOT NULL)'
     )
-    // apart: another computer with this mark runs too, so the mark no longer tells them apart.
+    // apart: another computer with this mark ran too, so the mark says nothing about either, for good.
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS computer_details(computer TEXT PRIMARY KEY,mark TEXT,device_key TEXT,opens INTEGER NOT NULL,apart INTEGER NOT NULL)'
     )
@@ -181,17 +156,26 @@ export class Computers {
   ) {
     const mark = details.installMark ?? null
     const known = this.db.prepare('SELECT mark,apart FROM computer_details WHERE computer=?').get(computer)
-    // Another one with this mark registered between two registers of this one, so both run. A computer
-    // whose data was wiped never registers under its old id again.
+    // Two with one mark both run when the other is here now, or registered between two registers of this
+    // one: a computer whose data was wiped never comes back under its old id.
     const others = mark
       ? this.db
           .prepare(
-            'SELECT d.computer FROM computer_details d JOIN computers c ON c.id=d.computer WHERE c.account=? AND d.mark=? AND c.id!=? AND c.last_active>?'
+            'SELECT c.*,d.apart FROM computer_details d JOIN computers c ON c.id=d.computer WHERE c.account=? AND d.mark=? AND c.id!=?'
           )
-          .all(account, mark, computer, Number(before?.last_active ?? Infinity))
+          .all(account, mark, computer)
       : []
-    const sameMark = known?.mark === mark
-    const apart = others.length > 0 || (sameMark && Boolean(known?.apart))
+    const heard = Number(before?.last_active ?? Infinity)
+    const running = others.filter(
+      (row) =>
+        row.apart ||
+        Number(row.last_active) > heard ||
+        this.hub.isOnline([account, String(row.machine)])
+    )
+    const apart = running.length > 0 || (known?.mark === mark && Boolean(known?.apart))
+    for (const row of running) {
+      this.db.prepare('UPDATE computer_details SET apart=1 WHERE computer=?').run(String(row.id))
+    }
     this.db
       .prepare(
         'INSERT INTO computer_details VALUES(?,?,?,?,?) ON CONFLICT(computer) DO UPDATE SET mark=excluded.mark,device_key=excluded.device_key,opens=excluded.opens,apart=excluded.apart'
@@ -252,10 +236,7 @@ export class Computers {
     const known = all.flatMap(({ session }) => (session === null ? [] : [String(session)]))
     // While the sign-in service can't be asked, none is taken for signed out.
     const ended = new Set(known.length ? await this.sessions.ended(known).catch(() => []) : [])
-    const rows = withoutReplaced(
-      all.filter(({ session }) => !ended.has(String(session))),
-      (row) => this.online(row)
-    )
+    const rows = all.filter(({ session }) => !ended.has(String(session)))
     return [
       200,
       {
@@ -267,7 +248,7 @@ export class Computers {
           platform: row.platform,
           publicKey: row.public_key,
           ...(row.unavailable ? { unavailable: row.unavailable } : {}),
-          ...(row.mark ? { installMark: row.mark } : {}),
+          ...(row.mark && !row.apart ? { installMark: row.mark } : {}),
           ...(row.device_key ? { deviceKey: row.device_key } : {}),
           ...(row.opens ? { opensToComputers: true } : {}),
           online: this.online(row),

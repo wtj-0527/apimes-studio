@@ -6,6 +6,7 @@ import { openDesktopLinkHistory } from '../../observability/desktop-link-history
 import { openRelayHistory } from '../../observability/relay-history'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
+import { currentApimesKey } from '../../apimes/apimes/apimes-cloud-account'
 import { installRelayHost } from '../../runtime/mobile-cloud-relay/relay-host-install'
 import { publishDesktopRelayStatus } from './main-process-relay-status'
 import { mainProcessState as state } from '../main-process-state'
@@ -35,7 +36,12 @@ export function startMainProcessRelayService(runtimeRpc: OrcaRuntimeRpcServer): 
     if (!isMainProcessCloudFenced()) {
       const { installDesktopRemote } = await import('../../apimes/desktop-remote/desktop-service')
       installDesktopRemote(runtimeRpc, getProfileUserDataPath(), {
-        allowsDirect: () => state.store?.getSettings().apimesSameAccountComputers !== false
+        // Off while the setting can't be read.
+        allowsDirect: () => {
+          const settings = state.store?.getSettings()
+          return settings !== undefined && settings.apimesSameAccountComputers !== false
+        },
+        apimesKey: () => (state.store ? currentApimesKey(state.store) : null)
       })
     }
   })

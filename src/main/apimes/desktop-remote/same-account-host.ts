@@ -10,7 +10,8 @@ import type { DesktopInvite } from '#shared/apimes/desktop-remote'
 import { readableName } from '../../connector-cloud/connector-places'
 import { serverNow } from '../../network/server-clock'
 import type { DesktopApi } from './desktop-api'
-import { removedVerdict, withUnsure } from './removed-computers'
+import type { DesktopPass, DesktopProof } from './desktop-key-proof'
+import { removedVerdict, withRefused } from './removed-computers'
 import { readAsk, type AskPayload } from './same-account-ask'
 
 const WINDOW_MS = 10 * 60_000
@@ -20,6 +21,17 @@ const MAX_ASKS_ALL = 20
 const REMEMBER_MS = 10 * 60_000
 
 type Answered = { requestId: string; answer: ComputerOpenAnswer | null; at: number }
+/** An invitation only one computer may claim, made for its own ask. */
+export type Reservation = {
+  deviceKey: string
+  /** The sign-in the website bound that key to. */
+  session: string
+  logins: string[]
+  mark?: string
+  /** Asked again before the claim is approved. */
+  allowed: () => boolean
+}
+type Asker = AskPayload & Pick<DesktopPass, 'session' | 'logins'> & { deviceKey: string }
 type HostSession = {
   api: Pick<DesktopApi, 'local' | 'save' | 'current' | 'userId'>
   publicKey: () => string | null
@@ -29,11 +41,8 @@ type HostSession = {
   startsTrial: () => boolean
   /** Learns which install each removed computer is, so another computer isn't taken for one. */
   learnMarks: () => Promise<void>
-  reserve: (reservation: {
-    deviceKey: string
-    mark?: string
-    allowed: () => boolean
-  }) => Promise<DesktopInvite | undefined>
+  proof: () => DesktopProof | undefined
+  reserve: (reservation: Reservation) => Promise<DesktopInvite | undefined>
 }
 
 const refused = (reason: ComputerRefusal): ComputerOpenAnswer => ({
@@ -70,7 +79,7 @@ export class SameAccountHost {
     try {
       answer = await this.decide(requestId, ask.deviceKey, read)
     } catch (error) {
-      answer = refused(this.reason(ask.deviceKey, read) ?? serviceRefusal(error))
+      answer = refused(this.switchedOff(read) ?? serviceRefusal(error))
     } finally {
       if (answer === 'later') {
         this.answered.delete(key)
@@ -88,21 +97,27 @@ export class SameAccountHost {
     }
     const counted = { deviceKey, at: performance.now() }
     this.recent.push(counted)
-    const { mark } = ask
+    const asker = await this.proven(deviceKey, ask)
+    if (typeof asker === 'string') {
+      return refused(asker)
+    }
+    const { mark, session, logins } = asker
     if (api.local.removed?.some((entry) => entry.state === 'removed' && !entry.mark)) {
       await learnMarks()
     }
-    const reason = this.reason(deviceKey, ask)
+    const reason = this.reason(asker)
     if (reason) {
       if (reason === 'computer_removed') {
-        await this.rememberUnsure(deviceKey, ask)
+        await this.rememberRefused(asker)
       }
       return refused(reason)
     }
     const invite = await reserve({
       deviceKey,
+      session,
+      logins,
       mark,
-      allowed: () => this.reason(deviceKey, ask) === null
+      allowed: () => this.reason(asker) === null
     })
     if (!invite) {
       this.recent.splice(this.recent.indexOf(counted), 1)
@@ -115,8 +130,48 @@ export class SameAccountHost {
     return { v: 1, state: 'opened', sealedCode } as const
   }
 
+  /** The asker, once the website's word for its key is checked, and this computer's own is there. */
+  private async proven(deviceKey: string, ask: AskPayload): Promise<Asker | ComputerRefusal> {
+    const off = this.switchedOff(ask)
+    if (off) {
+      return off
+    }
+    const proof = this.session.proof()
+    if (!proof || !ask.pass) {
+      return 'device_unproven'
+    }
+    const pass = await proof.read(ask.pass)
+    if (pass === 'try_again') {
+      return 'failed'
+    }
+    if (
+      pass === 'bad_pass' ||
+      pass.userId !== this.session.api.userId ||
+      pass.deviceKey !== deviceKey
+    ) {
+      return 'device_unproven'
+    }
+    try {
+      await proof.own()
+    } catch (error) {
+      return error instanceof Error && error.message === 'sign_in_again'
+        ? 'host_unproven'
+        : 'failed'
+    }
+    return { ...ask, deviceKey, session: pass.session, logins: pass.logins }
+  }
+
   /** Why this computer may not connect right now. */
-  private reason(deviceKey: string, { mark, trial }: AskPayload): ComputerRefusal | null {
+  private reason(asker: Asker): ComputerRefusal | null {
+    const off = this.switchedOff(asker)
+    if (off && off !== 'trial_needed') {
+      return off
+    }
+    const removed = this.session.api.local.removed ?? []
+    return removedVerdict(removed, asker) === 'allowed' ? off : 'computer_removed'
+  }
+
+  private switchedOff({ trial }: AskPayload): ComputerRefusal | null {
     const { api, allowsDirect, startsTrial } = this.session
     if (!api.current()) {
       return 'not_this_account'
@@ -124,18 +179,13 @@ export class SameAccountHost {
     if (!allowsDirect()) {
       return 'direct_off'
     }
-    if (removedVerdict(api.local.removed ?? [], { deviceKey, mark }) !== 'allowed') {
-      return 'computer_removed'
-    }
     return startsTrial() && !trial ? 'trial_needed' : null
   }
 
-  private async rememberUnsure(deviceKey: string, { mark, name }: AskPayload) {
+  private async rememberRefused({ deviceKey, mark, logins, name }: Asker) {
     const { api } = this.session
-    const entries = api.local.removed ?? []
-    // One known to be a removed computer is already in the list, under its earlier key.
-    const one = { deviceKey, mark, name: readableName(name) }
-    const next = removedVerdict(entries, one) === 'unsure' ? withUnsure(entries, one) : null
+    const one = { deviceKey, mark, logins, name: readableName(name) }
+    const next = withRefused(api.local.removed ?? [], one)
     if (next) {
       api.local.removed = next
       await api.save()
@@ -164,7 +214,7 @@ export class SameAccountHost {
 
 function serviceRefusal(error: unknown): ComputerRefusal {
   const message = error instanceof Error ? error.message : ''
-  return message === 'studio_plan_required'
+  return message === 'studio_plan_required' || message === 'device_unproven'
     ? message
     : message === 'rate_limited'
       ? 'too_many'

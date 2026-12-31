@@ -8,6 +8,7 @@ import { reinstalledAs } from '#shared/apimes/same-computer'
 import type {
   DesktopCommand,
   DesktopInvite,
+  DesktopView,
   OtherComputer,
   RemovedComputer
 } from '#shared/apimes/desktop-remote'
@@ -17,20 +18,23 @@ import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/activ
 import type { DesktopApi, Grant } from './desktop-api'
 import { desktopLinks } from './desktop-links'
 import { savedComputers, usesAccount } from './desktop-saved-computer'
-import { withAllowed, withRemoved } from './removed-computers'
+import type { DesktopProof } from './desktop-key-proof'
+import { listedRemoved, withAllowed, withRemoved } from './removed-computers'
 import { askForCode, listAccountComputers } from './same-account-asker'
-import { SameAccountHost } from './same-account-host'
+import { SameAccountHost, type Reservation } from './same-account-host'
 
 const LEARN_AGAIN_MS = 60_000
 
-type Reservation = { deviceKey: string; mark?: string; allowed: () => boolean }
 type Session = {
   api: DesktopApi
   publicKey: () => string | null
   computerName: () => Promise<string>
   online: (environmentId: string) => boolean
+  proof: () => DesktopProof | undefined
   reserve: (reservation: Reservation) => Promise<DesktopInvite | undefined>
 }
+type Known = Pick<Grant, 'deviceKey' | 'mark' | 'logins' | 'name'>
+type SavedComputer = { id: string; name: string }
 type OpenCommand = Extract<DesktopCommand, { action: 'open' }>
 export type OpenedComputer = { code: string; publicKey: string; replaces?: string }
 
@@ -51,6 +55,7 @@ export class SameAccountComputers {
           await this.unsaved()
         }
       },
+      proof: session.proof,
       reserve: session.reserve
     })
   }
@@ -63,26 +68,35 @@ export class SameAccountComputers {
     return this.marks.get(deviceKey)
   }
 
-  /** Those not saved here yet; undefined where computers can't open each other. */
-  async others(): Promise<OtherComputer[] | undefined> {
+  /** Those not connected with here; no list where computers can't open each other. */
+  async others(): Promise<Pick<DesktopView, 'computers' | 'signInAgain'>> {
+    const own = await this.ownPass().catch((error: unknown) =>
+      error instanceof Error ? error.message : ''
+    )
+    if (own === 'direct_unavailable') {
+      return {}
+    }
     const rows = await this.unsaved()
     if (!rows) {
       throw new Error('network')
     }
-    return rows === 'off'
-      ? undefined
-      : rows.map(({ computer, replaces }) => ({
-          id: computer.computerId,
-          name: readableName(computer.name),
-          platform: computer.platform,
-          online: computer.online,
-          ...(computer.opensToComputers ? {} : { outdated: true as const }),
-          ...(replaces ? { replaces } : {})
-        }))
+    if (rows === 'off') {
+      return {}
+    }
+    const computers = rows.map(({ computer, replaces, saved }): OtherComputer => ({
+      id: computer.computerId,
+      name: readableName(computer.name),
+      platform: computer.platform,
+      online: computer.online,
+      ...(computer.opensToComputers ? {} : { outdated: true }),
+      ...(replaces ? { replaces: { name: replaces.name } } : {}),
+      ...(saved ? { saved: true } : {})
+    }))
+    return { computers, ...(own === 'sign_in_again' ? { signInAgain: true } : {}) }
   }
 
   /** The code another computer gave this one, read from it just now. */
-  async open({ computerId, trial, token }: OpenCommand): Promise<OpenedComputer> {
+  async open({ computerId, trial, token, same }: OpenCommand): Promise<OpenedComputer> {
     const call = desktopLinks.callComputers
     if (!call || !token || this.opening.has(token)) {
       throw new Error('forbidden')
@@ -101,17 +115,21 @@ export class SameAccountComputers {
       if (!row.computer.opensToComputers) {
         throw new Error('computer_outdated')
       }
+      const pass = await this.ownPass()
       const mark = await desktopLinks.installMark?.()
       const own = {
         name: await this.session.computerName(),
         trial: trial === true,
+        pass,
         ...(mark ? { mark } : {})
       }
       const code = await askForCode(this.session.api, call, row.computer, own, attempt.signal)
       if (attempt.signal.aborted) {
         throw new Error('forbidden')
       }
-      return { code, publicKey: row.computer.publicKey, replaces: row.replaces }
+      // Only its person can tell a wiped computer from a copy of one.
+      const replaces = same === true ? row.replaces?.id : undefined
+      return { code, publicKey: row.computer.publicKey, replaces }
     } finally {
       this.opening.delete(token)
     }
@@ -126,20 +144,23 @@ export class SameAccountComputers {
   }
 
   removed(): RemovedComputer[] | undefined {
-    const rows = this.session.api.local.removed?.flatMap(({ deviceKey, name, state }) =>
-      state === 'allowed'
-        ? []
-        : [{ id: deviceKey, name, ...(state === 'unsure' ? { unsure: true as const } : {}) }]
+    const rows = listedRemoved(this.session.api.local.removed ?? []).map(
+      ({ deviceKey, name, state }): RemovedComputer => ({
+        id: deviceKey,
+        name,
+        ...(state === 'unsure' ? { unsure: true } : {})
+      })
     )
-    return rows?.length ? rows : undefined
+    return rows.length ? rows : undefined
   }
 
-  /** The user removed `grant` here, so its computer stays out until allowed again. */
-  keepOut({ deviceKey, mark = this.mark(deviceKey), name }: Grant): void {
+  /** The user removed this computer here, so it stays out until allowed again. */
+  keepOut({ deviceKey, mark = this.mark(deviceKey), logins, name }: Known): void {
     const { local } = this.session.api
     local.removed = withRemoved(local.removed ?? [], {
       deviceKey,
       ...(mark ? { mark } : {}),
+      ...(logins ? { logins } : {}),
       name: readableName(name)
     })
   }
@@ -154,8 +175,18 @@ export class SameAccountComputers {
     }
   }
 
+  /** Binds this computer's key to its sign-in ahead of time, so the first connection needn't wait. */
+  prepare(): void {
+    void this.ownPass().catch(() => {})
+  }
+
+  private ownPass(): Promise<string> {
+    const proof = this.session.proof()
+    return proof ? proof.own() : Promise.reject(new Error('direct_unavailable'))
+  }
+
   private async unsaved(): Promise<
-    { computer: ListedComputer; replaces?: string }[] | 'off' | null
+    { computer: ListedComputer; replaces?: SavedComputer; saved: boolean }[] | 'off' | null
   > {
     const listed = await this.listed()
     if (!listed || listed === 'off') {
@@ -166,7 +197,11 @@ export class SameAccountComputers {
       const { publicKeyB64 } = getPreferredPairingOffer(environment)
       // Whether an access link's computer is on isn't known here, so none is taken for a wiped one.
       const installMark = usesAccount(environment) ? api.local.marks?.[publicKeyB64] : undefined
-      return { id: environment.id, publicKeyB64, installMark }
+      // Its access ended with a sign-in: only connecting again brings it back.
+      const ended =
+        usesAccount(environment) &&
+        !api.local.grants.some((g) => g.environmentId === environment.id)
+      return { id: environment.id, name: environment.name, publicKeyB64, installMark, ended }
     })
     await this.keepMarks(listed, new Set(saved.map((one) => one.publicKeyB64)))
     const own = publicKey()
@@ -174,11 +209,12 @@ export class SameAccountComputers {
       .filter(
         (computer) =>
           computer.publicKey !== own &&
-          !saved.some((one) => one.publicKeyB64 === computer.publicKey)
+          !saved.some((one) => one.publicKeyB64 === computer.publicKey && !one.ended)
       )
       .map((computer) => ({
         computer,
-        replaces: reinstalledAs(computer, saved, (one) => this.session.online(one.id))?.id
+        saved: saved.some((one) => one.publicKeyB64 === computer.publicKey),
+        replaces: reinstalledAs(computer, saved, (one) => this.session.online(one.id)) ?? undefined
       }))
   }
 
@@ -214,6 +250,13 @@ export class SameAccountComputers {
       if (mark && !one.mark) {
         one.mark = mark
         changed = true
+      }
+    }
+    // An entry whose install is known only now may be one more key of a removed computer.
+    for (const entry of changed ? (local.removed ?? []) : []) {
+      if (entry.state === 'removed') {
+        const { state: _, ...one } = entry
+        local.removed = withRemoved(local.removed ?? [], one)
       }
     }
     if (changed) {

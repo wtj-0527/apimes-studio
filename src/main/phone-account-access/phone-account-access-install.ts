@@ -49,8 +49,16 @@ export function createPhoneAccountAccess(
     (await runtime.botCloudAuth?.((token) => operation(token))) ?? { status: 'reconnect-required' }
   const phonesStore = new AccountPhonesStore(userDataPath)
   const passes = new PhonePassVerifier({ origin, fetchImpl: mainSessionFetch })
-  let mark: Promise<string | null> | undefined
-  const thisInstall = () => (mark ??= installMark(userDataPath))
+  const marks = new Map<string, Promise<string | null>>()
+  const thisInstall = async () => {
+    const account = linkedAccount()
+    if (!account) {
+      return null
+    }
+    const mark = marks.get(account) ?? installMark(userDataPath, account)
+    marks.set(account, mark)
+    return await mark
+  }
   const access = new PhoneAccountAccess({
     cloud,
     kind,

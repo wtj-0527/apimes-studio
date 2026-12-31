@@ -5,7 +5,13 @@ export const DESKTOP_ENDPOINT = 'apimes-desktop:'
 export function desktopEndpoint(endpoint: string) {
   return endpoint.startsWith(DESKTOP_ENDPOINT)
 }
-export type DesktopInvite = { inviteId: string; code: string; expiresAt: number }
+export type DesktopInvite = {
+  inviteId: string
+  code: string
+  expiresAt: number
+  /** The only computer that can claim it, when it was made for one. */
+  deviceKey?: string
+}
 export type DesktopPairing = {
   inviteId: string
   state: 'open' | 'pending' | 'approved' | 'denied' | 'revoked' | 'expired'
@@ -22,6 +28,8 @@ export type DesktopPairing = {
   grantId: string
   revision: number
   nextInvite?: DesktopInvite
+  /** The website let only this computer claim the code. */
+  locked?: true
 }
 export type DesktopCommand =
   | { action: 'setRoute'; route: DesktopRoute; allowed: boolean }
@@ -34,12 +42,15 @@ export type DesktopCommand =
   | { action: 'claim'; code: string; environmentId?: string }
   | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
   | { action: 'computers' }
-  /** Opens another computer of the account. `trial`: the user was told that this starts the trial. */
-  | { action: 'open'; computerId: string; trial: boolean; token: string }
+  /** Opens another computer of the account. `trial`: the user was told that this starts the
+   *  trial. `same`: they said it is the saved one it may replace. */
+  | { action: 'open'; computerId: string; trial: boolean; token: string; same?: boolean }
   | { action: 'cancelOpen'; token: string }
+  /** Ends all access of a computer that connects here and keeps it out. `id` is its device key. */
+  | { action: 'removeComputer'; id: string }
   /** Lets a computer that was removed here connect directly again. `id` is its device key. */
   | { action: 'allowComputer'; id: string }
-/** Another computer of the account that isn't among the saved ones. */
+/** Another computer of the account that this one can't connect to yet. */
 export type OtherComputer = {
   id: string
   name: string
@@ -47,8 +58,10 @@ export type OtherComputer = {
   online: boolean
   /** Its app is from before computers opened each other. */
   outdated?: true
-  /** The saved computer it was before its data was wiped. */
-  replaces?: string
+  /** The offline saved computer it may be, after its data was wiped. */
+  replaces?: { name: string }
+  /** It is among the saved ones, but its access ended when one of the two signed in again. */
+  saved?: true
 }
 /** A computer that may not connect directly: removed here, or possibly one that was. */
 export type RemovedComputer = { id: string; name: string; unsure?: true }
@@ -67,12 +80,16 @@ export type DesktopView = {
   restored?: true
   /** Absent where the account's computers can't open each other. */
   computers?: OtherComputer[]
+  /** This sign-in is from before computers could prove themselves; only a new one connects directly. */
+  signInAgain?: boolean
   removed?: RemovedComputer[]
   invite?: DesktopInvite
   state?: DesktopPairing['state']
   claim?: { id: string }
   devices?: {
     id: string
+    /** Of a computer that connects here. */
+    deviceKey?: string
     environmentId?: string
     name: string
     machineName?: string
@@ -100,4 +117,5 @@ export type ProbeResult = { ms: number; mbps: number } | 'upgrade' | 'failed' | 
 
 /** Sent to every window once a computer that connected directly is on. */
 export const COMPUTER_CONNECTED_CHANNEL = 'desktopRemote:computerConnected'
+/** `id`: its device key. */
 export type ConnectedComputer = { id: string; name: string }

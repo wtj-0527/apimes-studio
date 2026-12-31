@@ -2,6 +2,7 @@ import { DesktopSession } from './desktop-session'
 import { serverNow } from '../../network/server-clock'
 import { digest, type Grant } from './desktop-api'
 import { withAllowed } from './removed-computers'
+import type { Reservation } from './same-account-host'
 import type { DesktopInvite, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 
 export function matchesGrant(p: DesktopPairing) {
@@ -21,13 +22,6 @@ export const sameClaim = (previous: DesktopPairing, p: DesktopPairing) =>
   previous.hostKey === p.hostKey &&
   previous.hostPublicKeyB64 === p.hostPublicKeyB64
 
-/** An invitation only one computer may claim, made for its own ask. */
-type Reservation = {
-  deviceKey: string
-  mark?: string
-  /** Asked again before the claim is approved. */
-  allowed: () => boolean
-}
 // Long enough to fetch the code and claim it; the Share window has no code meanwhile.
 const RESERVED_MS = 45_000
 
@@ -75,7 +69,7 @@ export class DesktopInvitations extends DesktopSession {
     this.reserved = reserved
     this.invite = undefined
     try {
-      this.creating = this.create(this.epoch)
+      this.creating = this.create(this.epoch, reserved)
       const invite = await this.creating
       if (this.reserved !== reserved || !reserved.allowed()) {
         this.invite = undefined
@@ -112,7 +106,7 @@ export class DesktopInvitations extends DesktopSession {
     })
     return this.creating
   }
-  private async create(epoch: number) {
+  private async create(epoch: number, only?: Reservation) {
     const hostPublicKeyB64 = this.server.getE2EEPublicKey()
     if (!hostPublicKeyB64) {
       throw new Error('unavailable')
@@ -120,12 +114,19 @@ export class DesktopInvitations extends DesktopSession {
     const invite = await this.api.call<DesktopInvite>('create', {
       name: await this.server.publishedComputerName(),
       hostId: digest(hostPublicKeyB64).slice(0, 16),
-      hostPublicKeyB64
+      hostPublicKeyB64,
+      ...(only ? { deviceKey: only.deviceKey, deviceSession: only.session } : {})
     })
     this.api.local.inviteId = invite.inviteId
     await this.api.save()
     if (!this.valid(epoch) || this.api.local.inviteId !== invite.inviteId) {
       await this.cancelInvite()
+      throw new Error('forbidden')
+    }
+    // An older website locks no code, so anyone who got it could claim it.
+    if (only && invite.deviceKey !== only.deviceKey) {
+      await this.cancelInvite()
+      this.drain()
       throw new Error('forbidden')
     }
     this.invite = invite
@@ -198,7 +199,7 @@ export class DesktopInvitations extends DesktopSession {
       hostKey,
       name: p.deviceName,
       pending: true,
-      ...(reserved ? { mark: reserved.mark, announce: true } : {})
+      ...(reserved ? { mark: reserved.mark, logins: reserved.logins, announce: true } : {})
     }
     const approve =
       (!reserved || p.deviceKey === reserved.deviceKey) &&
@@ -264,7 +265,12 @@ export class DesktopInvitations extends DesktopSession {
       local.inviteId = next?.inviteId
       const mark = grant.mark ?? this.knownMark(deviceKey)
       local.removed =
-        withAllowed(local.removed ?? [], { deviceKey, mark, name: grant.name }) ?? local.removed
+        withAllowed(local.removed ?? [], {
+          deviceKey,
+          mark,
+          logins: grant.logins,
+          name: grant.name
+        }) ?? local.removed
       await this.api.save()
       committed = true
       if (reserved) {

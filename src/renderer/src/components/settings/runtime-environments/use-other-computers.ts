@@ -10,12 +10,16 @@ const REFRESH_MS = 20_000
 export type OtherComputersState = {
   /** Undefined until known, and where computers can't open each other. */
   computers?: OtherComputer[]
+  /** Only a new sign-in here can connect to them directly. */
+  signInAgain?: boolean
   refresh: () => void
 }
 
 /** The account's other computers, read while Settings shows them. */
 export function useOtherComputers({ enabled, account }: DesktopView): OtherComputersState {
-  const [known, setKnown] = useState<{ account?: string; computers?: OtherComputer[] }>({})
+  const [known, setKnown] = useState<{ account?: string } & Omit<OtherComputersState, 'refresh'>>(
+    {}
+  )
   const read = useRef<() => void>(() => {})
   useEffect(() => {
     if (!enabled || !account) {
@@ -28,11 +32,11 @@ export function useOtherComputers({ enabled, account }: DesktopView): OtherCompu
         return
       }
       reading = true
-      const { computers, error } = await desktopRequest({ action: 'computers' })
+      const { computers, signInAgain, error } = await desktopRequest({ action: 'computers' })
       reading = false
       // One failed read keeps the rows; the next one corrects them.
       if (!stopped && !error) {
-        setKnown({ account, computers })
+        setKnown({ account, computers, signInAgain })
       }
     }
     read.current = () => void load()
@@ -47,7 +51,12 @@ export function useOtherComputers({ enabled, account }: DesktopView): OtherCompu
     }
   }, [enabled, account])
   const refresh = useCallback(() => read.current(), [])
-  return { computers: enabled && known.account === account ? known.computers : undefined, refresh }
+  const shown = enabled && known.account === account
+  return {
+    computers: shown ? known.computers : undefined,
+    signInAgain: shown && known.signInAgain === true,
+    refresh
+  }
 }
 
 type Connect = (id: string, signal: AbortSignal) => Promise<boolean>
@@ -63,7 +72,7 @@ export function useConnectComputer(connect: Connect, trial: boolean, refresh: ()
     join.current = null
     setCurrent(null)
   }
-  const start = (id: string): void => {
+  const start = (id: string, same?: boolean): void => {
     join.current?.cancel()
     const attempt = new DesktopJoin()
     join.current = attempt
@@ -72,6 +81,7 @@ export function useConnectComputer(connect: Connect, trial: boolean, refresh: ()
       action: 'open',
       computerId: id,
       trial,
+      ...(same === undefined ? {} : { same }),
       token: createNonSecureContextUuid()
     } as const
     void attempt.submit(target, desktopRequest, connect, (error) => {

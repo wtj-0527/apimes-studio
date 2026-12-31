@@ -19,6 +19,7 @@ import { DesktopApi, digest } from './desktop-api'
 import { desktopLinks } from './desktop-links'
 import { DesktopService } from './desktop-pairing'
 import type { CallComputers } from './same-account-asker'
+import type { DesktopPass } from './desktop-key-proof'
 import { signAsk, type AskPayload } from './same-account-ask'
 
 const root = vi.hoisted(() => ({ path: '' }))
@@ -34,7 +35,11 @@ vi.mock('../../runtime/environments/catalog/runtime-environment-registry-root', 
   getRuntimeEnvironmentRegistryRoot: () => root.path
 }))
 
-type Invite = DesktopPairing & { code: string }
+type Invite = DesktopPairing & { code: string; only?: string; sessions: string[] }
+/** The sign-in each device key uses now. */
+let signIns: Map<string, string>
+/** Which device key the website bound each sign-in to. */
+let bound: Map<string, string>
 let invites: Invite[]
 let services: DesktopService[]
 let numbered: number
@@ -42,9 +47,25 @@ let numbered: number
 /** The website: one open invitation per computer, claimed by whoever has the code. */
 function website(caller: string, action: string, data: Record<string, unknown>) {
   const byClaim = (id: unknown) => invites.find((one) => one.claimId && one.claimId === id)
-  const found = byClaim(data.claimId) ?? invites.find((one) => one.inviteId === data.inviteId)
+  const signIn = signIns.get(caller) ?? ''
+  const found =
+    byClaim(data.claimId ?? data.grantId) ?? invites.find((one) => one.inviteId === data.inviteId)
+  if (['status', 'lease'].includes(action) && found && !found.sessions.includes(signIn)) {
+    throw new Error('forbidden')
+  }
   switch (action) {
+    case 'lease':
+      throw new Error(
+        found?.state !== 'approved' ||
+          found.sessions.some((one) => ![...signIns.values()].includes(one))
+          ? 'revoked'
+          : 'peer_offline'
+      )
     case 'create': {
+      const only = data.deviceKey === undefined ? undefined : String(data.deviceKey)
+      if (only !== undefined && bound.get(String(data.deviceSession)) !== only) {
+        throw new Error('device_unproven')
+      }
       for (const one of invites) {
         if (one.hostKey === caller && ['open', 'pending'].includes(one.state)) {
           one.state = 'revoked'
@@ -66,14 +87,16 @@ function website(caller: string, action: string, data: Record<string, unknown>) 
         deviceName: '',
         checkCode: '',
         grantId: '',
-        revision: 0
+        revision: 0,
+        only,
+        sessions: [signIn]
       }
       invites.push(invite)
-      return { ...invite }
+      return { ...invite, ...(only ? { deviceKey: only } : {}) }
     }
     case 'claim': {
       const invite = invites.find((one) => one.code === data.code)
-      if (invite?.state !== 'open') {
+      if (invite?.state !== 'open' || (invite.only && invite.only !== caller)) {
         throw new Error('invite_invalid')
       }
       const claimId = `claim-${invite.inviteId}`
@@ -83,9 +106,10 @@ function website(caller: string, action: string, data: Record<string, unknown>) 
         grantId: claimId,
         deviceKey: caller,
         deviceId: digest(caller),
-        deviceName: data.name
+        deviceName: data.name,
+        sessions: [...invite.sessions, signIn]
       })
-      return { ...invite }
+      return { ...invite, ...(invite.only ? { locked: true } : {}) }
     }
     case 'status':
       if (!found) {
@@ -110,7 +134,7 @@ function website(caller: string, action: string, data: Record<string, unknown>) 
   }
 }
 
-function computer(name: string, seed: number, mark?: string) {
+function computer(name: string, seed: number, mark?: string, login = `key-${name}`) {
   const keys = nacl.sign.keyPair.fromSeed(new Uint8Array(32).fill(seed))
   const local: DesktopApi['local'] = {
     secret: Buffer.from(keys.secretKey).toString('base64'),
@@ -134,8 +158,17 @@ function computer(name: string, seed: number, mark?: string) {
     getMobileSocketWiring: () => null
   } as unknown as OrcaRuntimeRpcServer
   const service = new DesktopService(api, server)
+  const pass: DesktopPass = {
+    userId: 'ada',
+    deviceKey: api.publicKey,
+    session: `session${seed}`,
+    logins: [login]
+  }
+  bound.set(pass.session, pass.deviceKey)
+  signIns.set(api.publicKey, pass.session)
+  service.proof = { own: async () => JSON.stringify(pass), read: async (text) => JSON.parse(text) }
   services.push(service)
-  return { name, api, local, hostKey, mark, service, signedIn }
+  return { name, api, local, hostKey, mark, service, signedIn, pass }
 }
 type Computer = ReturnType<typeof computer>
 
@@ -153,6 +186,7 @@ function asks(from: Computer, to: Computer, change: Partial<AskPayload> = {}) {
     issuedAt: Date.now(),
     trial: false,
     name: from.name,
+    pass: JSON.stringify(from.pass),
     ...(from.mark ? { mark: from.mark } : {}),
     ...change
   })
@@ -168,6 +202,7 @@ const codeIn = (answer: unknown, requestId: string) => {
   const { sealedCode } = answer as { sealedCode: string }
   return openComputerCode(E2EE, { sealSecretKey: sealed.secretKey, sealed: sealedCode, requestId })!
 }
+const passes = (change: Partial<DesktopPass>) => JSON.stringify({ ...laptop.pass, ...change })
 const refusal = (reason: string) => ({ v: 1, state: 'refused', reason })
 
 /** The connector: lists `computers`, and passes one's ask to another. */
@@ -222,6 +257,8 @@ beforeEach(async () => {
   root.path = await mkdtemp(join(tmpdir(), 'same-account-'))
   vi.useFakeTimers({ shouldAdvanceTime: true })
   invites = []
+  bound = new Map()
+  signIns = new Map()
   services = []
   numbered = 0
   direct = true
@@ -235,12 +272,26 @@ afterEach(async () => {
   services.forEach((service) => service.stop())
   delete desktopLinks.allowsDirect
   delete desktopLinks.callComputers
+  delete desktopLinks.installMark
   vi.useRealTimers()
   await rm(root.path, { recursive: true, force: true })
 })
 
-const open = (from: Computer, computerId: string) =>
-  from.service.command({ action: 'open', computerId, trial: false, token: `open${++numbered}` })
+const open = (from: Computer, computerId: string, same?: boolean) =>
+  from.service.command({
+    action: 'open',
+    computerId,
+    trial: false,
+    token: `open${++numbered}`,
+    ...(same === undefined ? {} : { same })
+  })
+const answered = async (from: Computer, change?: Partial<AskPayload>) => {
+  const given = await tower.service.answerComputer(asks(from, tower, change))
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrows only what the test compares.
+  return (given as ComputerOpenAnswer).state === 'opened' ? 'opened' : given
+}
+/** What the user is told when `grant` first connects. */
+const connected = (at: Computer, grantId: string) => at.service['connected'](grantId, 'relay')
 
 it('connects in one click, with nobody at the other computer', async () => {
   const claimed = await open(laptop, 'tower')
@@ -257,6 +308,9 @@ it('refuses and voids a code another computer of the account claims', async () =
   const third = computer('third', 3, MARK.other)
   const ask = asks(laptop, tower)
   const code = codeIn(await tower.service.answerComputer(ask), ask.requestId)
+  await expect(third.api.call('claim', { code, name: 'third' })).rejects.toThrow('invite_invalid')
+  // Even where the website did not lock it, the computer itself does.
+  delete invites[0]!.only
   await third.api.call('claim', { code, name: 'third' })
   await settle()
   expect(invites.map((one) => one.state)).toEqual(['revoked'])
@@ -313,29 +367,27 @@ it.each(['turns the switch off', 'signs out', 'removes the computer'])(
 )
 
 it('keeps a removed computer out under a new key too, until it is allowed here', async () => {
-  const answer = async (from: Computer) =>
-    tower.service.answerComputer(asks(from, tower)).then((given) =>
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: narrows only what the test compares.
-      (given as ComputerOpenAnswer).state === 'opened' ? 'opened' : given
-    )
   const joined = await open(laptop, 'tower')
   await settle()
-  await tower.service.command({ action: 'revoke', id: joined.claim!.id })
+  await tower.service.command({ action: 'removeComputer', id: laptop.api.publicKey })
+  expect(tower.local.grants).toEqual([])
+  expect(tower.local.revocations).toEqual([])
+  expect(invites.find((one) => one.claimId === joined.claim!.id)?.state).toBe('revoked')
   const removed = refusal('computer_removed')
-  const wiped = computer('laptop', 4, MARK.laptop)
+  const wiped = computer('laptop', 4, MARK.laptop, 'key-new')
   const unmarked = computer('unmarked', 5)
-  expect(await answer(laptop)).toEqual(removed)
-  expect(await answer(wiped)).toEqual(removed)
-  expect(await answer(unmarked)).toEqual(removed)
+  expect(await answered(laptop)).toEqual(removed)
+  expect(await answered(wiped)).toEqual(removed)
+  expect(await answered(unmarked)).toEqual(removed)
   const listed = async () => (await tower.service.command({ action: 'list' })).removed
   expect(await listed()).toEqual([
     { id: laptop.api.publicKey, name: 'laptop' },
     { id: unmarked.api.publicKey, name: 'unmarked', unsure: true }
   ])
-  expect(await answer(computer('other', 6, MARK.other))).toBe('opened')
+  expect(await answered(computer('other', 6, MARK.other))).toBe('opened')
   await vi.advanceTimersByTimeAsync(50_000)
   await tower.service.command({ action: 'allowComputer', id: laptop.api.publicKey })
-  expect(await answer(wiped)).toBe('opened')
+  expect(await answered(wiped)).toBe('opened')
 })
 
 it('keeps out every computer it can’t tell from a removed one that gave no mark', async () => {
@@ -344,6 +396,175 @@ it('keeps out every computer it can’t tell from a removed one that gave no mar
     refusal('computer_removed')
   )
   expect(invites).toEqual([])
+})
+
+it('gives no code to a key the website didn’t bind to a sign-in of this account', async () => {
+  const forged = nacl.sign.keyPair.fromSeed(new Uint8Array(32).fill(9))
+  const attacker = {
+    ...laptop,
+    api: Object.assign(Object.create(laptop.api), {
+      publicKey: Buffer.from(forged.publicKey).toString('base64url'),
+      sign: (input: Uint8Array) => nacl.sign.detached(input, forged.secretKey)
+    })
+  }
+  const unproven = refusal('device_unproven')
+  expect(await answered(attacker)).toEqual(unproven)
+  expect(await answered(laptop, { pass: undefined })).toEqual(unproven)
+  expect(await answered(laptop, { pass: passes({ userId: 'bob' }) })).toEqual(unproven)
+  expect(invites).toEqual([])
+  // Its sign-in ended since: the website still holds the last word.
+  bound.delete(laptop.pass.session)
+  expect(await answered(laptop)).toEqual(unproven)
+  expect(invites).toEqual([])
+})
+
+it('hands out no code a website didn’t lock, and claims none', async () => {
+  const create = tower.api.call
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: an older website, which ignores the field.
+  tower.api.call = (async (action: string, { deviceKey: _, ...data }: Record<string, unknown>) =>
+    create(action, data)) as DesktopApi['call']
+  expect(await answered(laptop)).toEqual(refusal('failed'))
+  await settle()
+  expect(invites.map((one) => one.state)).toEqual(['revoked'])
+  const shared = (await tower.service.command({ action: 'create' })).invite!
+  connect([laptop, tower], () => {
+    throw new Error('unused')
+  })
+  laptop.service.computers.open = async () => ({ code: shared.code, publicKey: tower.hostKey })
+  await expect(open(laptop, 'tower')).rejects.toThrow('invalid_proof')
+})
+
+it('ends every connection of a removed computer, whichever notice was used', async () => {
+  const removeLaptop = () =>
+    tower.service.command({ action: 'removeComputer', id: laptop.api.publicKey })
+  await expect(removeLaptop()).rejects.toThrow('computer_not_found')
+  const first = await open(laptop, 'tower')
+  await settle()
+  connected(tower, first.claim!.id)
+  // It left by itself, so nothing is listed, and it could come straight back.
+  await tower.service['forget'](tower.local.grants[0]!)
+  await removeLaptop()
+  expect(await answered(laptop)).toEqual(refusal('computer_removed'))
+})
+
+it('keeps a removed computer out by its key, its install or its sign-in alone', async () => {
+  await open(laptop, 'tower')
+  await settle()
+  await tower.service.command({ action: 'removeComputer', id: laptop.api.publicKey })
+  const removed = refusal('computer_removed')
+  const others = { logins: ['key-new'] }
+  expect(await answered(laptop, { mark: MARK.other, pass: passes(others) })).toEqual(removed)
+  expect(await answered(computer('b', 5, MARK.laptop, 'key-b'))).toEqual(removed)
+  expect(await answered(computer('c', 6, MARK.other, 'key-laptop'))).toEqual(removed)
+  // The sign-ins it showed since count too.
+  expect(await answered(computer('d', 8, MARK.other, 'key-new'))).toEqual(removed)
+  expect(await answered(computer('e', 9, MARK.other, 'key-e'))).toBe('opened')
+})
+
+it('ends what was allowed for an earlier key when the same computer is removed again', async () => {
+  const wiped = computer('laptop', 4, MARK.laptop, 'key-new')
+  tower.local.removed = [
+    { deviceKey: laptop.api.publicKey, mark: MARK.laptop, name: 'laptop', state: 'allowed' }
+  ]
+  connect([wiped, tower])
+  desktopLinks.installMark = async () => MARK.laptop
+  await open(wiped, 'tower')
+  await settle()
+  await tower.service.command({ action: 'removeComputer', id: wiped.api.publicKey })
+  expect(await answered(laptop)).toEqual(refusal('computer_removed'))
+  expect((await tower.service.command({ action: 'list' })).removed).toHaveLength(1)
+})
+
+it('checks again after the website approved', async () => {
+  const ask = asks(laptop, tower)
+  const code = codeIn(await tower.service.answerComputer(ask), ask.requestId)
+  await laptop.api.call('claim', { code, name: 'laptop' })
+  const call = tower.api.call
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: passes everything on unchanged.
+  tower.api.call = (async (action: string, data: object) => {
+    const answer = await call(action, data)
+    direct = direct && action !== 'decide'
+    return answer
+  }) as DesktopApi['call']
+  await settle()
+  expect(tower.local.grants).toEqual([])
+  expect(invites.map((one) => one.state)).toEqual(['revoked'])
+})
+
+/** The other computer turns this one away, as its first request there finds out. */
+async function turnedAway(from: Computer, environmentId: string, hostKey: string) {
+  const open = from.service.connect(environmentId, hostKey, [])
+  const quiet = () => {}
+  open!({
+    onTransportOpen: quiet,
+    onAuthenticating: quiet,
+    onAuthenticated: quiet,
+    onText: quiet,
+    onBinary: quiet,
+    onAnswer: quiet,
+    onClosed: quiet
+  })
+  await settle()
+}
+async function pairs(from: Computer, to: string) {
+  const claimed = await open(from, to)
+  await settle()
+  const { id } = claimed.claim!
+  const { environmentId } = await from.service.command({ action: 'status', id })
+  connected(from, id)
+  await settle()
+  return environmentId!
+}
+
+it('goes on with the same saved computers after one of them signed in again', async () => {
+  const there = await pairs(laptop, 'tower')
+  const back = await pairs(tower, 'laptop')
+  signIns.set(tower.api.publicKey, 'session-new')
+  bound.delete(tower.pass.session)
+  Object.assign(tower.pass, { session: 'session-new', logins: ['session-new'] })
+  bound.set('session-new', tower.api.publicKey)
+
+  await turnedAway(laptop, there, tower.hostKey)
+  await turnedAway(tower, back, laptop.hostKey)
+  expect(laptop.local.grants.filter((g) => g.environmentId)).toEqual([])
+  expect(tower.local.grants.filter((g) => g.environmentId)).toEqual([])
+  for (const [from, name] of [
+    [laptop, 'tower'],
+    [tower, 'laptop']
+  ] as const) {
+    expect((await from.service.command({ action: 'computers' })).computers).toMatchObject([
+      { id: name, saved: true }
+    ])
+  }
+  expect(await pairs(laptop, 'tower')).toBe(there)
+  expect(await pairs(tower, 'laptop')).toBe(back)
+  expect((await listEnvironments(root.path)).map((one) => one.id).sort()).toEqual(
+    [there, back].sort()
+  )
+  // Each lists the other once in each direction, with nothing left of the pairing before.
+  for (const one of [laptop, tower]) {
+    expect(one.local.grants).toHaveLength(2)
+    expect((await one.service.command({ action: 'computers' })).computers).toEqual([])
+  }
+})
+
+it('forgets a computer that removed this one', async () => {
+  const there = await pairs(laptop, 'tower')
+  await tower.service.command({ action: 'removeComputer', id: laptop.api.publicKey })
+  await settle()
+  await turnedAway(laptop, there, tower.hostKey)
+  expect(await listEnvironments(root.path)).toEqual([])
+})
+
+it('stops answering when many computers ask', async () => {
+  direct = false
+  const asked = Array.from({ length: 21 }, (_, i) => computer(`c${i}`, 20 + i))
+  const states: unknown[] = []
+  for (const one of asked) {
+    states.push(await answered(one))
+  }
+  expect(states.slice(0, 20)).toEqual(Array(20).fill(refusal('direct_off')))
+  expect(states[20]).toEqual(refusal('too_many'))
 })
 
 it('stops answering a computer that asks again and again', async () => {
@@ -404,13 +625,62 @@ it('keeps the saved computer when the other one’s data was wiped', async () =>
   const wiped = { ...computer('tower', 7, MARK.tower), name: 'wiped' }
   connect([laptop, wiped])
   expect((await laptop.service.command({ action: 'computers' })).computers).toMatchObject([
-    { id: 'wiped', replaces: saved.environmentId }
+    { id: 'wiped', replaces: { name: 'tower' } }
   ])
-  const again = await open(laptop, 'wiped')
+  const again = await open(laptop, 'wiped', true)
+  await settle()
+  const { id } = again.claim!
+  await laptop.service.command({ action: 'status', id })
+  const keys = async () =>
+    (await listEnvironments(root.path)).map((one) => [one.id, one.endpoints[0]?.publicKeyB64])
+  expect(await keys()).toEqual([[saved.environmentId, wiped.hostKey]])
+  // It never connected, so the pairing that worked is back, grant and all.
+  await vi.advanceTimersByTimeAsync(36_000)
+  expect(await laptop.service.command({ action: 'finishFirst', id })).toMatchObject({
+    restored: true
+  })
+  expect(await keys()).toEqual([[saved.environmentId, tower.hostKey]])
+  expect(laptop.local.grants.map((g) => g.grantId)).toEqual([joined.claim!.id])
+  expect(invites.find((one) => one.claimId === joined.claim!.id)?.state).toBe('approved')
+
+  const last = await open(laptop, 'wiped', true)
+  await settle()
+  await laptop.service.command({ action: 'status', id: last.claim!.id })
+  connected(laptop, last.claim!.id)
+  await settle()
+  expect(await keys()).toEqual([[saved.environmentId, wiped.hostKey]])
+  expect(laptop.local.grants.map((g) => g.grantId)).toEqual([last.claim!.id])
+  expect(invites.find((one) => one.claimId === joined.claim!.id)?.state).toBe('revoked')
+})
+
+it('puts the earlier pairing back when the app quit before the new one connected', async () => {
+  const joined = await open(laptop, 'tower')
+  await settle()
+  await laptop.service.command({ action: 'status', id: joined.claim!.id })
+  await laptop.service.command({ action: 'computers' })
+  const wiped = { ...computer('tower', 7, MARK.tower), name: 'wiped' }
+  connect([laptop, wiped])
+  const again = await open(laptop, 'wiped', true)
   await settle()
   await laptop.service.command({ action: 'status', id: again.claim!.id })
-  const environments = await listEnvironments(root.path)
-  expect(environments).toMatchObject([
-    { id: saved.environmentId, endpoints: [{ publicKeyB64: wiped.hostKey }] }
+  laptop.service.stop()
+  services.push(new DesktopService(laptop.api, laptop.service['server']))
+  await settle()
+  expect(await listEnvironments(root.path)).toMatchObject([
+    { endpoints: [{ publicKeyB64: tower.hostKey }] }
   ])
+  expect(laptop.local.grants.map((g) => g.grantId)).toEqual([joined.claim!.id])
+})
+
+it('keeps both when its person didn’t say they are one computer', async () => {
+  const joined = await open(laptop, 'tower')
+  await settle()
+  await laptop.service.command({ action: 'status', id: joined.claim!.id })
+  await laptop.service.command({ action: 'computers' })
+  const copy = { ...computer('tower', 7, MARK.tower), name: 'copy' }
+  connect([laptop, copy])
+  const again = await open(laptop, 'copy')
+  await settle()
+  await laptop.service.command({ action: 'status', id: again.claim!.id })
+  expect(await listEnvironments(root.path)).toHaveLength(2)
 })

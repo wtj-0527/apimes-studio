@@ -168,6 +168,9 @@ it("passes a computer's ask to its own account's updated computers only, and nev
         { 'x-apimes-studio-machine-id': machine(n) }
       )
     await register(mine, 1)
+    // The pass that is good for the connector alone does all the sign-in's token does here.
+    const only = t.signIn(first, 'account')
+    expect((await register(only, 1)).status).toBe(200)
     await register(target, 2, {})
     const listed = async (token: string) =>
       (await t.call(token, 'GET', '/v1/computers')).body.computers as {
@@ -181,6 +184,7 @@ it("passes a computer's ask to its own account's updated computers only, and nev
     expect((await t.call(mine, 'POST', path, ask)).body.error).toBe('computer_outdated')
     await register(target, 2)
     expect(await listed(stranger)).toEqual([])
+    expect(await listed(only)).toHaveLength(2)
     expect((await t.call(stranger, 'POST', path, ask)).status).toBe(404)
     expect((await t.call(target, 'POST', path, ask)).status).toBe(404)
     expect((await t.call(phone, 'POST', path, ask)).status).toBe(400)
@@ -204,17 +208,23 @@ it("passes a computer's ask to its own account's updated computers only, and nev
     // It is no phone, so its sign-in ending is not the phones' list's to tell.
     first.ended = true
     expect((await register(target, 2)).body.removedSessionIds).toEqual([])
+    const statuses: number[] = []
+    for (let i = 0; i < 21; i++) {
+      statuses.push((await t.call(target, 'POST', path, ask)).status)
+    }
+    expect(statuses.at(-1)).toBe(429)
+    expect((await t.call(stranger, 'POST', path, ask)).status).toBe(404)
   } finally {
     t.close()
   }
 })
 
-it('lists a computer whose data was wiped once, and two that both run apart for good', async () => {
+it('keeps both rows of one install, and forgets for good what joins two that both ran', async () => {
   const t = await accounts()
   try {
     const desktop: Session = { id: '1', user: '7', kind: 'desktop', email: null }
     const phone = t.signIn({ id: '9', user: '7', kind: 'phone', email: null, key: key32(5) })
-    const tokens = [desktop, { ...desktop, id: '2' }].map((session) => t.signIn(session))
+    const tokens = ['1', '2', '3'].map((id) => t.signIn({ ...desktop, id }))
     const mark = 'a'.repeat(64)
     const register = async (n: number) => {
       // The registers' order is read from the clock.
@@ -229,15 +239,18 @@ it('lists a computer whose data was wiped once, and two that both run apart for 
     }
     const listed = async () => {
       const { computers } = (await t.call(phone, 'GET', '/v1/computers')).body
-      return computers.map((row: { publicKey: string; installMark?: string }) => [
-        row.publicKey,
-        row.installMark
-      ])
+      return computers
+        .map((row: { publicKey: string; installMark?: string }) => [row.publicKey, row.installMark])
+        .toSorted()
     }
     await register(1)
     await register(2)
     await register(2)
-    expect(await listed()).toEqual([[key32(2), mark]])
+    // One may be the other after its data was wiped, which only its person can tell.
+    expect(await listed()).toEqual([
+      [key32(1), mark],
+      [key32(2), mark]
+    ])
     // The first is heard from again: a copy of the machine, not the machine before.
     await register(1)
     const both = [
@@ -246,7 +259,10 @@ it('lists a computer whose data was wiped once, and two that both run apart for 
     ]
     expect(await listed()).toEqual(both)
     await register(2)
-    expect((await listed()).toSorted()).toEqual(both)
+    await register(2)
+    expect(await listed()).toEqual(both)
+    await register(3)
+    expect(await listed()).toEqual([...both, [key32(3), undefined]])
   } finally {
     t.close()
   }

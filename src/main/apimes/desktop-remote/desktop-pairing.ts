@@ -5,6 +5,8 @@ import { DesktopGrants } from './desktop-grants'
 import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { PendingComputerAsk } from '#shared/connector-computer-contract'
+import type { DesktopProof } from './desktop-key-proof'
+import { sameComputer } from './removed-computers'
 import { SameAccountComputers, type OpenedComputer } from './same-account-computers'
 import { randomUUID } from 'node:crypto'
 import type {
@@ -33,6 +35,11 @@ export const errors = new Set([
   'peer_offline',
   'computer_outdated',
   'computer_removed',
+  'computer_not_found',
+  'device_unproven',
+  'host_unproven',
+  'sign_in_again',
+  'direct_unavailable',
   'direct_off',
   'too_many',
   'trial_needed',
@@ -52,6 +59,8 @@ export class DesktopService extends DesktopInvitations {
     startFirst: (g) => this.startFirst(g)
   })
   private joining = false
+  /** Set once the website can be asked for it. */
+  proof?: DesktopProof
   readonly computers = new SameAccountComputers({
     api: this.api,
     publicKey: () => this.server.getE2EEPublicKey(),
@@ -60,6 +69,7 @@ export class DesktopService extends DesktopInvitations {
       this.api.local.grants.some(
         (g) => g.environmentId === environmentId && this.routes.has(g.grantId)
       ),
+    proof: () => this.proof,
     reserve: (reservation) => this.reserve(reservation)
   })
   /** Another computer of the account asks to open this one. */
@@ -105,6 +115,7 @@ export class DesktopService extends DesktopInvitations {
         .filter((g) => !g.pending)
         .map((g) => ({
           id: g.grantId,
+          ...(g.environmentId ? {} : { deviceKey: g.deviceKey }),
           name: g.name,
           machineName: g.reportedName,
           lastConnectedAt: g.lastConnectedAt,
@@ -129,11 +140,14 @@ export class DesktopService extends DesktopInvitations {
       throw new Error('forbidden')
     }
     if (cmd.action === 'computers') {
-      result.computers = await this.computers.others()
-      return result
+      return Object.assign(result, await this.computers.others())
     }
     if (cmd.action === 'cancelOpen') {
       this.computers.cancel(cmd.token)
+      return result
+    }
+    if (cmd.action === 'removeComputer') {
+      await this.removeComputer(cmd.id)
       return result
     }
     if (cmd.action === 'allowComputer') {
@@ -235,13 +249,10 @@ export class DesktopService extends DesktopInvitations {
       this.grants.drop(cmd.id)
       const g = local.grants.find((g) => g.grantId === cmd.id)
       if (g && !g.environmentId) {
-        this.computers.keepOut(g)
+        await this.removeComputer(g.deviceKey)
+        return result
       }
       local.revocations.push({ claimId: cmd.id })
-      if (g && !g.environmentId && local.inviteId) {
-        local.revocations.push({ inviteId: local.inviteId })
-        delete local.inviteId
-      }
       await (g ? this.forget(g) : api.save())
       this.drain()
       return result
@@ -321,9 +332,34 @@ export class DesktopService extends DesktopInvitations {
       this.joining = false
     }
   }
-  /** Whether a code came from the computer that was chosen; any other claim is given up. */
+  /** Ends every access of a computer that connects here, whichever grant it uses by now. */
+  private async removeComputer(deviceKey: string) {
+    const { local } = this.api
+    const incoming = local.grants.filter((g) => !g.environmentId)
+    const known = incoming.find((g) => g.deviceKey === deviceKey) ?? this.announced.get(deviceKey)
+    if (!known) {
+      throw new Error('computer_not_found')
+    }
+    const itself = { ...known, mark: known.mark ?? this.computers.mark(deviceKey) }
+    const gone = incoming.filter((g) => sameComputer(g, itself))
+    for (const one of [...gone, itself]) {
+      this.computers.keepOut(one)
+    }
+    local.revocations.push(...gone.map((g) => ({ claimId: g.grantId })))
+    if (local.inviteId) {
+      local.revocations.push({ inviteId: local.inviteId })
+      delete local.inviteId
+    }
+    await this.api.save()
+    for (const g of gone) {
+      await this.forget(g)
+    }
+    this.drain()
+  }
+  /** Whether a code came from the computer that was chosen, for this one alone; any other claim is
+   *  given up. */
   private async isFrom({ publicKey }: OpenedComputer, p: DesktopPairing) {
-    if (p.hostPublicKeyB64 === publicKey) {
+    if (p.hostPublicKeyB64 === publicKey && p.locked === true) {
       return true
     }
     this.api.local.revocations.push({ claimId: p.claimId })

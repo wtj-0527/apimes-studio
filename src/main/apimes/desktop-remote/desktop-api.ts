@@ -46,10 +46,14 @@ export type Grant = Pick<
   pending?: boolean
   /** The other computer's install, by its own account; only used to recognize a removed one. */
   mark?: string
+  /** Where the website said its sign-ins came from, for the same use. */
+  logins?: string[]
   /** It connected directly and the user hasn't been told yet. */
   announce?: true
   /** The access link pairing this grant replaced, kept until the first connection works. */
   replacedLink?: KnownRuntimeEnvironment
+  /** The account grants that pairing used, which work again if this one never connects. */
+  replacedGrants?: Grant[]
 }
 type Local = {
   routes?: unknown

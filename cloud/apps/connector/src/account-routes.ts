@@ -69,6 +69,7 @@ type Context = {
   computers: Computers | null
   wakeUrl: string | undefined
 }
+const isSignIn = ({ tokenUse }: Identity) => tokenUse === 'session' || tokenUse === 'account'
 /** The routes a sign-in decides: sharing, a phone's computers and the wake socket. */
 export function accountRoutes(context: Context) {
   const { db, hub, quota, issuer, keys, sessions, shares, computers, wakeUrl } = context
@@ -136,15 +137,10 @@ export function accountRoutes(context: Context) {
       const input = method === 'POST' ? await body(req) : null
       return send(...db.transaction(() => shares.phone(token, share, method, input)))
     }
-    const signIn = !claims && !token.includes('.')
-    const who = claims
-      ? await signInOf(token, claims)
-      : signIn
-        ? await sessions.identify(token)
-        : null
+    const who = claims ? await signInOf(token, claims) : await sessions.identify(token)
     const read = method === 'GET' && url.pathname === `${CONNECTOR_PATHS.shares}/mine`
     // The sign-in itself only reads the list; everything else takes a connector token.
-    if (!who || who.kind !== 'desktop' || (!claims && who.tokenUse !== 'session')) {
+    if (!who || who.kind !== 'desktop' || (!claims && !isSignIn(who))) {
       return send(401)
     }
     if (!claims && !read) {
@@ -204,7 +200,7 @@ export function accountRoutes(context: Context) {
       return send(404)
     }
     const who = await sessions.identify(token)
-    if (!who || (who.tokenUse !== 'session' && who.tokenUse !== 'phone-pass')) {
+    if (!who || (!isSignIn(who) && who.tokenUse !== 'phone-pass')) {
       return send(401)
     }
     if (!quota.allow(`account:${who.userId}`, 240)) {
@@ -219,7 +215,7 @@ export function accountRoutes(context: Context) {
     const request = /^\/opens\/([A-Za-z0-9_-]{1,128})$/.exec(path)?.[1]
     if (path === '/this' || (request && method === 'PUT')) {
       const machine = machineId.safeParse(req.headers[MACHINE_ID_HEADER]).data
-      if (who.kind !== 'desktop' || who.tokenUse !== 'session' || !machine) {
+      if (who.kind !== 'desktop' || !isSignIn(who) || !machine) {
         return send(403, { error: 'wrong_client' })
       }
       const owner: Owner = [who.userId, machine]
@@ -232,7 +228,7 @@ export function accountRoutes(context: Context) {
       return method === 'PUT' ? send(...(await computers.register(owner, who.sessionId, await body(req)))) : send(404)
     }
     const fromComputer = who.kind === 'desktop'
-    if (fromComputer && !(computers.desktopOpens && who.tokenUse === 'session')) {
+    if (fromComputer && !(computers.desktopOpens && isSignIn(who))) {
       return send(403, { error: 'wrong_client' })
     }
     if (method === 'GET' && !path) {

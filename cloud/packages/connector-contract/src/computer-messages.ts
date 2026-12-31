@@ -39,7 +39,10 @@ export const COMPUTER_REFUSALS = [
   'computer_removed',
   'too_many',
   'trial_needed',
-  'studio_plan_required'
+  'studio_plan_required',
+  // The website hasn't said that the asker's key, or the asked computer's own, is this sign-in's.
+  'device_unproven',
+  'host_unproven'
 ] as const
 export type ComputerRefusal = (typeof COMPUTER_REFUSALS)[number]
 const Refusal = z.string().min(1).max(64)
@@ -54,7 +57,8 @@ const ComputerFields = {
   unavailable: Refusal.optional()
 }
 
-// Shown and merged by, never trusted: the same on one install's data folder after it is wiped. A computer
+// Only offers a merge, never trusted: the same on one install's data folder after it is wiped, and on a
+// copied machine. A computer
 // without one, or from before it, leaves it out.
 const InstallMark = z.string().regex(/^[a-f0-9]{64}$/)
 // An Ed25519 key, base64url: what the website's computer pairing knows a computer by.
@@ -134,7 +138,7 @@ export const ComputerRegisterSchema = z.object({
 export const ListedComputerSchema = z.object({
   computerId: ShareIdSchema,
   ...ComputerFields,
-  // The mark is left out while two computers that both run carry it, such as a copied virtual machine.
+  // The mark is left out for good once two computers that carry it both ran, such as a copied machine.
   ...ComputerDetails,
   online: z.boolean(),
   lastActiveAt: Time

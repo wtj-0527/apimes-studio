@@ -1,6 +1,12 @@
 import { useSyncExternalStore } from 'react'
 import type { DesktopView, DesktopCommand } from '../../../../../shared/apimes/desktop-remote'
 
+/** Ends all access of a computer that connects here, by its device key. */
+export const removeComputer = (deviceKey: string) =>
+  desktopRequest({ action: 'removeComputer', id: deviceKey }).finally(
+    () => void refreshDesktopAccess()
+  )
+
 export async function desktopRequest(command: DesktopCommand): Promise<DesktopView> {
   try {
     return (await window.api.runtimeEnvironments.desktopRemote?.(command)) ?? { enabled: false }

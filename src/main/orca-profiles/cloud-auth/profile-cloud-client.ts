@@ -166,8 +166,14 @@ export function normalizeSessionResponse(
   }
   const record = value as Record<string, unknown>
   const wakeToken = readWakeToken(record.wakeToken)
+  const connectorPass = readWakeToken(record.connectorPass)
+  const desktopPass = readWakeToken(record.desktopPass)
+  const desktopKeyTicket = readWakeToken(record.desktopKeyTicket)
   return {
     ...(wakeToken ? { wakeToken } : {}),
+    ...(connectorPass ? { connectorPass } : {}),
+    ...(desktopPass ? { desktopPass } : {}),
+    ...(desktopKeyTicket ? { desktopKeyTicket } : {}),
     accessToken: assertString(record.accessToken, 'access_token'),
     refreshToken: assertString(record.refreshToken, 'refresh_token'),
     expiresAt: assertNumber(record.expiresAt, 'expires_at'),

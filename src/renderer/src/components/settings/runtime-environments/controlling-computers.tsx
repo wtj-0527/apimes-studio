@@ -11,7 +11,7 @@ import { useState } from 'react'
 import { Laptop } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { computerName } from './computer-display'
-import { desktopRequest, refreshDesktopAccess } from './desktop-access'
+import { desktopRequest, refreshDesktopAccess, removeComputer } from './desktop-access'
 import { useDesktopFailure } from './desktop-failure'
 import { DesktopRouteLabel } from './desktop-route-tag'
 import { ServerStatusDot } from '../host-rows/ServerListRow'
@@ -29,6 +29,10 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
     return null
   }
   const device = devices.find((d) => d.id === remove)
+  const fully = t(
+    'desktopAccess.removeFully',
+    'To cut it off completely, also delete it under My devices on the APIMes website and reset your password.'
+  )
   const removeLabel = t('desktopAccess.remove', 'Remove')
   return (
     <div className="w-full space-y-2 border-t border-border pt-2">
@@ -123,6 +127,9 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
           </Button>
         </div>
       ))}
+      {removed.some((one) => !one.unsure) ? (
+        <p className="text-xs text-muted-foreground">{fully}</p>
+      ) : null}
       {failure ? (
         <p role="alert" className="text-xs text-destructive">
           {failure}
@@ -136,7 +143,8 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
               <DialogDescription className="wrap-anywhere">
                 {t('desktopAccess.confirm', 'All connections to {{name}} will close immediately.', {
                   name: computerName(device.name, device.machineName, undefined, undefined, t)
-                })}
+                })}{' '}
+                {fully}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>
@@ -147,12 +155,7 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
                 variant="destructive"
                 onClick={() => {
                   setRemove('')
-                  void desktopRequest({ action: 'revoke', id: device.id }).then((r) => {
-                    void refreshDesktopAccess()
-                    if (r.error) {
-                      setError(r.error)
-                    }
-                  })
+                  void removeComputer(device.deviceKey ?? '').then((r) => setError(r.error))
                 }}
               >
                 {removeLabel}

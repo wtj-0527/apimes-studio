@@ -6,7 +6,7 @@ import { desktopOpener } from './desktop-client'
 import { serveDesktop } from './desktop-host'
 import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
-import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+import type { DesktopPairing, DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { FirstConnection, nextHold } from './first-connection'
 import { findGrant, removeSavedComputer, restoreSavedPairing } from './desktop-saved-computer'
 import { DesktopIncoming } from './desktop-incoming'
@@ -16,6 +16,8 @@ import { LoginHold } from './desktop-login'
 export class DesktopSession {
   /** Tells the user that a computer connected directly. */
   announce?: (g: Grant) => void
+  /** Computers the user was told of, by key, so a notice still works once they left. */
+  protected announced = new Map<string, Grant>()
   protected changes = new RouteChanges()
   protected get preferences() {
     return readPreferences(this.api.local.routes)
@@ -130,15 +132,24 @@ export class DesktopSession {
     const g = this.api.local.grants.find((g) => g.grantId === id)
     if (g?.replacedLink && !this.restoring.has(g)) {
       delete g.replacedLink
+      this.endReplaced(g)
       void this.api.save().catch(() => {})
     }
     if (g?.announce) {
       delete g.announce
+      this.announced.set(g.deviceKey, g)
       void this.api.save().catch(() => {})
       this.announce?.(g)
     }
     this.changes.connected(id, route, this.preferences)
     this.routes.set(id, route)
+  }
+  /** Gives up the grants kept in case `g` never connected. */
+  private endReplaced(g: Grant) {
+    const { replacedGrants = [] } = g
+    delete g.replacedGrants
+    this.api.local.revocations.push(...replacedGrants.map((row) => ({ claimId: row.grantId })))
+    this.drain()
   }
   protected track(g: Grant, control: DesktopControl) {
     this.controls.get(g.grantId)?.close()
@@ -189,7 +200,7 @@ export class DesktopSession {
         if (first) {
           first.error = 'revoked'
         }
-        void this.forget(g).catch(() => this.suspend())
+        void this.accessEnded(g).catch(() => this.suspend())
       },
       () => this.offline(g),
       first
@@ -233,8 +244,17 @@ export class DesktopSession {
     this.stopped = true
     this.suspend()
   }
+  /** The other computer removed this one, or one of the two only signed in again. After a sign-in the
+   *  saved computer stays, with what the user has on it, for the next connection to go on with. */
+  private async accessEnded(g: Grant) {
+    const state = await this.api.call<DesktopPairing>('status', { claimId: g.grantId }).then(
+      (p) => p.state,
+      (error: unknown) => (error instanceof Error ? error.message : undefined)
+    )
+    await this.forget(g, state === 'approved' || state === 'forbidden')
+  }
   /** False when the replaced access link could not be put back. The grant then stays, to try again. */
-  protected async forget(g: Grant) {
+  protected async forget(g: Grant, keepsComputer = false) {
     const local = this.api.local
     const link = g.replacedLink
     // A re-pair keeps the computer and replaces its grant, so a late refusal must not remove it.
@@ -244,9 +264,10 @@ export class DesktopSession {
     if (current && link && !(await this.restore(g, link))) {
       return false
     }
-    local.grants = local.grants.filter((row) => row !== g)
+    const back = current && link ? (g.replacedGrants ?? []) : []
+    local.grants = [...local.grants.filter((row) => row !== g), ...back]
     await this.api.save()
-    if (current && g.environmentId && !link) {
+    if (current && g.environmentId && !link && !keepsComputer) {
       await removeSavedComputer(g.environmentId)
     }
     return true
@@ -257,6 +278,7 @@ export class DesktopSession {
       return
     }
     delete g.replacedLink
+    this.endReplaced(g)
     this.api.local.revocations.push({ claimId: g.grantId })
     void this.forget(g)
       .then(() => this.drain())
