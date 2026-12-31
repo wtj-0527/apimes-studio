@@ -156,6 +156,7 @@ function MobileFilePreviewContent({ preview, linkParams, onOpenFileFailed, ...op
     ) : (
       <MobileMarkdownLinksContext value={markdownLinks}>
         <MobileFileMarkdownPreview
+          key={`${options.previewMode}:${linkParams?.anchor ?? ''}`}
           mode={options.previewMode}
           relativePath={options.relativePath}
           client={options.client}
@@ -165,6 +166,7 @@ function MobileFilePreviewContent({ preview, linkParams, onOpenFileFailed, ...op
           truncated={preview.truncated}
           byteLength={preview.byteLength}
           initialLine={options.lineColumn?.line}
+          initialAnchor={linkParams?.anchor}
           onOpenFile={openFile}
         />
       </MobileMarkdownLinksContext>

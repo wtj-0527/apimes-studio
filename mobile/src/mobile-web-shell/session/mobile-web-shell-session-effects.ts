@@ -1,46 +1,17 @@
 import { fetchMobileWebBundle } from '../../transport/web-bundle/mobile-web-bundle-fetch'
 import { mobileWebBundleStreamBytes } from '../../transport/web-bundle/mobile-web-bundle-window-reader'
 import { mobileWebBundleManifestRead } from '../../transport/web-bundle/mobile-web-bundle-operations'
-import {
-  pageOpeningAssets,
-  type MobileWebBundleAssetRead,
-  type MobileWebBundleManifestRead,
-  type MobileWebBundleManifestReply
-} from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
-import type { MobileWebBundleCompatManifest } from '../../transport/web-bundle/mobile-web-bundle-compat'
+import { type MobileWebBundleManifestReply, pageOpeningAssets, type MobileWebBundleAssetRead } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
 import { runRpcOperation } from '../../transport/rpc/rpc-operation'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { GenerationStore, StagedGeneration } from '../generations/generation-store'
 import type { createShellPageDeadline } from './shell-page-deadline'
-import {
-  DOCUMENT_LOAD_DEADLINE_MS,
-  PAGE_READY_DEADLINE_MS,
-  type MobileWebShellRuntime
-} from './mobile-web-shell-runtime'
+import { DOCUMENT_LOAD_DEADLINE_MS, PAGE_READY_DEADLINE_MS, type MobileWebShellRuntime } from './mobile-web-shell-runtime'
 import { generationDirectoryPath } from '../generations/generation-store-file-system'
-import type {
-  CachedGeneration,
-  MobileWebShellSessionEffect,
-  MobileWebShellSessionEvent
-} from './mobile-web-shell-session-contract'
-import {
-  updateFailureCauseOf,
-  type MobileWebShellUpdateFailureCause
-} from '../update-recovery/mobile-web-shell-update-failure'
-import {
-  clearHostBundleRefresh,
-  isHostBundleRefreshPending
-} from '../update-recovery/host-bundle-refresh'
-
-function compatOf(manifest: MobileWebBundleManifestRead): MobileWebBundleCompatManifest {
-  return {
-    schemaVersion: manifest.schemaVersion,
-    runtimeProtocolVersion: manifest.runtimeProtocolVersion,
-    minCompatibleRuntimeProtocolVersion: manifest.minCompatibleRuntimeProtocolVersion,
-    pageVersion: manifest.pageVersion,
-    ...(manifest.desktopVersion === undefined ? {} : { desktopVersion: manifest.desktopVersion })
-  }
-}
+import type { CachedGeneration, MobileWebShellSessionEffect, MobileWebShellSessionEvent } from './mobile-web-shell-session-contract'
+import { cachedGenerationOf, compatOf } from './cached-generation-of'
+import { updateFailureCauseOf, type MobileWebShellUpdateFailureCause } from '../update-recovery/mobile-web-shell-update-failure'
+import { clearHostBundleRefresh, isHostBundleRefreshPending } from '../update-recovery/host-bundle-refresh'
 
 export async function openCache(
   store: GenerationStore,
@@ -48,15 +19,7 @@ export async function openCache(
 ): Promise<CachedGeneration | null> {
   try {
     const active = await store.readActiveGeneration(hostKey)
-    return active === null
-      ? null
-      : {
-          buildId: active.buildId,
-          directory: generationDirectoryPath(active.directory),
-          totalBytes: active.manifest.totalBytes,
-          routes: active.manifest.routes,
-          compat: compatOf(active.manifest)
-        }
+    return active === null ? null : cachedGenerationOf(active)
   } catch {
     // Unreadable is not corrupt: leave cache intact and let connectivity decide download versus offline failure.
     return null
@@ -207,6 +170,29 @@ export async function download(
   })
 }
 
+// Yield briefly after connect so foreground workspace/chat RPCs finish before background bundle downloads share the socket.
+const BACKGROUND_STAGE_UPDATE_DELAY_MS = 2_000
+
+function waitWithSignal(delayMs: number, signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) {
+    return Promise.resolve(false)
+  }
+  if (delayMs <= 0) {
+    return Promise.resolve(true)
+  }
+  return new Promise<boolean>((resolve) => {
+    const onAbort = (): void => {
+      clearTimeout(timer)
+      resolve(false)
+    }
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort)
+      resolve(!signal.aborted)
+    }, delayMs)
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
 // Stage a newer build behind a running page and leave its commit to an entry with no readers.
 export async function stageUpdate(
   args: Omit<FetchArgs, 'client'> & { client: RpcClient | null }
@@ -219,6 +205,11 @@ export async function stageUpdate(
   // Wait out another page fetching it, and skip it once staged; restaging would rewrite the waiting tree.
   const leaving = new AbortController()
   args.downloads.add(leaving)
+  const ready = await waitWithSignal(BACKGROUND_STAGE_UPDATE_DELAY_MS, leaving.signal)
+  if (!ready) {
+    args.downloads.delete(leaving)
+    return
+  }
   const release = await store.claimUpdate(hostKey, opened.manifest.buildId)
   args.downloads.delete(leaving)
   if (release === null) {

@@ -1,46 +1,22 @@
 /** Stage remote POSIX orcad uploads in a per-attempt subdirectory before atomically promoting them into the slot. */
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
-import {
-  makeExecStdinWriteFileCommand,
-  EXEC_STDIN_WRITE_DONE
-} from '../../ssh/file-transfer/ssh-exec-stdin-file-transfer'
+import { makeExecStdinWriteFileCommand, EXEC_STDIN_WRITE_DONE } from '../../ssh/file-transfer/ssh-exec-stdin-file-transfer'
 import { probeRemoteInstallCompleteCommand } from './remote-install-completeness-command'
-import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import {
-  execCommand,
-  isSshCommandExitError,
-  isUnconfirmedSshCommandTermination
-} from '../../ssh/remote-exec/remote-exec-command'
-import {
-  joinRemotePath,
-  remoteDirname,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
+import type { NodeRuntimeTarget } from '#shared/node-runtime/node-runtime-pin'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
+import { execCommand, isSshCommandExitError, isUnconfirmedSshCommandTermination } from '../../ssh/remote-exec/remote-exec-command'
+import { joinRemotePath, remoteDirname, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import type { OrcadHostTransport } from './orcad-host-transport'
-import {
-  executablePermissionsCommand,
-  verifyLocalInstallArtifacts
-} from './orcad-install-artifacts'
-import {
-  OrcadInstallHolderLostError,
-  OrcadInstallTakenOverError,
-  prepareRemoteStageCommand,
-  promoteStagedRemoteInstallCommand,
-  REMOTE_STAGE_PREFIX,
-  STAGE_MUTEX_BUSY_EXIT_CODE
-} from './orcad-remote-stage-commands'
+import { executablePermissionsCommand, verifyLocalInstallArtifacts } from './orcad-install-artifacts'
+import { OrcadInstallHolderLostError, OrcadInstallTakenOverError, prepareRemoteStageCommand, promoteStagedRemoteInstallCommand, REMOTE_STAGE_PREFIX, STAGE_MUTEX_BUSY_EXIT_CODE } from './orcad-remote-stage-commands'
 import { uploadPackedOrcadSlot, type PackedSlotSource } from './orcad-packed-slot-upload'
 import { REMOTE_INSTALL_TIMEOUT_MS } from './remote-deploy-timing'
 import type { InstallLockOwnerFile } from './remote-install-lock-commands'
 import { APIMES_DAEMON_INSTALL_MODEL, type RemoteInstallModel } from './remote-install-model'
+import { explainRemoteInstallWriteFailure, localTreeBytes } from './remote-install-out-of-space'
 import { uploadRemoteInstallDirectory, writeRemoteInstallFile } from './remote-install-transfers'
-import {
-  listNewestOtherSlotStatement,
-  parseNewestOtherSlot,
-  uploadReusingInstalledSlot
-} from './orcad-remote-unchanged-files'
+import { listNewestOtherSlotStatement, parseNewestOtherSlot, uploadReusingInstalledSlot } from './orcad-remote-unchanged-files'
 import { finalizeInstall } from './remote-versioned-install'
 
 export { OrcadInstallHolderLostError, OrcadInstallTakenOverError }
@@ -209,7 +185,16 @@ export async function publishStagedRemotePosixInstall(options: PublishOptions): 
       packed
         ? uploadPackedOrcadSlot({ conn, host, source: packed, stageDir: payload, signal })
         : conn.uploadPrivatePayload
-          ? conn.uploadPrivatePayload(localDir, payload, signal)
+          ? conn.uploadPrivatePayload(localDir, payload, signal).catch(async (error: unknown) => {
+              throw await explainRemoteInstallWriteFailure(
+                conn,
+                host,
+                payload,
+                () => localTreeBytes(localDir),
+                error,
+                signal
+              )
+            })
           : uploadRemoteInstallDirectory(conn, localDir, payload, host, { signal })
     const installedSlot = mayReuse ? parseNewestOtherSlot(prepared) : null
     await (installedSlot

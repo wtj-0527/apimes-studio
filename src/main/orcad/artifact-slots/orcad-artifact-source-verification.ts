@@ -3,17 +3,8 @@ import { constants } from 'node:fs'
 import { open, readFile, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import {
-  APIMES_DAEMON_VERSION,
-  APIMES_DAEMON_VERSION_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import {
-  fileSignature,
-  fileSignatureFromStat,
-  writeOrcadArtifactVerificationRecord,
-  type FileSignature,
-  type OrcadArtifactVerificationRecord
-} from './orcad-artifact-verification-record'
+import { APIMES_DAEMON_VERSION, APIMES_DAEMON_VERSION_FILENAME, orcadIdentityFilenames } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { fileSignature, fileSignatureFromStat, writeOrcadArtifactVerificationRecord, type FileSignature, type OrcadArtifactVerificationRecord } from './orcad-artifact-verification-record'
 
 const HASH_BUFFER_BYTES = 256 * 1024
 const OPEN_READ_NOFOLLOW = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0)
@@ -62,7 +53,10 @@ export async function verifiedArtifactIdentity(
   }
   const buffer = Buffer.allocUnsafe(HASH_BUFFER_BYTES)
   const combined = createHash('sha256')
-  const sourceOptions = { combined, retryBusyOpen: process.platform === 'win32' }
+  const sourceOptions: { combined?: Hash; retryBusyOpen: boolean } = {
+    retryBusyOpen: process.platform === 'win32'
+  }
+  const identityFilenames = new Set(orcadIdentityFilenames(sources.map((s) => s.filename)))
   const sourceHashes = new Map<string, string>()
   const signed: SignedSource[] = []
   for (const [index, source] of sources.entries()) {
@@ -70,6 +64,7 @@ export async function verifiedArtifactIdentity(
     if (!want) {
       throw new Error(`Packaged orcad template manifest omits ${source.filename}`)
     }
+    sourceOptions.combined = identityFilenames.has(source.filename) ? combined : undefined
     const hashed = await hashArtifactFile(source.path, buffer, nowMs, sourceOptions)
     if (!hashed || hashed.sha256 !== want.sha256) {
       throw new Error(

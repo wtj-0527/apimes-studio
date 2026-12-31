@@ -2,26 +2,16 @@
 import { unlinkSync, watch, type FSWatcher } from 'node:fs'
 import { access, constants } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import {
-  APIMES_DAEMON_STOP_REQUEST_FILENAME,
-  type OrcadManagedStopContext,
-  type OrcadManagedStopRequest
-} from '../../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
-import {
-  orcadManagedStopRequestPath,
-  validateOrcadManagedStopRequest
-} from './orcad-managed-stop-request'
+import { APIMES_DAEMON_STOP_REQUEST_FILENAME, type OrcadManagedStopContext, type OrcadManagedStopRequest } from '#shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import { orcadManagedStopRequestPath, validateOrcadManagedStopRequest } from './orcad-managed-stop-request'
 import { claimOrcadManagedStopDecision } from './orcad-managed-stop-decision'
 import { cancelOrcadManagedStop } from './orcad-managed-stop-cancellation'
-import {
-  holdOrcadTerminalAdmissionUntilExit,
-  ownsOrcadStopAdmissionFence
-} from './orcad-stop-terminal-admission'
-import { watchedDirectoryDeletionCheck } from '../../../../shared/file-watch/windows-deleted-directory-watch'
-import { errorMessage } from '../../../../shared/errors/error-message'
+import { holdOrcadTerminalAdmissionUntilExit, ownsOrcadStopAdmissionFence } from './orcad-stop-terminal-admission'
+import { watchedDirectoryDeletionCheck } from '#shared/file-watch/windows-deleted-directory-watch'
+import { errorMessage } from '#shared/errors/error-message'
 import { APIMES_DAEMON_MANAGED_STOP_PREPARE_DEADLINE_MS } from './orcad-stop-deadlines'
 import { runBoundedOrcadStopPrepare } from './orcad-bounded-stop-prepare'
-import { hasErrorCode, isFileMissing } from '../../../../shared/errors/errno-code'
+import { hasErrorCode, isFileMissing } from '#shared/errors/errno-code'
 
 export type OrcadStopRequestListener = { close(): void }
 

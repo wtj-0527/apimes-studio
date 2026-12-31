@@ -2,23 +2,19 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import { SIDEBAR_INPUTS_PAGE_MAX_BYTES } from '../../../../shared/sidebar-list/feed/sidebar-inputs-feed-contract'
-import * as workspaceRows from '../../../../shared/sidebar-list/feed-facts/workspace-rows'
-import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
+import { SIDEBAR_INPUTS_PAGE_MAX_BYTES } from '#shared/sidebar-list/feed/sidebar-inputs-feed-contract'
+import * as workspaceRows from '#shared/sidebar-list/feed-facts/workspace-rows'
+import { folderWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { handleThreadMute } from '../../../connector-cloud/connector-thread-mute'
 import { threadMuteSaves } from '../../../connector-cloud/connector-thread-mute-saves'
 import { readThreadMute } from '../../../external-conversations/external-conversation-link-writes'
 import { writeLink } from '../../../external-conversations/external-conversation-links'
-import {
-  closeTestStores,
-  createStore,
-  testState
-} from '../../../persistence/persistence-test-harness'
+import { closeTestStores, createStore, testState } from '../../../persistence/persistence-test-harness'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import * as scans from '../../workspaces/catalog/resolved-worktree-scan-join'
 import type { ResolvedWorktree } from '../../workspaces/catalog/runtime-worktree-path-identity'
 
-vi.mock('../../../../shared/sidebar-list/feed/sidebar-inputs-switch', () => ({
+vi.mock('#shared/sidebar-list/feed/sidebar-inputs-switch', () => ({
   APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN: true
 }))
 

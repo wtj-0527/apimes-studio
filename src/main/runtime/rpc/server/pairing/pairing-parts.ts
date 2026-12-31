@@ -1,7 +1,4 @@
 import { BotSharePhoneCredentialOutbox } from '../../../../bots/team-share/bot-share-phone-credentials'
-import { noteBotShareReached } from '../../../../bots/sharing/bot-team-share-deliveries'
-import { desktopLinks } from '../../../../apimes/desktop-remote/desktop-links'
-import { ShareDirectPermits } from '../../../../bots/team-share/share-direct-permits'
 import { teamSharingOn } from '../../../../bots/team-share/team-sharing-switch'
 import { forgetPairedDeviceBrowserTabs } from '../../../browser/client-pages/client-hosted-browser-tab-records'
 import { forgetDesktopBrowserBridgeDevice } from '../../../desktop-browser-bridge/desktop-browser-bridge-routing-state'
@@ -17,7 +14,6 @@ import { TeammateDeviceOffers } from '../teammate-device-offers'
 import { TeammateDevices } from '../teammate-devices'
 import type { WebSocketListener } from '../websocket-listener'
 import { AccountPhoneSessions } from './account-phone-sessions'
-import type { BotShareGrant } from './bot-share-device-store'
 import { DeclaredDesktopClients } from './declared-desktop-clients'
 import { DelegatedPhoneSync } from './delegated-phone-sync'
 import type { DeviceEntry } from './device-entry'
@@ -30,6 +26,10 @@ import { PairingNotices } from './pairing-notices'
 import { RelayDeviceBindings } from './relay-device-bindings'
 import { RelayPairingLink } from './relay-pairing-link'
 import { RevokedCredentialCleanup } from './revoked-credential-cleanup'
+import { noteBotShareReached } from '../../../../bots/sharing/bot-team-share-deliveries'
+import { desktopLinks } from '../../../../apimes/desktop-remote/desktop-links'
+import { ShareDirectPermits } from '../../../../bots/team-share/share-direct-permits'
+import type { BotShareGrant } from './bot-share-device-store'
 
 type PairingPartsHost = {
   runtime: OrcaRuntimeService
@@ -52,7 +52,7 @@ export function createPairingParts(host: PairingPartsHost) {
   const credentials = new RevokedCredentialCleanup(userDataPath, relayPairing)
   const phoneCredentials = new BotSharePhoneCredentialOutbox(
     userDataPath,
-    () => runtime.getConnectorCloud(),
+    () => runtime.parts.bots.getConnectorCloud(),
     teamSharingOn
   )
   const sourceRecorder = new AuthenticatedSourceRecorder(userDataPath)
@@ -70,10 +70,13 @@ export function createPairingParts(host: PairingPartsHost) {
   const serverRelay = new PairedServerRelay({
     userDataPath,
     identity,
-    nativeChatDefault: (agent) => isStructuredNativeChatDefaultFor(runtime, agent),
+    nativeChatDefault: (agent) => isStructuredNativeChatDefaultFor(runtime.parts.host, agent),
     savedSessionOf: (hostId) => runtime.parts.sessions.getWorkspaceSessionForHost(hostId),
+    events: runtime.parts.events,
     sidebar: runtime.parts.sidebar,
+    window: runtime.parts.window,
     workers: runtime.parts.workers,
+    workspaces: runtime.parts.workspaces,
     runtime
   })
 
@@ -82,7 +85,7 @@ export function createPairingParts(host: PairingPartsHost) {
     credentials,
     relayPairing,
     sockets,
-    forgetNavigationState: (deviceId) => runtime.forgetClientNavigationState(deviceId),
+    forgetNavigationState: (deviceId) => runtime.parts.tabs.forgetClientNavigationState(deviceId),
     forgetPairedComputer: (device) => {
       settleRemovedClient(device)
       forgetPairedDeviceBrowserTabs(runtime, device.deviceId)
@@ -92,15 +95,15 @@ export function createPairingParts(host: PairingPartsHost) {
   const accountPhones = new AccountPhoneSessions({
     phoneOf: (deviceId) => identity.deviceRegistry?.getDevice(deviceId)?.accountPhone,
     closeSockets: (ended, notice) => sockets.close(ended, notice),
-    access: () => runtime.phoneAccess,
-    check: (phone, token) => runtime.phoneAccess?.renew(phone, token),
+    access: () => runtime.parts.bots.phoneAccess,
+    check: (phone, token) => runtime.parts.bots.phoneAccess?.renew(phone, token),
     devices: () => identity.deviceRegistry?.listDevices() ?? [],
     revoke: (device) => removeDevices([device])
   })
   const pairedDevices = new PairedDeviceAdmin({ identity, accountPhones, removeDevices })
   const deviceNames = new PairedDeviceNames({
     identity,
-    listBots: () => runtime.bots.list(),
+    listBots: () => runtime.parts.bots.records.list(),
     desktopClients
   })
   const delegatedPhones = new DelegatedPhoneSync({ identity, desktopClients, removeDevices })
@@ -124,7 +127,7 @@ export function createPairingParts(host: PairingPartsHost) {
     store: () => identity.botShareDevices,
     registry: () => identity.deviceRegistry,
     sockets: () => sockets.current,
-    teammates: () => runtime.phoneAccess?.teammates,
+    teammates: () => runtime.parts.bots.phoneAccess?.teammates,
     queueRelayDeviceRevoke: credentials.queueRelayRevoke,
     removePhoneCredential: (phone) => phoneCredentials.remove(phone),
     shareIdOf,
@@ -133,7 +136,7 @@ export function createPairingParts(host: PairingPartsHost) {
       void noteBotShareReached(runtime.bots, grant, Date.now()).catch((error: unknown) =>
         console.warn('[bots] could not clear a share notice', error)
       ),
-    forgetNavigationState: (deviceId) => runtime.forgetClientNavigationState(deviceId),
+    forgetNavigationState: (deviceId) => runtime.parts.tabs.forgetClientNavigationState(deviceId),
     settleRemovedClient
   })
 
@@ -161,8 +164,8 @@ export function createPairingParts(host: PairingPartsHost) {
     hostPublicKeyB64: () => identity.publicKeyB64,
     setRelayDeviceBinding: (deviceId, binding) => relayBindings.bind(deviceId, binding),
     queueRelayDeviceRevoke: credentials.queueRelayRevoke,
-    teammates: () => runtime.phoneAccess?.teammates,
-    bots: () => runtime.bots.list(),
+    teammates: () => runtime.parts.bots.phoneAccess?.teammates,
+    bots: () => runtime.parts.bots.records.list(),
     keepPlace: async ({ devicePublicKey, ...grant }) => {
       const shareId = shareIdOf(grant)
       if (shareId) {
@@ -173,7 +176,7 @@ export function createPairingParts(host: PairingPartsHost) {
           )
       }
     },
-    connectorCloud: () => runtime.getConnectorCloud()
+    connectorCloud: () => runtime.parts.bots.getConnectorCloud()
   })
   // What minting an offer asks of the server, for its owner and for clients already paired.
   const offers = {

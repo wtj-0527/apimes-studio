@@ -1,9 +1,5 @@
 /** Retry live fences later, clear abandoned bare fences, and require recovery for interrupted journaled state. */
-import {
-  orcadActivationFenceExists,
-  withStaleOrcadActivationRecoveryLock,
-  type OrcadActivationLockOptions
-} from './orcad-activation-lock'
+import { orcadActivationFenceExists, withStaleOrcadActivationRecoveryLock, type OrcadActivationLockOptions } from './orcad-activation-lock'
 import { readOrcadActivationTransaction } from './orcad-activation-transaction-store'
 import { orcadActivationFenceLockDir } from './orcad-activation-transaction'
 import { isRelayInstallLockStale } from '../install/remote-install-lock'
@@ -11,7 +7,7 @@ import { findExitedOwnLockToken } from './orcad-exited-own-lock'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 
 export const APIMES_DAEMON_ACTIVATION_FENCE_BUSY_CODE = 'orcad_activation_fence_busy'
-const APIMES_DAEMON_ACTIVATION_RECOVERY_REQUIRED_CODE = 'orcad_activation_recovery_required'
+export const APIMES_DAEMON_ACTIVATION_RECOVERY_REQUIRED_CODE = 'orcad_activation_recovery_required'
 
 type OrcadActivationFenceRefusal = {
   code: string

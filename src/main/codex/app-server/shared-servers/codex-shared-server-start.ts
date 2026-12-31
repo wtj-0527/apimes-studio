@@ -1,24 +1,15 @@
 import type { spawnCodexAppServerConnection } from '../codex-app-server-connection'
 import type { CodexAppServerExit } from '../codex-app-server-connection-types'
-import {
-  providerLaunchFailed,
-  providerSpawnAbsent
-} from '../../../provider-process/provider-executable-missing'
+import { providerLaunchFailed, providerSpawnAbsent } from '../../../provider-process/provider-executable-missing'
 import { initializeCodexAppServerConnection } from '../codex-app-server-handshake'
 import { isCodexRelayReplay } from '../codex-app-server-relay'
 import type { KeptProviderRelay } from '../../../provider-relay/app-provider-relays'
 import { isUnexpectedCodexServerExit } from '../codex-server-exit-cause'
-import {
-  reportCodexServerStarted,
-  reportCodexSharedServerProblem
-} from '../codex-server-launch-telemetry'
+import { reportCodexServerStarted, reportCodexSharedServerProblem } from '../codex-server-launch-telemetry'
 import type { CodexSharedServer } from './codex-shared-server'
 import { codexFrameThreadId } from './codex-shared-server-frames'
 import { retiringHungCodexServers } from './codex-shared-server-hang-watch'
-import {
-  codexSharedServerProblemFacts,
-  tagCodexSharedServerJoinError
-} from './codex-shared-server-problem-facts'
+import { codexSharedServerProblemFacts, tagCodexSharedServerJoinError } from './codex-shared-server-problem-facts'
 import { readProcessStartTimeMs } from '../../../runtime/agent-session/ownership/agent-session-process-identity-probe'
 
 const INITIALIZE_TIMEOUT_MS = 30_000
@@ -61,6 +52,7 @@ export async function startCodexSharedServer(
   const open = retiringHungCodexServers(connect, server)
   const launch = { ...server.spec.launch, codexVersion: server.spec.codexVersion ?? null }
   const connection = await open(launch, {
+    sharedServer: true,
     onNotification: (method, params) => {
       if (server.unanswered.hasThreadWatches) {
         const threadId = codexFrameThreadId(params)

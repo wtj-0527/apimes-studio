@@ -1,51 +1,15 @@
 import { useMemo } from 'react'
 import * as z from 'zod'
-import { phoneOpenFaultSchema, type PhoneOpenFault } from '../../../diagnostics/document-open-fault'
 import { usePageBridgeClient } from '../../../transport/connection/client-context.web'
-import {
-  mediaNameResultSchema,
-  mediaPickResultSchema,
-  mediaReadResultSchema,
-  mediaReleaseResultSchema,
-  mediaSkippedResultSchema,
-  type BridgeMediaChunk,
-  type BridgeMediaItem,
-  type BridgeMediaSkipped,
-  type BridgeMediaSource
-} from './bridge-media-verbs'
-import {
-  audioReadResultSchema,
-  audioStartResultSchema,
-  audioStopResultSchema,
-  type BridgeAudioChunk
-} from './bridge-audio-verbs'
-import {
-  clipboardReadResultSchema,
-  a11yAnnounceResultSchema,
-  clipboardWriteResultSchema,
-  pdfViewResultSchema,
-  documentViewResultSchema,
-  type BridgeDocumentOpenParams,
-  type BridgeFileShareParams,
-  type BridgeClipboardMime,
-  type BridgeNativeVerb,
-  type BridgePdfOpenParams
-} from './bridge-native-verbs'
+import { isRpcDeliveryUnknown, markRpcDeliveryUnknown } from '../../../transport/rpc/rpc-delivery-ambiguity'
+import { mediaNameResultSchema, mediaPickResultSchema, mediaReadResultSchema, mediaReleaseResultSchema, mediaSkippedResultSchema, type BridgeMediaChunk, type BridgeMediaItem, type BridgeMediaSkipped, type BridgeMediaSource } from './bridge-media-verbs'
+import { audioReadResultSchema, audioStartResultSchema, audioStopResultSchema, type BridgeAudioChunk } from './bridge-audio-verbs'
+import { clipboardReadResultSchema, a11yAnnounceResultSchema, clipboardWriteResultSchema, pdfViewResultSchema, documentViewResultSchema, type BridgeDocumentOpenParams, type BridgeFileShareParams, type BridgeClipboardMime, type BridgeNativeVerb, type BridgePdfOpenParams } from './bridge-native-verbs'
 import { fileShareResultSchema, type BridgeFileOpenSavedParams } from './bridge-file-share-verb'
 import { imageResultSchema, type BridgeImageRunParams } from './bridge-image-verbs'
 import { videoSaveResultSchema } from './bridge-video-save-verb'
-import {
-  BRIDGE_SPEECH_VERB,
-  speechCancelResultSchema,
-  speechFinishResultSchema,
-  speechReadResultSchema,
-  speechStartResultSchema,
-  speechStatusResultSchema,
-  type BridgeSpeechFinish,
-  type BridgeSpeechRead,
-  type BridgeSpeechStartResult,
-  type BridgeSpeechStatusResult
-} from './bridge-speech-verbs'
+import { BRIDGE_SPEECH_VERB, speechCancelResultSchema, speechFinishResultSchema, speechReadResultSchema, speechStartResultSchema, speechStatusResultSchema, type BridgeSpeechFinish, type BridgeSpeechRead, type BridgeSpeechStartResult, type BridgeSpeechStatusResult } from './bridge-speech-verbs'
+import { phoneOpenFaultSchema, type PhoneOpenFault } from '../../../diagnostics/document-open-fault'
 
 // Use ordinary request frames/caps, served only on-device. Refuse ungranted verbs before posting and parse results because the installed shell can differ from this page build.
 export type NativeVerbs = {
@@ -209,13 +173,18 @@ export function useNativeVerbs(): NativeVerbs {
         const reply = await client.callNativeVerb(verb, params)
         return result.parse(reply.result)
       } catch (error) {
-        throw error instanceof NativeVerbError
-          ? error
-          : new NativeVerbError(
-              nativeVerbReason(error),
-              error instanceof Error ? error.message : `${verb} failed`,
+        if (error instanceof NativeVerbError) {
+          throw error
+        }
+        const wrapped = new NativeVerbError(
+          nativeVerbReason(error),
+          error instanceof Error ? error.message : `${verb} failed`,
               faultedErrorSchema.safeParse(error).data?.cause.code
-            )
+        )
+        // Only Save keeps the mark: on a phone file read, an upload would take it for a dropped connection.
+        throw verb === 'native.video.save' && isRpcDeliveryUnknown(error)
+          ? markRpcDeliveryUnknown(wrapped)
+          : wrapped
       }
     }
 

@@ -2,31 +2,18 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { NodeRuntimeTarget } from '../../../shared/node-runtime/node-runtime-pin'
 import { APIMES_DAEMON_VERSION_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import {
-  mayMoveOrcadToBun,
-  orcadRuntimePairOf
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
+import { mayMoveOrcadToBun, orcadRuntimePairOf } from '../../../shared/remote-runtime/orcad-distribution/orcad-runtime-fallback'
 import { materializeOrcadArtifact } from '../../orcad/artifact-slots/orcad-artifact-materializer'
 import { readOrcadBunTemplate } from '../../orcad/artifact-slots/orcad-bun-template'
-import {
-  BUN_LINUX_SERVER_TARGET,
-  findBunLinuxServer,
-  type PackedOrcadSlot
-} from '../../orcad/bun-linux-server/bun-linux-server-delivery'
+import { findBunLinuxServer, isBunLinuxServerTarget, type PackedOrcadSlot } from '../../orcad/bun-linux-server/bun-linux-server-delivery'
 import { linuxServerSelection } from '../../bun-runtime/linux-server-selection'
 import type { OrcadActivationRecord } from '../activation/orcad-activation-record'
 import { readOrcadRuntimeFallbackState } from '../activation/orcad-runtime-fallback-store'
 import type { OrcadHostTarget } from '../install/orcad-host-transport'
 import type { OrcadRemoteContext } from '../install/orcad-remote-context'
 import type { OrcadRemoteExecTarget } from '../install/orcad-remote-runtime-control'
-import {
-  APIMES_DAEMON_INSTALL_MODEL,
-  APIMES_DAEMON_STANDALONE_INSTALL_MODEL
-} from '../install/remote-install-model'
-import {
-  computeRemoteInstallDir,
-  isRemoteInstallComplete
-} from '../install/remote-versioned-install'
+import { APIMES_DAEMON_INSTALL_MODEL, APIMES_DAEMON_STANDALONE_INSTALL_MODEL } from '../install/remote-install-model'
+import { computeRemoteInstallDir, isRemoteInstallComplete } from '../install/remote-versioned-install'
 
 export type OrcadBunOffer = {
   version: string
@@ -45,7 +32,7 @@ export async function readOrcadBunOffer(
   target: NodeRuntimeTarget,
   signal?: AbortSignal
 ): Promise<OrcadBunOffer | null> {
-  const selection = linuxServerSelection()
+  const selection = linuxServerSelection(target)
   if (selection === 'leave') {
     return null
   }
@@ -62,7 +49,7 @@ export async function readOrcadBunOffer(
     }
   }
   const downloaded =
-    selection === 'on' && target === BUN_LINUX_SERVER_TARGET ? await findBunLinuxServer() : null
+    selection === 'on' && isBunLinuxServerTarget(target) ? await findBunLinuxServer(target) : null
   return (
     downloaded && {
       version: downloaded.version,
@@ -75,6 +62,7 @@ export async function readOrcadBunOffer(
 
 export function isBunSlotInstalled(
   target: OrcadRemoteExecTarget & { remoteHome: string },
+  serverTarget: NodeRuntimeTarget,
   version: string
 ): Promise<boolean> {
   return isRemoteInstallComplete(
@@ -82,7 +70,7 @@ export function isBunSlotInstalled(
     {
       ...APIMES_DAEMON_STANDALONE_INSTALL_MODEL,
       requiredArtifacts: (host) =>
-        APIMES_DAEMON_STANDALONE_INSTALL_MODEL.requiredArtifacts(host, BUN_LINUX_SERVER_TARGET)
+        APIMES_DAEMON_STANDALONE_INSTALL_MODEL.requiredArtifacts(host, serverTarget)
     },
     computeRemoteInstallDir(APIMES_DAEMON_INSTALL_MODEL, target.remoteHome, version),
     target.host,
@@ -105,7 +93,7 @@ export async function orcadForConnect(
   installed: string | null
 ): Promise<OrcadConnectChoice> {
   const keep = { version: installed, switchesRuntime: false }
-  const selection = linuxServerSelection()
+  const selection = linuxServerSelection(context.serverTarget)
   if (selection === 'off' || !bundled || context.host.os !== 'linux') {
     return keep
   }
@@ -118,7 +106,7 @@ export async function orcadForConnect(
   }
   // A new app version always lands on Node first, so a connect never waits for the Bun server.
   const offer = record.active === bundled ? await readOrcadBunOffer(context.serverTarget) : null
-  if (!offer?.packed || !(await isBunSlotInstalled(target, offer.version))) {
+  if (!offer?.packed || !(await isBunSlotInstalled(target, context.serverTarget, offer.version))) {
     return keep
   }
   const state = await readOrcadRuntimeFallbackState(target)

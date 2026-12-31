@@ -1,20 +1,8 @@
 import type { ChildProcess } from 'node:child_process'
-import {
-  ProcessQueryError,
-  createFrameReader,
-  type DecodedResponseFrame
-} from './process-query-protocol'
-import {
-  attachHelperListeners,
-  destroyHelperChild,
-  runWorkerHandshake,
-  setHelperChildRef,
-  spawnHelperChild,
-  type ActiveLaneWorker,
-  type PendingLaneRequest,
-  type ProcessQueryWorkerLane,
-  type WorkerLaneOptions
-} from './process-query-spawn'
+import { monotonicNow } from '../../concurrency/deadline-settle-notifier'
+import { ProcessQueryError, createFrameReader, type DecodedResponseFrame } from './process-query-protocol'
+import { errorMessage } from '../../errors/error-message'
+import { SPAWN_SHORTAGE, attachHelperListeners, destroyHelperChild, runWorkerHandshake, setHelperChildRef, spawnHelperChild, type ActiveLaneWorker, type PendingLaneRequest, type ProcessQueryWorkerLane, type WorkerLaneOptions } from './process-query-spawn'
 
 export type { ProcessQueryWorkerLane }
 
@@ -29,6 +17,7 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
   let generation = 0
   let nextReqId = 1
   let starting = false
+  let startingSince: number | null = null
   let everReady = false
   let disposed = false
   let active: ActiveLaneWorker | null = null
@@ -123,7 +112,8 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
             'stalled',
             `process-query ${options.name} timed out after ${req.timeoutMs}ms`
           ),
-          true
+          // Only a read can hang on a dead mount; before the greeting the program itself is at fault.
+          worker.ready
         )
       }
     }, req.timeoutMs)
@@ -187,7 +177,7 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
       throw new ProcessQueryError('error', 'process-query lane disposed')
     }
     if (!binaryPath) {
-      throw new ProcessQueryError('unavailable', 'apimes-studio-process-query binary not found')
+      throw new ProcessQueryError('unavailable', 'apimes-studio-process-query is missing or not executable')
     }
     const myGen = ++generation
     const child = spawnHelperChild(binaryPath)
@@ -204,9 +194,21 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
       (chunk) => consumeStdout(worker, chunk),
       (error) => teardownActive(myGen, error, false)
     )
-    await runWorkerHandshake(worker, nextReqId++, helloTimeoutMs, dispatchOnWorker, (pqErr) =>
-      teardownActive(myGen, pqErr, false)
-    )
+    try {
+      await runWorkerHandshake(worker, nextReqId++, helloTimeoutMs, dispatchOnWorker, (pqErr) =>
+        teardownActive(myGen, pqErr, false)
+      )
+    } catch (error) {
+      // 'error' stays for a host short of processes, a disposed lane or a missing pipe.
+      if (disposed || (error instanceof ProcessQueryError && error.message === SPAWN_SHORTAGE)) {
+        throw error
+      }
+      throw new ProcessQueryError(
+        'unavailable',
+        `orca-process-query did not start: ${errorMessage(error)}`,
+        { cause: error }
+      )
+    }
     everReady = true
     return worker
   }
@@ -230,23 +232,32 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
     let worker = active
     if (!worker?.ready) {
       starting = true
+      startingSince = monotonicNow()
       startingReq = next
       try {
         worker = await startWorker()
       } catch (error) {
         starting = false
+        startingSince = null
         startingReq = null
-        next.reject(
+        const failure =
           error instanceof ProcessQueryError
             ? error
             : new ProcessQueryError('error', 'start failed', { cause: error })
-        )
+        next.reject(failure)
+        if (failure.kind === 'unavailable') {
+          // The reads that queued behind this start would only repeat it, one after another.
+          for (const queued of queue.splice(0)) {
+            queued.reject(failure)
+          }
+        }
         if (!disposed) {
           void pump()
         }
         return
       }
       starting = false
+      startingSince = null
       startingReq = null
     }
     if (disposed || active !== worker) {
@@ -288,7 +299,7 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
       }),
     abandonedCount: () => abandonedWorkers.size,
     isWarmingUp: () => starting && !everReady,
-    hasEverStarted: () => everReady,
+    startingSince: () => startingSince,
     dispose: () => {
       disposed = true
       process.off('exit', onParentExit)

@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react'
-import {
-  installedAppVersion,
-  updateChannel,
-  appUpdateChecker,
-  canCheckForAppUpdates,
-  openAppUpdate,
-  useAppUpdateState
-} from '../app-update/app-update-runtime'
+import { checkForAppUpdate, openKnownAppUpdate, useAppUpdateFacts } from './app-update-facts'
 import { AppUpdateSettingsRows, type AppUpdateCheckRowStatus } from './app-update-settings-rows'
+import { installedAppVersion, updateChannel } from '../app-update/app-update-runtime'
 
 const CHECK_RESULT_VISIBLE_MS = 3000
 const RELATIVE_TIME_TICK_MS = 60_000
 
 export function SettingsAppUpdateSection() {
-  const state = useAppUpdateState()
+  const state = useAppUpdateFacts()
   const [result, setResult] = useState<'up-to-date' | 'failed' | null>(null)
   // Tick only when the relative label can age past just now.
   const [now, setNow] = useState(() => Date.now())
@@ -33,7 +27,7 @@ export function SettingsAppUpdateSection() {
 
   const runCheck = () => {
     setResult(null)
-    void appUpdateChecker.checkNow().then((outcome) => {
+    void checkForAppUpdate().then((outcome) => {
       setResult(outcome === 'available' ? null : outcome)
     })
   }
@@ -51,8 +45,8 @@ export function SettingsAppUpdateSection() {
       lastCheckedAt={state.lastCheckedAt}
       now={now}
       checkStatus={checkStatus}
-      onUpdate={openAppUpdate}
-      onCheck={canCheckForAppUpdates ? runCheck : undefined}
+      onUpdate={openKnownAppUpdate}
+      onCheck={state.canCheck ? runCheck : undefined}
     />
   )
 }

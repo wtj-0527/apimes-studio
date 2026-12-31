@@ -1,21 +1,14 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { usePageBridgeClient } from '../../transport/connection/client-context.web'
-import { needsAttachmentSaveUpdate } from './attachment-share-compatibility'
 import { useMemo } from 'react'
 import { parseExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { translate } from '../../i18n/mobile-i18n'
-import { hostOs } from '../host-os'
-import {
-  NativeVerbError,
-  useNativeVerbs
-} from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
+import { NativeVerbError, useNativeVerbs } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
-import {
-  FileShareCancelledError,
-  FileShareRefusedError,
-  type DownloadTarget,
-  type FileSharer
-} from './file-sharer-contract'
+import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity'
+import { FileShareRefusedError, type FileSharer, FileShareCancelledError, type DownloadTarget } from './file-sharer-contract'
+import { useQueryClient } from '@tanstack/react-query'
+import { usePageBridgeClient } from '../../transport/connection/client-context.web'
+import { needsAttachmentSaveUpdate } from './attachment-share-compatibility'
+import { hostOs } from '../host-os'
 
 function openRefusalCopy(error: unknown): string {
   const reason = error instanceof NativeVerbError ? error.reason : null
@@ -225,6 +218,26 @@ export function useFileSharer(): FileSharer | null {
             try {
               await verbs.saveVideo({ ...file, ...host })
             } catch (error) {
+              // The copy may still reach the gallery, so an offered Retry could add a duplicate.
+              if (isRpcDeliveryUnknown(error)) {
+                throw new FileShareRefusedError(
+                  translate(
+                    'files.filePreviewShare.videoSaveUnconfirmed',
+                    'Couldn’t confirm the save. Check your gallery before saving again.'
+                  )
+                )
+              }
+              if (
+                error instanceof NativeVerbError &&
+                error.reason === 'native_image_permission_denied'
+              ) {
+                throw new FileShareRefusedError(
+                  translate(
+                    'chat.nativeChatImageViewer.photosAccessDenied',
+                    'Allow Orca to add photos in Settings'
+                  )
+                )
+              }
               throw withRefusalCopy(
                 error,
                 translate(

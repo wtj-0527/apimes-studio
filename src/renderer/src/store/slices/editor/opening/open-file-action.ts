@@ -2,18 +2,14 @@ import { editorPlacementIntent } from '../tabs/editor-placement-intent'
 import { openWorkspaceEditorItem } from '../tabs/workspace-editor-item'
 import { editorTabContentTypeForMode } from '../tabs/editor-tab-content-type'
 import { isLiveLinkOpenGroup as isLiveEditorOpenGroup } from '../../../../lib/links/placement/link-open-intent'
-import { EDITOR_FOCUS_REQUEST_TTL_MS } from '../types/pending-editor-reveal'
-import { takeNextEditorFocusRequestToken } from '../focus/editor-focus-reveal'
+import { createEditorFocusRequest } from '../focus/editor-focus-reveal'
 import { editorBufferIdForFile } from '../buffers/editor-buffer-identity-cache'
 import { dropKeptLateEdits } from '../buffers/editor-buffer-kept'
+import { noteUserFilePick } from '@/lib/workspace/activation/workspace-switch-user-act'
 import { notifyEditorFileChosen } from './editor-file-chosen'
-import { applyOpenFileToState } from './open-file-apply'
-import type { OpenFileApplyScratch } from './open-file-apply'
-import {
-  afterPendingGroupOpens,
-  afterPendingTab,
-  pendingTabGroupId
-} from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
+import { isTabShownElsewhere } from './open-in-window-showing-file'
+import { applyOpenFileToState, type OpenFileApplyScratch } from './open-file-apply'
+import { afterPendingGroupOpens, afterPendingTab, pendingTabGroupId } from '@/runtime/workspace-layout/intents/layout-owner-pending-tabs'
 import type { EditorSlice } from '../types/editor-slice'
 import type { OpenFile } from '../types/open-file'
 import type { OpenFileOptions } from '../types/editor-files-slice'
@@ -21,13 +17,10 @@ import type { EditorOpenLinkIntent, EditorOpenResult } from '../types/editor-ope
 import { resolveEditorPreviewIntent } from '../tabs/editor-preview-tab-setting'
 import { resolveEditorOpenTargetGroupId } from '../tabs/editor-open-target-group'
 import { editorFileAliasCandidates, findEditorFileAlias } from './local-editor-file-alias'
-import {
-  askBeforeOpen,
-  openAnsweredWithDefaultApp
-} from '@/store/plugins/file-editors/open-file-question'
+import type { AppStoreGet, AppStoreSet } from '../../../types'
+import { askBeforeOpen, openAnsweredWithDefaultApp } from '@/store/plugins/file-editors/open-file-question'
 import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
 import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
-import type { AppStoreGet, AppStoreSet } from '../../../types'
 
 /** A new tab starts without the pick its file's earlier tab had; a reopened one keeps it. */
 function applyCustomEditorPick(
@@ -50,12 +43,16 @@ export function createOpenFileAction(
     file: Omit<OpenFile, 'id' | 'isDirty'>,
     options: OpenFileOptions | undefined,
     linkIntent: EditorOpenLinkIntent | null,
-    /** The view once it is drawn; null when none was. */
-    onShown?: (result: EditorOpenResult | null) => void,
-    alias?: OpenFile
+    /** The view once it is drawn; null when none was, with the file's id if another window shows it. */
+    onShown?: (result: EditorOpenResult | null, fileIdElsewhere?: string) => void,
+    alias?: OpenFile,
+    isCurrentRequest?: () => boolean
   ): { fileId: string; result: EditorOpenResult | null } => {
     const editorItemWorktreeId = options?.placementWorkspaceId ?? file.worktreeId
-    const intent = editorPlacementIntent(get, editorItemWorktreeId)
+    const intent = editorPlacementIntent(get, editorItemWorktreeId, {
+      action: 'openFile',
+      args: [file, options]
+    })
     const scratch: OpenFileApplyScratch = {
       editorItemFileId: file.filePath,
       editorItemTargetGroupId: options?.targetGroupId,
@@ -88,10 +85,14 @@ export function createOpenFileAction(
     })
     if (scratch.refused) {
       intent.finish(null)
+      onShown?.(null)
       return { fileId: scratch.editorItemFileId, result: null }
     }
     applyCustomEditorPick(scratch, options)
     if (options?.selection !== 'none') {
+      if (options?.selection !== 'background') {
+        noteUserFilePick(scratch.editorItemFileId)
+      }
       notifyEditorFileChosen(scratch.editorItemFileId)
     }
     // Why: a reentrant update may remove the chosen group after selection; never recreate it.
@@ -101,6 +102,7 @@ export function createOpenFileAction(
       !isLiveEditorOpenGroup(get(), editorItemWorktreeId, scratch.editorItemTargetGroupId)
     ) {
       intent.finish(null)
+      onShown?.(null)
       return { fileId: scratch.editorItemFileId, result: null }
     }
     const editorItemViewStateId =
@@ -114,7 +116,8 @@ export function createOpenFileAction(
           scratch.editorItemIsPreview,
           scratch.editorItemTargetGroupId,
           options?.selection,
-          options?.groupIndex
+          options?.groupIndex,
+          isCurrentRequest
         )
       ) ?? scratch.editorItemFileId
     const { splitGroupId } = scratch
@@ -132,19 +135,17 @@ export function createOpenFileAction(
         onShown?.(null)
         return
       }
-      if (options?.focusEditor) {
+      if (scratch.recordPreviewMainReplaced) {
+        set(scratch.recordPreviewMainReplaced)
+      }
+      // Once the owner has drawn a tab, navigation leaves it open in the background.
+      if (options?.focusEditor && isCurrentRequest?.() !== false) {
         set({
-          pendingEditorFocusRequest: {
+          pendingEditorFocusRequest: createEditorFocusRequest({
             fileId: scratch.editorItemFileId,
-            worktreeId: editorItemWorktreeId,
-            viewStateId: shownId,
-            focusedAtOpen:
-              typeof document === 'undefined' || !document.activeElement
-                ? null
-                : new WeakRef(document.activeElement),
-            expiresAt: Date.now() + EDITOR_FOCUS_REQUEST_TTL_MS,
-            token: takeNextEditorFocusRequestToken()
-          }
+            worktreeId: file.worktreeId,
+            viewStateId: shownId
+          })
         })
       }
       // Why: openWorkspaceEditorItem falls back to the file id when no tab exists; that is not a view.
@@ -154,7 +155,11 @@ export function createOpenFileAction(
       settled.result = view
         ? { fileId: scratch.editorItemFileId, viewStateId: view.id, groupId: view.groupId }
         : null
-      onShown?.(settled.result)
+      const isElsewhere =
+        !view &&
+        shownId !== editorItemViewStateId &&
+        isTabShownElsewhere(get(), editorItemWorktreeId, shownId)
+      onShown?.(settled.result, isElsewhere ? scratch.editorItemFileId : undefined)
     })
     // A tab main has yet to draw: the view the window proposed, shown once its frame is in.
     const proposedGroupId =
@@ -173,7 +178,7 @@ export function createOpenFileAction(
     Object.hasOwn(get().editorBufferIdOf, candidate.id)
   const pendingOpens = new Map<string, symbol>()
   return {
-    openFile: (file, options) => {
+    openFile: (file, options, isCurrentRequest) => {
       const asked =
         file.mode === 'edit' &&
         options?.askOpenWith !== false &&
@@ -197,8 +202,15 @@ export function createOpenFileAction(
         pendingOpens.delete(workspaceId)
       }
       const candidates = editorFileAliasCandidates(get(), file, options)
+      const shown = options?.requireShownForResult
+        ? Promise.withResolvers<string | undefined>()
+        : undefined
+      const onShown = shown
+        ? (result: EditorOpenResult | null) => shown.resolve(result?.fileId)
+        : undefined
       if (!candidates) {
-        return open(file, options, null).fileId
+        const opened = open(file, options, null, onShown, undefined, isCurrentRequest)
+        return shown?.promise ?? opened.fileId
       }
       const request = Symbol()
       if (selects) {
@@ -241,7 +253,7 @@ export function createOpenFileAction(
           pendingOpens.delete(workspaceId)
         }
         // A delayed open must not replace the preview or focus the editor after the user moved on.
-        if (preview && background) {
+        if ((preview && background) || isCurrentRequest?.() === false) {
           return undefined
         }
         const placement: OpenFileOptions = {
@@ -253,11 +265,13 @@ export function createOpenFileAction(
             : undefined,
           ...(background ? { selection: 'none', focusEditor: false, preview: false } : {})
         }
-        const opened = open(file, placement, null, undefined, alias)
+        const opened = open(file, placement, null, onShown, alias, isCurrentRequest)
         if (background && !preview) {
           get().makePreviewFilePermanent(opened.fileId, opened.result?.viewStateId)
         }
-        return background && options?.requireSelectionForResult ? undefined : opened.fileId
+        return background && options?.requireSelectionForResult
+          ? undefined
+          : (shown?.promise ?? opened.fileId)
       })
     },
     openFileForLink: (file, options, intent, onShown, isCurrentRequest) => {
@@ -269,12 +283,12 @@ export function createOpenFileAction(
           file,
           { ...options, focusEditor: true },
           intent,
-          (result) => {
+          (result, fileIdElsewhere) => {
             // Why: created and reused views must land identically; creating in another group leaves focus behind.
             if (result) {
               get().focusGroup?.(file.worktreeId, result.groupId)
             }
-            onShown?.(result)
+            onShown?.(result, fileIdElsewhere)
           },
           alias
         ).result

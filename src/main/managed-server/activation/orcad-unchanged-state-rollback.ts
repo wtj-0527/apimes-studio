@@ -1,23 +1,14 @@
 /** Unchanged state makes restoring the snapshot a no-op, so rollback is one atomic record write. Any doubt keeps record and snapshot. */
 import { execOrcadRemote } from '../install/orcad-remote-runtime-control'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
-import {
-  compareOrcadStateSnapshotCommand,
-  orcadSnapshotIsUnchanged
-} from '../host-state/orcad-state-snapshot'
-import { APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
-import { errorMessage } from '../../../shared/errors/error-message'
+import { compareOrcadStateSnapshotCommand, orcadSnapshotIsUnchanged } from '../host-state/orcad-state-snapshot'
+import { APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE } from '#shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import { errorMessage } from '#shared/errors/error-message'
 import { withOrcadActivationLock } from './orcad-activation-lock'
 import { withRolledBackVersion, type OrcadActivationRecord } from './orcad-activation-record'
-import {
-  readOrcadActivationRecordStrict,
-  writeOrcadActivationRecord
-} from './orcad-activation-record-store'
+import { readOrcadActivationRecordStrict, writeOrcadActivationRecord } from './orcad-activation-record-store'
 import { readOrcadActivationTransaction } from './orcad-activation-transaction-store'
-import {
-  initialOrcadActivationAdmissionCommand,
-  parseInitialOrcadActivationAdmission
-} from './orcad-initial-activation-admission'
+import { initialOrcadActivationAdmissionCommand, parseInitialOrcadActivationAdmission } from './orcad-initial-activation-admission'
 import { orcadSnapshotPath } from './orcad-incumbent-recovery'
 import type { OrcadSlotOptions } from './orcad-recovery-slot'
 

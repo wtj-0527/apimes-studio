@@ -1,6 +1,6 @@
-import { leadingJsonEnvelope } from '../../../shared/json-stream/json-rpc-record-prefix'
-import { orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
+import { leadingJsonEnvelope } from '#shared/json-stream/json-rpc-record-prefix'
 import type { AcpUpdateNormalization } from '../acp-dialects/acp-update-normalization-dialect'
+import { orcaIdPrefix } from '../../../shared/branding/apimes-machine-names'
 
 type MessageRowId = AcpUpdateNormalization['messageRowId']
 

@@ -1,10 +1,9 @@
-import { OpenWithAskHost } from './components/file-actions/open-with/OpenWithAskHost'
+import { MemberRefusalLine } from '@/components/bots/member-refusal-line'
 import { PluginUpdateReviewHost } from './components/plugins/dialogs/PluginUpdateReviewHost'
 import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { PhoneApprovalPrompt } from './components/mobile/pairing/PhoneApprovalPrompt'
 import { ConfirmationDialogProvider } from './components/dismiss/confirmation/confirmation-dialog'
 import { BrowserWebAuthnAccountDialog } from './components/browser-pane/page-prompts/browser-webauthn-account-dialog'
 import { BrowserExtensionInstallDialog } from './components/browser-pane/page-prompts/browser-extension-install-dialog'
@@ -12,7 +11,6 @@ import { BrowserPagePrompts } from './components/browser-pane/page-prompts/brows
 import { LinkRoutingPreferenceDialogProvider } from './components/link-actions/link-routing-preference-dialog'
 import PinnedTabCloseDialog from './components/terminal-pane/layout/close/PinnedTabCloseDialog'
 import RunningTerminalCloseDialog from './components/terminal-pane/layout/close/RunningTerminalCloseDialog'
-import BotFollowUpsChangeDialog from './components/bots/settings-view/BotFollowUpsChangeDialog'
 import WorktreeBaseFallbackDialog from './components/sidebar/workspace-creation/base-ref-update/WorktreeBaseFallbackDialog'
 import AccountSwitchDialog from './components/provider-accounts/account-switch/AccountSwitchDialog'
 import { UnreadDockBadgeSync } from './attention/unread/UnreadDockBadgeSync'
@@ -24,16 +22,9 @@ import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { CollapsedSidebarHeaderWidthContext } from './app-shell/chrome/CollapsedSidebarHeaderSpacer'
 import { WindowControls } from './app-shell/chrome/WindowControls'
 import { TitleBarOverlaySync } from './app-shell/chrome/TitleBarOverlaySync'
-import {
-  MAC_TRAFFIC_LIGHTS_WIDTH,
-  WINDOW_CONTROLS_HEIGHT,
-  WINDOW_CONTROLS_WIDTH,
-  hasCustomWindowControls,
-  supportsLinuxTilingWindowMode
-} from './app-shell/chrome/app-window-chrome'
+import { MAC_TRAFFIC_LIGHTS_WIDTH, WINDOW_CONTROLS_HEIGHT, WINDOW_CONTROLS_WIDTH, hasCustomWindowControls, supportsLinuxTilingWindowMode } from './app-shell/chrome/app-window-chrome'
 import { useAppChromeLayout, type AppChromeLayout } from './app-shell/chrome/use-app-chrome-layout'
 import { useWindowControlsOverlay } from './app-shell/chrome/use-window-controls-overlay'
-import { CloseChoiceDialog } from './components/CloseChoiceDialog'
 import { useAppSessionPersistence } from './app-shell/storage/use-app-session-persistence'
 import { useAppShellServices } from './app-shell/use-app-shell-services'
 import { useAppStartupHydration } from './app-shell/startup/use-app-startup-hydration'
@@ -41,10 +32,7 @@ import { startNativeChatDraftLoad } from './components/native-chat/drafts/native
 import { runWslMoveRendererStoreRewrites } from './lib/workspace/persistence/wsl-move-renderer-store-rewrites'
 import { runWslDriveUncRendererStoreRewrites } from './lib/workspace/persistence/wsl-drive-unc-renderer-store-rewrites'
 import { useDocumentAppearance } from './app-shell/appearance/use-document-appearance'
-import {
-  useFloatingWorkspacePanel,
-  type FloatingWorkspacePanelState
-} from './components/floating-terminal/workspace/use-floating-workspace-panel'
+import { useFloatingWorkspacePanel, type FloatingWorkspacePanelState } from './components/floating-terminal/workspace/use-floating-workspace-panel'
 import { useGlobalKeybindings } from '@/app-shell/app-commands/use-global-keybindings'
 import { useOnboardingAndFeatureTips } from './app-shell/startup/use-onboarding-and-feature-tips'
 import { usePersistedUIWriter } from './app-shell/storage/use-persisted-ui-writer'
@@ -62,6 +50,9 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { LazyBackgroundService } from './app-shell/LazyBackgroundService'
 import { recordRendererCrashBreadcrumb } from './diagnostics/crash-reporting/crash-breadcrumb-recorder'
+import { OpenWithAskHost } from './components/file-actions/open-with/OpenWithAskHost'
+import { PhoneApprovalPrompt } from './components/mobile/pairing/PhoneApprovalPrompt'
+import { CloseChoiceDialog } from './components/CloseChoiceDialog'
 
 const AppShellDeferredServices = lazy(() => import('./app-shell/AppShellDeferredServices'))
 // Headless toast driver: its skill-freshness reads need not ship in the boot graph.
@@ -225,6 +216,7 @@ function App(): React.JSX.Element {
             <OpenWithAskHost />
           </>
         )}
+        <MemberRefusalLine />
         {createPortal(
           <Toaster closeButton toastOptions={{ className: 'font-sans text-sm' }} />,
           document.body
@@ -237,7 +229,6 @@ function App(): React.JSX.Element {
           </LazyBackgroundService>
           {/* One account-link confirm at a time, over whatever screen the owner is on. */}
           <WorktreeBaseFallbackDialog />
-          <BotFollowUpsChangeDialog />
           <AccountSwitchDialog agent="claude" />
           <AccountSwitchDialog agent="antigravity" />
           <PinnedTabCloseDialog />

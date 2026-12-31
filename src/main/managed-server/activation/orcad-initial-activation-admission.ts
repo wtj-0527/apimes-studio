@@ -1,13 +1,9 @@
 /** Before first activation, rule out hand-started orcad/headless owners of the data root. Live, unreadable or unexpected PID records defer to avoid concurrent owners. */
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
-import { PRIMARY_RUNTIME_METADATA_FILE } from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { PRIMARY_RUNTIME_METADATA_FILE } from '#shared/remote-runtime/bootstrap/runtime-bootstrap'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { selectOrcadSlotRuntimeCommand } from '../install/orcad-remote-runtime'
-import {
-  isWindowsRemoteHost,
-  joinRemotePath,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
+import { isWindowsRemoteHost, joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { orcadWindowsSlotOpCommand } from '../install/orcad-remote-windows-node'
 
 const OWNER_RECORD_MAX_BYTES = 64 * 1024

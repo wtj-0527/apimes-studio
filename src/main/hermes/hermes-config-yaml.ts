@@ -1,20 +1,13 @@
 import { isDeepStrictEqual } from 'node:util'
 import { parse, YAMLParseError } from 'yaml'
-
-import { APIMES_STUDIO_STRUCTURED_SESSION_ENV } from '../../shared/agent-launch/environment/structured-session-marker'
-import {
-  APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
-  APIMES_STUDIO_SCRUB_SAFE_PANE_ENV
-} from '../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
-import {
-  RUNTIME_SOURCE_ID_ENV,
-  RUNTIME_SOURCE_INCARNATION_ENV,
-  RUNTIME_SOURCE_PROFILE_PATH_ENV
-} from '../../shared/remote-runtime/host-catalog/runtime-source-env'
+import { APIMES_STUDIO_STRUCTURED_SESSION_ENV } from '#shared/agent-launch/environment/structured-session-marker'
+import { APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV, APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '#shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { RUNTIME_SOURCE_ID_ENV, RUNTIME_SOURCE_INCARNATION_ENV, RUNTIME_SOURCE_PROFILE_PATH_ENV } from '#shared/remote-runtime/host-catalog/runtime-source-env'
 import { HERMES_PLUGIN_NAME } from './hermes-managed-plugin-source'
 import { updateHermesPluginDocument } from './hermes-config-document'
-import { isPlainRecord } from '../../shared/validation/plain-record'
-import { errorMessage } from '../../shared/errors/error-message'
+import { isPlainRecord } from '#shared/validation/plain-record'
+import { errorMessage } from '#shared/errors/error-message'
+
 
 export type HermesConfig = Record<string, unknown>
 

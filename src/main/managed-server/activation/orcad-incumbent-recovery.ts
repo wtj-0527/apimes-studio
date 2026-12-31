@@ -3,33 +3,15 @@ import { execOrcadStateMutation } from '../host-state/orcad-state-mutation-exec'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { RELAY_REMOTE_DIR } from '../install/remote-install-root'
-import {
-  APIMES_DAEMON_STATE_SNAPSHOT_DIR,
-  type OrcadActivationRecord
-} from './orcad-activation-record'
-import type { OrcadSnapshotVerdict } from './orcad-activation-transaction'
-import type {
-  OrcadCandidateProcess,
-  OrcadCandidateStop
-} from './orcad-foreground-candidate-process'
-import {
-  clearOrcadStateSnapshotMembersCommand,
-  compareOrcadStateSnapshotCommand,
-  orcadSnapshotIsUnchanged,
-  parseOrcadSnapshotRestore,
-  restoreOrcadStateSnapshotCommand
-} from '../host-state/orcad-state-snapshot'
+import { APIMES_DAEMON_STATE_SNAPSHOT_DIR, type OrcadActivationRecord } from './orcad-activation-record'
+import type { OrcadActivateTransaction, OrcadSnapshotVerdict } from './orcad-activation-transaction'
+import type { OrcadCandidateProcess, OrcadCandidateStop } from './orcad-foreground-candidate-process'
+import { clearOrcadStateSnapshotMembersCommand, compareOrcadStateSnapshotCommand, orcadSnapshotIsUnchanged, parseOrcadSnapshotRestore, restoreOrcadStateSnapshotCommand } from '../host-state/orcad-state-snapshot'
 import { execOrcadRemote } from '../install/orcad-remote-runtime-control'
-import {
-  dataRootOwnerAdmission,
-  ensureOrcadSlotServing,
-  launchOrcadSlot,
-  quiesceInterruptedOrcadSlot,
-  type OrcadSlotIdentity,
-  type OrcadSlotOptions
-} from './orcad-recovery-slot'
+import type { OrcadSlotProcess } from '../install/orcad-never-ready-process'
+import { dataRootOwnerAdmission, ensureOrcadSlotServing, launchOrcadSlot, quiesceInterruptedOrcadSlot, type OrcadSlotIdentity, type OrcadSlotOptions } from './orcad-recovery-slot'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
-import { APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
+import { APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE } from '#shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 
 export type OrcadIncumbentRecoveryOptions = OrcadSlotOptions & {
   /** The operator accepted restoring the snapshot over state a launched build changed. */
@@ -42,8 +24,16 @@ export type OrcadIncumbentRecoveryOptions = OrcadSlotOptions & {
   stopForegroundCandidate?: (candidate: OrcadCandidateProcess) => Promise<OrcadCandidateStop>
   /** True only while that journaled foreground candidate is the last owner the state had: nothing but its start can have changed it. */
   changedOnlyByCandidate?: (candidate: OrcadCandidateProcess) => Promise<boolean>
+  /** Told of an undone activation while its journal still exists, so a crash repeats the report instead of losing it. */
+  onActivationUndone?: (transaction: OrcadActivateTransaction) => Promise<void>
   /** Excludes every other reader and writer of the state while it is checked and replaced. */
   holdExclusiveState?: <T>(run: () => Promise<T>) => Promise<T>
+}
+
+export type OrcadFailedStart = {
+  process: OrcadSlotProcess | null
+  /** Runs once the build is proven stopped, before the previous one starts. */
+  onStopped: () => Promise<void>
 }
 
 type OrcadIncumbentRecovery =
@@ -73,6 +63,8 @@ export async function recoverOrcadIncumbent(
     /** This run itself proved both slots exited, so no fresh liveness probe is needed. */
     slotsProvenExited?: boolean
     candidateProcess?: OrcadCandidateProcess
+    /** The launched build failed its start, whose process may still run. */
+    failedStart?: OrcadFailedStart
   }
 ): Promise<OrcadIncumbentRecovery> {
   // With no state to check or replace there is nothing to exclude anyone from.
@@ -82,7 +74,15 @@ export async function recoverOrcadIncumbent(
     const quiescence =
       input.slotsProvenExited || !input.restoreState
         ? 'exited'
-        : await quiesceInterruptedOrcadSlot(options, input.launchedVersion, input.incumbent)
+        : await quiesceInterruptedOrcadSlot(
+            options,
+            input.launchedVersion,
+            input.incumbent,
+            input.failedStart?.process
+          )
+    if (quiescence === 'exited') {
+      await input.failedStart?.onStopped()
+    }
     // With no incumbent there is no older reader to protect; the record names nothing to serve.
     if (quiescence === 'exited' && input.restoreState && input.incumbent) {
       // Slot PID files say nothing about a foreground server, so the profile's own owner records must be clear.

@@ -6,21 +6,12 @@ import { format } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { setupFailure } from '../../ssh/host-server/ssh-host-server-setup-failure'
-import {
-  heldDataRootOwnerFromOrcadLog,
-  APIMES_DAEMON_STARTUP_FAILURE_PREFIX
-} from '../../../shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
-import {
-  acquireOrcadInstanceLock,
-  APIMES_DAEMON_LOCK_FILE_NAME
-} from '../../orcad/instance-lock/orcad-instance-lock'
+import { heldDataRootOwnerFromOrcadLog, APIMES_DAEMON_STARTUP_FAILURE_PREFIX } from '#shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
+import { acquireOrcadInstanceLock, APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import type { OrcadHostTransport } from '../install/orcad-host-transport'
 import type * as RuntimeControl from '../install/orcad-remote-runtime-control'
 import type * as LogTail from '../install/orcad-remote-log-tail'
-import {
-  buildPosixOwnerAdmissionProbeScript,
-  parseInitialOrcadActivationAdmission
-} from './orcad-initial-activation-admission'
+import { buildPosixOwnerAdmissionProbeScript, parseInitialOrcadActivationAdmission } from './orcad-initial-activation-admission'
 import { ensureOrcadSlotServing, type OrcadSlotOptions } from './orcad-recovery-slot'
 
 // Host answers in order: slot liveness before the launch, then the data-root owner probe after it failed.

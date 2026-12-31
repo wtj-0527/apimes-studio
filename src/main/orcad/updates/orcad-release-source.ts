@@ -1,13 +1,9 @@
-import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { isPrereleaseAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
 import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch-response-body'
+import { GITHUB_RELEASE_STORAGE_HOSTS } from '../../updater/releases/github-release-storage-hosts'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
-import {
-  releaseTagVersion,
-  serverReleaseRepo,
-  serverReleaseTag,
-  serverReleaseVersion
-} from './server-release-identity'
+import { releaseTagVersion, serverReleaseRepo, serverReleaseTag, serverReleaseVersion } from './server-release-identity'
 
 export const APIMES_DAEMON_UPDATE_RELEASE_BASE_URL_TEST_ENV =
   'APIMES_STUDIO_TEST_ORCAD_UPDATE_RELEASE_BASE_URL'
@@ -17,11 +13,7 @@ const MAX_CHECKSUMS_BYTES = 64 * 1024
 const MAX_REDIRECT_HOPS = 10
 const FETCH_TIMEOUT_MS = 60_000
 
-const GITHUB_RELEASE_HOSTS = new Set([
-  'github.com',
-  'release-assets.githubusercontent.com',
-  'objects.githubusercontent.com'
-])
+const GITHUB_RELEASE_HOSTS = new Set(['github.com', ...GITHUB_RELEASE_STORAGE_HOSTS])
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
 export type LinuxServerArch = 'x64' | 'arm64'

@@ -4,10 +4,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import {
+  APIMES_DAEMON_PROCESS_QUERY_SLOT_FILE,
   APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
   APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE,
   APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE,
   APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE,
+  orcadTargetShipsProcessQuery,
   orcadTargetShipsTerminalHost,
   orcadTargetShipsWorktreeCowClone
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
@@ -227,7 +229,8 @@ export function findSlotProblems(manifest, prebuildsDir, requiredSlots) {
       ...(isCompatSlot(slot) ? Object.keys(COMPAT_SLOT_ADDONS) : []),
       ...(slotNeedsProviderExec(slot) ? [APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE] : []),
       ...(slotNeedsTerminalHost(slot) ? [APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE] : []),
-      ...(slotNeedsWorktreeCowClone(slot) ? [APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE] : [])
+      ...(slotNeedsWorktreeCowClone(slot) ? [APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE] : []),
+      ...(orcadTargetShipsProcessQuery(slot) ? [APIMES_DAEMON_PROCESS_QUERY_SLOT_FILE] : [])
     ]
     for (const file of required) {
       if (!Object.hasOwn(entry.files ?? {}, file)) {

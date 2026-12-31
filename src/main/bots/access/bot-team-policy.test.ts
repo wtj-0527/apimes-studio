@@ -1,18 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createDefaultLocalOrcaProfile } from '../../../shared/orca-profiles/orca-profiles'
-import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../shared/orca-profiles/orca-cloud-team-policy'
-import { BotsDisabledError } from '../../../shared/bots-switch'
-import {
-  initializeActiveTeamProfile,
-  observeActiveTeamSession
-} from '../../orca-profiles/cloud-auth/active-team-capabilities'
-import {
-  areHostBotsEnabled,
-  assertHostBotsEnabled,
-  assertTeamAllowsBots,
-  BOTS_BLOCKED_BY_TEAM,
-  botsBlockedByTeam
-} from './bot-team-policy'
+import { createDefaultLocalOrcaProfile } from '#shared/orca-profiles/orca-profiles'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '#shared/orca-profiles/orca-cloud-team-policy'
+import { BotsDisabledError } from '#shared/bots-switch'
+import { initializeActiveTeamProfile, observeActiveTeamSession } from '../../orca-profiles/cloud-auth/active-team-capabilities'
+import { areHostBotsEnabled, assertHostBotsEnabled, assertTeamAllowsBots, BOTS_BLOCKED_BY_TEAM, botsBlockedByTeam } from './bot-team-policy'
 
 const ROOT = '/orca-bots-policy-test'
 

@@ -1,5 +1,6 @@
 import { type RefObject, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { CollapsePresence } from '@/components/ui/collapse'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { browserCookieImportFailureText } from '@/lib/browser/cookies/browser-cookie-import-error-copy'
@@ -7,19 +8,11 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BrowserSignInImportOffer } from '../../../../../../shared/browser/cookies/browser-sign-in-import-offer'
 import { useBrowserAgentDrivesAnyPage } from '@/lib/browser/agent-activity/browser-agent-activity-state'
 import { useBrowserPageCookieImport } from '../profile-routing/use-browser-page-cookie-import'
-import { announceBrowserSignInImport } from './announce-browser-sign-in-import'
-import type { BrowserSignInImportDone } from './announce-browser-sign-in-import'
-import { useBrowserPasskeyHandoff } from './browser-passkey-handoff-state'
-import {
-  BrowserSignInImportBanner,
-  type BrowserSignInImportBannerPhase
-} from './BrowserSignInImportBanner'
-import {
-  clearBrowserSignInImportOffer,
-  runBrowserSignInImport,
-  useBrowserSignInImportOffer
-} from './browser-sign-in-import-offer-state'
+import { BrowserSignInImportBanner, type BrowserSignInImportBannerPhase } from './BrowserSignInImportBanner'
+import { clearBrowserSignInImportOffer, runBrowserSignInImport, useBrowserSignInImportOffer } from './browser-sign-in-import-offer-state'
 import { appStoreActions } from '@/store/actions'
+import { announceBrowserSignInImport, type BrowserSignInImportDone } from './announce-browser-sign-in-import'
+import { useBrowserPasskeyHandoff } from './browser-passkey-handoff-state'
 
 // Under this an import reads as instant; past it the button shows it's working.
 const SPINNER_DELAY_MS = 200
@@ -36,7 +29,7 @@ type BannerProps = {
   onImported?: (done: BrowserSignInImportDone) => void
 }
 
-export function BrowserPageSignInImportBanner(props: BannerProps): React.JSX.Element | null {
+export function BrowserPageSignInImportBanner(props: BannerProps): React.JSX.Element {
   const offer = useBrowserSignInImportOffer(props.browserPageId)
   const enabled = useAppStoreKey(
     'settings',
@@ -46,14 +39,18 @@ export function BrowserPageSignInImportBanner(props: BannerProps): React.JSX.Ele
   // A passkey handoff already offers this import, with its own way back.
   const handedOff = useBrowserPasskeyHandoff(props.browserPageId) !== null
   // Keyed so a new offer starts from its own phase.
-  return offer && enabled && !handedOff ? (
-    <SignInImportOfferBanner
-      key={offer.offerId}
-      offer={offer}
-      hostMountedRef={hostMountedRef}
-      {...props}
-    />
-  ) : null
+  return (
+    <CollapsePresence value={enabled && !handedOff ? offer : null}>
+      {(shown) => (
+        <SignInImportOfferBanner
+          key={shown.offerId}
+          offer={shown}
+          hostMountedRef={hostMountedRef}
+          {...props}
+        />
+      )}
+    </CollapsePresence>
+  )
 }
 
 function SignInImportOfferBanner({

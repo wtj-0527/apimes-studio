@@ -1,28 +1,11 @@
-import {
-  findTransport,
-  PRIMARY_RUNTIME_METADATA_FILE,
-  type RuntimeMetadata
-} from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
-import {
-  APIMES_DAEMON_LAUNCHER_FILENAME,
-  APIMES_DAEMON_SERVER_ENTRY_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { findTransport, PRIMARY_RUNTIME_METADATA_FILE, type RuntimeMetadata } from '#shared/remote-runtime/bootstrap/runtime-bootstrap'
+import { APIMES_DAEMON_LAUNCHER_FILENAME, APIMES_DAEMON_SERVER_ENTRY_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import {
-  APIMES_DAEMON_PID_FILENAME,
-  posixProcessAliveShellFunction,
-  posixProcessArgsShellFunction
-} from './orcad-remote-host-support'
-import {
-  APIMES_DAEMON_LAUNCH_REUSED_MARKER,
-  posixLaunchBootIdentityAssignment,
-  posixMachineIdAssignment,
-  posixSlotServerArgsMatchShellFunction,
-  writeOrcadPidAtomicallyCommand
-} from './orcad-remote-pid-marker'
+import { APIMES_DAEMON_PID_FILENAME, posixProcessAliveShellFunction, posixProcessArgsShellFunction } from './orcad-remote-host-support'
+import { APIMES_DAEMON_LAUNCH_REUSED_MARKER, posixLaunchBootIdentityAssignment, posixMachineIdAssignment, posixSlotServerArgsMatchShellFunction, writeOrcadPidAtomicallyCommand } from './orcad-remote-pid-marker'
 import { openPosixLockDescriptor } from './posix-lock-descriptor'
 
 export const APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES = 64 * 1024

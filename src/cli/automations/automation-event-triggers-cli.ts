@@ -1,29 +1,20 @@
 // The CLI side of bot automations' event triggers: --on, the event-only create schedule, and trigger-options.
-import {
-  EVENT_ONLY_SCHEDULE,
-  type AutomationEventTrigger
-} from '../../shared/automation-event-triggers'
+import { EVENT_ONLY_SCHEDULE, type AutomationEventTrigger } from '../../shared/automation-event-triggers'
 import { offeredEvents, parseAutomationEventTrigger } from './automation-event-trigger-spec'
-import {
-  formatAutomationTriggerOptions,
-  offeredEventSources,
-  parseAutomationEventSource
-} from './automation-trigger-options'
+import { formatAutomationTriggerOptions, offeredEventSources, parseAutomationEventSource } from './automation-trigger-options'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
-import {
-  getOptionalStringFlag,
-  getPresentStringFlag,
-  getRepeatedStringFlag
-} from '../arguments/flags'
+import { getOptionalStringFlag, getPresentNonBlankRepeatedStringFlag, getPresentStringFlag } from '../arguments/flags'
 import { RuntimeClientError } from '../runtime/connection/types'
 import type { RuntimeClient } from '../runtime/client'
 import { getScheduleFlag } from './automation-handler-flags'
-import { callBots, findBot, hostConnectorAccess, type BotsListResult } from '../bots/bot'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { callBots, findBot } from '../bots/bot-client'
 import { botEventSources, wontFireNote } from '../../shared/bot-event-sources'
 import type { AutomationListPayload } from './automation-format'
 import type { AutomationOnce } from '../../shared/automation-once'
 import { orcaCloudNeedsSignIn } from '../../shared/bots/hosts/host-orca-sign-in'
+import { hostConnectorAccess } from '../bots/bot'
 
 type Flags = Map<string, string | boolean>
 
@@ -52,10 +43,10 @@ export function getEventTriggersFlag(flags: Flags): AutomationEventTrigger[] | u
   if (!flags.has('on')) {
     return undefined
   }
-  const specs = getRepeatedStringFlag(flags, 'on')
-  if (specs.length === 0) {
+  if (!getOptionalStringFlag(flags, 'on')) {
     throw new RuntimeClientError('invalid_argument', '--on needs an event, such as slack.mentioned')
   }
+  const specs = getPresentNonBlankRepeatedStringFlag(flags, 'on')
   if (specs.includes('none')) {
     if (specs.length > 1) {
       throw new RuntimeClientError('invalid_argument', '--on none cannot be combined with events')
@@ -95,10 +86,10 @@ export async function withWontFire<Listed extends { result: AutomationListPayloa
   if (withRules.length === 0) {
     return listed
   }
-  const { bots, webhooks, connectorStatus, connectorAccess, signInServer } =
-    await callBots<BotsListResult>(client, 'bots.list').then(
+  const { bots, webhooks, teamsEvents, connectorStatus, connectorAccess, signInServer } =
+    await callBots(client, 'bots.list').then(
       ({ result }) => result,
-      (): BotsListResult => ({ bots: [], threadReplies: false })
+      (): RpcResultByMethod['bots.list'] => ({ bots: [], threadReplies: false })
     )
   const notes = withRules.flatMap(({ id, bot: target, on }) => {
     // A deleted bot's automation runs nowhere; the listing says nothing more about its rules.
@@ -109,6 +100,7 @@ export async function withWontFire<Listed extends { result: AutomationListPayloa
         {
           ...bot,
           webhooks,
+          teamsEvents: teamsEvents === true,
           cloudSignedOut: orcaCloudNeedsSignIn(connectorStatus),
           ...hostConnectorAccess(connectorAccess),
           ...(signInServer !== undefined ? { signInServer } : {})

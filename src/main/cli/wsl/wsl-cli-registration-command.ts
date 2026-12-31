@@ -1,17 +1,7 @@
+import type { CliInstallStatus } from '#shared/cli/cli-install-types'
+import { buildManagedLegacyRemoveCommand, buildRegistrationLockPrelude, buildSafeReplaceGuard, buildWslBridgeScript, buildWslLauncher, getBridgePathFromCommandPath, getPosixDirname, getWslBridgeMarker, getWslLauncherMarker } from './wsl-cli-scripts'
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
 import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
-import type { CliInstallStatus } from '../../../shared/cli/cli-install-types'
-import {
-  buildManagedLegacyRemoveCommand,
-  buildRegistrationLockPrelude,
-  buildSafeReplaceGuard,
-  buildWslBridgeScript,
-  buildWslLauncher,
-  getBridgePathFromCommandPath,
-  getPosixDirname,
-  getWslBridgeMarker,
-  getWslLauncherMarker
-} from './wsl-cli-scripts'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 
 const MANAGED_MARKER = getWslLauncherMarker()
 const BRIDGE_MANAGED_MARKER = getWslBridgeMarker()

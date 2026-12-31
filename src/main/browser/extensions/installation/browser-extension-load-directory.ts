@@ -1,41 +1,21 @@
-import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
 import { createHash } from 'node:crypto'
 import { statSync } from 'node:fs'
 import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, posix, resolve } from 'node:path'
-import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
-import { renameFileWithWindowsRetryAsync } from '../../../../shared/file-write/windows-retry-file-operations'
-import type { InstalledBrowserExtension } from '../../../../shared/browser/extensions/browser-extension-types'
-import {
-  BROWSER_EXTENSION_CONTENT_SCRIPT_FILE,
-  BROWSER_EXTENSION_LEGACY_CONTENT_SCRIPT_FILE,
-  BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE as LEGACY_WRAPPER,
-  BROWSER_EXTENSION_ORIGINAL_MANIFEST_FILE,
-  BROWSER_EXTENSION_ORIGINAL_WORKER_FILE,
-  BROWSER_EXTENSION_WORKER_SHIM_FILE,
-  BROWSER_EXTENSION_WORKER_TOKEN_FILE
-} from '../../../../shared/browser/extensions/browser-extension-worker-api'
-import {
-  buildBrowserExtensionWorkerShimInjection,
-  isBrowserExtensionWorkerWrapper,
-  withBrowserExtensionModuleShimImport,
-  type BrowserExtensionWorkerShimInjection
-} from './browser-extension-worker-shim-injection'
-import * as scripts from './browser-extension-content-script-manifest'
-import {
-  listPackageFiles,
-  withPrivateFilesHiddenFromWebAccessibleResources,
-  withStaticWebAccessibleResources
-} from './browser-extension-web-accessible-resources'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
+import type { InstalledBrowserExtension } from '#shared/browser/extensions/browser-extension-types'
+import { BROWSER_EXTENSION_CONTENT_SCRIPT_FILE, BROWSER_EXTENSION_ORIGINAL_MANIFEST_FILE, BROWSER_EXTENSION_ORIGINAL_WORKER_FILE, BROWSER_EXTENSION_WORKER_SHIM_FILE, BROWSER_EXTENSION_WORKER_TOKEN_FILE, BROWSER_EXTENSION_LEGACY_CONTENT_SCRIPT_FILE, BROWSER_EXTENSION_LEGACY_WORKER_WRAPPER_FILE as LEGACY_WRAPPER } from '#shared/browser/extensions/browser-extension-worker-api'
+import { buildBrowserExtensionWorkerShimInjection, isBrowserExtensionWorkerWrapper, withBrowserExtensionModuleShimImport, type BrowserExtensionWorkerShimInjection } from './browser-extension-worker-shim-injection'
+import { withPrivateFilesHiddenFromWebAccessibleResources, withStaticWebAccessibleResources, listPackageFiles } from './browser-extension-web-accessible-resources'
 import { getBrowserExtensionInstallStore } from './browser-extension-install-store'
 import { parseBrowserExtensionManifest } from './browser-extension-json'
 import { resolveInsideExtensionDirectory } from './browser-extension-manifest'
 import { getBrowserExtensionWorkerToken } from '../api-runtime/browser-extension-worker-api-host'
-import {
-  readBrowserExtensionContentScript,
-  readBrowserExtensionWorkerShim
-} from '../api-runtime/browser-extension-worker-shim-source'
-import { copyPath } from '../../../../shared/copy-path'
+import { readBrowserExtensionContentScript, readBrowserExtensionWorkerShim } from '../api-runtime/browser-extension-worker-shim-source'
+import { copyPath } from '#shared/copy-path'
+import { applyApimesBrand } from '../../../../shared/branding/apimes-brand'
+import * as scripts from './browser-extension-content-script-manifest'
 
 /**
  * Orca loads every extension from a folder it owns, so it can add its worker's shim loading, API shim

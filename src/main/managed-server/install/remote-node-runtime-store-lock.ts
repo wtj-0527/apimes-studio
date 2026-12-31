@@ -1,23 +1,16 @@
 // Promotion waits for the store lock; GC skips busy stores rather than queuing behind installs.
 import { randomUUID } from 'node:crypto'
-import { APIMES_DAEMON_RUNTIMES_DIRNAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_RUNTIMES_DIRNAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import type { RemoteInstallTransport } from './remote-install-transport'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { execHostCommand } from '../../ssh/remote-exec/remote-host-exec'
 import { isUnconfirmedSshCommandTermination } from '../../ssh/remote-exec/remote-exec-command'
 import { acquireInstallLock, INSTALL_LOCK_STALE_SECONDS } from './remote-install-lock'
-import {
-  tryCreateInstallLockCommand,
-  type InstallLockOwnerFile
-} from './remote-install-lock-commands'
+import { tryCreateInstallLockCommand, type InstallLockOwnerFile } from './remote-install-lock-commands'
 import { stealInstallLock } from './remote-install-lock-steal'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
 import { removeRemoteTreeCommand } from '../../ssh/remote-exec/ssh-remote-commands'
-import {
-  isWindowsRemoteHost,
-  joinRemotePath,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
+import { isWindowsRemoteHost, joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 export const RUNTIME_STORE_LOCK_NAME = '.store-lock'
 // Owner tokens prevent late releases from deleting successor locks.

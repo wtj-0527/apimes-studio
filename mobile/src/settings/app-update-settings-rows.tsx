@@ -1,11 +1,10 @@
-import { updateTarget } from '../app-update/update-channel'
 import { ArrowUpRight, RefreshCw, Download } from '../components/icons/app-icons'
 import { ListRow } from '../components/list/ListGroup'
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import type { KnownAppUpdate } from '../storage/app-update-preferences'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { SettingsSection } from './settings-screen-frame'
+import { updateTarget } from '../app-update/update-channel'
 
 export type AppUpdateCheckRowStatus = 'idle' | 'checking' | 'up-to-date' | 'failed'
 
@@ -70,11 +69,11 @@ function checkRowValue(
 export function AppUpdateSettingsRows(props: {
   installedVersion: string | null
   storeChannel?: 'google-play' | 'testflight'
-  available: KnownAppUpdate | null
+  available: string | null
   lastCheckedAt: number | null
   now: number
   checkStatus: AppUpdateCheckRowStatus
-  onUpdate: (url: string) => void
+  onUpdate: () => void
   onCheck?: () => void
 }) {
   const t = useMobileTranslation()
@@ -95,12 +94,12 @@ export function AppUpdateSettingsRows(props: {
             'settings.appUpdateSettingsRows.updateToVersion',
             'Update to APIMes {{version}}',
             {
-              version: available.version
+              version: available
             }
           )}
           // Opens the store, so it ends in ↗ like Settings' other rows that leave the app.
           accessory={<ArrowUpRight size={15} color={colors.textMuted} strokeWidth={2.2} />}
-          onPress={() => onUpdate(available.url)}
+          onPress={onUpdate}
         />
       ) : null}
       {props.onCheck || store ? (

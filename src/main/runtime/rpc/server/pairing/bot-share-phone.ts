@@ -1,19 +1,11 @@
 // A teammate's computer asks for a key for its phone: a child of its own share device row, bound to the
 // same bot and account, whose share credential Orca Cloud holds before the phone hears of it.
-import type { Bot } from '../../../../../shared/bot-types'
-import { sealBotTeamShareOffer } from '../../../../../shared/bots/sharing/bot-team-share-seal'
-import type {
-  BotShareProvisionedPhone,
-  BotShareProvisionPhoneParams
-} from '../../../../../shared/bots/sharing/bot-share-phone'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+import type { Bot } from '#shared/bot-types'
+import { sealBotTeamShareOffer } from '#shared/bots/sharing/bot-team-share-seal'
+import type { BotShareProvisionedPhone, BotShareProvisionPhoneParams } from '#shared/bots/sharing/bot-share-phone'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { BotSharePhoneCredential } from '../../../../bots/team-share/bot-share-phone-credentials'
-import {
-  bindBotShareDevice,
-  inviteBotShareDevice,
-  onFreshRowIfPaired,
-  type BotShareOfferDeps
-} from './bot-share-offer'
+import { bindBotShareDevice, inviteBotShareDevice, type BotShareOfferDeps, onFreshRowIfPaired } from './bot-share-offer'
 
 export type BotSharePhoneDeps = BotShareOfferDeps & {
   bots: () => readonly Pick<Bot, 'id' | 'shares'>[]

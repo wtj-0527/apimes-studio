@@ -2,6 +2,7 @@ import { pluginExecutionProfile } from '../../../../shared/plugins/contributions
 import type { PluginCapabilityKind } from '../../../../shared/plugins/capabilities/plugin-capabilities'
 import type { ValidDiscoveredPlugin } from '../../discovery/plugin-discovery'
 import type { PluginWorkerSpawnSpec } from '../worker-supervision/plugin-worker-startup'
+import { pluginHoldsConnection } from './plugin-chat-app-connection'
 import { pluginNeedsResidentWorker } from './plugin-resident-worker'
 
 export function buildPluginWorkerSpawnSpec(
@@ -21,6 +22,7 @@ export function buildPluginWorkerSpawnSpec(
     reviewedContentHash: plugin.contentHash,
     ...(plugin.isDev ? { devRevision: plugin.devRevision ?? null, allowProposed: true } : {}),
     ...(pluginNeedsResidentWorker(plugin.manifest) ? { keepWarm: true as const } : {}),
+    ...(pluginHoldsConnection(plugin.manifest) ? { holdsConnection: true as const } : {}),
     grantedCapabilities
   }
 }

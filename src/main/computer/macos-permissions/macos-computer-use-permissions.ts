@@ -2,21 +2,13 @@ import { spawn } from 'node:child_process'
 import { runProcess } from '@orca/process-host'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'
 import { RuntimeClientError } from '../runtime-client-error'
-import {
-  COMPUTER_ERROR_CODES,
-  COMPUTER_SCREEN_LOCKED_MESSAGE
-} from '../../../shared/computer/computer-use-runtime-types'
+import { COMPUTER_ERROR_CODES, COMPUTER_SCREEN_LOCKED_MESSAGE } from '#shared/computer/computer-use-runtime-types'
 import { isHostShuttingDown } from '../../host/host-shutdown-state'
 import { readMacosBundleId, resetMacosTccPermission } from '../../macos-permissions/macos-tcc-reset'
 import { resolveMacOSComputerUseAppPath } from '../macos-native/macos-native-provider-paths'
 import { resolveComputerUseHelperUnavailableReason } from './macos-computer-use-permission-status'
 import { computerUsePermissionStatusGate } from './macos-computer-use-permission-status-gate'
-import type {
-  ComputerUsePermissionId,
-  ComputerUsePermissionResetResult,
-  ComputerUsePermissionSetupResult,
-  ComputerUsePermissionStatusResult
-} from '../../../shared/computer/computer-use-permissions-types'
+import type { ComputerUsePermissionId, ComputerUsePermissionResetResult, ComputerUsePermissionSetupResult, ComputerUsePermissionStatusResult } from '#shared/computer/computer-use-permissions-types'
 import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 
 const DEFAULT_COMPUTER_USE_BUNDLE_ID = `${packagedProductIdentity().bundleId}.computer-use`

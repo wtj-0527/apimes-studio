@@ -1,30 +1,10 @@
 import { getMainHttpClient } from '../../../network/http-client'
-import type {
-  ProviderRateLimits,
-  RateLimitWindow
-} from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
+import type { ProviderRateLimits, RateLimitWindow } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { abortSignalWithTimeout } from '../../../lib/abort-signal-with-timeout'
 import { classifyThrownUsageRequestError } from '../usage-request-failure-kind'
-import {
-  isGrokAccessTokenFresh,
-  readGrokAuthSessionAsync,
-  type GrokAuthReadResult,
-  type GrokAuthSession
-} from './grok-auth'
-import {
-  billingUsageResult,
-  grokUsageResult as result,
-  parseGrokResetDescription as parseResetDescription,
-  resolveGrokBillingConfig as resolveBillingConfig,
-  type GrokBillingConfig,
-  type GrokBillingResponse,
-  type GrokMoneyVal
-} from './grok-usage-result'
-import {
-  fetchGrokCliUsage,
-  refreshGrokCliSession,
-  type GrokCliCommandOptions
-} from './grok-cli-usage'
+import { isGrokAccessTokenFresh, readGrokAuthSessionAsync, type GrokAuthReadResult, type GrokAuthSession } from './grok-auth'
+import { billingUsageResult, grokLoginIdentity, grokUsageResult as result, parseGrokResetDescription as parseResetDescription, resolveGrokBillingConfig as resolveBillingConfig, type GrokBillingConfig, type GrokBillingResponse, type GrokMoneyVal } from './grok-usage-result'
+import { fetchGrokCliUsage, refreshGrokCliSession, type GrokCliCommandOptions } from './grok-cli-usage'
 
 // xAI requires the billing endpoint/headers used by Grok CLI.
 const GROK_CLI_PROXY_BASE =
@@ -238,6 +218,7 @@ export async function fetchGrokRateLimits(
     return result('error', readResult.error)
   }
   let session = readResult.session
+  let loginSession = session
   const cursorSession = readResult.cursorIssued ? readResult.session : readResult.freshCursorSession
   if (cursorSession) {
     const cliUsage = await fetchGrokCliUsage(cursorSession, options)
@@ -265,12 +246,14 @@ export async function fetchGrokRateLimits(
         return result('error', 'Grok usage refresh was cancelled.', { source: 'cli' })
       }
       const refreshed = await readGrokAuthSessionAsync()
-      if (
-        refreshed.status === 'ok' &&
-        !refreshed.cursorIssued &&
-        isGrokAccessTokenFresh(refreshed.session)
-      ) {
-        session = refreshed.session
+      if (refreshed.status === 'missing') {
+        return result('unavailable', 'Not signed in to Grok — run grok login')
+      }
+      if (refreshed.status === 'ok') {
+        loginSession = refreshed.session
+        if (!refreshed.cursorIssued) {
+          session = refreshed.session
+        }
       }
     }
   }
@@ -279,7 +262,11 @@ export async function fetchGrokRateLimits(
     return result(
       'error',
       'Grok sign-in expired — run grok on the computer running APIMes; sign in if prompted. No chat message is needed.',
-      { failureKind: 'delegated-refresh-required', source: 'oauth' }
+      {
+        failureKind: 'delegated-refresh-required',
+        source: 'oauth',
+        loginIdentity: grokLoginIdentity(loginSession)
+      }
     )
   }
 

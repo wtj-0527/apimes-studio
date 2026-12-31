@@ -1,14 +1,11 @@
-import { homedir } from 'node:os'
 import { join, posix as pathPosix } from 'node:path'
-import {
-  buildManagedCommandHook,
-  type HookDefinition
-} from '../agent-hooks/installation/configuration/hook-config-schema'
+import { buildManagedCommandHook, type HookDefinition } from '../agent-hooks/installation/configuration/hook-config-schema'
 import { createManagedCommandMatcher } from '../agent-hooks/installation/commands/managed-hook-command-matching'
 import { getSharedManagedScriptPath } from '../agent-hooks/installation/scripts/managed-hook-script-path'
 import { wrapPosixHookCommand } from '../agent-hooks/installation/commands/posix-hook-command'
 import { wrapWindowsBatchHookCommand } from '../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { readManagedHookEventsFromJson } from '../agent-hooks/installation/configuration/managed-hooks-json-events'
+import { getDshHome } from './dsh-home'
 import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
 
 const DSH_SCRIPT_BASE = 'dsh-hook'
@@ -25,10 +22,6 @@ export const DSH_HOOK_EVENTS = [
 ] as const
 
 export const DSH_MANAGED_HOOKS_FILE_NAME = 'dsh-hooks.json'
-
-export function getDshHome(): string {
-  return process.env.DSH_HOME?.trim() || join(homedir(), '.dsh')
-}
 
 /** Use the home layer so every profile inherits hooks without editing user-owned profile layers. */
 export function getDshConfigPath(): string {

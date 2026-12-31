@@ -5,30 +5,16 @@ import type { RuntimeClient } from '../runtime/client'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { assertLocalCwdWorktreeSelector } from '../hosts/local-environment-selector'
 import { isLaunchedByAnotherRuntime } from '../runtime/connection/runtime-source-fence'
-import {
-  getOptionalStringFlag,
-  getPresentStringFlag,
-  getRequiredStringFlag
-} from '../arguments/flags'
+import { getOptionalStringFlag, getPresentStringFlag, getRequiredStringFlag } from '../arguments/flags'
+import { callerWslFolder } from './caller-cwd-containment'
 import { readEnclosingWorkspaceCatalog } from './enclosing-workspace-catalog'
 import { SESSION_ADDRESS_PREFIX } from '../../shared/agent-session/identity/orca-session-address-prefix'
 import { createChatCallerEvidence } from '../orchestration/identity/orchestration-compatibility-envelope'
-import type { OrchestrationPartyLocationResult } from '../../shared/orchestration/orchestration-caller-status'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import type { CatalogRow } from './workspace-catalog-row'
+import { isFloatingWorkspaceId } from '#shared/workspace/identity/floating-workspace-worktree'
 import { parseWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
-import {
-  getCallerExecutionHostId,
-  getCallerWorkspaceIds,
-  hasEnclosingOwnerTie,
-  selectWorktreeCreateCwdContext,
-  selectEnclosingWorktreeSelectionOnHost,
-  selectCallerTerminalWorkspace,
-  selectWorktreeIdOnHost,
-  selectorPurpose,
-  type WorkspaceSelectionPurpose,
-  type HostScopedWorktreeSelection
-} from './caller-host-worktree-selection'
+import { getCallerExecutionHostId, getCallerWorkspaceIds, hasEnclosingOwnerTie, selectWorktreeCreateCwdContext, selectEnclosingWorktreeSelectionOnHost, selectCallerTerminalWorkspace, selectWorktreeIdOnHost, selectorPurpose, type WorkspaceSelectionPurpose, type HostScopedWorktreeSelection } from './caller-host-worktree-selection'
 
 export function buildCurrentWorktreeSelector(cwd: string): string {
   return `path:${resolvePath(cwd)}`
@@ -130,11 +116,13 @@ export async function getRequiredWorktreeSelector(
   return await normalizeWorktreeSelectorForCaller(value, cwd, client, selectorPurpose(name))
 }
 
-// Remote commands leave worktree unset to use server-side focus.
+/** Remote commands leave worktree unset to use server-side focus. `unmatchedWslFolder: 'unset'` is for
+ * a caller that does not then act on the workspace on screen. */
 export async function getBrowserWorktreeSelector(
   flags: Map<string, string | boolean>,
   cwd: string,
-  client: RuntimeClient
+  client: RuntimeClient,
+  { unmatchedWslFolder = 'refuse' }: { unmatchedWslFolder?: 'refuse' | 'unset' } = {}
 ): Promise<string | undefined> {
   const value = getPresentStringFlag(flags, 'worktree')
   if (value === 'all') {
@@ -154,13 +142,53 @@ export async function getBrowserWorktreeSelector(
   const catalog = await readEnclosingWorkspaceCatalog(client, cwd)
   const hostId = getCallerExecutionHostId()
   const enclosing = await selectCallerEnclosingWorktree(catalog, cwd, hostId, client, 'worktree')
-  if (enclosing || isLaunchedByAnotherRuntime(process.env, client.userDataPath)) {
-    return enclosing?.selector
+  if (enclosing) {
+    return enclosing.selector
   }
   // An Orca terminal or chat knows its workspace; without this an unmanaged cwd lands in the focused one.
-  return getCallerWorkspaceIds().length > 0
-    ? selectCallerTerminalWorkspace(catalog, hostId)
-    : await selectCallerChatWorkspace(catalog, hostId, client)
+  const own = isLaunchedByAnotherRuntime(process.env, client.userDataPath)
+    ? undefined
+    : getCallerWorkspaceIds().length > 0
+      ? selectCallerTerminalWorkspace(catalog, hostId)
+      : await selectCallerChatWorkspace(catalog, hostId, client)
+  // The floating terminal has no workspace of its own, so it acts on the one on screen.
+  if (
+    own === undefined &&
+    unmatchedWslFolder === 'refuse' &&
+    !isFloatingWorkspaceId(process.env.APIMES_STUDIO_WORKTREE_ID) &&
+    callerWslFolder(cwd)
+  ) {
+    // A project that moved to its WSL host is not listed here under its old folder.
+    throw new RuntimeClientError(
+      'selector_not_found',
+      `Orca can't tell which workspace ${cwd} belongs to, so nothing was done. Pass --worktree <selector>.`,
+      {
+        nextSteps: [
+          'If the project now runs on its WSL host, run the command in a terminal of that workspace in Orca.',
+          'Browser page commands also take --page <browserPageId>, and terminal commands --terminal <handle>.'
+        ]
+      }
+    )
+  }
+  return own
+}
+
+/** The caller's WSL folder when no workspace listed here contains it, as after its project moved. */
+export async function unlistedCallerWslFolder(
+  cwd: string,
+  client: RuntimeClient
+): Promise<string | undefined> {
+  const folder = callerWslFolder(cwd)
+  const listed =
+    folder &&
+    (await selectCallerEnclosingWorktree(
+      await readEnclosingWorkspaceCatalog(client, cwd),
+      cwd,
+      getCallerExecutionHostId(),
+      client,
+      'worktree'
+    ))
+  return listed ? undefined : folder
 }
 
 /** The caller's own workspace settles workspaces sharing cwd; a chat asks the host only on such a tie. */
@@ -202,7 +230,7 @@ async function readCallerChatWorkspaceId(client: RuntimeClient): Promise<string 
     return undefined
   }
   const found = await client
-    .call<OrchestrationPartyLocationResult>('orchestration.partyLocation', {
+    .call('orchestration.partyLocation', {
       address: `${SESSION_ADDRESS_PREFIX}${sessionId}`
     })
     .catch(() => null)

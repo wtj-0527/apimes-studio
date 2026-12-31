@@ -1,15 +1,11 @@
-import { APIMES_DAEMON_LAUNCHER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { APIMES_DAEMON_BUILD_HASH_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-build-identity'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { APIMES_DAEMON_LAUNCHER_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_BUILD_HASH_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-build-identity'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { execOrcadRemote, type OrcadRemoteExecTarget } from './orcad-remote-runtime-control'
 import { orcadWindowsSlotOpCommand } from './orcad-remote-windows-node'
 import { remoteSha256Command } from './remote-sha256-command'
 import { APIMES_DAEMON_BUILD_HASH_MARKER as BUILD_HASH_MARKER } from '../host-state/orcad-windows-host-script'
-import {
-  isWindowsRemoteHost,
-  joinRemotePath,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
+import { isWindowsRemoteHost, joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 export async function readRemoteOrcadBuildHash(
   target: OrcadRemoteExecTarget,

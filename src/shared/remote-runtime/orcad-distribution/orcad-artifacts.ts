@@ -26,6 +26,20 @@ export const APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE =
 export const orcadTargetShipsWorktreeCowClone = (target: string): boolean =>
   target.startsWith('linux-') && target.endsWith('-glibc')
 
+/** native/process-query-macos: without it a Mac server falls back to rationed ps reads, and chat starts can fail. */
+export const APIMES_DAEMON_PROCESS_QUERY_FILENAME = 'bin/orca-process-query'
+/** Read before each start of the helper, so altered bytes never run. */
+export const APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME = `${APIMES_DAEMON_PROCESS_QUERY_FILENAME}.sha256`
+export const APIMES_DAEMON_PROCESS_QUERY_SLOT_FILE = 'process-query/orca-process-query'
+export const orcadTargetShipsProcessQuery = (target: string): boolean =>
+  target.startsWith('darwin-')
+
+/** The version hash covers the process reader by its checksum file: a lost or altered one must not stop the server. */
+export const orcadIdentityFilenames = (filenames: readonly string[]): string[] =>
+  filenames.includes(APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME)
+    ? filenames.filter((filename) => filename !== APIMES_DAEMON_PROCESS_QUERY_FILENAME)
+    : [...filenames]
+
 /** Files every install path must mark executable; SFTP and plain copies drop the mode. */
 export const isOrcadExecutableArtifact = (filename: string): boolean =>
   /(?:^|\/)(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|apimes-studio-process-query|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar|apimes-studio-worktree-cow-clone)$/.test(
@@ -117,6 +131,8 @@ export const APIMES_DAEMON_PARCEL_WATCHER_ENTRY = 'node_modules/@parcel/watcher/
 export const APIMES_DAEMON_PARCEL_WATCHER_NATIVE = 'node_modules/@parcel/watcher/watcher.node'
 export const APIMES_DAEMON_EMOJI_SHORTCODE_DATASET =
   'node_modules/emojibase-data/en/shortcodes/emojibase.json'
+/** pdf.js's CJK character maps in one file; the PDF worker beside it unpacks them on first use. */
+export const APIMES_DAEMON_PDF_CHARACTER_MAPS_FILENAME = 'google-pdf-character-maps.br'
 
 export const APIMES_DAEMON_VERSION = '0.1.0'
 export const APIMES_DAEMON_LAUNCHER_FILENAME = 'apimes-studiod.js'
@@ -246,7 +262,12 @@ export function orcadMobileWebAssetFilenames(manifestText: string): string[] {
   if (!Array.isArray(catalogs)) {
     throw new Error(`${manifestName} catalogs is not a list`)
   }
-  const filenames = [...assets, ...catalogs].flatMap((asset: unknown) => {
+  const app = manifest && typeof manifest === 'object' && 'app' in manifest ? manifest.app : null
+  const appAssets = app && typeof app === 'object' && 'assets' in app ? app.assets : []
+  if (!Array.isArray(appAssets)) {
+    throw new Error(`${APIMES_DAEMON_MOBILE_WEB_MANIFEST} app assets is not a list`)
+  }
+  const filenames = [...assets, ...appAssets, ...catalogs].flatMap((asset: unknown) => {
     const entry = asset && typeof asset === 'object' ? asset : {}
     const path = 'path' in entry ? entry.path : undefined
     if (typeof path !== 'string' || !isOrcadMobileWebAssetPath(path)) {
@@ -325,6 +346,7 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'stt-worker.js' },
   // Reads a Drive PDF's text off the event loop for `orca drive read`.
   { filename: 'google-pdf-text-worker-entry.js' },
+  { filename: APIMES_DAEMON_PDF_CHARACTER_MAPS_FILENAME },
   // Lists sites with cookies in a source browser profile off the event loop.
   { filename: 'browser-cookie-source-sites-worker-entry.js' },
   // The forked computer sidecar finds platform runtimes beside itself (#31777).
@@ -368,8 +390,9 @@ export function orcadArtifactFilenames(
     : [
         APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
         ...(orcadTargetShipsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_FILENAME] : []),
-        ...(orcadTargetShipsWorktreeCowClone(target)
-          ? [APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME]
+        ...(orcadTargetShipsWorktreeCowClone(target) ? [APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME] : []),
+        ...(orcadTargetShipsProcessQuery(target)
+          ? [APIMES_DAEMON_PROCESS_QUERY_FILENAME, APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME]
           : [])
       ]
   return [

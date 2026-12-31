@@ -1,5 +1,5 @@
+import { cleanCloudServiceOrigin } from '#shared/network/cloud-service-url'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
-import { cleanCloudServiceOrigin } from '../../shared/network/cloud-service-url'
 import { apimesCloud } from '../../shared/branding/apimes-cloud'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import type { ConnectorCloud } from './connector-cloud'

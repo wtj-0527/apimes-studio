@@ -1,26 +1,20 @@
-import { Platform } from 'react-native'
-import { receiveAndroidDelivery } from './foreground-delivery/android-session'
+import { AppState, Platform } from 'react-native'
 import { requestNotificationCatchup } from './dismissal/push-dismissal-reconciliation'
 import { dismissHostPushNotification } from './dismissal/push-socket-dismissal'
 import type { DismissNotificationEvent } from './dismissal/desktop-notification-events'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { waitForPushFallback } from './push-registration/push-fallback'
-import { getHostPushSupported, getHostPushSupportCompletion } from './push-registration'
+import { getHostPushSupported, getHostPushSupportCompletion, getPushConsentGeneration } from './push-registration'
 import { loadHostCatalog } from '../host-catalog/host-store'
 import { deriveHostFingerprint } from './payload-identity/push-host-fingerprint'
 import { presentForegroundPush } from './foreground-delivery/android-foreground-push'
-import {
-  DESKTOP_NOTIFICATION_CHANNEL_ID,
-  ensureDesktopNotificationChannel
-} from './foreground-delivery/desktop-notification-channel'
+import { DESKTOP_NOTIFICATION_CHANNEL_ID, ensureDesktopNotificationChannel } from './foreground-delivery/desktop-notification-channel'
 import { loadNotificationDeliveryPreferences } from './delivery-policy/notification-delivery-preferences'
-import {
-  allowsMobilePushDelivery,
-  mobilePushAlertContent
-} from '../../../src/shared/notifications/mobile-push-alert'
-import { mobilePushCopyInAppName } from '../../../src/shared/notifications/mobile-push-app-copy'
-import { reserveNotificationCooldown } from '../../../src/shared/notifications/notification-burst-cooldown'
+import { allowsMobilePushDelivery, mobilePushAlertContent } from '../../../src/shared/notifications/mobile-push-alert'
+import { reservePhoneAlertCooldown } from '../../../src/shared/notifications/notification-burst-cooldown'
 import type { MobileNotificationDispatchEvent } from '../../../src/shared/notifications/mobile-notification-events'
+import { receiveAndroidDelivery } from './foreground-delivery/android-session'
+import { mobilePushCopyInAppName } from '../../../src/shared/notifications/mobile-push-app-copy'
 
 export function subscribeToDesktopNotifications(client: RpcClient, hostId: string): () => void {
   let disposed = false
@@ -33,41 +27,63 @@ export function subscribeToDesktopNotifications(client: RpcClient, hostId: strin
       return
     }
     const support = getHostPushSupportCompletion(hostId, client)
+    const generation = getPushConsentGeneration()
     const currentConnection = () =>
       !disposed &&
       support !== null &&
       !support.signal.aborted &&
       getHostPushSupportCompletion(hostId, client) === support
     let noToken = false
-    const isCurrent = () =>
-      currentConnection() && (noToken || getHostPushSupported(hostId) === false)
-    async function prepareFallback(): Promise<boolean> {
+    const needsLiveAlert = () =>
+      getHostPushSupported(hostId) === false ||
+      (support?.registration.gatewayUnreachableGeneration === generation &&
+        generation === getPushConsentGeneration() &&
+        AppState.currentState === 'active')
+    const checkFallback = (): boolean | 'retry' => {
+      if (!currentConnection()) {
+        return false
+      }
+      return noToken || needsLiveAlert() || (support?.registration.pending ? 'retry' : false)
+    }
+    async function prepareFallback(): Promise<boolean | 'only-host'> {
       noToken = false
       if (!currentConnection()) {
         return false
       }
       if (getHostPushSupported(hostId) !== false) {
-        noToken = (await waitForPushFallback([support], pending.signal)) === 'no-token'
+        noToken =
+          (await waitForPushFallback([support], pending.signal, support?.registration)) ===
+          'no-token'
       }
-      return isCurrent()
+      if (checkFallback() === false) {
+        return false
+      }
+      // Another paired desktop can push a redacted mirror with no common delivery identity.
+      return noToken || getHostPushSupported(hostId) === false ? true : 'only-host'
     }
-    if (!(await prepareFallback())) {
+    const fallback = await prepareFallback()
+    if (!fallback) {
       return
     }
     const preferences = await loadNotificationDeliveryPreferences()
     if (!allowsMobilePushDelivery(preferences, event)) {
       return
     }
-    const host = (await loadHostCatalog()).find((entry) => entry.id === hostId)
+    const hosts = await loadHostCatalog()
+    if (fallback === 'only-host' && hosts.length !== 1) {
+      return
+    }
+    const host = hosts.find((entry) => entry.id === hostId)
     const hostFingerprint = host && deriveHostFingerprint(host.publicKeyB64)
     if (!hostFingerprint || disposed) {
       return
     }
     if (
       event.emittedAt !== undefined &&
-      !reserveNotificationCooldown(
+      !reservePhoneAlertCooldown(
         recentNotifications,
         event.attentionKey ?? event.worktreeId ?? 'global',
+        event,
         event.emittedAt
       )
     ) {
@@ -98,7 +114,7 @@ export function subscribeToDesktopNotifications(client: RpcClient, hostId: strin
         }
       },
       prepareFallback,
-      isCurrent
+      checkFallback
     )
   }
 

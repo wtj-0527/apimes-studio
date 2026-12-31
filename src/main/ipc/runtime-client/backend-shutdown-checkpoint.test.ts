@@ -1,23 +1,13 @@
 import { MessageChannel } from 'node:worker_threads'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BackendPortRpc, type BackendPort } from '../../../shared/backend/backend-port-rpc'
-import {
-  BACKEND_RUNTIME_CONTROL_INVOKE_METHOD,
-  BACKEND_SHUTDOWN_CHECKPOINT_CHANNEL,
-  BackendRuntimeControlInvokeParamsSchema
-} from '../../../shared/backend/backend-control-lane'
-import { BACKEND_RUNTIME_RPC_LIMITS } from '../../../shared/backend/backend-runtime-contract'
-import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'
+import { BackendPortRpc, type BackendPort } from '#shared/backend/backend-port-rpc'
+import { BACKEND_RUNTIME_CONTROL_INVOKE_METHOD, BACKEND_SHUTDOWN_CHECKPOINT_CHANNEL, BackendRuntimeControlInvokeParamsSchema } from '#shared/backend/backend-control-lane'
+import { BACKEND_RUNTIME_RPC_LIMITS } from '#shared/backend/backend-runtime-contract'
+import { MAIN_WINDOW_KEY } from '#shared/window-ownership/window-claims'
 import { createBackendCoreIpcHost } from '../../backend/backend-core-ipc-host'
-import type {
-  RendererShutdownCapture,
-  ShutdownCheckpointResult
-} from '../../core-desktop/renderer-shutdown-checkpoint-service'
+import type { RendererShutdownCapture, ShutdownCheckpointResult } from '../../core-desktop/renderer-shutdown-checkpoint-service'
 import { resetAppWindowRegistryForTests } from '../../window/app-window-registry'
-import {
-  createBackendShutdownCheckpointService,
-  drainBackendShutdownCheckpoint
-} from './backend-shutdown-checkpoint'
+import { createBackendShutdownCheckpointService, drainBackendShutdownCheckpoint } from './backend-shutdown-checkpoint'
 
 const electron = await vi.hoisted(async () => {
   const { EventEmitter } = await import('node:events')
@@ -66,7 +56,7 @@ vi.mock('electron', () => ({
   Menu: {},
   Notification: class {}
 }))
-vi.mock('../../../shared/backend/desktop-core-owner-switch', () => ({
+vi.mock('#shared/backend/desktop-core-owner-switch', () => ({
   APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND: true,
   isDesktopCoreOwnerBackend: () => true
 }))
@@ -93,12 +83,9 @@ vi.mock('../../browser/hub/browser-hub-loader', () => ({
 vi.mock('../../updater/lifecycle/serve-supervisor-install-park', () => ({
   pendingServeSupervisorQuitCommit: () => Promise.resolve()
 }))
-vi.mock(
-  '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client',
-  () => ({
-    closeEnvironmentStore: () => Promise.resolve()
-  })
-)
+vi.mock('#shared/remote-runtime/host-store/runtime-environment-store-worker-client', () => ({
+  closeEnvironmentStore: () => Promise.resolve()
+}))
 vi.mock('../../telemetry/client', () => ({ shutdownTelemetry: () => Promise.resolve() }))
 vi.mock('../../observability/index', () => ({ shutdownObservability: () => Promise.resolve() }))
 
@@ -139,6 +126,7 @@ function createPairedCheckpointHarness(
     { limits: BACKEND_RUNTIME_RPC_LIMITS }
   )
   const client = {
+    readRuntimeControl: mainRpc.call.bind(mainRpc),
     callRuntimeControl: (method: string, params: unknown, signal?: AbortSignal) =>
       mainRpc.call(method, params, signal)
   }

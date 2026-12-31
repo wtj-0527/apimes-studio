@@ -3,31 +3,10 @@ import { isValidAppVersion } from '#shared/app-lifecycle/identity/app-version'
 import { APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV } from '#shared/runtime/desktop-bun-aot-runtime'
 import { unrefTimer } from '#shared/timers/unref-timer'
 import { normalizeTagToVersion } from '#shared/updater/release-channel'
-import {
-  releaseAssetPolicyChannelForAppVersion,
-  type ReleaseAssetPolicyChannel
-} from '../remote-policies/release-asset-policy-live-update'
-import {
-  hasBunAotDisabledAfterFailureMarker,
-  writeBunAotDisabledAfterFailureMarker
-} from './bun-aot-runtime-boot'
-import {
-  bunAotRuntimeDownloadUrl,
-  bunAotRuntimeInstallPath,
-  downloadAndVerifyBunAotBinary,
-  isUsableBundledBunAotBinary,
-  isUsableBunAotBinary,
-  resolveAvailableBunAotBinary,
-  resolveBunAotTarget,
-  revokeAllBunAotCliMarkers,
-  syncBunAotCliMarker
-} from './bun-aot-runtime-download'
-import {
-  bindBunAotCircuitBreakerObservers,
-  BunAotCircuitBreaker,
-  clearBunAotCircuitBreakerObservers,
-  FALLBACK_CIRCUIT_BREAKER_THRESHOLD
-} from './bun-aot-circuit-breaker'
+import { releaseAssetPolicyChannelForAppVersion, type ReleaseAssetPolicyChannel } from '../remote-policies/release-asset-policy-live-update'
+import { hasBunAotDisabledAfterFailureMarker, writeBunAotDisabledAfterFailureMarker } from './bun-aot-runtime-boot'
+import { bunAotRuntimeDownloadUrl, bunAotRuntimeInstallPath, canDownloadBunAotRuntime, downloadAndVerifyBunAotBinary, isUsableBundledBunAotBinary, isUsableBunAotBinary, resolveAvailableBunAotBinary, resolveBunAotTarget, revokeAllBunAotCliMarkers, syncBunAotCliMarker } from './bun-aot-runtime-download'
+import { bindBunAotCircuitBreakerObservers, BunAotCircuitBreaker, clearBunAotCircuitBreakerObservers, FALLBACK_CIRCUIT_BREAKER_THRESHOLD } from './bun-aot-circuit-breaker'
 import { BUN_AOT_STALL_TIMEOUT_MS, type BunAotRuntimeManager } from './bun-aot-runtime-manager'
 import { daemonJitSelection } from './bun-aot-staged-rollout'
 import { prestageDaemonJitRuntime } from './daemon-jit-delivery'
@@ -111,7 +90,8 @@ export function createBunAotRuntimeLifecycleController(options: {
       selfHealTimer !== null ||
       !options.isEnabled() ||
       process.env[APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' ||
-      !resolveBunAotTarget()
+      !resolveBunAotTarget() ||
+      !canDownloadBunAotRuntime()
     ) {
       return
     }
@@ -158,7 +138,8 @@ export function createBunAotRuntimeLifecycleController(options: {
       !isRolloutEnabled() ||
       process.env[APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV] === '1' ||
       inFlightPrestageVersion === nextVersion ||
-      !target
+      !target ||
+      !canDownloadBunAotRuntime()
     ) {
       return
     }
@@ -257,12 +238,15 @@ export function createBunAotRuntimeLifecycleController(options: {
     const pruneChannel = options.isExplicitOptOut?.()
       ? undefined
       : (releaseAssetPolicyChannelForAppVersion(options.appVersion) ?? undefined)
-    const keepsPrestaged = rolloutEnabled && (!options.bundled || daemonJitSelection() === 'on')
+    const canDownload = canDownloadBunAotRuntime()
+    const keepsPrestaged =
+      canDownload && rolloutEnabled && (!options.bundled || daemonJitSelection() === 'on')
     const pruneRun = pruneBunAotRuntimes({
       userDataPath: options.userDataPath,
       keepVersions,
       keepNewerThanVersion: keepsPrestaged ? normalizedAppVersion : undefined,
       pruneTempFiles: !downloadActive,
+      pruneDownloadedBinary: !canDownload,
       pruneChannel
     }).catch(() => {})
     activePrune = activePrune.then(() => pruneRun)
@@ -270,6 +254,8 @@ export function createBunAotRuntimeLifecycleController(options: {
     if (binaryPresent) {
       bindBunAotCircuitBreakerObservers({
         breaker,
+        userDataPath: options.userDataPath,
+        appVersion: options.appVersion,
         isActive: () => !disposed,
         onTrip: (reason) => {
           void writeBunAotDisabledAfterFailureMarker(

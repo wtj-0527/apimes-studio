@@ -1,10 +1,7 @@
 import { readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { posix, win32 } from 'node:path'
-import { isWindowsAbsolutePathLike } from '../../../../shared/file-access/cross-platform-path'
-import {
-  PACK_REFS_TIMEOUT_MS,
-  PACKED_REFS_LOCK_POLL_MS
-} from '../../../../shared/git/maintenance/repo-ref-maintenance-policy'
+import { isWindowsAbsolutePathLike } from '#shared/file-access/cross-platform-path'
+import { PACK_REFS_TIMEOUT_MS, PACKED_REFS_LOCK_POLL_MS } from '#shared/git/maintenance/repo-ref-maintenance-policy'
 import { orcaFileName } from '../../../../shared/branding/apimes-machine-names'
 
 // Minimum lock age before recovery considers an attributed pack abandoned.

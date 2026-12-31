@@ -1,23 +1,11 @@
 import { constants, type Stats } from 'node:fs'
 import { mkdir, type FileHandle } from 'node:fs/promises'
 import { basename, join } from 'node:path'
-import {
-  lstat,
-  lstatBigInt,
-  open,
-  readdirWithFileTypes,
-  rmdir
-} from '../../../filesystem/asar-transparent-fs'
+import { lstat, lstatBigInt, open, readdirWithFileTypes, rmdir } from '../../../filesystem/asar-transparent-fs'
 import { assertWindowsUsableEntryName } from '../../../filesystem/windows-entry-name'
-import { settleAllOrThrowFirst } from '../../../../shared/concurrency/map-with-concurrency'
-import { assertNotCopyIntoSelf } from '../../../../shared/copy-path'
-import {
-  confirmWrittenFile,
-  mayBeSameFile,
-  OtherAppChangedFileError,
-  removeFileIfUnchanged,
-  type DownloadDestinationVersion
-} from '../downloads/filesystem-download-promotion'
+import { settleAllOrThrowFirst } from '#shared/concurrency/map-with-concurrency'
+import { assertNotCopyIntoSelf } from '#shared/copy-path'
+import { confirmWrittenFile, mayBeSameFile, OtherAppChangedFileError, removeFileIfUnchanged, type DownloadDestinationVersion } from '../downloads/filesystem-download-promotion'
 
 const COPY_BATCH_SIZE = 4
 const MIN_CHUNK_BYTES = 4 * 1024

@@ -1,4 +1,3 @@
-import { StudioUpdateNotice } from './identity/updates/StudioUpdateNotice'
 import { useRef, useState } from 'react'
 import { Pressable, Text, type HostInstance } from 'react-native'
 import {
@@ -6,19 +5,16 @@ import {
   ChevronLeft,
   Link,
   List,
-  Monitor,
   MoreHorizontal,
   PanelLeftClose,
   Server,
   SquareTerminal,
-  UserCircle
+  UserCircle,
+  Monitor
 } from '../components/icons/app-icons'
 import type { ActionSheetAction } from '../components/sheets/ActionSheetModal'
 import { hostDiagnosticsAction, hostEditAction } from '../host-list-action-sheet-actions'
 import { NavBar, NavBarSubtitleText } from '../components/nav-bar/NavBar'
-import { RouteBadge } from '../components/host-connection/RouteBadge'
-import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
-import { useSwitchComputer } from '../components/host-connection/use-switch-computer'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { StatusDot } from '../components/feedback/StatusDot'
@@ -27,14 +23,13 @@ import { useRefreshHint } from '../query/refresh-hint'
 import { pressedStyle, spacing, type } from '../theme/mobile-theme'
 import { triggerSelection } from '../platform/haptics/haptics'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
-import { repairComputer } from '../account/computers/repair-computer'
-import { useRpcClientContext } from '../transport/connection/client-context'
 import { useCalmConnectionState } from '../transport/connection/calm-connection-state'
 import {
   isConnectionOutage,
-  isPairingGone,
   verdictDisplayLabel,
-  type ConnectionVerdict
+  verdictLabelBesideName,
+  type ConnectionVerdict,
+  isPairingGone
 } from '../transport/connection/connection-health'
 import { useHostOfflineBanner } from '../components/host-connection/HostOfflineBanner'
 import { formatOfflineAsOfTime } from '../components/host-connection/offline-as-of-time'
@@ -43,6 +38,12 @@ import { HostSharedLinksSheet } from './host-shared-links-sheet'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { MCP_SERVERS_RUNTIME_CAPABILITY } from '../../../src/shared/mcp-servers/mcp-servers'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
+import { StudioUpdateNotice } from './identity/updates/StudioUpdateNotice'
+import { RouteBadge } from '../components/host-connection/RouteBadge'
+import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
+import { useSwitchComputer } from '../components/host-connection/use-switch-computer'
+import { repairComputer } from '../account/computers/repair-computer'
+import { useRpcClientContext } from '../transport/connection/client-context'
 
 function isErrorVerdict(v: ConnectionVerdict): boolean {
   return isConnectionOutage(v) || v.kind === 'auth-failed'
@@ -61,9 +62,10 @@ export function HostConnectionStatus({
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const uiLocale = useMobileUiLocale()
-  const { client, catalog, connectionVerdict, connState, hostDisplay, lastConnectedAt } = controller
+  const { client, catalog, connectionVerdict, connState, hostDisplay, hostId, lastConnectedAt } =
+    controller
   // Why: a drop healed in a few seconds must not flash the host dot amber.
-  const presentedConnState = useCalmConnectionState(connState, lastConnectedAt)
+  const presentedConnState = useCalmConnectionState(connState, lastConnectedAt, hostId)
   const calmed = presentedConnState !== connState && !isErrorVerdict(connectionVerdict)
   const outage = isConnectionOutage(connectionVerdict)
   // When the shown rows were last live: the drop this document saw, else when they were read.
@@ -90,7 +92,7 @@ export function HostConnectionStatus({
         ? verdictDisplayLabel({ ...connectionVerdict, label: offlineSince }, t)
         : offlineSince
       : isErrorVerdict(connectionVerdict)
-        ? verdictDisplayLabel(connectionVerdict, t)
+        ? verdictLabelBesideName(connectionVerdict, t)
         : presentedConnState === 'connected'
           ? (hostDisplay.machineLine ??
             hostDisplay.descriptorLine ??

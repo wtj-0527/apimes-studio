@@ -1,25 +1,20 @@
 import type { AgentSessionAccountKind } from '../../../shared/agent-session/failures/agent-session-availability'
 import type { AgentModelCatalogSuccess } from '../../native-chat/agent-model-catalog/agent-model-catalog-entry'
 import { CLAUDE_AUTH_ENV_VARS } from '../../claude-accounts/runtime-auth/environment'
-import {
-  isCompleteClaudeModelListing,
-  listedModels
-} from '../structured/launch/claude-structured-model-catalog'
+import { isCompleteClaudeModelListing, listedModels } from '../structured/launch/claude-structured-model-catalog'
 import { claudeCatalogSignedOut } from './claude-model-catalog-signed-out'
-import {
-  claudeFastModeSupport,
-  wireClaudeModels
-} from '../structured/launch/claude-structured-catalog-listing'
+import { claudeFastModeSupport, wireClaudeModels } from '../structured/launch/claude-structured-catalog-listing'
 import { readClaudeSettingsApplied } from '../structured/launch/claude-structured-session-options'
-import { withClaudeOwnEndpointModels } from '../../apimes/apimes/apimes-claude-own-endpoint'
 import { asPlainRecord } from '#shared/validation/plain-record'
+import { withClaudeOwnEndpointModels } from '../../apimes/apimes/apimes-claude-own-endpoint'
 
 export function readClaudeCatalogObservation(
   replies: ReadonlyMap<string, unknown>,
   env: Readonly<Record<string, string>>,
-  account: AgentSessionAccountKind
+  account: AgentSessionAccountKind,
+  ultracodeAtAnyLevel = false
 ): AgentModelCatalogSuccess {
-  const listing = replies.get('orca-model-discovery')
+  const listing = replies.get('orca-model-discovery') ?? replies.get('orca-signin-discovery')
   const models = listedModels(listing)
   const settings = replies.get('orca-model-settings')
   const applied = asPlainRecord(asPlainRecord(settings)?.applied)
@@ -40,7 +35,7 @@ export function readClaudeCatalogObservation(
   return {
     // APIMes: settings on the user's own endpoint list the models they name there.
     models: withClaudeOwnEndpointModels(
-      wireClaudeModels(models),
+      wireClaudeModels(models, ultracodeAtAnyLevel),
       asPlainRecord(asPlainRecord(asPlainRecord(settings)?.effective)?.env),
       env
     ),

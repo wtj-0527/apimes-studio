@@ -1,7 +1,7 @@
 import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
 import { readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import type { RuntimeTransportMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
+import type { RuntimeTransportMetadata } from '#shared/remote-runtime/bootstrap/runtime-bootstrap'
 import {
   resolveDaemonUnixSocketPath,
   shortDaemonSocketDir

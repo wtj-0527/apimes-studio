@@ -2,25 +2,13 @@
 import type { ChildProcess } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import {
-  APIMES_DAEMON_VERSION,
-  APIMES_DAEMON_VERSION_FILENAME
-} from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_VERSION, APIMES_DAEMON_VERSION_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { isBunAotExecutable } from '../../../../shared/runtime/bun-compiled-executable'
 import { runProcess, spawnProcess } from '@orca/process-host'
 import type { ProcessSpec } from '@orca/process-host/process-spec'
 import { deleteEnvKeys } from '../../../../shared/runtime/install-sibling-require'
-import {
-  hasStrippedCaPolicy,
-  APIMES_STUDIO_OS_CA_POLICY_SET_ENV
-} from '../../../../shared/network/os-ca-policy'
-import {
-  APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY,
-  APIMES_DAEMON_LOCAL_SERVE_SELECTION_FLAGS as FLAGS,
-  SERVE_RUNTIME_ENV,
-  parseServeRuntimeSelection,
-  type ServeRuntimeSelection
-} from '../../../../shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
+import { hasStrippedCaPolicy, APIMES_STUDIO_OS_CA_POLICY_SET_ENV } from '../../../../shared/network/os-ca-policy'
+import { APIMES_DAEMON_LOCAL_SERVE_SELECTION_ENTRY, APIMES_DAEMON_LOCAL_SERVE_SELECTION_FLAGS as FLAGS, SERVE_RUNTIME_ENV, parseServeRuntimeSelection, type ServeRuntimeSelection } from '../../../../shared/remote-runtime/serve-supervisor/orcad-local-serve-selection'
 import { findBundledWebClientRoot } from '../../../../shared/web-client/bundled-web-client-root'
 import { findAppSpeechRecognizerDir } from '../../app-launch/serve-speech-recognizer'
 import { appLaunchEnv } from '../../orca-app-executable'
@@ -32,17 +20,10 @@ import { refuseIfProfileServed } from './serve-electron-preflight'
 import { superviseForegroundServe } from '../updates/serve-update-supervisor'
 import { isSupervisedSpawnHeld } from '../supervision/serve-supervised-stop'
 import { redactingSpawn, shouldRedactSupervisedStdout } from './serve-pairing-redaction'
-import {
-  orcadServeArgs,
-  type ServeOrcaAppArgs
-} from '../../../../shared/remote-runtime/serve-supervisor/orcad-serve-argv'
+import { orcadServeArgs, type ServeOrcaAppArgs } from '../../../../shared/remote-runtime/serve-supervisor/orcad-serve-argv'
 import { APIMES_STUDIO_SERVE_APPIMAGE_ENV } from '../../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { SPEECH_RECOGNIZER_DIR_ENV } from '../../../../shared/speech/native-recognizer/speech-recognizer-package'
-import {
-  APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV,
-  APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV,
-  APIMES_DAEMON_SUPERVISOR_IPC_VERSION
-} from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
+import { APIMES_STUDIO_SERVE_CANDIDATE_TXN_ENV, APIMES_STUDIO_SERVE_SUPERVISOR_IPC_ENV, APIMES_DAEMON_SUPERVISOR_IPC_VERSION } from '../../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { APIMES_STUDIO_SERVE_SUPERVISED_ENV } from '../../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
 import { errorMessage } from '../../../../shared/errors/error-message'
 
@@ -143,7 +124,7 @@ export function orcadServeProcessSpec(
     [SPEECH_RECOGNIZER_DIR_ENV]: speechRecognizerDir ?? '',
     [APIMES_STUDIO_SERVE_APPIMAGE_ENV]: appImagePath ?? '',
     // A service manager restarts this server, so it must not run terminals that die with it.
-    [APIMES_STUDIO_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '',
+    [APIMES_STUDIO_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '0',
     // The child clears both on start, so nothing it launches inherits this supervisor.
     ...(supervisor
       ? {

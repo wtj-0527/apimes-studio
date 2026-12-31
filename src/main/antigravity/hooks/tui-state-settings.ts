@@ -2,31 +2,22 @@ import { lstat, readFile, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { SFTPWrapper } from 'ssh2'
-import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
-import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { createManagedCommandMatcher } from '../../agent-hooks/installation/commands/managed-hook-command-matching'
 import { wrapPosixHookCommand } from '../../agent-hooks/installation/commands/posix-hook-command'
 import { wrapWindowsGuardedBatchHookCommand } from '../../agent-hooks/installation/commands/windows-guarded-cmd-hook-command'
-import {
-  parseHooksJsonText,
-  type HooksJsonSnapshot
-} from '../../agent-hooks/installation/configuration/hooks-json-read'
-import {
-  readHooksJsonRemoteWithRaw,
-  writeHooksJsonRemote
-} from '../../agent-hooks/installation/configuration/hooks-json-remote'
-import {
-  withHooksJsonPathLock,
-  writeHooksJsonAsync
-} from '../../agent-hooks/installation/configuration/hooks-json-write-async'
+import { parseHooksJsonText, type HooksJsonSnapshot } from '../../agent-hooks/installation/configuration/hooks-json-read'
+import { readHooksJsonRemoteWithRaw, writeHooksJsonRemote } from '../../agent-hooks/installation/configuration/hooks-json-remote'
+import { withHooksJsonPathLock, writeHooksJsonAsync } from '../../agent-hooks/installation/configuration/hooks-json-write-async'
 import { HOOK_PARENT_CAPTURE } from '../../agent-hooks/installation/scripts/hook-process-capture'
 import { getSharedManagedScriptPath } from '../../agent-hooks/installation/scripts/managed-hook-script-path'
 import { restoreManagedScript } from '../../agent-hooks/installation/scripts/managed-hook-script-refresh'
 import { writeManagedScriptRemote } from '../../agent-hooks/installation/scripts/managed-script-write-remote'
 import { ConcurrentFileEditError } from '../../filesystem/concurrent-file-edit-guard'
 import { getAntigravityTuiStateScript } from './tui-state-script'
-import { isPlainRecord } from '../../../shared/validation/plain-record'
+import { isPlainRecord } from '#shared/validation/plain-record'
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 export { getAntigravityTuiStateScript } from './tui-state-script'
 

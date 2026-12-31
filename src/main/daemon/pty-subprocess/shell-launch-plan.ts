@@ -133,7 +133,10 @@ export function createPtyShellLaunchPlan(
     if (pathWin32.basename(shellPath).toLowerCase() === 'wsl.exe') {
       if (codexHomeWslInfo) {
         const launchWslDistro = resolvedWslContext?.distro
-        if (launchWslDistro && launchWslDistro !== codexHomeWslInfo.distro) {
+        if (
+          launchWslDistro &&
+          launchWslDistro.toLowerCase() !== codexHomeWslInfo.distro.toLowerCase()
+        ) {
           delete env.CODEX_HOME
           delete env.APIMES_STUDIO_CODEX_HOME
         } else {

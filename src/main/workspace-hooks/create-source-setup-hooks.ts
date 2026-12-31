@@ -1,10 +1,10 @@
-import type { Repo } from '../../shared/repository/repo-types'
-import type { OrcaHooks } from '../../shared/workspace-setup/orca-yaml-hook-types'
-import { parseOrcaYaml } from '../../shared/workspace-setup/orca-yaml'
-import { scopeHooksToRepoKind } from '../../shared/folder-workspaces/folder-workspace-hooks'
-import { isFolderRepo } from '../../shared/repository/repo-kind'
-import { resolveWorktreeAddBaseRef } from '../../shared/worktree/base-refs/base-ref'
-import type { SetupHooksCreateSource } from '../../shared/worktree/setup-hooks-create-source'
+import type { Repo } from '#shared/repository/repo-types'
+import type { OrcaHooks } from '#shared/workspace-setup/orca-yaml-hook-types'
+import { parseOrcaYamlFile } from '#shared/workspace-setup/orca-yaml'
+import { scopeHooksToRepoKind } from '#shared/folder-workspaces/folder-workspace-hooks'
+import { isFolderRepo } from '#shared/repository/repo-kind'
+import { resolveWorktreeAddBaseRef } from '#shared/worktree/base-refs/base-ref'
+import type { SetupHooksCreateSource } from '#shared/worktree/setup-hooks-create-source'
 import { gitExecFileAsync } from '../git/command-runner/git-exec-file'
 import {
   getDefaultBaseRefAsync,
@@ -23,6 +23,9 @@ import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 // Leaves the 15 s hooks-check RPC room to fall back to the checkout read.
 const CREATE_SOURCE_READ_DEADLINE_MS = 8_000
 
+/** `unreadable`: the file is there but can't be parsed, which null hooks alone don't tell. */
+export type CreateSourceHooks = { hooks: OrcaHooks | null; unreadable?: true }
+
 class DeadlinePassed extends Error {}
 
 /**
@@ -34,7 +37,7 @@ export async function readCreateSourceSetupHooks(args: {
   source: SetupHooksCreateSource
   runtime: RemoteTrackingBaseProbes
   gitOptions: LocalGitExecOptions
-}): Promise<{ hooks: OrcaHooks | null } | undefined> {
+}): Promise<CreateSourceHooks | undefined> {
   if (isFolderRepo(args.repo)) {
     return undefined
   }
@@ -131,7 +134,7 @@ async function readOrcaYamlAtRef(
   repo: Repo,
   ref: string,
   gitOptions: LocalGitExecOptions
-): Promise<{ hooks: OrcaHooks | null } | undefined> {
+): Promise<CreateSourceHooks | undefined> {
   const { stdout: entry } = await gitExecFileAsync(
     ['ls-tree', '--end-of-options', ref, '--', orcaFileName('orca.yaml')],
     {
@@ -155,5 +158,8 @@ async function readOrcaYamlAtRef(
     cwd: repo.path,
     ...gitOptions
   })
-  return { hooks: scopeHooksToRepoKind(repo, parseOrcaYaml(stdout)) }
+  const hooks = parseOrcaYamlFile(stdout)
+  return hooks === undefined
+    ? { hooks: null, unreadable: true }
+    : { hooks: scopeHooksToRepoKind(repo, hooks) }
 }

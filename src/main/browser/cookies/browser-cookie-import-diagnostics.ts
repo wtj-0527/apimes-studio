@@ -2,11 +2,8 @@ import { app } from 'electron'
 import { appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { collapsedPrefix, sliceAtCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
 import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
-import {
-  collapsedPrefix,
-  sliceAtCodeUnitLimit
-} from '../../../shared/text/surrogate-safe-text-slice'
 
 // Keep import diagnostics in userData, away from shared temporary directories.
 let _diagLog: string | null = null

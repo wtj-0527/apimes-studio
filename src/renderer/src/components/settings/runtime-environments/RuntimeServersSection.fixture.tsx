@@ -98,7 +98,7 @@ function Section({
             activeRuntimeEnvironmentId={activeId}
             remoteServerUpdates={remoteServerUpdates}
             remoteServerUpdatesRunning={running}
-            connectingId={null}
+            connectingIds={new Set()}
             switchingValue={null}
             disconnectingId={null}
             removingId={null}

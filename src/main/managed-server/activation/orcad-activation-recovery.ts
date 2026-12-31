@@ -25,12 +25,15 @@ import { reconcileOrcadDecommission } from '../lifecycle/orcad-decommission-reco
 import { recoverFencedOrcadStop } from '../lifecycle/orcad-decommission-stop'
 import {
   recoverOrcadIncumbent,
+  type OrcadFailedStart,
   type OrcadIncumbentRecoveryOptions
 } from './orcad-incumbent-recovery'
 import type { OrcadManagedRefusal } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import { resumeInterruptedOrcadCandidate } from './orcad-interrupted-candidate-resume'
 import { errorMessage } from '../../../shared/errors/error-message'
+import { noteOrcadFailedStart } from './orcad-failed-starts'
 import { isOrcadLaunchFailure } from './orcad-launch-failure'
+import { noteOrcadBunFailure } from './orcad-runtime-fallback-store'
 import {
   clearOrcadActivationFailure,
   lastOrcadActivationFailure
@@ -253,6 +256,8 @@ async function reconcileOrcadTransaction(
     }
   }
   let launchFailure: Error | undefined
+  let failedStart: OrcadFailedStart | undefined
+  let blamedReason: string | undefined
   if (
     !options.skipIncumbentLaunch &&
     transaction.operation === 'activate' &&
@@ -262,8 +267,19 @@ async function reconcileOrcadTransaction(
     if (readiness && 'outcome' in readiness) {
       return readiness
     }
-    if (readiness && 'launchFailure' in readiness) {
-      launchFailure = readiness.launchFailure
+    if (readiness && 'startFailed' in readiness) {
+      const { reason, process, blamesBuild } = readiness.startFailed
+      launchFailure = readiness.startFailed.launchFailure
+      blamedReason = blamesBuild ? reason : undefined
+      failedStart = {
+        // A foreground candidate's own supervisor stops it.
+        process: transaction.candidateProcess ? null : process,
+        onStopped: async () => {
+          if (blamesBuild) {
+            await noteFailedStart(options, transaction.candidateVersion, reason)
+          }
+        }
+      }
     } else if (readiness) {
       return {
         outcome: 'recovered',
@@ -283,8 +299,19 @@ async function reconcileOrcadTransaction(
     restoreState: plan.restoreState,
     launchedFromState: plan.launchedFromState,
     candidateProcess:
-      transaction.operation === 'activate' ? transaction.candidateProcess : undefined
+      transaction.operation === 'activate' ? transaction.candidateProcess : undefined,
+    failedStart
   })
+  if (recovery.outcome === 'restored' && transaction.operation === 'activate') {
+    await options.onActivationUndone?.(transaction)
+  }
+  if (recovery.outcome === 'restored' && plan.activeVersion && blamedReason !== undefined) {
+    await noteOrcadFailedStart(options, {
+      transactionId: transaction.transactionId,
+      build: plan.launchedVersion ?? '',
+      reason: blamedReason
+    })
+  }
   return recovery.outcome === 'refused'
     ? { ...recovery, ...(launchFailure ? { launchFailure } : {}) }
     : {
@@ -293,4 +320,18 @@ async function reconcileOrcadTransaction(
         activeVersion: fallbackIncumbent ? null : plan.activeVersion,
         readiness: recovery.readiness
       }
+}
+
+/** A connect that starts the same Bun build again would wait out the same failure; a Node build has no record to keep. */
+async function noteFailedStart(
+  options: OrcadActivationRecoveryOptions,
+  version: string,
+  reason: string
+): Promise<void> {
+  const unsaved = (error: unknown): void =>
+    console.warn('[orcad] Could not save the host runtime choice:', error)
+  // The way back to the previous build must not depend on this record.
+  await noteOrcadBunFailure(options, version, { kind: 'conclusive', reason }, unsaved).catch(
+    unsaved
+  )
 }

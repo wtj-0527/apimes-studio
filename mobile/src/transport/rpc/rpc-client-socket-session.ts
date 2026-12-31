@@ -7,7 +7,11 @@ import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key
 import { isRpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
 import { parseHostReply } from './host-reply-brand'
 import { AUTH_REJECTED } from './rpc-client-authentication-retry'
-import { isStaleRpcSocketEvent, logRpcSocketClose } from './rpc-socket-close-evidence'
+import {
+  describeDialFailure,
+  isStaleRpcSocketEvent,
+  logRpcSocketClose
+} from './rpc-socket-close-evidence'
 import {
   describeSocketEvent,
   redactSocketEndpoint
@@ -50,6 +54,9 @@ type SocketSessionOptions = {
 export class RpcClientSocketSession {
   readonly socket: WebSocket | PeerSocket
   readonly constructedAt = Date.now()
+  /** Set only when the dial failed: a reason sent after opening is the server's text. */
+  dialFailure: string | null = null
+  private opened = false
   private framing: DirectSocketFraming | null = null
   // Why: chosen when the socket opens, so a latch recorded while it was dialing applies.
   private framingKind: PairedE2EEFraming | null = null
@@ -136,6 +143,7 @@ export class RpcClientSocketSession {
 
   private attachHandlers(): void {
     this.socket.onopen = () => {
+      this.opened = true
       if (this.isStale('open')) {
         return
       }
@@ -165,6 +173,7 @@ export class RpcClientSocketSession {
         authenticated: this.authenticated,
         lastInboundAt: this.lastInboundAt
       })
+      this.dialFailure = this.opened ? null : describeDialFailure(event)
       this.options.onClosed(this, this.classifyClose(closeCode))
     }
     this.socket.onerror = (event: unknown) => {

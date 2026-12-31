@@ -1,10 +1,7 @@
+import { BROWSER_EXTENSION_CONTENT_SCRIPT_FILE, BROWSER_EXTENSION_LEGACY_CONTENT_SCRIPT_FILE } from '#shared/browser/extensions/browser-extension-worker-api'
 import { lstat, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import {
-  BROWSER_EXTENSION_CONTENT_SCRIPT_FILE,
-  BROWSER_EXTENSION_LEGACY_CONTENT_SCRIPT_FILE
-} from '../../../../shared/browser/extensions/browser-extension-worker-api'
 
 type Manifest = Record<string, unknown>
 type ScriptEntry = { js: unknown[] }

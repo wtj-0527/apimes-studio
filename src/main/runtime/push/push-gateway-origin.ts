@@ -1,4 +1,4 @@
-import { cleanCloudServiceOrigin } from '../../../shared/network/cloud-service-url'
+import { cleanCloudServiceOrigin } from '#shared/network/cloud-service-url'
 import { apimesCloud } from '../../../shared/branding/apimes-cloud'
 
 /** Null when no push gateway is configured: phone push stays off. */

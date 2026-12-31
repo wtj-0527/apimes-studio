@@ -3,12 +3,12 @@
 // for that process only (read from the 2026.09.28 bundle). So the rule exists only while a session
 // opens, and every open places it.
 
-import { agentText } from '#shared/branding/apimes-brand'
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readdir, readFile, realpath, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { agentText } from '#shared/branding/apimes-brand'
 import { escapeForRegExp, orcaFileName } from '../../shared/branding/apimes-machine-names'
-import { isDefinitiveAbsence } from '../../shared/errors/definitive-filesystem-absence'
 
 // Each launch writes its own file named after a hash of its bytes, so a crashed launch's rule is
 // provably Orca's only while its bytes are untouched; an edited one is the user's.

@@ -1,6 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { APIMES_DAEMON_WATCHER_READINESS_TIMEOUT } from '#shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
 import {
   PtySpawnHealthTimeoutError,
   PTY_SPAWN_HEALTH_TIMEOUT_MS,
@@ -23,6 +24,8 @@ import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 // Antivirus and cold arm64 conpty startup can exceed the steady-state budget.
 const WINDOWS_FIRST_PTY_PROBE_TIMEOUT_MS = 15_000
+// A busy host's first watcher start can exceed 5 s, and failing here rejects the whole install.
+const WATCHER_READINESS_TIMEOUT_MS = 15_000
 
 export async function preflightOrcadNativeRuntime(
   options: { nativeFeatures?: boolean } = {}
@@ -62,10 +65,10 @@ export async function preflightOrcadNativeRuntime(
     // Observe early rejection while subscribe is still pending.
     void delivered.catch(() => {})
     timer = setTimeout(() => {
-      const error = new Error('Bundled file watcher readiness timed out')
+      const error = new Error(APIMES_DAEMON_WATCHER_READINESS_TIMEOUT)
       cancellation.abort(error)
       rejectDelivery(error)
-    }, 5_000)
+    }, WATCHER_READINESS_TIMEOUT_MS)
     try {
       subscription = await supervisor.subscribe(
         directory,
@@ -77,7 +80,11 @@ export async function preflightOrcadNativeRuntime(
           }
         },
         process.platform === 'win32' ? { backend: 'windows' } : {},
-        { signal: cancellation.signal, subscribeTimeoutMs: 5_000, onTerminalError: rejectDelivery }
+        {
+          signal: cancellation.signal,
+          subscribeTimeoutMs: WATCHER_READINESS_TIMEOUT_MS,
+          onTerminalError: rejectDelivery
+        }
       )
     } catch (error) {
       // The supervisor reports our own abort as a generic failure; surface why we aborted.

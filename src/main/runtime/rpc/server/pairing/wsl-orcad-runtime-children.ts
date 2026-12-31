@@ -1,4 +1,4 @@
-import { APIMES_DAEMON_WSL_HOST_ENV } from '../../../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_WSL_HOST_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 
 /** Runtime children live only on an orcad a Windows desktop launched in its own WSL distro: it
  *  sets the WSL host marker, and WSL sets the distro variables (env only, never a blocking probe). */

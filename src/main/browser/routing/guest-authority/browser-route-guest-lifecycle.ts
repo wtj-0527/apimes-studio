@@ -1,22 +1,12 @@
-import {
-  startBrowserPageAttach,
-  waitForBrowserPageReady
-} from '../../guest-lifecycle/browser-page-memory'
+import { startBrowserPageAttach, waitForBrowserPageReady } from '../../guest-lifecycle/browser-page-memory'
 import { startBrowserGuestHistoryRestore } from '../../guest-lifecycle/browser-guest-history-snapshot'
 import type { History } from '../../guest-lifecycle/browser-page-memory-state'
 import type { BrowserRouteWebContentsRegistryDependencies } from './browser-route-webcontents-registry-dependencies'
-import { normalizeBrowserNavigationUrl } from '../../../../shared/browser/navigation/browser-url'
-import {
-  isSameExtensionNavigation,
-  parseChromeExtensionUrl
-} from '../../../../shared/browser/extensions/browser-extension-url'
-import { BROWSER_BLANK_URL } from '../../../../shared/browser/browser-blank-page'
+import { normalizeBrowserNavigationUrl } from '#shared/browser/navigation/browser-url'
+import { isSameExtensionNavigation, parseChromeExtensionUrl } from '#shared/browser/extensions/browser-extension-url'
+import { BROWSER_BLANK_URL } from '#shared/browser/browser-blank-page'
 import type { WebContents } from 'electron'
-import {
-  browserRoutePageKey,
-  type BrowserRouteGuestLifecycleClaim,
-  type BrowserRoutePageGuestIdentity
-} from './browser-route-page-authority'
+import { browserRoutePageKey, type BrowserRouteGuestLifecycleClaim, type BrowserRoutePageGuestIdentity } from './browser-route-page-authority'
 import { isRouteGuestDestroyed, isValidRoutePageRegistration } from './browser-route-guest-guard'
 import { createBrowserRouteGuestPopupController } from './browser-route-guest-popups'
 import type { BrowserRouteGuestState } from './browser-route-webcontents-state'

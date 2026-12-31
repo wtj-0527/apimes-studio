@@ -9,16 +9,8 @@ import type { PairingRelay } from '../../../../shared/remote-runtime/pairing/mob
 import type { MobilePairingConnectionMode } from '../../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { RuntimePairingReach } from '../../../../shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { MobileRelayMintFailure } from '../../../../shared/remote-runtime/relay/mobile-relay-mint-failure'
-import type {
-  DeviceCredentialInstalled,
-  PairingGetEndpointsParams,
-  PairingGetEndpointsResult,
-  PairingProvisionRelayParams
-} from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
-import type {
-  RelayDeviceBinding,
-  RelayRevokeOutboxItem
-} from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
+import type { DeviceCredentialInstalled, PairingGetEndpointsParams, PairingGetEndpointsResult, PairingProvisionRelayParams } from '../../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
+import type { RelayDeviceBinding, RelayRevokeOutboxItem } from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { PairingOfferUnavailableReason } from '../../../../shared/remote-runtime/orcad-distribution/orcad-health-types'
 
 export const DEFAULT_WS_PORT = 6768
@@ -144,11 +136,12 @@ export const E2EE_KEY_UNAVAILABLE_GUIDANCE =
   'The E2EE identity is unavailable. Verify that the Orca data directory is writable.'
 
 export type MobileRelayPairingProvider = {
+  /** `now`: the clock to judge this invite's expiry by; absent means the local one. */
   createPairingRelay(
     relayDeviceId: string,
     /** `shareDevice`: a teammate's, reaching a shared bot; never the owner's own phone. */
     kind?: { shareDevice?: boolean }
-  ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding }>
+  ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding; now?: () => number }>
   onDeviceRevokeQueued(item: RelayRevokeOutboxItem): void
   onDemandStateChanged?(): void
   getEndpoints(

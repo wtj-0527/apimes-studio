@@ -6,12 +6,8 @@ import { editorTabFileAccess } from '@/lib/files/access/local-file-access'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { writeRuntimeFileBytes } from '@/runtime/files/mutations/runtime-file-bytes-write'
 import type { CustomEditorBinaryDocument } from '../../plugin-editors/plugin-custom-editor-host-types'
-import type { EditorSaveResult, EditorSaveTrigger } from '../queue/editor-save-disk-precondition'
-import {
-  clearSelfWrite,
-  recordSelfWrite,
-  SELF_WRITE_REMOTE_TTL_MS
-} from '@/lib/editor/external-changes/editor-self-write-registry'
+import { mayRecreateDeletedFile, type EditorSaveResult, type EditorSaveTrigger } from '../queue/editor-save-disk-precondition'
+import { clearSelfWrite, recordSelfWrite, SELF_WRITE_REMOTE_TTL_MS } from '@/lib/editor/external-changes/editor-self-write-registry'
 import { markEditorSaveRefusal } from '../queue/editor-save-rebaseline'
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { editorBufferSiblingViewIds } from '@/store/slices/editor/buffers/editor-buffer-views'
@@ -267,7 +263,7 @@ export async function saveEditorBytesDraft(
         editorTabFileAccess(getState(), file),
         trigger === 'overwrite'
           ? {}
-          : { expectedSha256: document.savedSha256, allowMissing: trigger !== 'autosave' },
+          : { expectedSha256: document.savedSha256, allowMissing: mayRecreateDeletedFile(trigger) },
         () => {
           assertWriterCurrent?.()
           if (discarded()) {

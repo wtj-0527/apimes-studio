@@ -165,7 +165,9 @@ export async function smokeLoadCliEntriesPreserveEnv(
     APIMES_STUDIO_PANE_KEY: sentinels.APIMES_STUDIO_PANE_KEY,
     APIMES_STUDIO_TERMINAL_HANDLE: sentinels.APIMES_STUDIO_TERMINAL_HANDLE
   }
-  const fixtures = {
+  // Six environments cost ~100 CPU seconds; local builds keep the strictest and CI proves the rest.
+  const everyEnvironment = Boolean(process.env.CI || process.env.APIMES_STUDIO_BUILD_IDENTITY)
+  const allFixtures = {
     inherited: sentinels,
     absent: {},
     user: {
@@ -180,13 +182,20 @@ export async function smokeLoadCliEntriesPreserveEnv(
     },
     mismatch: { ...user, [HOST_MALLOC_TUNABLES_ENV]: HOST_MALLOC_TUNABLES }
   }
+  const fixtures: Record<string, Record<string, string>> = everyEnvironment
+    ? allFixtures
+    : { inherited: allFixtures.inherited }
   // Forking each probe from the memory-heavy bundler serializes seconds of process startup on Linux.
   const pool = fileURLToPath(new URL('./cli-entry-env-smoke-pool.mts', import.meta.url))
   const concurrency = Math.min(12, availableParallelism())
   const invocationNames = entryNames.filter((name) => Object.hasOwn(CLI_INVOCATIONS, name))
+  // An invocation probe imports the entry and checks the environment before it calls anything.
+  const importNames = everyEnvironment
+    ? entryNames
+    : entryNames.filter((name) => !invocationNames.includes(name))
   const request: CliSmokeRequest = {
     outputDir,
-    entryNames,
+    entryNames: importNames,
     invocationNames,
     fixtures,
     keys,
@@ -195,7 +204,7 @@ export async function smokeLoadCliEntriesPreserveEnv(
     script: CLI_ENV_SMOKE_SCRIPT
   }
   const fixtureCount = Object.keys(fixtures).length
-  const imports = entryNames.length * fixtureCount
+  const imports = importNames.length * fixtureCount
   const invocations = invocationNames.length * fixtureCount
   const batches = Math.ceil((imports + invocations) / concurrency)
   const result = await runNodeSmokeProcess(

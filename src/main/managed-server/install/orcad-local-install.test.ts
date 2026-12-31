@@ -1,48 +1,28 @@
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import {
-  close,
-  createReadStream,
-  open,
-  read,
-  type createReadStream as CreateReadStream
-} from 'node:fs'
-import {
-  lstat,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rm,
-  stat,
-  symlink,
-  utimes,
-  writeFile
-} from 'node:fs/promises'
+import { close, createReadStream, open, read, type createReadStream as CreateReadStream } from 'node:fs'
+import { lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { spawnProcess } from '@orca/process-host'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { pinnedNodeRuntimeAsset } from '../../../shared/node-runtime/node-runtime-pin'
-import { RELAY_INSTALL_LOCK_NAME } from '../../../shared/remote-runtime/relay/relay-install-lock-name'
-import { orcadStandaloneExecutable } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { pinnedNodeRuntimeAsset } from '#shared/node-runtime/node-runtime-pin'
+import { RELAY_INSTALL_LOCK_NAME } from '#shared/remote-runtime/relay/relay-install-lock-name'
+import { orcadStandaloneExecutable } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { createLocalOrcadHostTransport } from './orcad-local-host-transport'
 import { fenceLocalInstall } from './orcad-local-install'
 import { installOrcadBundle } from './orcad-remote-install'
+import { acquireInstallLock } from './remote-install-lock'
+import { gcRemoteNodeRuntimeStore } from './cleanup/remote-node-runtime-store-gc'
+import { remoteNodeRuntimeDir, ensureRemoteOrcadNodeRuntime } from './orcad-remote-node-runtime'
 import { cachedOrcadSlotInstalled } from './orcad-remote-install-cached-probe'
 import { removeRemoteInstallVersionDir } from './remote-install-gc'
 import { APIMES_DAEMON_INSTALL_MODEL } from './remote-install-model'
-import { acquireInstallLock } from './remote-install-lock'
-import {
-  tryCreateInstallLockCommand,
-  posixStealInstallLockCommand
-} from './remote-install-lock-commands'
-import { gcRemoteNodeRuntimeStore } from './remote-node-runtime-store-gc'
+import { tryCreateInstallLockCommand, posixStealInstallLockCommand } from './remote-install-lock-commands'
 import { withRuntimeStoreLock } from './remote-node-runtime-store-lock'
-import { ensureRemoteOrcadNodeRuntime, remoteNodeRuntimeDir } from './orcad-remote-node-runtime'
 
 vi.mock('node:fs', async (importOriginal) => {
   const fs = await importOriginal<{ createReadStream: typeof CreateReadStream }>()

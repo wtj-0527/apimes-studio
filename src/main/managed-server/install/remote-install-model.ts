@@ -1,20 +1,8 @@
 // Each install model owns its namespace; GC must never delete another model's live directories.
-import {
-  relayArtifactFilenames,
-  RELAY_INSTALL_COMPLETE_FILENAME,
-  RELAY_VERSION_FILENAME
-} from '../../ssh/legacy-relay/endpoints/relay-install-artifacts'
-import {
-  orcadArtifactFilenames,
-  APIMES_DAEMON_INSTALL_COMPLETE_FILENAME,
-  APIMES_DAEMON_RUNTIMES_DIRNAME,
-  APIMES_DAEMON_VERSION_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { orcadStandaloneArtifactFilenames } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
-import {
-  isWindowsRemoteHost,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
+import { relayArtifactFilenames, RELAY_INSTALL_COMPLETE_FILENAME, RELAY_VERSION_FILENAME } from '../../ssh/legacy-relay/endpoints/relay-install-artifacts'
+import { orcadArtifactFilenames, APIMES_DAEMON_INSTALL_COMPLETE_FILENAME, APIMES_DAEMON_RUNTIMES_DIRNAME, APIMES_DAEMON_VERSION_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { orcadStandaloneArtifactFilenames } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
+import { isWindowsRemoteHost, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 type RemoteInstallModelId = 'relay' | 'orcad'
 

@@ -1,16 +1,7 @@
-import { useGoogleHost } from '@/components/bots/google/google-connect-client'
-import {
-  useConnectorPlanRow,
-  ConnectorPlanNotice
-} from '@/components/bots/connector-plan/ConnectorPlanNotice'
-// Settings › Bots below the switches: each Orca account's Slack, and Linear once, then each
-// computer's own group (its Enable switch, connectors, Google and Composio key).
-import React, { useSyncExternalStore } from 'react'
+import React from 'react'
+import { useSyncExternalStore } from 'react'
 import { ChevronRight, Laptop, Server, UserRound } from 'lucide-react'
-import {
-  accountConnectors,
-  useBotConnectorAvailable
-} from '@/components/bots/connectors/bot-connectors'
+import { useBotConnectorAvailable, accountConnectors } from '@/components/bots/connectors/bot-connectors'
 import { BotHostSignInNotice } from '@/components/bots/connectors/BotConnectorsHostNotice'
 import { ComposioKeyControl } from '@/components/bots/composio/ComposioKeyControl'
 import { useComposioEventsHolder } from '@/components/bots/composio/composio-key-client'
@@ -18,9 +9,10 @@ import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/executi
 import { DiscordAccountSettings } from '@/components/bots/discord/DiscordAccountSettings'
 import { useOrcaCloudSignedOut } from '@/components/bots/connectors/orca-cloud-signed-out'
 import { useBotDiscordRead } from '@/lib/bot-discord-state'
-import { GoogleAccountSettings } from '@/components/bots/google/GoogleAccountSettings'
-import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
 import { GitHubAccountSettings } from '@/components/bots/github/GitHubAccountSettings'
+import { GoogleAccountSettings } from '@/components/bots/google/GoogleAccountSettings'
+import { useGoogleHost } from '@/components/bots/google/google-connect-client'
+import { LinearAccountSettings } from '@/components/bots/linear/LinearAccountSettings'
 import { SlackWorkspacesSettings } from '@/components/bots/slack/SlackWorkspacesSettings'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -29,21 +21,19 @@ import { useHostBots } from '@/lib/bot-catalog'
 import { useBotHostOrcaAccount } from '@/lib/bot-host-orca-account'
 import { useBotHostNeedsBot } from '@/lib/bot-host-page'
 import { botHostNeedsBotMessage } from '@/lib/host-copy/bot-host-copy'
+import { useBotHostHas } from '@/lib/bot-host-status'
 import { botHostTarget } from '@/lib/bot-hosts'
+import { botSettingsKey } from '@/lib/bots/settings/bot-settings-place'
 import { useAppStore } from '@/store'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import {
-  toRuntimeExecutionHostId,
-  type ExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
-import {
-  relayedWslHostOf,
-  subscribeRelayedWslHosts
-} from '../../../../../shared/remote-runtime/relay/relayed-wsl-hosts'
+import { BOTS_WORK_CHOICES_RUNTIME_CAPABILITY } from '#shared/bot-runtime-capabilities'
+import { toRuntimeExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { relayedWslHostOf, subscribeRelayedWslHosts } from '../../../../../shared/remote-runtime/relay/relayed-wsl-hosts'
 import { useSharedBotHosts } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { wakeRelayedWslHost } from '@/runtime/hosts/relayed-wsl-hosts/relayed-wsl-host-wake'
 import { SettingsSubsectionHeader, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { BotSettingsAccount, BotSettingsComputer } from './bot-settings-computers'
+import { BotWorkChoiceDefaultRows } from './BotWorkChoiceRows'
 import { useServerBotsEnabled } from './use-server-bots-enabled'
 import { connectorSummary, discordConnectorSummary } from './bot-settings-connector-summary'
 import { useBotSettingsServerDetail } from './bot-settings-server-detail'
@@ -54,12 +44,10 @@ import { BotAvatar } from '@/components/bots/avatars/BotAvatar'
 import { botAgentLabel } from '@/components/bots/core/bot-presentation'
 import { openBotSettingsPage } from '@/lib/bots/settings/bot-settings-open'
 import { SettingsInsetRow } from '@/components/bots/settings-view/BotSettingsRows'
-import {
-  SETTINGS_GROUP_BLOCK_CLASS,
-  SETTINGS_GROUP_LIST_CLASS,
-  SettingsGroup,
-  SettingsGroupInsetList
-} from '../section-layout/SettingsGroup'
+import { SETTINGS_GROUP_BLOCK_CLASS, SETTINGS_GROUP_LIST_CLASS, SettingsGroup, SettingsGroupInsetList } from '../section-layout/SettingsGroup'
+import { useConnectorPlanRow, ConnectorPlanNotice } from '@/components/bots/connector-plan/ConnectorPlanNotice'
+// Settings › Bots below the switches: each Orca account's Slack, and Linear once, then each
+// computer's own group (its Enable switch, connectors, Google and Composio key).
 
 /** One host or account card: an icon and name over the card, what it is or why it is closed under it. */
 function BotHostGroup({
@@ -164,7 +152,7 @@ function ComputerConnectors({ computer }: { computer: BotSettingsComputer }): Re
       <ConnectorPlanNotice hostId={computer.hostId} />
       <ul className={SETTINGS_GROUP_LIST_CLASS}>
         {accountConnectors(access)
-          .filter((c) => (c.id !== 'telegram' && c.id !== 'lark') || available(c))
+          .filter((c) => (c.id !== 'telegram' && c.id !== 'lark' && c.id !== 'teams') || available(c))
           .map((connector) => (
             <li
               key={connector.id}
@@ -218,7 +206,7 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
                 ? t('bots.settingsPage.paused', 'Paused')
                 : t('bots.settingsPage.active', 'Active')
             ].join(' · ')}
-            onOpen={() => openBotSettingsPage(bot.id)}
+            onOpen={() => openBotSettingsPage(botSettingsKey(bot))}
             className="text-sm"
           />
         ))}
@@ -227,7 +215,8 @@ function ComputerBots({ computer }: { computer: BotSettingsComputer }): React.JS
   )
 }
 
-function ServerEnableRow({
+/** The server's own switches: its bots at all, and how they work by default. */
+function ServerBotSwitches({
   hostId,
   host
 }: {
@@ -235,23 +224,33 @@ function ServerEnableRow({
   host: string
 }): React.JSX.Element {
   const t = useTranslate()
-  const { enabled, blocked, set } = useServerBotsEnabled(hostId, host)
+  const { enabled, blocked, settings, change } = useServerBotsEnabled(hostId, host)
+  const takesWorkChoices = useBotHostHas(hostId, BOTS_WORK_CHOICES_RUNTIME_CAPABILITY)
   return (
-    <SettingsSwitchRow
-      label={t('settings.bots.enableOnHost', 'Enable bots on {{host}}', { host })}
-      description={
-        blocked
-          ? t('settings.bots.teamDisabled', 'Bots are turned off by your team.')
-          : t(
-              'settings.bots.enableOnHostDescription',
-              'Allow bot messages and automations on {{host}} across paired devices. Turning this off hides bots everywhere but keeps files, memory and chats on {{host}}.',
-              { host }
-            )
-      }
-      checked={enabled ?? false}
-      disabled={enabled === null || blocked}
-      onChange={() => void set(!enabled)}
-    />
+    <>
+      <SettingsSwitchRow
+        label={t('settings.bots.enableOnHost', 'Enable bots on {{host}}', { host })}
+        description={
+          blocked
+            ? t('settings.bots.teamDisabled', 'Bots are turned off by your team.')
+            : t(
+                'settings.bots.enableOnHostDescription',
+                'Allow bot messages and automations on {{host}} across paired devices. Turning this off hides bots everywhere but keeps files, memory and chats on {{host}}.',
+                { host }
+              )
+        }
+        checked={enabled ?? false}
+        disabled={enabled === null || blocked}
+        onChange={() => void change({ botsEnabled: !enabled })}
+      />
+      {enabled && takesWorkChoices ? (
+        <BotWorkChoiceDefaultRows
+          hostId={hostId}
+          settings={settings}
+          onChange={(updates) => void change(updates)}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -304,7 +303,7 @@ function LiveServerGroup({ computer }: { computer: BotSettingsComputer }): React
           {botHostNeedsBotMessage(host)}
         </p>
       ) : null}
-      <ServerEnableRow hostId={computer.hostId} host={host} />
+      <ServerBotSwitches hostId={computer.hostId} host={host} />
       <ComputerBots computer={computer} />
       <PairedHostServerAccessSwitches hostId={computer.hostId} />
       <ComputerConnectors computer={computer} />

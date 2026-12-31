@@ -1,24 +1,14 @@
 // @vitest-environment happy-dom
 
 import { afterEach, expect, it, vi } from 'vitest'
-import type {
-  KernelFrameEvent,
-  KernelStartResult
-} from '../../../../../../shared/editor/notebooks/notebook-kernel-types'
+import type { KernelFrameEvent, KernelStartResult } from '../../../../../../shared/editor/notebooks/notebook-kernel-types'
 import { BACKEND_CONNECTION_CHANGED } from '../../../../../../shared/backend/backend-service-constants'
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import {
-  beginEditorPathMove,
-  settleEditorPathMove
-} from '@/lib/editor/file-operations/editor-path-move-inflight'
+import { beginEditorPathMove, settleEditorPathMove } from '@/lib/editor/file-operations/editor-path-move-inflight'
 import { handOffRenamedNotebookKernels } from '@/lib/editor/notebook/ipynb-kernel-rename'
 import { interruptKernel, runCells, selectEnvironment, trustNotebook } from './ipynb-kernel-session'
-import {
-  getSession,
-  notebookBinding,
-  setEnvironment
-} from '@/lib/editor/notebook/ipynb-kernel-store'
+import { getSession, notebookBinding, setEnvironment } from '@/lib/editor/notebook/ipynb-kernel-store'
 
 const {
   startKernel,
@@ -70,10 +60,12 @@ vi.mock('electron', () => ({
     }
   }
 }))
-vi.mock('../../../../../../shared/backend/desktop-core-owner-switch', () => ({
+vi.mock('../../../../../../shared/backend/desktop-core-owner-switch', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   APIMES_STUDIO_DESKTOP_CORE_OWNER_IS_BACKEND: true
 }))
-vi.mock('../../../../../../preload/backend/acquire-backend-port', () => ({
+vi.mock('../../../../../../preload/backend/acquire-backend-port', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   acquireBackendPort: async () => {
     const { port1, port2 } = new MessageChannel()
     peerPorts.push(port1)
@@ -203,6 +195,9 @@ it('runs a cell with its latest code when it is run again while waiting or execu
   await run(['load', 'load()'], ['rate', 'rate = 0.1'], ['report', 'report()'])
   await run(['load', 'load()'], ['rate', 'rate = 0.5'], ['report', 'report()'])
   finish()
+  await run(['rate', 'rate = 0.7'])
+  await run(['rate', 'rate = 0.5'])
+  expect(getSession(filePath).queue.map((cell) => cell.key)).toEqual(['report'])
   await run(['rate', 'rate = 0.7'])
   for (let done = 0; done < 5; done++) {
     finish()

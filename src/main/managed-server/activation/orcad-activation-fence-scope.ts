@@ -1,6 +1,6 @@
 // Resumed stale holders must prove their generation on-host before every step, preventing writes or release under a successor's fence.
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 
 // APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).

@@ -1,15 +1,15 @@
 /** Refuse WSL Add if a known paired server shares the distro orcad's public E2EE key; otherwise one install gets two desktop owners. Other desktops and data dirs outside ~/.orca are unobservable; deploy admission still guards them. */
-import { errorMessage } from '../../../shared/errors/error-message'
-import { listEnvironments } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
-import { E2EE_KEYPAIR_FILENAME } from '../../../shared/remote-runtime/host-store/runtime-e2ee-keypair-file'
-import type { WslHostAddResult } from '../../../shared/remote-runtime/wsl-hosts/wsl-host-types'
-import {
-  getPreferredPairingOffer,
-  type KnownRuntimeEnvironment
-} from '../../../shared/remote-runtime/host-catalog/runtime-environments'
+import { errorMessage } from '#shared/errors/error-message'
+import { listEnvironments } from '#shared/remote-runtime/host-store/runtime-environment-store'
+import { E2EE_KEYPAIR_FILENAME } from '#shared/remote-runtime/host-store/runtime-e2ee-keypair-file'
+import type { WslHostAddResult } from '#shared/remote-runtime/wsl-hosts/wsl-host-types'
+import { getPreferredPairingOffer, type KnownRuntimeEnvironment } from '#shared/remote-runtime/host-catalog/runtime-environments'
 import type { OrcadHostTransport } from '../../managed-server/install/orcad-host-transport'
 import { execCommand } from '../../ssh/remote-exec/remote-exec-command'
 import { wslHostAddRefusal } from './wsl-host-add-admission'
+import { wslHostFailureReason } from './wsl-host-failure-reason'
+import { wslHostAddNotStartedRefusal } from './wsl-host-first-connect'
+import { noteWslHostSetupError } from './wsl-host-setup-failures'
 import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 
 /** Keeps only the `publicKeyB64` value of an orcad key file on stdin; pipe into `head -n 1`. */
@@ -64,10 +64,14 @@ export async function wslHostSshManagedRefusal(
       ? wslHostAddRefusal('ssh-managed', 'sshManaged', { distro, server: sharing.name })
       : null
   } catch (error) {
-    return {
-      ok: false,
-      kind: 'failed',
-      message: errorMessage(error)
-    }
+    void noteWslHostSetupError(distro, error, { adding: true })
+    return (
+      wslHostAddNotStartedRefusal(error, distro) ?? {
+        ok: false,
+        kind: 'failed',
+        message: errorMessage(error),
+        failureReason: wslHostFailureReason(error)
+      }
+    )
   }
 }

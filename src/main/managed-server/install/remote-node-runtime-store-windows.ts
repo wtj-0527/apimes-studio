@@ -1,27 +1,12 @@
 // Query process image paths, not names: unrelated node.exe processes must not hold runtimes.
 // Keep each inventory/sweep to one PowerShell invocation: Windows EDR scores spawn bursts.
-import {
-  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
-  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
-  APIMES_DAEMON_RUNTIMES_DIRNAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME, APIMES_DAEMON_RUNTIMES_DIRNAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { RUNTIME_STORE_STAGE_PREFIX } from './orcad-remote-node-runtime'
-import {
-  INVENTORY_OK,
-  MAX_DIRS,
-  REFS_ERR,
-  RUNTIME_REF_NODE_PREFIX,
-  RUNTIME_STORE_TOMBSTONE_PREFIX,
-  runtimeStoreInventoryCommand
-} from './remote-node-runtime-store-inventory'
+import { INVENTORY_OK, MAX_DIRS, REFS_ERR, RUNTIME_REF_NODE_PREFIX, RUNTIME_STORE_TOMBSTONE_PREFIX, runtimeStoreInventoryCommand } from './remote-node-runtime-store-inventory'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
-import {
-  isWindowsRemoteHost,
-  joinRemotePath,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
+import { isWindowsRemoteHost, joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { powerShellCommand } from '../../ssh/remote-exec/ssh-remote-powershell'
-import { quotePowerShellLiteral as powerShellLiteral } from '../../../shared/shell/launch/powershell-native-argument'
+import { quotePowerShellLiteral as powerShellLiteral } from '#shared/shell/launch/powershell-native-argument'
 
 const REPARSE = '[IO.FileAttributes]::ReparsePoint'
 

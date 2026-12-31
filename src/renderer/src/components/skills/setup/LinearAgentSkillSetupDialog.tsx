@@ -4,14 +4,7 @@ import { IntegrationStatusPill } from '@/components/integrations/presentation/in
 import { AgentSkillSetupPanel } from '@/components/skills/setup/AgentSkillSetupPanel'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { APIMES_STUDIO_LINEAR_SKILL_NAME } from '@/lib/skills/installation/agent-feature-skill-names'
 import { useTranslate } from '@/i18n/use-translate'
 
@@ -21,7 +14,6 @@ type LinearAgentSkillSetupDialogProps = {
   open: boolean
   showSuccess: boolean
   successDescription: string
-  missingLabel: string
   terminalRuntime?: AgentSkillSetupPanelProps['terminalRuntime']
   updateSkillName: string
   installed: boolean
@@ -37,7 +29,6 @@ export function LinearAgentSkillSetupDialog({
   open,
   showSuccess,
   successDescription,
-  missingLabel,
   updateSkillName,
   terminalRuntime,
   installed,
@@ -115,7 +106,7 @@ export function LinearAgentSkillSetupDialog({
                 'auto.components.sidebar.LinearAgentSkillSetupPrompt.modalTitle',
                 'Enable Linear ticket access'
               )}
-              description={missingLabel}
+              description={null}
               skillNames={[APIMES_STUDIO_LINEAR_SKILL_NAME]}
               installedSkillNames={[updateSkillName]}
               terminalRuntime={terminalRuntime}

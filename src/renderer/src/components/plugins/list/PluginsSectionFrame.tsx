@@ -8,7 +8,10 @@ import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
 import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
 import { SettingsSection } from '../../settings/section-layout/SettingsSection'
 import { getPluginsSectionPresentation } from '../../settings/plugins/plugins-search'
-import { usePickedSettingsHostName } from '../../settings/host-scope/setting-scope-label'
+import {
+  ThisComputerScopeLabel,
+  usePickedSettingsHostName
+} from '../../settings/host-scope/setting-scope-label'
 import { PluginsSectionDescription } from './PluginsSectionDescription'
 import type { PluginPageNavigation } from '../state/use-plugin-page-navigation'
 
@@ -58,6 +61,7 @@ export function PluginsSectionFrame({
             text={localOnlyNotice ?? (isApimesForkActive() ? subtitle : presentation.description)}
           />
         }
+        badgeAccessory={<ThisComputerScopeLabel />}
         hideHeader={pageOpen}
         fullWidthDescriptionOnNarrow
         bodyClassName="gap-6"

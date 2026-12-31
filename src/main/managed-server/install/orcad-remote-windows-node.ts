@@ -1,36 +1,16 @@
 // SSH DefaultShell may be cmd.exe, PowerShell or Git Bash; commands must parse identically across all three.
 import { currentOrcadFence } from '../activation/orcad-activation-fence-scope'
 import { APIMES_DAEMON_WINDOWS_FENCE_ARG } from '../host-state/orcad-windows-host-fence-ops'
-import {
-  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
-  APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE,
-  APIMES_DAEMON_RUNTIMES_DIRNAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import {
-  pinnedNodeRuntimeAsset,
-  type NodeRuntimeTarget
-} from '../../../shared/node-runtime/node-runtime-pin'
+import { APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX, APIMES_DAEMON_NODE_RUNTIME_WINDOWS_EXECUTABLE, APIMES_DAEMON_RUNTIMES_DIRNAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { pinnedNodeRuntimeAsset, type NodeRuntimeTarget } from '#shared/node-runtime/node-runtime-pin'
 import { randomUUID } from 'node:crypto'
 import type { OrcadHostTransport } from './orcad-host-transport'
-import {
-  execCommand,
-  isUnconfirmedSshCommandTermination
-} from '../../ssh/remote-exec/remote-exec-command'
+import { execCommand, isUnconfirmedSshCommandTermination } from '../../ssh/remote-exec/remote-exec-command'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
-import {
-  joinRemotePath,
-  normalizeWindowsRemotePath,
-  remoteDirname,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
-import { quotePowerShellLiteral as powerShellLiteral } from '../../../shared/shell/launch/powershell-native-argument'
+import { joinRemotePath, normalizeWindowsRemotePath, remoteDirname, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
+import { quotePowerShellLiteral as powerShellLiteral } from '#shared/shell/launch/powershell-native-argument'
 import { APIMES_DAEMON_WINDOWS_COMMAND_LINE_UNSAFE_CODE } from '../../orcad/diagnostics/orcad-host-unavailable'
-import {
-  APIMES_DAEMON_WINDOWS_HOST_SCRIPT,
-  APIMES_DAEMON_WINDOWS_HOST_SCRIPT_FILENAME,
-  APIMES_DAEMON_WINDOWS_HOST_SCRIPT_PRESENT,
-  type OrcadWindowsHostOp
-} from '../host-state/orcad-windows-host-script'
+import { APIMES_DAEMON_WINDOWS_HOST_SCRIPT, APIMES_DAEMON_WINDOWS_HOST_SCRIPT_FILENAME, APIMES_DAEMON_WINDOWS_HOST_SCRIPT_PRESENT, type OrcadWindowsHostOp } from '../host-state/orcad-windows-host-script'
 
 const BARE_EXECUTABLE = /^[A-Za-z]:\/[A-Za-z0-9._+~/-]+$/u
 // Leading digits are quoted: PowerShell would read `1e5` as a number and pass `100000`.

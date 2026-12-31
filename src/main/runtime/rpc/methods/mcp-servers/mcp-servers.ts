@@ -1,38 +1,15 @@
 // mcpServers.*: the host's own MCP server list, for any of the user's clients. Every change tells
 // the other clients to re-read.
 import { join } from 'node:path'
-import type { McpServer } from '../../../../../shared/mcp-servers/mcp-servers'
-import {
-  McpServerAdd,
-  McpServerConnect,
-  McpServerProblems,
-  McpServerProblemsCancel,
-  McpServerSessions,
-  McpServerSetAgentEnabled,
-  McpServerSetSharedProcess,
-  McpServerSetWorkspaces,
-  McpServerTarget,
-  McpServerUpdate,
-  McpServersList
-} from '../../../../../shared/rpc-contract/mcp-servers-params'
+import type { McpHostList, McpServer } from '../../../../../shared/mcp-servers/mcp-servers'
+import { McpServerAdd, McpServerConnect, McpServerProblems, McpServerProblemsCancel, McpServerSessions, McpServerSetAgentEnabled, McpServerSetSharedProcess, McpServerSetWorkspaces, McpServerTarget, McpServerUpdate, McpServersList } from '../../../../../shared/rpc-contract/mcp-servers-params'
 import { botToolProblems } from '../../../../bots/tools/bot-tools-host'
 import { listProjectBoundBotHomeKeys } from '../../../../bots/workspaces/bot-project-session-context'
 import { botToolsEpoch } from '../../../../bots/tools/bot-tools-revision'
-import {
-  cancelHostListHealthChecks,
-  joinHostListHealthCheck
-} from '../../../../mcp-servers/mcp-host-list-health-checks'
+import { cancelHostListHealthChecks, joinHostListHealthCheck } from '../../../../mcp-servers/mcp-host-list-health-checks'
 import { resolveBotToolInput } from '../../../../bots/tools/bot-tool-details'
 import { MCP_HOST_LIST_RELAY_OWNER } from '../../../../bots/tool-relay/bot-tool-relay'
-import {
-  readMcpHostList,
-  mcpServerDetails,
-  removeMcpServer,
-  setMcpServerAgentEnabled,
-  setMcpServerSharedProcess,
-  setMcpServerWorkspaces,
-  updateMcpServer
-} from '../../../../mcp-servers/mcp-host-list'
+import { readMcpHostList, mcpServerDetails, removeMcpServer, setMcpServerAgentEnabled, setMcpServerSharedProcess, setMcpServerWorkspaces, updateMcpServer } from '../../../../mcp-servers/mcp-host-list'
 import { mcpServerProblemTargets } from '../../../../mcp-servers/mcp-host-list-launch'
 import { addMcpServers } from '../../../../mcp-servers/mcp-host-list-add'
 import { mcpHostListFolder } from '../../../../mcp-servers/mcp-host-list-folder'
@@ -44,6 +21,8 @@ import { MCP_STALE_SESSIONS_METHOD } from './mcp-stale-sessions'
 import { toolsHomeFor } from '../bots/tools/bots-tools'
 import { problemsClient } from '../problems-client'
 import { mcpServersOfPaste } from '../../../../mcp-servers/mcp-server-paste'
+import type { AddedReplyField } from '#shared/rpc-contract/added-reply-field'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { orcaFileName } from '../../../../../shared/branding/apimes-machine-names'
 
 /** The list's last epoch told to clients: concurrent calls that see the same write tell them once. */
@@ -71,7 +50,7 @@ export async function onHost<T>(
     const written = now !== epoch && now !== announcedEpoch
     if (changes === 'written' ? written : changes && done) {
       announcedEpoch = now
-      context.runtime.notifyMcpServersChanged()
+      context.runtime.parts.events.notifyMcpServersChanged()
       // A shared server removed, unshared or edited stops now, not on its next request.
       void sharedMcpProcesses.reconcile(folder).catch(() => {})
     }
@@ -87,11 +66,16 @@ export const MCP_SERVER_METHODS = [
     // A phone shows and edits the list of the host it names; gated on mcp-servers.v1.
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServersList,
-    handler: (_params, context) =>
+    handler: (_params, context): Promise<RpcResultByMethod['mcpServers.list']> =>
       onHost(context, async () => {
         const list = withMcpAgentProblems(await readMcpHostList())
         const projectBoundBotHomeKeys = listProjectBoundBotHomeKeys(context.runtime)
-        return projectBoundBotHomeKeys.length > 0 ? { ...list, projectBoundBotHomeKeys } : list
+        return projectBoundBotHomeKeys.length > 0
+          ? ({ ...list, projectBoundBotHomeKeys } satisfies AddedReplyField<
+              McpHostList,
+              'projectBoundBotHomeKeys'
+            >)
+          : list
       })
   }),
   defineMethod({
@@ -99,7 +83,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerAdd,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.add']> =>
       onHost(
         context,
         async () => {
@@ -124,14 +108,15 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerTarget,
-    handler: (params, context) => onHost(context, () => mcpServerDetails(params.id))
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.details']> =>
+      onHost(context, () => mcpServerDetails(params.id))
   }),
   defineMethod({
     name: 'mcpServers.update',
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerUpdate,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.update']> =>
       onHost(
         context,
         async () =>
@@ -148,7 +133,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerTarget,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.remove']> =>
       onHost(
         context,
         async () => {
@@ -163,7 +148,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerProblems,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.problems']> =>
       onHost(context, async () => {
         const agent = params.agent ?? 'claude'
         const remote = params.scope === 'remote'
@@ -215,7 +200,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerSetAgentEnabled,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.setAgentEnabled']> =>
       onHost(
         context,
         async () =>
@@ -228,7 +213,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerSetWorkspaces,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.setWorkspaces']> =>
       onHost(
         context,
         async () =>
@@ -243,7 +228,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerSetSharedProcess,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.setSharedProcess']> =>
       onHost(
         context,
         async () => changed(await setMcpServerSharedProcess(params.id, params.enabled)),
@@ -257,7 +242,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'refused', teammate: 'refused' },
     params: McpServerConnect,
-    handler: (params, context) =>
+    handler: (params, context): Promise<RpcResultByMethod['mcpServers.connect']> =>
       onHost(context, () =>
         mcpServerConnection(context.runtime, {
           ...params,
@@ -274,7 +259,7 @@ export const MCP_SERVER_METHODS = [
     ...notShared('workspace'),
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: McpServerSessions,
-    handler: (_params, context) =>
+    handler: (_params, context): Promise<RpcResultByMethod['mcpServers.sessions.restart']> =>
       onHost(context, () => context.runtime.parts.usageLimits.mcpStaleTerminals.restartIdle())
   })
 ]

@@ -1,11 +1,7 @@
 import { access, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import {
-  ensureOwnedTempStagingRoot,
-  getOwnedTempStagingRoot,
-  sweepExpiredOwnedDirectories
-} from '../../filesystem/owned-temp-staging-root'
-import { isFileMissing } from '../../../shared/errors/errno-code'
+import { ensureOwnedTempStagingRoot, getOwnedTempStagingRoot, sweepExpiredOwnedDirectories } from '../../filesystem/owned-temp-staging-root'
+import { isFileMissing } from '#shared/errors/errno-code'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const REMOTE_CLIPBOARD_STAGING_ROOT_NAME = orcaFileName('orca-clipboard-files')

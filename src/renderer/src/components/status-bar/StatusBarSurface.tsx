@@ -1,8 +1,8 @@
-import { NetworkStatusSegment } from './NetworkStatusSegment'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
-import React, { useEffect, useState } from 'react'
+import React from 'react'
+import { useEffect, useState } from 'react'
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { RecoverableRenderErrorBoundary } from '@/components/error-boundaries/RecoverableRenderErrorBoundary'
 import { useLatestHandler } from '@/lib/use-latest-handler'
@@ -17,10 +17,12 @@ import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/store/workspaces/floating/floa
 import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useStatusBarController } from './composition/use-status-bar-controller'
-import { ApimesStatusBarUsageArea } from './apimes/ApimesStatusBarUsageArea'
+import { usePublishStatusBarUsageView } from './usage/status-bar-usage-view'
 import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import { NetworkStatusSegment } from './NetworkStatusSegment'
+import { ApimesStatusBarUsageArea } from './apimes/ApimesStatusBarUsageArea'
 
 const PetStatusSegment = lazyWithPreload(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -85,6 +87,7 @@ export function StatusBarSurface({
 }: StatusBarProps): React.JSX.Element | null {
   const t = useTranslate()
   const controller = useStatusBarController(floatingTerminalOpen)
+  usePublishStatusBarUsageView(controller)
   // Mounted from the first open on, so the menu keeps its close animation and focus return.
   const [menuMounted, setMenuMounted] = useState(false)
   // Each right-click retries a menu whose load failed.
@@ -132,7 +135,7 @@ export function StatusBarSurface({
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
       {/* APIMes: the APIMes Token Plan replaces upstream's per-provider usage chips; the area takes the
           free width and starts in the sidebar's column (ApimesStatusBarUsageArea). */}
-      <ApimesStatusBarUsageArea controller={controller} />
+      <ApimesStatusBarUsageArea view={controller} menu={controller} />
 
       {/* Why: attention segments shrink only after usage reaches its minimum, then scroll instead of
           compressing; the row's padding keeps edge badges and focus rings inside the scroll box. */}

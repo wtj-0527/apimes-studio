@@ -1,12 +1,7 @@
 // Only process-exited may commit; dispatched phases nest under prepared for released readers.
-import {
-  serializeOrcadActivationRecord,
-  withDeactivatedVersion,
-  withDeactivatedVersionCommitted,
-  type OrcadActivationRecord
-} from '../activation/orcad-activation-record'
+import { serializeOrcadActivationRecord, withDeactivatedVersion, withDeactivatedVersionCommitted, type OrcadActivationRecord } from '../activation/orcad-activation-record'
 import { APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION } from '../activation/orcad-activation-transaction-schema'
-import type { OrcadManagedStopRequest } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
+import type { OrcadManagedStopRequest } from '#shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
 
 export type OrcadDecommissionTransaction = {
   schemaVersion: typeof APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION

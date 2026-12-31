@@ -1,15 +1,8 @@
 import { BrowserError } from '../../browser/browser-error'
-import {
-  DESKTOP_BROWSER_BRIDGE_AMBIGUOUS_CODE,
-  DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_CODE,
-  DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_MESSAGE,
-  type DesktopBrowserBridgeEvent,
-  type DesktopBrowserBridgeResultParams,
-  type DesktopBrowserBridgeUnroutedReason
-} from '../../../shared/browser/client-hosting/desktop-browser-bridge-protocol'
+import { DESKTOP_BROWSER_BRIDGE_AMBIGUOUS_CODE, DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_CODE, DESKTOP_BROWSER_BRIDGE_UNAVAILABLE_MESSAGE, type DesktopBrowserBridgeEvent, type DesktopBrowserBridgeResultParams, type DesktopBrowserBridgeUnroutedReason } from '#shared/browser/client-hosting/desktop-browser-bridge-protocol'
 import type { StagedResultChunks } from '../browser-host/commands/staged-result-chunks'
-import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
-import { APIMES_DAEMON_WSL_HOST_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import { APIMES_DAEMON_WSL_HOST_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 
 export type DesktopBrowserBridgeForward = {
   method: string

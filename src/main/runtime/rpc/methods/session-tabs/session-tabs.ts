@@ -5,13 +5,10 @@ import { worktreeIdentityKey, worktreeIdsEqual } from '../../../../../shared/wor
 import { defineMethod, defineStreamingMethod } from '../../core'
 import { SessionTabListRead } from '../../../../../shared/rpc-contract/session-tabs/session-tabs-schemas-params'
 import { SessionTabsSubscribeAllParams } from '../../../../../shared/rpc-contract/session-tabs/session-tabs-params'
+import type { RuntimeMobileSessionTabsResult } from '#shared/remote-runtime/session-graph/runtime-session-contracts'
 import { unreadVerdictClient } from '../../../../bots/team-share/teammate-rules'
 import { SESSION_TAB_CLOSE_METHODS } from './session-tab-close-methods'
-import {
-  listSessionTabsInventory,
-  projectSessionTabsForClient,
-  subscribeSessionTabsInventory
-} from './session-tabs-inventory'
+import { listSessionTabsInventory, projectSessionTabsForClient, subscribeSessionTabsInventory } from './session-tabs-inventory'
 import { SESSION_TAB_MARKDOWN_METHODS } from './session-tab-markdown-methods'
 import { SESSION_TAB_MUTATION_METHODS } from './session-tab-mutation-methods'
 import { SESSION_TAB_SHELL_CHOICE_METHODS } from './session-tab-shell-choice-methods'
@@ -23,11 +20,10 @@ import { MOBILE_BRIDGE_STREAM_EVENT_PAYLOAD_BUDGET_BYTES } from '../../../../../
 import { resolveSessionTabUnread, sessionTabsShowAnyPane } from './session-tab-unread-projection'
 import { prepareStructuredTabsIfSupported } from './structured-session-tab-restore'
 import { createSessionTabsTabDeltaEncoder } from '../../../../../shared/remote-runtime/session-graph/session-tabs-tab-delta'
-import {
-  SESSION_TABS_UNSUBSCRIBE_METHOD,
-  SESSION_TABS_UNSUBSCRIBE_ALL_METHOD
-} from './session-tabs-unsubscribe'
+import { SESSION_TABS_UNSUBSCRIBE_METHOD, SESSION_TABS_UNSUBSCRIBE_ALL_METHOD } from './session-tabs-unsubscribe'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { MEMBER_FILTERED, MEMBER_SCOPED } from '../../callers/rpc-method-callers'
 
 export const SESSION_TAB_METHODS = [
   SESSION_TAB_LIST_METHOD,
@@ -35,9 +31,9 @@ export const SESSION_TAB_METHODS = [
     name: 'session.tabs.listAll',
     permission: 'workspace',
     share: 'not-shared',
-    callers: { phone: 'execution-host', teammate: { class: 'filtered', hostWindow: 'none' } },
+    callers: { phone: 'execution-host', teammate: MEMBER_FILTERED },
     params: null,
-    handler: async (_params, context) => {
+    handler: async (_params, context): Promise<RpcResultByMethod['session.tabs.listAll']> => {
       await prepareStructuredTabsIfSupported(context)
       return listSessionTabsInventory(context)
     }
@@ -50,7 +46,7 @@ export const SESSION_TAB_METHODS = [
     name: 'session.tabs.subscribe',
     permission: 'workspace',
     share: 'not-shared',
-    callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
+    callers: { phone: 'execution-host', teammate: MEMBER_SCOPED },
     params: SessionTabListRead,
     handler: async (params, context, emit) => {
       const {
@@ -78,7 +74,7 @@ export const SESSION_TAB_METHODS = [
       // Safe without a version check: any other release of this key runs our cleanup first, which latches `released`.
       const release = (): void => {
         if (!released && subscriptionId) {
-          runtime.cleanupSubscription(subscriptionId)
+          runtime.parts.events.subscriptions.cleanup(subscriptionId)
         } else {
           released = true
           stopReprojecting()
@@ -95,7 +91,7 @@ export const SESSION_TAB_METHODS = [
           APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN && clientKind === 'mobile' && !watching
             ? runtime.parts.sidebar.sidebarFacts?.readAndHoldPhoneSession(worktreeId, callerScope)
             : undefined
-        runtime.registerSubscriptionCleanup(
+        runtime.parts.events.subscriptions.register(
           subscriptionId,
           () => {
             if (released) {
@@ -105,7 +101,7 @@ export const SESSION_TAB_METHODS = [
             closePhoneSession?.()
             signal?.removeEventListener('abort', release)
             stopListening()
-            runtime.forgetClientHostedPageObservation?.(navigationId, observation)
+            runtime.parts.tabs.forgetClientHostedPageObservation(navigationId, observation)
             stopReprojecting()
             if (endOnRelease) {
               emit({ type: 'end' })
@@ -119,7 +115,7 @@ export const SESSION_TAB_METHODS = [
           signal?.addEventListener('abort', release, { once: true })
         }
       }
-      let currentSnapshot: Awaited<ReturnType<typeof runtime.listMobileSessionTabs>> | undefined
+      let currentSnapshot: RuntimeMobileSessionTabsResult | undefined
       const proofDelta = createSessionTabsRetirementProofDelta(clientCapabilities)
       const senderDelta = createSessionTabsSenderDelta(
         clientKind === 'mobile' ? MOBILE_BRIDGE_STREAM_EVENT_PAYLOAD_BUDGET_BYTES : undefined
@@ -128,7 +124,14 @@ export const SESSION_TAB_METHODS = [
       const projectBase = (
         snapshot: NonNullable<typeof currentSnapshot>,
         capabilities = capabilitySource?.current ?? clientCapabilities
-      ) => projectSessionTabsForClient(snapshot, clientKind, capabilities, runtime, !!watching)
+      ) =>
+        projectSessionTabsForClient(
+          snapshot,
+          clientKind,
+          capabilities,
+          runtime.parts.browser,
+          !!watching
+        )
       const project = (
         snapshot: NonNullable<typeof currentSnapshot>,
         capabilities = capabilitySource?.current ?? clientCapabilities
@@ -159,7 +162,11 @@ export const SESSION_TAB_METHODS = [
             : tabDelta.update(proofDelta(launchAware))
         emit(senderDelta.applyFrame({ type, ...encoded }))
         if (!released && !watching) {
-          runtime.observeClientHostedPageSnapshots?.([projected], pairedDeviceId, observation)
+          runtime.parts.tabs.observeClientHostedPageSnapshots(
+            [projected],
+            pairedDeviceId,
+            observation
+          )
         }
       }
       const stopObservingCapabilities =
@@ -177,7 +184,7 @@ export const SESSION_TAB_METHODS = [
       // Verdicts move on every agent step; project and re-send only when this workspace's unread tabs change.
       const stopObservingVerdicts =
         unreadClient === 'mobile'
-          ? runtime.agentList.subscribe((paneKeys) => {
+          ? runtime.parts.events.agentList.subscribe((paneKeys) => {
               if (
                 released ||
                 !currentSnapshot ||
@@ -217,10 +224,11 @@ export const SESSION_TAB_METHODS = [
           return
         }
         const viewed = watching
-          ? await runtime.clientTabLists.readViewed(params.worktree, watching)
+          ? await runtime.parts.tabs.clientTabLists.readViewed(params.worktree, watching)
           : null
         const initial =
-          viewed?.frame ?? (await runtime.listMobileSessionTabs(params.worktree, pairedDeviceId))
+          viewed?.frame ??
+          (await runtime.parts.tabs.listMobileSessionTabs(params.worktree, pairedDeviceId))
         if (released) {
           return
         }
@@ -244,8 +252,9 @@ export const SESSION_TAB_METHODS = [
             // Subscribe can precede publication of the host's stored spelling.
             try {
               subscribedWorktree =
-                runtime.getExplicitSessionWorktreeIdSelector(`id:${initial.worktree}`) ??
-                subscribedWorktree
+                runtime.parts.catalog.getExplicitSessionWorktreeIdSelector(
+                  `id:${initial.worktree}`
+                ) ?? subscribedWorktree
             } catch {
               // An ambiguous alias cannot authorize switching to either session.
               return false
@@ -253,7 +262,7 @@ export const SESSION_TAB_METHODS = [
           }
           return worktree === subscribedWorktree
         }
-        stopListening = runtime.onMobileSessionTabsChanged(
+        stopListening = runtime.parts.tabs.onMobileSessionTabsChanged(
           (snapshot) => {
             if (released) {
               return
@@ -287,7 +296,7 @@ export const SESSION_TAB_METHODS = [
     name: 'session.tabs.subscribeAll',
     permission: 'workspace',
     share: 'not-shared',
-    callers: { phone: 'execution-host', teammate: { class: 'filtered', hostWindow: 'none' } },
+    callers: { phone: 'execution-host', teammate: MEMBER_FILTERED },
     params: SessionTabsSubscribeAllParams,
     handler: (params, context, emit) => subscribeSessionTabsInventory(context, emit, params?.scope)
   }),

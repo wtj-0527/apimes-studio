@@ -1,11 +1,8 @@
-import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
-import { openCodeTuiPluginDirName } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
+import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '#shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { openCodeTuiPluginDirName } from '#shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import { ANTIGRAVITY_MANAGED_SCRIPT_FILE_NAMES } from '../../antigravity/hooks/hook-events'
 import { ANTIGRAVITY_TUI_STATE_SCRIPT_NAMES } from '../../antigravity/hooks/tui-state-settings'
-import {
-  CURSOR_HOOK_RESPONSE_ENV,
-  CURSOR_WINDOWS_PROMPT_WRAPPER_FILE_NAME
-} from '../../cursor/hook-script'
+import { CURSOR_HOOK_RESPONSE_ENV, CURSOR_WINDOWS_PROMPT_WRAPPER_FILE_NAME } from '../../cursor/hook-script'
 import { DSH_HOOK_MARKERS } from '../../dsh/dsh-home-patch'
 import { DSH_MANAGED_HOOKS_FILE_NAME } from '../../dsh/hook-settings'
 import { HERMES_PLUGIN_NAME } from '../../hermes/hermes-managed-plugin-source'
@@ -14,11 +11,7 @@ import { MUSE_MANAGED_HOOK_ENV_VARS } from '../../muse/hook-config-json'
 import { MUSE_MANAGED_HOOKS_FILE_NAME } from '../../muse/hook-settings'
 import { POSIX_HOOK_ASYNC_FLAG } from './commands/posix-hook-command'
 import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from './commands/windows-native-hook-executable'
-import {
-  OPENCODE_MARKER,
-  OPENCODE_PLUGIN_FILES,
-  PI_EXTENSION_FILES
-} from './opencode-pi-plugin-hook-files'
+import { OPENCODE_MARKER, OPENCODE_PLUGIN_FILES, PI_EXTENSION_FILES } from './opencode-pi-plugin-hook-files'
 import { HOOK_PARENT_CAPTURE } from './scripts/hook-process-capture'
 import { MANAGED_HOOK_SCRIPTS_DIR_NAME } from './scripts/managed-hook-script-path'
 import { escapeRegex } from '#shared/text/regex-escaping'

@@ -1,33 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import { APIMES_DAEMON_NODE_RUNTIME_IDENTITY } from '../../../shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
-import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
-import {
-  APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG,
-  APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS,
-  APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV,
-  parseOrcadProfilePreflight,
-  type OrcadPreflightRuntimeIdentity,
-  type OrcadProfilePreflightResponse
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
+import { APIMES_DAEMON_NODE_RUNTIME_IDENTITY } from '#shared/remote-runtime/orcad-distribution/orcad-node-runtime-identity'
+import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG, APIMES_DAEMON_PROFILE_PREFLIGHT_TIMEOUT_MS, APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV, parseOrcadProfilePreflight, type OrcadPreflightRuntimeIdentity, type OrcadProfilePreflightResponse } from '#shared/remote-runtime/orcad-distribution/orcad-profile-preflight'
 import { assertPosixOrcadHost } from './orcad-remote-host-support'
-import {
-  orcadWindowsNodeCommandLine,
-  orcadWindowsSlotOpCommand,
-  readOrcadWindowsEncodedAnswer
-} from './orcad-remote-windows-node'
+import { orcadWindowsNodeCommandLine, orcadWindowsSlotOpCommand, readOrcadWindowsEncodedAnswer } from './orcad-remote-windows-node'
 import { readWindowsOrcadSlotEntry } from './orcad-remote-launch-windows'
 import { APIMES_DAEMON_WINDOWS_RUNTIME_MARKER } from '../host-state/orcad-windows-host-script'
 import { orcadNodeSlotRuntimeCommand, selectOrcadSlotEntryCommand } from './orcad-remote-runtime'
 import { execCommand, isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 import { SYSTEM_SSH_TRANSPORT_EXIT_CODE } from '../../ssh/system-transport/system-ssh-operation-lifecycle'
-import { errorMessage } from '../../../shared/errors/error-message'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import {
-  isWindowsRemoteHost,
-  joinRemotePath,
-  type RemoteHostPlatform
-} from '../../ssh/remote-host/ssh-remote-platform'
+import { errorMessage } from '#shared/errors/error-message'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
+import { isWindowsRemoteHost, joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import type { OrcadHostTransport } from './orcad-host-transport'
 
 /** The preflight timed out or lost its channel before the host answered, so it proves nothing about the host. */

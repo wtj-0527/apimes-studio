@@ -1,13 +1,8 @@
+import type { AgentHookSource } from '#shared/agent-hook-listener/transport/agent-hook-relay'
+import { APIMES_STUDIO_HOOK_RAW_JSON_TRANSPORT } from '#shared/agent-hook-listener/configuration/agent-hook-types'
+import { AGENT_HOOK_METADATA_CACHE_DIR } from '#shared/agent-hook-listener/transport/agent-hook-spool'
+import { escapeCurlConfigValueLines, posixCurlCommand, resolveCurlFdLine, resolveEndpointCurlConfigLines } from './posix-hook-curl-config'
 import { orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
-import type { AgentHookSource } from '../../../../shared/agent-hook-listener/transport/agent-hook-relay'
-import { APIMES_STUDIO_HOOK_RAW_JSON_TRANSPORT } from '../../../../shared/agent-hook-listener/configuration/agent-hook-types'
-import { AGENT_HOOK_METADATA_CACHE_DIR } from '../../../../shared/agent-hook-listener/transport/agent-hook-spool'
-import {
-  escapeCurlConfigValueLines,
-  posixCurlCommand,
-  resolveCurlFdLine,
-  resolveEndpointCurlConfigLines
-} from './posix-hook-curl-config'
 
 export { buildPosixFormHookPostCommand } from './posix-hook-curl-config'
 
@@ -100,7 +95,10 @@ export function buildPosixAgentHookPostCommand(
   const decisionLine = options.decisionHeaderVar
     ? `-H "${orcaHeaderName('X-Orca-Hook-Decision')}: \${${options.decisionHeaderVar}:-}" \\`
     : null
-  const url = `"http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}/hook/${source}"`
+  const url =
+    source === 'claude'
+      ? `"http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}\${APIMES_STUDIO_CUSTOM_HOOK_PATH:-/hook/${source}}"`
+      : `"http://127.0.0.1:\${APIMES_STUDIO_AGENT_HOOK_PORT}/hook/${source}"`
   const packMetadata = options.cachedMetadata
     ? ['  apimes_studio_hook_pack_metadata && {']
     : [

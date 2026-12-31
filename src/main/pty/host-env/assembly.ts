@@ -1,20 +1,15 @@
 import * as claude from './claude-agent-view'
 import { resolveSetupAgentSequenceLaunchCommand } from '../../../shared/agent-launch/startup/setup-agent-sequencing'
-import {
-  detectExplicitPiAgentKindFromCommand,
-  isPiCompatibleAgentType
-} from '../../../shared/agent-launch/catalog/pi-agent-kind'
-import { applyTerminalGitCredentialPromptGuard } from '../../../shared/shell/launch/terminal-git-credential-guard'
+import { detectExplicitPiAgentKindFromCommand, isPiCompatibleAgentType } from '../../../shared/agent-launch/catalog/pi-agent-kind'
+import { applyTerminalGitCredentialPromptGuard } from '#shared/git/commands/terminal-git-credential-guard'
 import { ensureOpenCodeStartupPromptForLaunch } from '../../opencode/startup-prompts/opencode-startup-prompt-installer'
 import { mimoCodeHookService } from '../../mimo/hook-service'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
+import { ensureMuseManagedHooksForConfigHome } from '../../agent-hooks/installation/managed-agent-hook-registry'
 import { getLoadedWslHookRelayManager } from '../../agent-hooks/wsl-relay/lazy-wsl-hook-relay'
 import { wslInteropHealthMonitor } from '../../wsl/execution/wsl-interop-health'
 import { piTitlebarExtensionService } from '../../pi/managed-extensions/titlebar-extension-service'
-import {
-  prependOrcaCliDirToChildPath,
-  recordWindowsPtyCliPathPrefix
-} from '../../cli/launchers/orca-cli-child-path'
+import { prependOrcaCliDirToChildPath, recordWindowsPtyCliPathPrefix } from '../../cli/launchers/orca-cli-child-path'
 import { appendAgentFallbackDirsToChildPath } from '../../managed-agent-cli/managed-agent-cli-registry'
 import { resolveTerminalBrowserCommand } from './terminal-browser-command'
 import { getManagedWslCliDir, getWslCliCommandName } from '../../cli/wsl/wsl-managed-cli'
@@ -26,21 +21,40 @@ import { buildLaunchProxyEnv } from '../../../shared/network/network-proxy'
 import { isTuiAgentEnabled } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { PtyHookSelection } from '../../agent-hooks/installation/agent-hook-host-settings'
 import type { BuildPtyHostEnvOptions } from './types'
+import { toWindowsWslUncPath } from '#shared/file-access/wsl-paths'
+import { parseWslPath } from '../../wsl/filesystem/unc-path-access'
 import { stripInheritedOrcaCodexHomeOverride } from './codex-home'
-import {
-  clearPiAgentShadowEnv,
-  exposePiManagedExtensionEnv,
-  isMimoLaunchCommand,
-  resolveMimocodeSourceConfigDir,
-  resolvePiAgentSourceDir,
-  resolveScopedPiAgentSourceDir
-} from './pi-agent'
+import { clearPiAgentShadowEnv, exposePiManagedExtensionEnv, isMimoLaunchCommand, resolveMimocodeSourceConfigDir, resolvePiAgentSourceDir, resolveScopedPiAgentSourceDir } from './pi-agent'
 import { restoreOrStripOverlayEnv } from '../../../shared/agent-launch/startup/agent-overlay-env'
 import { AGENT_HOOK_RUNTIME_ENV_KEYS } from './spawn-env-keys'
 import { CLAUDE_HOOK_PLUGIN_DIR_ENV } from '../../../shared/agent-hook-listener/providers/claude/claude-hook-plugin'
 import { applyManagedDataAccountEnvironment } from '../../managed-data-accounts/launch-environment'
 import { applyOpenCodeStatusPluginEnv, captureOpenCodeSourceConfig } from './opencode-config'
 import { applyRemoteViewerClipboardEnv } from './remote-viewer-clipboard-env'
+import { applyCustomCliHookPresetEnv } from './custom-cli-hook-env'
+
+function ensureMuseManagedHooksForPty(
+  museConfigHome: string | undefined,
+  opts: Pick<
+    BuildPtyHostEnvOptions & PtyHookSelection,
+    'isWsl' | 'agentStatusHooksEnabled' | 'disabledTuiAgents' | 'allowLocalHook'
+  >
+): void {
+  if (
+    opts.isWsl ||
+    !museConfigHome ||
+    !opts.agentStatusHooksEnabled ||
+    !isTuiAgentEnabled('muse', opts.disabledTuiAgents) ||
+    opts.allowLocalHook?.('muse') === false
+  ) {
+    return
+  }
+  try {
+    ensureMuseManagedHooksForConfigHome(museConfigHome)
+  } catch (error) {
+    console.warn('[muse] Failed to install managed hooks for Muse account:', error)
+  }
+}
 
 /** Mutate host-local PTY environment only for local execution; SSH cannot use these loopback endpoints or filesystem paths. */
 export function buildPtyHostEnv(
@@ -54,7 +68,11 @@ export function buildPtyHostEnv(
   const { allowLocalHook, disabledTuiAgents } = opts
   const openCode = captureOpenCodeSourceConfig(baseEnv, opts.userDataPath, allowLocalHook)
   const command = resolveSetupAgentSequenceLaunchCommand(baseEnv, opts.launchCommand)
-  applyManagedDataAccountEnvironment(baseEnv, { ...opts, launchCommand: command })
+  const { museConfigHome } = applyManagedDataAccountEnvironment(baseEnv, {
+    ...opts,
+    launchCommand: command
+  })
+  ensureMuseManagedHooksForPty(museConfigHome, opts)
   const claudeAllowed = allowLocalHook?.('claude') !== false || opts.awaitingHookDecision
   const viewOptions = claudeAllowed ? opts : { ...opts, agentStatusHooksEnabled: false }
   claude.applyClaudeAgentViewEnv(baseEnv, viewOptions)
@@ -214,6 +232,8 @@ export function buildPtyHostEnv(
       Object.assign(baseEnv, primeEnv)
       exposePiManagedExtensionEnv(baseEnv, 'prime-agent', primeEnv)
     }
+
+    applyCustomCliHookPresetEnv(id, baseEnv, opts, preexistingPiAgentDir)
   } else {
     for (const name of ['PI', 'OMP']) {
       restoreOrStripOverlayEnv(baseEnv, {
@@ -251,9 +271,18 @@ export function buildPtyHostEnv(
     delete baseEnv.APIMES_STUDIO_CODEX_HOME
     delete baseEnv.APIMES_STUDIO_CODEX_LAUNCH_PREFLIGHT
   } else if (opts.selectedCodexHomePath) {
-    baseEnv.CODEX_HOME = opts.selectedCodexHomePath
+    let launchHome = opts.selectedCodexHomePath
+    const distro = opts.wslDistro
+    if (opts.isWsl && distro) {
+      // Older daemons require the exact launch spelling before forwarding the guest home.
+      const home = parseWslPath(launchHome)
+      if (home && home.distro !== distro && home.distro.toLowerCase() === distro.toLowerCase()) {
+        launchHome = toWindowsWslUncPath(home.linuxPath, distro)
+      }
+    }
+    baseEnv.CODEX_HOME = launchHome
     // Startup files may re-export CODEX_HOME; wrappers restore this pane's selected runtime home.
-    baseEnv.APIMES_STUDIO_CODEX_HOME = opts.selectedCodexHomePath
+    baseEnv.APIMES_STUDIO_CODEX_HOME = launchHome
     const preflightCommand = resolveCodexShellLaunchPreflightCommand({
       hooksEnabled:
         opts.agentStatusHooksEnabled &&

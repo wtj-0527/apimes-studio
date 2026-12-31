@@ -1,49 +1,16 @@
 import { app, ipcMain } from 'electron'
-import type { BunAotRolloutPolicy } from '../../shared/runtime/bun-aot-rollout-policy'
-import {
-  BUN_AOT_RUNTIME_PROGRESS_CHANNEL,
-  type BunAotRuntimeStatus
-} from '../../shared/runtime/bun-aot-runtime-contract'
-import { APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV } from '../../shared/runtime/desktop-bun-aot-runtime'
+import type { BunAotRolloutPolicy } from '#shared/runtime/bun-aot-rollout-policy'
+import { BUN_AOT_RUNTIME_PROGRESS_CHANNEL, type BunAotRuntimeStatus } from '#shared/runtime/bun-aot-runtime-contract'
+import { APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV } from '#shared/runtime/desktop-bun-aot-runtime'
 import type { Store } from '../persistence/loading-store/store'
 import { releaseAssetPolicyChannelForAppVersion } from '../remote-policies/release-asset-policy-live-update'
-import {
-  getActiveBunAotRolloutPolicy,
-  onBunAotRolloutPolicyUpdated
-} from '../bun-runtime/bun-aot-rollout-policy-live-update'
-import {
-  createBunAotCliMarkerSync,
-  resolveBunAotTarget
-} from '../bun-runtime/bun-aot-runtime-download'
+import { getActiveBunAotRolloutPolicy, onBunAotRolloutPolicyUpdated } from '../bun-runtime/bun-aot-rollout-policy-live-update'
+import { createBunAotCliMarkerSync, resolveBunAotTarget } from '../bun-runtime/bun-aot-runtime-download'
 import { writeBunAotDisabledAfterFailureMarker } from '../bun-runtime/bun-aot-runtime-boot'
-import {
-  createInitialEarlyBunAotSafetyState,
-  disableBunAotForFutureSpawns,
-  EMPTY_BUN_AOT_BOOT_OUTCOME,
-  evaluateStoreBunAotRollout,
-  resolveBunAotCliRevokeScope,
-  runBunAotBootPreparation,
-  shouldReadBunAotAtBoot,
-  syncStoreBunAotRolloutEnrolled,
-  type EarlyBunAotSafetyState,
-  type PreparedBunAotBootOutcome
-} from '../bun-runtime/bun-aot-runtime-early-safety'
-import {
-  applyBunAotLivePolicyUpdate,
-  bindBunAotSettingsAndManagerSync,
-  createBunAotIpcActions,
-  createBunAotPolicyCacheHydrator,
-  startBunAotBootHousekeeping
-} from '../bun-runtime/bun-aot-runtime-policy-sync'
-import {
-  createBunAotRuntimeLifecycleController,
-  setBunAotRuntimePrestageHandler
-} from '../bun-runtime/bun-aot-runtime-lifecycle'
-import {
-  BunAotRuntimeManager,
-  trackBunAotRuntimeAutoDisabled,
-  trackBunAotRuntimeBootOutcome
-} from '../bun-runtime/bun-aot-runtime-manager'
+import { createInitialEarlyBunAotSafetyState, disableBunAotForFutureSpawns, EMPTY_BUN_AOT_BOOT_OUTCOME, evaluateStoreBunAotRollout, resolveBunAotCliRevokeScope, runBunAotBootPreparation, shouldReadBunAotAtBoot, syncStoreBunAotRolloutEnrolled, type EarlyBunAotSafetyState, type PreparedBunAotBootOutcome } from '../bun-runtime/bun-aot-runtime-early-safety'
+import { applyBunAotLivePolicyUpdate, bindBunAotSettingsAndManagerSync, createBunAotIpcActions, createBunAotPolicyCacheHydrator, startBunAotBootHousekeeping } from '../bun-runtime/bun-aot-runtime-policy-sync'
+import { createBunAotRuntimeLifecycleController, setBunAotRuntimePrestageHandler } from '../bun-runtime/bun-aot-runtime-lifecycle'
+import { BunAotRuntimeManager, trackBunAotRuntimeAutoDisabled, trackBunAotRuntimeBootOutcome } from '../bun-runtime/bun-aot-runtime-manager'
 import { sendToAllFullWindows } from '../window/app-window-routing'
 import { isFullTrustUIRenderer } from './ui'
 

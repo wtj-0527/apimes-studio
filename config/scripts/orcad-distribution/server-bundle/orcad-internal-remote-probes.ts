@@ -5,7 +5,7 @@ import { APIMES_DAEMON_STOP_REQUESTS_CAPABILITY } from '../../../../src/shared/r
 import {
   APIMES_DAEMON_STDIO_BRIDGE_READY,
   APIMES_DAEMON_STDIO_BRIDGE_REFUSED
-} from '../../../../src/main/managed-server/lifecycle/orcad-stdio-bridge-script'
+} from '../../../../src/main/managed-server/lifecycle/stdio-bridge/orcad-stdio-bridge-script'
 
 const OWNER_RECORD_MAX_BYTES = 64 * 1024
 const READINESS_MAX_BYTES = 256 * 1024

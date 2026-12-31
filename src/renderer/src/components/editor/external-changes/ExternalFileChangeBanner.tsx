@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React from 'react'
+import { useContext, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { getConnectionIdForFile } from '@/lib/workspace/ownership/connection-context'
@@ -9,22 +10,16 @@ import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { EditorNoticeBar } from './EditorNoticeBar'
 import { ExternalFileChangeCompareDialog } from './ExternalFileChangeCompareDialog'
 import { getDiskBaselineSignature } from '../../../../../shared/file-write/disk-baseline-signature'
 import { trackExternalChangeConflictAction } from './editor-external-change-telemetry'
-import { attemptEditorFileSave } from '../save/commands/editor-file-save-attempt'
-import {
-  editorModelDraftHolder,
-  editorModelSiblingTabs,
-  isEditorBaselineRestampSuperseded,
-  isEditorModelDirty,
-  setEditorDiskBaseline,
-  trackEditorBaselineRestamp
-} from '../save/queue/editor-save-disk-precondition'
+import { attemptEditorFileSave, confirmEditorUtf8Conversion } from '../save/commands/editor-file-save-attempt'
+import { ConfirmationDialogContext, type ConfirmationDialogContextValue } from '@/lib/confirmation/confirmation-dialog-context'
+import { editorModelDraftHolder, editorModelSiblingTabs, isEditorBaselineRestampSuperseded, isEditorModelDirty, setEditorDiskBaseline, trackEditorBaselineRestamp } from '../save/queue/editor-save-disk-precondition'
 import { setModelExternalMutation } from '../save/queue/editor-save-rebaseline'
 import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
 import { EXTERNAL_CHANGE_BANNER_FILE_ATTR } from './reload-from-disk/editor-reload-from-disk-feedback'
+import { EditorNoticeBar } from './EditorNoticeBar'
 
 // External writes preserve unsaved drafts and mark a conflict; expose recovery before a later save can overwrite the newer disk content.
 
@@ -137,13 +132,19 @@ export function keepTabEditsOverExternalChange(file: OpenFile): void {
 }
 
 /** The banner's Overwrite: the one explicit consent to replace the newer disk content. */
-export function overwriteDiskWithTabEdits(file: OpenFile): Promise<boolean> {
+export function overwriteDiskWithTabEdits(
+  file: OpenFile,
+  confirm: ConfirmationDialogContextValue | null
+): Promise<boolean> {
   const state = useAppStore.getState()
   const live = state.openFiles.find((openFile) => openFile.id === file.id)
   // Find the model’s draft holder, which may be another tab; without one there is nothing to overwrite.
   const holder = live ? editorModelDraftHolder(state, live) : undefined
   return holder
-    ? attemptEditorFileSave({ fileId: holder.id, overwrite: true })
+    ? attemptEditorFileSave(
+        { fileId: holder.id, overwrite: true },
+        confirm ? () => confirmEditorUtf8Conversion(confirm, file.filePath) : undefined
+      )
     : Promise.resolve(false)
 }
 
@@ -165,6 +166,7 @@ export function ExternalFileChangeBanner({
   readOnly?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const confirm = useContext(ConfirmationDialogContext)
   const [compareOpen, setCompareOpen] = useState(false)
   // A sibling of this code model may own its unsaved text.
   const isModelDirty = useAppStore((state) => {
@@ -188,7 +190,7 @@ export function ExternalFileChangeBanner({
   const handleOverwrite = (): void => {
     void (binary
       ? attemptEditorFileSave({ fileId: file.id, overwrite: true })
-      : overwriteDiskWithTabEdits(file))
+      : overwriteDiskWithTabEdits(file, confirm))
   }
   const handleCompare = (): void => {
     trackExternalChangeConflictAction(file, 'compare')

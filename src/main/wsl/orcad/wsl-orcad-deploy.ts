@@ -1,9 +1,5 @@
-import {
-  endOrcadLaunchBlockStreaksOn,
-  orcadRecoveryRefusalError
-} from '../../managed-server/activation/orcad-launch-blocked'
+import { endOrcadLaunchBlockStreaksOn, orcadRecoveryRefusalError } from '../../managed-server/activation/orcad-launch-blocked'
 import type { WslOrcadLaunch, WslOrcadDeployOptions } from './wsl-orcad-launch-contract'
-/** Reuses SSH installation, activation journals/fences and admission over wsl.exe. The connection pairs through the reported loopback port. */
 import { getAppEnvironment } from '../../../shared/app-lifecycle/app-environment'
 import { APIMES_DAEMON_MANAGED_REMOTE_PORT } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import type { ServeReadiness } from '../../server/serve-readiness'
@@ -15,9 +11,9 @@ import { orcadBoundPort } from '../../managed-server/lifecycle/orcad-managed-bou
 import { computeLocalOrcadBuildHash } from '../../managed-server/install/orcad-local-build-hash'
 import { resolveOrcadSlotIdentity } from '../../managed-server/activation/orcad-recovery-slot'
 import { managedOrcadSlot } from '../../managed-server/lifecycle/orcad-managed-runtime-context'
-import { isWaitingOrcadUpdateDeferral } from '../../managed-server/lifecycle/orcad-managed-auto-update'
-import { clearOrcadUpdateFailedThisLaunch } from '../../managed-server/lifecycle/orcad-managed-update-failure-memory'
-import type { OrcadUpdateIntent } from '../../managed-server/lifecycle/orcad-managed-update-decision'
+import { isWaitingOrcadUpdateDeferral } from '../../managed-server/lifecycle/updates/orcad-managed-auto-update'
+import { clearOrcadUpdateFailedThisLaunch } from '../../managed-server/lifecycle/updates/orcad-managed-update-failure-memory'
+import type { OrcadUpdateIntent } from '../../managed-server/lifecycle/updates/orcad-managed-update-decision'
 import type { OrcadActivationRecord } from '../../managed-server/activation/orcad-activation-record'
 import { errorMessage } from '../../../shared/errors/error-message'
 import { pruneWslOrcadVersionsUntilClean } from './wsl-orcad-version-gc-memo'
@@ -27,12 +23,8 @@ import type { OrcadDeployOptions } from '../../managed-server/install/orcad-remo
 import { isWslMoveUnderwayOnHost } from '../../persistence/moving-wsl-projects/orchestration/wsl-move-running-moves'
 import { readLocalFullVersion } from '../../managed-server/install/remote-versioned-install'
 import { createWslDistroHolder } from '../discovery/wsl-distro-holder'
-
 import { defaultWslOrcadEnvironmentId, wslOrcadHostTarget } from './wsl-orcad-environment-id'
-import {
-  readWslDistroRegistryIdShared,
-  rereadWslDistroRegistryIdShared
-} from '../discovery/wsl-distro-registry-id'
+import { readWslDistroRegistryIdShared, rereadWslDistroRegistryIdShared } from '../discovery/wsl-distro-registry-id'
 import type { WslOrcadHostTarget } from './wsl-orcad-host-target'
 import { createWslOrcadHostTransport } from './wsl-orcad-host-transport'
 import { holdWslDistroWithContext } from './wsl-orcad-held-context'
@@ -41,26 +33,17 @@ import { deployWslOrcadWithOneFence } from './wsl-orcad-one-fence-deploy'
 import { removeFailedFreshWslOrcadInstall } from './wsl-orcad-failed-install-removal'
 import { probeWslActiveOrcad, readWslOrcadPid } from './wsl-orcad-active-probe'
 import { relaunchUnlessMoveReady } from './wsl-orcad-host-relaunch'
-import { wslOrcadConnectStateHints } from './wsl-orcad-connect-state-snapshot'
+import { wslOrcadConnectStateHints } from './connection/wsl-orcad-connect-state-snapshot'
 import { readWslOrcadIncumbent, type WslOrcadIncumbent } from './wsl-orcad-incumbent'
 import { adoptUnrecordedWslOrcad } from './wsl-orcad-instance-adoption'
-import {
-  admitWslOrcadLaunch,
-  readRestoredWslOrcadRecord,
-  recordWslOrcadUpdateFailure,
-  wslOrcadDeferredUpdate,
-  wslOrcadDeferralFailure,
-  wslOrcadDeployPolicy
-} from './wsl-orcad-update-admission'
-import {
-  chooseWslOrcadRuntime,
-  deployWslOrcadRuntime,
-  leaveUnansweredWslBunServer,
-  wakeWslBunServer
-} from './wsl-orcad-runtime-choice'
+import { admitWslOrcadLaunch, readRestoredWslOrcadRecord, recordWslOrcadUpdateFailure, wslOrcadDeferredUpdate, wslOrcadDeferralFailure, wslOrcadDeployPolicy } from './wsl-orcad-update-admission'
+import { chooseWslOrcadRuntime, deployWslOrcadRuntime, leaveUnansweredWslBunServer, noteUnansweredWslServer, wakeWslBunServer } from './wsl-orcad-runtime-choice'
+import { OrcadActiveReadinessError } from '../../managed-server/activation/orcad-active-readiness'
 import { withLeftoversSetAside } from './wsl-orcad-set-aside-leftovers'
 import { withOwnBuildLaunchEnv } from './wsl-orcad-own-build-launch-env'
 import { WSL_NODE_RUNTIME_DOWNLOAD_BUDGET } from '../execution/wsl-node-runtime-download-budget'
+/** Reuses SSH installation, activation journals/fences and admission over wsl.exe. The connection pairs through the reported loopback port. */
+
 
 /** Until the persisted deployment record assigns one, the environment is keyed per distro. */
 export { defaultWslOrcadEnvironmentId }
@@ -78,6 +61,12 @@ export async function deployAndLaunchWslOrcad(
   const conn = options.createTransport?.(target) ?? createWslOrcadHostTransport({ target })
   try {
     return await launchOverTransport(name, target, withLeftoversSetAside(conn, options), options)
+  } catch (error) {
+    // Its process runs but published no usable readiness: the next connect checks whether it hangs.
+    if (error instanceof OrcadActiveReadinessError && error.verdict === 'rejected') {
+      noteUnansweredWslServer(name)
+    }
+    throw error
   } finally {
     conn.dispose?.()
   }
@@ -89,7 +78,7 @@ async function launchOverTransport(
   transport: OrcadHostTransport,
   options: WslOrcadDeployOptions
 ): Promise<WslOrcadLaunch> {
-  const { signal } = options
+  const { signal, onStep = () => {} } = options
   const ownBuildVersions = new Set<string>()
   // Set by the serving probe; readyLaunch reads the pid itself for any other version.
   let probed: { fullVersion: string; pid: number | null } | null = null
@@ -102,11 +91,13 @@ async function launchOverTransport(
     : readWslDistroRegistryIdShared
   let distroId = (options.readRegistryId ?? readId)(name).catch(() => null)
   // No starting-distro stage: the Add boots a cold distro and says so before this; holding one never boots it.
+  onStep('host-facts')
   const first = await holdWslDistroWithContext(name, target, conn, holder, options, distroId)
   const { connectState, launchIdentity } = first
   let context = first.context
   const hints = wslOrcadConnectStateHints(connectState, context.activationRecord)
   const slot = managedOrcadSlot(context, APIMES_DAEMON_MANAGED_REMOTE_PORT, signal)
+  onStep('recovery')
   const recovery = await recoverInterruptedOrcadActivation(slot, connectState ?? undefined)
   if (recovery.outcome === 'pending' || recovery.outcome === 'refused') {
     // A guard refusal keeps its verdict, so a lasting one ends the retry ladder.
@@ -131,6 +122,7 @@ async function launchOverTransport(
   }
   await refuseUninstalled(name, options, holder, launchIdentity, context)
   options.onStage?.('installing-server')
+  onStep('install-check')
   const localOrcadDir = await materializeOrcadArtifact(context.serverTarget, {
     signal,
     trustVerificationRecord: true,
@@ -191,7 +183,10 @@ async function launchOverTransport(
       appVersion,
       recordedNodeRuntimeProbe: true,
       localWslHost: true,
-      nodeRuntimeDownload: WSL_NODE_RUNTIME_DOWNLOAD_BUDGET,
+      nodeRuntimeDownload: {
+        ...WSL_NODE_RUNTIME_DOWNLOAD_BUDGET,
+        onDownload: options.onNodeDownload
+      },
       onInstallLockWait: options.onInstallLockWait,
       ...extra
     }
@@ -205,6 +200,7 @@ async function launchOverTransport(
       throw error
     })
   }
+  onStep('launch')
   const { deployed, woken } =
     (await wakeWslBunServer(slot, target, choice, incumbentVersion)) ??
     (await deployWslOrcadWithOneFence(
@@ -254,6 +250,7 @@ async function launchOverTransport(
   }
   clearOrcadUpdateFailedThisLaunch(failureHost)
   options.onStage?.('connecting')
+  onStep('readiness')
   const buildHash =
     deployed.fullVersion === choice.bundled
       ? computeLocalOrcadBuildHash(localOrcadDir)
@@ -285,6 +282,7 @@ async function launchOverTransport(
     return { outcome: 'deferred', distro: name, ...relaunch.deferredUpdate }
   }
   const readiness = relaunch?.readiness ?? served.readiness
+  onStep('prune')
   await pruneWslOrcadVersionsUntilClean(target.id, {
     slot,
     serverTarget: context.serverTarget,

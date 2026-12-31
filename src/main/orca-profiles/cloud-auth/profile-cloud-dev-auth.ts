@@ -3,7 +3,7 @@ import { isRecord, readConnectorStudioPlan } from '../../../shared/bots/connecto
 import type {
   OrcaCloudCapabilities,
   OrcaCloudOrgSummary
-} from '../../../shared/orca-profiles/orca-profiles'
+} from '#shared/orca-profiles/orca-profiles'
 import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-cloud-session-exchange'
 
 const DEV_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000

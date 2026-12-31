@@ -1,50 +1,24 @@
-import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
-import { app, BrowserWindow } from 'electron'
+import type { BrowserWindow } from 'electron';
+import { app } from 'electron'
 import { clampEditorFontZoomLevel } from '../../../shared/editor/editor-font-zoom'
 import type { KeybindingOverrides } from '../../../shared/keybindings/types'
 import { resolveNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
-import {
-  pickWindowChromeLayoutUIState,
-  snapshotWindowChromeUIState
-} from '../../../shared/ui-chrome/window-chrome-ui-state'
+import { pickWindowChromeLayoutUIState, snapshotWindowChromeUIState } from '../../../shared/ui-chrome/window-chrome-ui-state'
 import { MAIN_WINDOW_KEY, type WindowFolds } from '../../../shared/window-ownership/window-claims'
-import type {
-  WindowBoundsRect,
-  WindowDropPoint
-} from '../../../shared/window-ownership/window-ownership-contracts'
+import type { WindowBoundsRect, WindowDropPoint } from '../../../shared/window-ownership/window-ownership-contracts'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { translateMain } from '../../i18n/main-i18n'
 import { openAppWindow } from '../app-window-factory'
 import { appWindowByKey, focusedFullWindow } from '../app-window-registry'
 import { resolveMainWindowZoomLevel } from '../secondary-window-zoom'
 import { appWindowList } from '../window-list/app-window-list-coordinator'
-import {
-  minimumSizeForAppWindowKind,
-  type SecondaryAppWindowKind
-} from '../window-list/window-list-types'
-import {
-  DEFAULT_SECONDARY_WINDOW_SIZE,
-  resolveDisplayWorkAreaForBounds,
-  resolveInitialSecondaryWindowBounds,
-  resolveInitialSecondaryWindowChromeUI
-} from './secondary-window-initial-bounds'
+import { minimumSizeForAppWindowKind, type SecondaryAppWindowKind } from '../window-list/window-list-types'
+import { DEFAULT_SECONDARY_WINDOW_SIZE, resolveDisplayWorkAreaForBounds, resolveInitialSecondaryWindowBounds, resolveInitialSecondaryWindowChromeUI } from './secondary-window-initial-bounds'
 import { installSecondaryWindowQuitCloseLifecycle } from './secondary-window-quit-close'
 import { watchBrowserWindowReadiness } from '../../browser/guest-lifecycle/browser-main-window-readiness'
 import { mainProcessState } from '../../startup/main-process-state'
 import { closingWindowQuitsApp } from '../../startup/quit/window-all-closed-quit-policy'
-
-function countOtherOpenBrowserWindows(window: BrowserWindow): number | null {
-  if (typeof BrowserWindow?.getAllWindows !== 'function') {
-    return null
-  }
-  let count = 0
-  for (const candidate of BrowserWindow.getAllWindows()) {
-    if (candidate !== window && !candidate.isDestroyed()) {
-      count += 1
-    }
-  }
-  return count
-}
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 
 export function seedAndResolveNewSecondaryWindowBounds(params: {
   readonly kind: SecondaryAppWindowKind
@@ -159,15 +133,13 @@ export function createSecondaryFullWindowOpener(deps: {
         quitClose.handleQuitClose(event)
         return
       }
-      const otherOpenWindowCount = countOtherOpenBrowserWindows(window)
       if (
         !closingInFlight.has(windowKey) &&
-        otherOpenWindowCount !== null &&
         closingWindowQuitsApp({
           platform: process.platform,
           isServeMode: mainProcessState.isServeMode,
           hasOpenedMainWindow: mainProcessState.hasOpenedMainWindow,
-          otherOpenWindowCount
+          closingWindow: window
         })
       ) {
         // Defer quit past this close event so before-quit freezes window-list.json while the pop-out is still open.

@@ -1,13 +1,15 @@
-import { UpdateDownloadLine } from './UpdateDownloadLine'
-import { heldRestartText, updateRestartLabel } from '../../../../../shared/updater/update-card'
+import { useId } from 'react'
 import { Minus } from 'lucide-react'
 import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
-
 import { Button } from '../../ui/button'
+import { Collapse } from '../../ui/collapse'
 import { Progress } from '../../ui/progress'
 import { useTranslate } from '@/i18n/use-translate'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
+import { UpdateDownloadLine } from './UpdateDownloadLine'
+import { heldRestartText, updateRestartLabel } from '../../../../../shared/updater/update-card'
+
 
 function isAnimatedGif(url: string | undefined): boolean {
   return typeof url === 'string' && url.toLowerCase().endsWith('.gif')
@@ -41,10 +43,11 @@ export function UpdateDownloadingContent({
   const t = useTranslate()
   const release = changelog?.release
   const releaseNotesUrl = release ? release.releaseNotesUrl : getReleaseNotesUrlForVersion(version)
-  const showMedia =
+  const showMedia = Boolean(
     release?.mediaUrl && !mediaFailed && !(prefersReducedMotion && isAnimatedGif(release.mediaUrl))
+  )
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col p-4">
       <div className="flex items-start justify-between gap-2">
         {release ? (
           <h3 className="text-sm font-semibold">
@@ -65,25 +68,29 @@ export function UpdateDownloadingContent({
           <Minus className="size-3.5" />
         </Button>
       </div>
-      {showMedia && release?.mediaUrl && (
-        <div className="relative overflow-hidden rounded-md">
-          {!mediaLoaded && (
-            <div
-              className="w-full bg-muted/50 animate-pulse rounded-md"
-              style={{ aspectRatio: '16/9' }}
-            />
-          )}
-          <img
-            src={release.mediaUrl}
-            alt=""
-            className={`w-full rounded-md ${mediaLoaded ? '' : 'absolute inset-0'}`}
-            style={!mediaLoaded ? { visibility: 'hidden' } : undefined}
-            onError={onMediaError}
-            onLoad={onMediaLoad}
-          />
-        </div>
-      )}
-      <p className="text-sm text-muted-foreground">
+      <Collapse open={showMedia}>
+        {release?.mediaUrl ? (
+          <div className="pt-3">
+            <div className="relative overflow-hidden rounded-md">
+              {!mediaLoaded && (
+                <div
+                  className="w-full animate-pulse rounded-md bg-muted/50"
+                  style={{ aspectRatio: '16/9' }}
+                />
+              )}
+              <img
+                src={release.mediaUrl}
+                alt=""
+                className={`w-full rounded-md ${mediaLoaded ? '' : 'absolute inset-0'}`}
+                style={!mediaLoaded ? { visibility: 'hidden' } : undefined}
+                onError={onMediaError}
+                onLoad={onMediaLoad}
+              />
+            </div>
+          </div>
+        ) : null}
+      </Collapse>
+      <p className="mt-3 text-sm text-muted-foreground">
         {release
           ? release.description
           : t('auto.components.UpdateCard.93794ea932', 'Orca v{{value0}} is downloading.', {
@@ -93,7 +100,7 @@ export function UpdateDownloadingContent({
       {showReleaseNotes && releaseNotesUrl && (
         <button
           type="button"
-          className="text-xs text-muted-foreground underline hover:text-foreground self-start"
+          className="mt-3 self-start text-xs text-muted-foreground underline hover:text-foreground"
           onClick={(event) => openAppHttpLink(releaseNotesUrl, { event })}
         >
           {release
@@ -101,7 +108,7 @@ export function UpdateDownloadingContent({
             : t('auto.components.UpdateCard.44324ef542', 'Release notes')}
         </button>
       )}
-      <div className="flex flex-col gap-2 mt-1">
+      <div className="mt-4 flex flex-col gap-2">
         <Progress value={percent} className="h-1.5" />
         <p className="text-xs text-muted-foreground">
           {t('auto.components.UpdateCard.downloadingPercent', 'Downloading... {{percent}}%', {
@@ -127,6 +134,7 @@ export function UpdateReadyToInstallContent({
   requiredByTeam,
   requiredByOrca,
   automaticInstallHeld,
+  localCliBusy = false,
   onRestart,
   onClose
 }: {
@@ -134,10 +142,15 @@ export function UpdateReadyToInstallContent({
   requiredByTeam?: boolean
   requiredByOrca?: boolean
   automaticInstallHeld?: boolean
+  localCliBusy?: boolean
   onRestart: () => void
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const cliBusyId = useId()
+  const cliBusyMessage = localCliBusy
+    ? t('updates.ready.cliBusy', 'Waiting for local agent CLI update to finish')
+    : undefined
   return (
     <div className="flex flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-2">
@@ -178,7 +191,22 @@ export function UpdateReadyToInstallContent({
       {automaticInstallHeld && (
         <p className="text-xs text-muted-foreground">{heldRestartText(t)}</p>
       )}
-      <Button variant="default" size="sm" onClick={onRestart} className="w-full">
+      {cliBusyMessage && (
+        <p
+          id={cliBusyId}
+          className="rounded-md bg-status-warning-background px-2.5 py-1.5 text-xs text-status-warning-text"
+        >
+          {cliBusyMessage}
+        </p>
+      )}
+      <Button
+        variant="default"
+        size="sm"
+        disabled={localCliBusy}
+        aria-describedby={cliBusyMessage ? cliBusyId : undefined}
+        onClick={onRestart}
+        className="w-full"
+      >
         {updateRestartLabel(t)}
       </Button>
     </div>

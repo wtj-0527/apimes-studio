@@ -1,13 +1,10 @@
 import { appendFeedbackImagesToFormData } from './feedback-image-attachments'
 import { mainSessionFetch } from '../../network/main-session-fetch'
-import type {
-  FeedbackImageAttachment,
-  FeedbackRequestFailure
-} from '../../../shared/feedback/feedback-submit-contract'
+import type { FeedbackImageAttachment, FeedbackRequestFailure } from '#shared/feedback/feedback-submit-contract'
+import { errorMessage } from '#shared/errors/error-message'
 import { apimesCloud } from '../../../shared/branding/apimes-cloud'
 import { apimesFeedbackHeaders } from '../../apimes/feedback/apimes-feedback'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
-import { errorMessage } from '../../../shared/errors/error-message'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
 // APIMes: empty when no feedback service is hosted; submitFeedback then reports it as unavailable.

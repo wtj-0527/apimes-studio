@@ -37,6 +37,7 @@ type MovedBotRequests = {
 }
 
 const LISTED = 10
+const CARD_RETRY_WINDOW_MS = 1_000
 
 // Read requests in a Run mailbox come too when no other live chat coordinates that Run: a finished Run
 // is unbound here, and nothing would answer them. Unread Run mail follows its Run.
@@ -67,7 +68,8 @@ const CARRIED_REQUESTS_SQL = `SELECT m.id, m.type, m.read, m.subject, r.purpose,
 const STILL_HELD_SQL = `SELECT s.message_id AS id FROM structured_mail_sends s
   CROSS JOIN messages m ON m.id = s.message_id
   WHERE s.message_id IN (SELECT value FROM json_each(?1)) AND m.read = 0
-    AND s.mailbox_handle IN (SELECT value FROM json_each(?2))`
+    AND s.mailbox_handle IN (SELECT value FROM json_each(?2)) AND m.to_handle = ?3
+    AND m.id IN (SELECT message_id FROM open_bot_requests)`
 
 const text = (value: unknown): string | null => (typeof value === 'string' ? value : null)
 
@@ -99,19 +101,6 @@ function moveQuestionTakes(
     .run(mailTakerKey(sessionMailTaker(to)), ids, JSON.stringify(from))
 }
 
-/** One the old Chat was only pointed at, or whose card was cancelled there, is still to be handed to the
- *  new one. One still in a card waits for that card's own settlement, which knows if the agent took it. */
-function markUnheldUndelivered(db: OrchestrationDb, ids: string): void {
-  db.db
-    .prepare(
-      `UPDATE messages
-       SET delivered_at = NULL, pointer_pty_id = NULL, pointer_process_incarnation = NULL
-       WHERE id IN (SELECT value FROM json_each(?)) AND read = 0 AND pointer_enter_pending = 0
-         AND id NOT IN (SELECT message_id FROM structured_mail_sends)`
-    )
-    .run(ids)
-}
-
 function moveOpenRequests(
   db: OrchestrationDb,
   botId: string,
@@ -132,7 +121,8 @@ function moveOpenRequests(
     db.db
       .prepare('UPDATE messages SET to_handle = ? WHERE id IN (SELECT value FROM json_each(?))')
       .run(mailbox, ids)
-    markUnheldUndelivered(db, ids)
+    // One the old Chat was only pointed at, or whose card was cancelled there, goes to the new one.
+    db.inbox.markUnheldAsUndelivered(idsOf(rows))
     moveQuestionTakes(db, ids, from, to)
     const held = rows.some((row) => row.read === 0 && row.held === 1)
     return {
@@ -168,18 +158,25 @@ function settleMovedRequests(
   db: OrchestrationDb,
   chats: Pick<CarriedBotRequests, 'replaced' | 'next'>,
   from: readonly OrcaSessionId[],
-  { ids: moved, heldIn }: MovedBotRequests
-): void {
+  { ids: moved, heldIn }: MovedBotRequests,
+  canRetry: boolean
+): 'retry' | 'settled' {
   const ids = JSON.stringify(moved)
-  inOneWrite(db, () => {
+  return inOneWrite(db, () => {
+    const stuck = db.db
+      .prepare(STILL_HELD_SQL)
+      .all(ids, JSON.stringify(heldIn), formatOrcaSessionAddress(chats.next))
+    if (canRetry && stuck.length) {
+      return 'retry'
+    }
     moveQuestionTakes(db, ids, from, chats.next)
-    const stuck = db.db.prepare(STILL_HELD_SQL).all(ids, JSON.stringify(heldIn))
     giveBackRequests(
       db,
       chats,
       stuck.flatMap((row) => text(row.id) ?? [])
     )
-    markUnheldUndelivered(db, ids)
+    db.inbox.markUnheldAsUndelivered(moved)
+    return 'settled'
   })
 }
 
@@ -229,7 +226,7 @@ export async function carryOpenBotRequests(
   replacedSessionId: string,
   nextSessionId: string
 ): Promise<CarriedBotRequests | null> {
-  const db = runtime.getExistingOrchestrationDb()
+  const db = runtime.parts.orchestration.getExistingOrchestrationDb()
   if (!db || !isOrcaSessionId(replacedSessionId) || !isOrcaSessionId(nextSessionId)) {
     return null
   }
@@ -247,8 +244,19 @@ export async function carryOpenBotRequests(
   }
   if (moved.heldIn.length > 0) {
     try {
-      await runtime.structuredSessionMail.settleMoved(moved.heldIn)
-      settleMovedRequests(db, chats, from, moved)
+      // Retry a transient journal miss once before dropping work, never a slow settlement.
+      const retryUntil = performance.now() + CARD_RETRY_WINDOW_MS
+      for (let pass = 0; pass < 2; pass++) {
+        try {
+          await runtime.parts.mail.structuredSessionMail.settleMoved(moved.heldIn)
+        } catch (error) {
+          console.warn("[bots] could not check the replaced Home Chat's request cards", error)
+        }
+        const canRetry = pass === 0 && performance.now() < retryUntil
+        if (settleMovedRequests(db, chats, from, moved, canRetry) === 'settled') {
+          break
+        }
+      }
     } catch (error) {
       console.warn("[bots] could not settle the replaced Home Chat's request cards", error)
     }
@@ -263,7 +271,7 @@ export function deliverCarriedRequests(
   carried: CarriedBotRequests,
   listedRead: boolean
 ): void {
-  const db = runtime.getExistingOrchestrationDb()
+  const db = runtime.parts.orchestration.getExistingOrchestrationDb()
   if (db && !listedRead && carried.read.length > 0) {
     try {
       inOneWrite(db, () =>
@@ -278,6 +286,6 @@ export function deliverCarriedRequests(
     }
   }
   for (const type of carried.unreadTypes) {
-    runtime.notifyMessageArrived(formatOrcaSessionAddress(carried.next), type)
+    runtime.parts.mail.notifyMessageArrived(formatOrcaSessionAddress(carried.next), type)
   }
 }

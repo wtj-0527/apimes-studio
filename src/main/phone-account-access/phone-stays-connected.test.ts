@@ -1,14 +1,6 @@
 // A phone that a computer opened by sign-in, over real encrypted connections and real signatures: how
 // long it stays connected, beside one paired by QR code. Orca Cloud is a stand-in.
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as realDelay } from 'node:timers/promises'
@@ -16,30 +8,21 @@ import nacl from 'tweetnacl'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as z from 'zod'
 import type { WebSocket } from 'ws'
-import type { Bot } from '../../shared/bot-types'
-import { ShareAcceptDelivery } from '../../shared/connector-share-contract'
+import type { Bot } from '#shared/bot-types'
+import { ShareAcceptDelivery } from '#shared/connector-share-contract'
 import { acceptBotShare } from '../bots/sharing/bot-team-share-deliveries'
 import { withTeamSharingOn } from '../bots/team-share/team-sharing-switch.test-fixture'
-import {
-  openBotTeamShareOffer,
-  openComputerCode
-} from '../../shared/bots/sharing/bot-team-share-seal'
-import {
-  THIS_COMPUTER_PATH,
-  type ComputerOpenAnswer,
-  type PendingComputerOpen
-} from '../../shared/connector-computer-contract'
-import { createDefaultLocalOrcaProfile } from '../../shared/orca-profiles/orca-profiles'
-import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'
-import { RemoteRuntimeSharedControlConnection } from '../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import { pairedRuntimeConnectionFromOffer } from '../../shared/remote-runtime/pairing/paired-runtime-connection'
-import { decodePairingOffer } from '../../shared/remote-runtime/pairing/pairing'
+import { openBotTeamShareOffer, openComputerCode } from '#shared/bots/sharing/bot-team-share-seal'
+import { THIS_COMPUTER_PATH, type ComputerOpenAnswer, type PendingComputerOpen } from '#shared/connector-computer-contract'
+import { createDefaultLocalOrcaProfile } from '#shared/orca-profiles/orca-profiles'
+import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '#shared/orca-profiles/orca-cloud-capabilities'
+import { RemoteRuntimeSharedControlConnection } from '#shared/remote-runtime/control/remote-runtime-shared-control-connection'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+import { pairedRuntimeConnectionFromOffer } from '#shared/remote-runtime/pairing/paired-runtime-connection'
+import { EXCHANGE_PAIRING_TICKET_METHOD } from '#shared/remote-runtime/pairing/ticket-exchange-capability'
+import { decodePairingOffer } from '#shared/remote-runtime/pairing/pairing'
 import type { InviteWakeEvent } from '../connector-cloud/connector-invite-wake'
-import {
-  initializeActiveTeamProfile,
-  observeActiveTeamSession
-} from '../orca-profiles/cloud-auth/active-team-capabilities'
+import { initializeActiveTeamProfile, observeActiveTeamSession } from '../orca-profiles/cloud-auth/active-team-capabilities'
 import { RelayRevokeOutbox } from '../runtime/mobile-cloud-relay/pairing/relay-revoke-outbox'
 import { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { BotShareDeviceStore } from '../runtime/rpc/server/pairing/bot-share-device-store'
@@ -52,17 +35,7 @@ import { PhoneAccountAccess } from './phone-account-access'
 import { PhonePassVerifier } from './phone-pass-verifier'
 import { relayPairingStandIn } from './relay-pairing.test-fixture'
 import { TeammatePhones } from './teammate-phones'
-import {
-  AUTH,
-  auth,
-  authFetch,
-  b64,
-  pass,
-  phone,
-  resetAuth,
-  secondKey,
-  thief
-} from './phone-pass.test-fixture'
+import { AUTH, auth, authFetch, b64, pass, phone, resetAuth, secondKey, thief } from './phone-pass.test-fixture'
 
 const NOW = 1_800_000_000_000
 const MINUTE_MS = 60_000
@@ -180,6 +153,7 @@ beforeEach(async () => {
         publicKey: server.getE2EEPublicKey() ?? ''
       }),
       onComputerReady: () => () => {},
+      keyTold: async () => {},
       passes,
       teammates: new TeammatePhones({
         passes,
@@ -427,6 +401,21 @@ describe('a phone opened by sign-in, once connected', () => {
     expect(await qr.status()).toBe('ok')
   })
 
+  it('gets in with a code once, even if Orca Cloud sends the same one again', async () => {
+    const mine = await openPhone()
+    await mine.renew(pass())
+    const own = { ...code!, deviceToken: Buffer.from(nacl.randomBytes(24)).toString('hex') }
+    const exchanged = await mine.call(EXCHANGE_PAIRING_TICKET_METHOD, {
+      deviceToken: own.deviceToken
+    })
+    expect(exchanged).toEqual({ deviceId: rowOfPhone() })
+    const moved = await connect(own)
+    expect(await moved.renew(pass())).toEqual({ v: 1, state: 'ok' })
+    const again = await connect(codeOf('open-1'))
+    await expect(again.renew(pass())).rejects.toThrow('rejected the pairing token')
+    expect(await moved.status()).toBe('ok')
+  })
+
   const rows = () => server.getDeviceRegistry()!.listDevices()
   const rowOfPhone = () => rows().find(({ accountPhone }) => accountPhone)?.deviceId
 
@@ -548,7 +537,7 @@ describe('a phone opened by sign-in, once connected', () => {
         }))
       }
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the share checks read only a bot's id and shares.
-      vi.spyOn(runtime.bots, 'list').mockReturnValue([bot] as unknown as Bot[])
+      vi.spyOn(runtime.parts.bots.records, 'list').mockReturnValue([bot] as unknown as Bot[])
     })
     const bobs = (over: Record<string, unknown> = {}) =>
       pass({ sub: 'bob', sid: 'rtf_bob', ...over })
@@ -575,7 +564,7 @@ describe('a phone opened by sign-in, once connected', () => {
       })
       await acceptBotShare(
         {
-          bots: runtime.bots,
+          bots: runtime.parts.bots.records,
           mintOffer: (ask) => server.mintBotShareOffer(ask),
           revokeDevices: async () => true,
           putOffer: async (_bot, _share, { sealedOffer }) => {

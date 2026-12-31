@@ -1,31 +1,24 @@
-import { peerRange } from './peer-range'
 import type { z } from 'zod'
-import {
-  BOT_FOLDER_READ,
-  confinedFolderRead,
-  projectFolderLinkOptions
-} from './files-bot-folder-read'
+import { BOT_FOLDER_READ, confinedFolderRead, confinedPathsExist, projectFolderLinkOptions } from './files-bot-folder-read'
 import { notShared, defineMethod } from '../../core'
 import { defineLayoutWriteMethod } from '../../layout-write-method'
 import { FILE_WATCH_METHOD } from './files-watch-method'
 import { FILE_MUTATION_METHODS } from './files-mutation-methods'
 import { dirListingPageCache } from './files-read-dir-page'
 import { FILE_STAGED_SAVE_METHODS } from './files-staged-save-methods'
-import {
-  assertDirListingWithinRemoteBudget,
-  remoteFileContentBudget
-} from './files-remote-content-budget'
+import { assertDirListingWithinRemoteBudget, remoteFileContentBudget } from './files-remote-content-budget'
 import { limitQuickOpenSearchReplyBySerializedBytes } from '../../../../../shared/quick-open/quick-open-transport-budget'
-import {
-  FileOpen,
-  WorktreeSelector
-} from '../../../../../shared/rpc-contract/filesystem/files-target-params'
+import { FileOpen, FileRead, WorktreeSelector } from '../../../../../shared/rpc-contract/filesystem/files-target-params'
 import { FILE_TERMINAL_ARTIFACT_METHODS } from './files-terminal-artifact-methods'
+import { FILE_SEARCH_METHODS } from './files-search-methods'
+import { MEMBER_OWN, MEMBER_SCOPED } from '../../callers/rpc-method-callers'
+import { peerRange } from './peer-range'
 import { replyFileChunk } from './file-chunk-binary-reply-sender'
 import * as paramsSchema from '../../../../../shared/rpc-contract/filesystem/files-params'
-import { FILE_SEARCH_METHODS } from './files-search-methods'
 
 type FileOpenParams = z.infer<typeof FileOpen>
+type FileReadParams = z.infer<typeof FileRead>
+type FilePathsExistParams = z.infer<typeof FilePathsExist>
 
 export const FILE_METHODS = [
   defineMethod({
@@ -34,7 +27,7 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
     params: WorktreeSelector,
     handler: async (params, { runtime, signal }) =>
@@ -48,12 +41,15 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
     params: paramsSchema.FilePathSearch,
-    handler: async (params, { runtime, signal, clientKind, requestId }) => {
+    handler: async (params, { runtime, signal, clientKind, requestId, connectionId }) => {
       if (params.mode !== 'quick-open') {
-        return runtime.searchMobileFilePaths(params.worktree, params.query, params.limit)
+        return runtime.searchMobileFilePaths(params.worktree, params.query, params.limit, {
+          signal,
+          connectionId
+        })
       }
       const result = await runtime.searchQuickOpenFilePaths(
         params.worktree,
@@ -64,6 +60,8 @@ export const FILE_METHODS = [
         {
           includeIgnored: params.includeIgnored,
           followSymlinks: params.followSymlinks,
+          scopePath: params.scopePath,
+          hideDotfiles: params.hideDotfiles,
           ...(params.allowLegacyIncludeIgnored ? { allowLegacyIncludeIgnored: true } : {})
         }
       )
@@ -113,15 +111,14 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
-    params: FileOpen,
-    handler: confinedFolderRead(async (params: FileOpenParams, context) =>
-      context.runtime.readMobileFile(
-        params.worktree,
-        params.relativePath,
-        projectFolderLinkOptions(context)
-      )
+    params: FileRead,
+    handler: confinedFolderRead(async (params: FileReadParams, context) =>
+      context.runtime.readMobileFile(params.worktree, params.relativePath, {
+        ...projectFolderLinkOptions(context),
+        forSave: params.forSave
+      })
     )
   }),
   defineMethod({
@@ -178,7 +175,8 @@ export const FILE_METHODS = [
         params.terminal ?? null,
         params.crossWorkspace === true,
         params.nativeChatContext ?? null,
-        params.existenceOnly === true
+        params.existenceOnly === true,
+        params.forSave
       )
   }),
   ...FILE_TERMINAL_ARTIFACT_METHODS,
@@ -188,7 +186,7 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
     params: FileOpen,
     handler: confinedFolderRead(async (params: FileOpenParams, context) => {
@@ -219,7 +217,7 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
     params: paramsSchema.FileReadChunk,
     handler: confinedFolderRead(async (params: z.infer<typeof paramsSchema.FileReadChunk>, ctx) => {
@@ -243,7 +241,7 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
     params: paramsSchema.FileDirRead,
     handler: confinedFolderRead(
@@ -281,7 +279,7 @@ export const FILE_METHODS = [
   defineMethod({
     name: 'files.listAll',
     ...notShared('workspace'),
-    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
+    callers: { phone: 'refused', teammate: MEMBER_SCOPED },
     params: paramsSchema.FileListAll,
     handler: async (params, { runtime, clientKind, requestId, signal }) => {
       const maxContentBytes = remoteFileContentBudget(clientKind, requestId)
@@ -299,7 +297,7 @@ export const FILE_METHODS = [
   defineMethod({
     name: 'files.listMarkdownDocuments',
     ...notShared('workspace'),
-    callers: { phone: 'refused', teammate: { class: 'scoped', hostWindow: 'none' } },
+    callers: { phone: 'refused', teammate: MEMBER_SCOPED },
     params: WorktreeSelector,
     handler: async (params, { runtime }) => runtime.listRuntimeMarkdownDocuments(params.worktree)
   }),
@@ -309,13 +307,14 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
     params: paramsSchema.FilePathsExist,
-    handler: async (params, { runtime }) =>
+    handler: confinedPathsExist((params: FilePathsExistParams, { runtime }) =>
       runtime.pathsExistRuntimeFiles(params.worktree, params.relativePaths, {
         allowProjectFolderLinks: true
       })
+    )
   }),
   defineMethod({
     name: 'files.hostPathsExist',
@@ -333,7 +332,7 @@ export const FILE_METHODS = [
     callers: {
       phone: 'execution-host',
       phoneTaskFiles: true,
-      teammate: { class: 'scoped', hostWindow: 'none' }
+      teammate: MEMBER_SCOPED
     },
     params: paramsSchema.FileTreePath,
     handler: confinedFolderRead(
@@ -349,10 +348,10 @@ export const FILE_METHODS = [
   defineMethod({
     name: 'files.unwatch',
     ...notShared('workspace'),
-    callers: { phone: 'refused', teammate: { class: 'own', hostWindow: 'none' } },
+    callers: { phone: 'refused', teammate: MEMBER_OWN },
     params: paramsSchema.FileUnwatch,
     handler: async (params, { runtime }) => {
-      await runtime.cleanupSubscriptionAndWait(params.subscriptionId)
+      await runtime.parts.events.subscriptions.cleanupAndWait(params.subscriptionId)
       return { unsubscribed: true }
     }
   })

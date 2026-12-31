@@ -38,6 +38,7 @@ const runtimePath = artifact
   : await ensurePinnedNodeExecutable({ target })
 // Require lane-declared packaged runtime inputs; their tests must fail on absence instead of silently skipping.
 const env = {
+  APIMES_STUDIO_ALLOW_RAW_VITEST: '1',
   ...process.env,
   APIMES_STUDIO_BACKGROUND_LAUNCH: '1',
   APIMES_STUDIO_PINNED_NODE: runtimePath,

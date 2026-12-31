@@ -1,18 +1,9 @@
 import { errorMessage } from '../../../../src/shared/errors/error-message'
 import { decodeBase64Bytes } from '../encryption/base64-byte-codec'
 import { pairedE2EENativeCodec } from '../encryption/paired-e2ee-native-codec'
-import {
-  mobileWebBundleBrotliRangeRead,
-  mobileWebBundleChunkRead,
-  mobileWebBundlePackRead,
-  mobileWebBundleRangeRead
-} from './mobile-web-bundle-operations'
+import { mobileWebBundleBrotliRangeRead, mobileWebBundleChunkRead, mobileWebBundleRangeRead, mobileWebBundlePackRead } from './mobile-web-bundle-operations'
 import { decodeMobileWebBundleRange } from './mobile-web-bundle-range-decode'
-import {
-  pageOpeningAssets,
-  type MobileWebBundleAssetRead,
-  type MobileWebBundleManifestReply
-} from './mobile-web-bundle-reply-schemas'
+import { mobileWebBundleAssets, type MobileWebBundleAssetRead, type MobileWebBundleManifestReply, pageOpeningAssets } from './mobile-web-bundle-reply-schemas'
 import { MobileWebBundleFetchError } from './mobile-web-bundle-fetch-refusal'
 import type { RpcClient } from '../rpc/rpc-client-contract'
 import { runRpcOperation } from '../rpc/rpc-operation'
@@ -147,7 +138,7 @@ function brotliStreamLengths(
     return new Map()
   }
   return new Map(
-    opened.manifest.assets.flatMap((asset) =>
+    mobileWebBundleAssets(opened.manifest).flatMap((asset) =>
       asset.brotliByteLength !== undefined && asset.brotliByteLength < asset.byteLength
         ? [[asset.path, asset.brotliByteLength] as const]
         : []

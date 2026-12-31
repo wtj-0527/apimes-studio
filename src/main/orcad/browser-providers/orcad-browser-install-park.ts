@@ -1,15 +1,9 @@
-import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
-import { readWindowsInstallLock, watchWindowsInstallLock } from './windows-browser-install-lock'
 import { homedir } from 'node:os'
+import { decideWindowsInstallLockHold, isProcessAlive, SERVE_SUPERVISOR_HEARTBEAT_MS, windowsInstallLockPath, windowsLocalAppDataRoot } from '#shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import type { ServeBundlePark } from '#shared/remote-runtime/serve-supervisor/serve-bundle-park'
+import { watchWindowsInstallLock, readWindowsInstallLock } from './windows-browser-install-lock'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { join } from 'node:path'
-import {
-  decideWindowsInstallLockHold,
-  isProcessAlive,
-  SERVE_SUPERVISOR_HEARTBEAT_MS,
-  windowsInstallLockPath,
-  windowsLocalAppDataRoot
-} from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
-import type { ServeBundlePark } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
 
 const PARK_POLL_MS = 1_000
 const RESTART_RETRY_MIN_MS = 5_000

@@ -1,5 +1,5 @@
-import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
 import type { ConnectorRuntimeKind } from '../connector-cloud/connector-machine'
+import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
 
 /** Whether this phone may open this computer: null, or why not. Every rule on that belongs here. */
 export function phoneOpenRefusal(facts: {

@@ -1,23 +1,16 @@
-import { APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from '../../../../shared/orcad-migration/orcad-migration-blob-transfer'
-import type { OrcadMigrationManifest } from '../../../../shared/orcad-migration/orcad-migration-manifest'
-import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
-import { resolveTerminalWorkspacePath } from '../../../../shared/shell/launch/terminal-startup-cwd'
-import { parsePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
+import { APIMES_DAEMON_MIGRATION_BLOB_KIND_CONTRACTS } from '#shared/orcad-migration/orcad-migration-blob-transfer'
+import type { OrcadMigrationManifest } from '#shared/orcad-migration/orcad-migration-manifest'
+import type { PersistedState } from '#shared/orca-profiles/persisted-state-types'
+import { resolveTerminalWorkspacePath } from '#shared/shell/launch/terminal-startup-cwd'
+import { parsePaneKey } from '#shared/workspace-layout/stable-pane-id'
 import { getDaemonHistoryDir } from '../../../daemon/launch/daemon-launch-paths'
 import { getHistoryRoot } from '../../../pty/history/terminal-history-paths'
 import type { StoreRuntimeState } from '../../loading-store/store-runtime-state'
 import type { OrcadCommitDurability } from '../catalog-commit/orcad-commit-durability'
 import { findOrcadMigrationImportReceipt } from '../catalog-commit/orcad-catalog-receipt-ledger'
-import {
-  installOrcadMigrationReceivedBlobs,
-  installOrcadMigrationReceivedTerminalHistory,
-  type OrcadMigrationBlobInstall
-} from './orcad-migration-blob-installers'
+import { installOrcadMigrationReceivedBlobs, installOrcadMigrationReceivedTerminalHistory, type OrcadMigrationBlobInstall } from './orcad-migration-blob-installers'
 import { listOrcadMigrationReceivedBlobNames } from './orcad-migration-blob-staging'
-import {
-  orcadMigrationStagingKey,
-  type OrcadMigrationRequestIdentity
-} from './orcad-migration-staged-file'
+import { orcadMigrationStagingKey, type OrcadMigrationRequestIdentity } from './orcad-migration-staged-file'
 
 type OrcadMigrationBlobInstallRuntime = Pick<
   StoreRuntimeState,

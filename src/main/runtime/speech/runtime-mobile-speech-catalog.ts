@@ -1,61 +1,19 @@
-import type { SpeechModelManifest, VoiceSettings } from '../../../shared/speech/speech-types'
+import type { OpenAiSpeechKeyStatus } from '#shared/rpc-contract/speech/speech-rpc-results'
+import type { VoiceSettings, SpeechModelManifest } from '../../../shared/speech/speech-types'
 import { stopAfterSilenceSeconds } from '../../../shared/speech/dictation/dictation-silence-stop'
-import type {
-  RuntimeSpeechModelSummary,
-  RuntimeSpeechSetupState
-} from '../../../shared/worktree/catalog/runtime-worktree-contracts'
+import type { RuntimeSpeechModelSummary, RuntimeSpeechSetupState } from '../../../shared/worktree/catalog/runtime-worktree-contracts'
 import { getDefaultVoiceSettings } from '../../../shared/orca-profiles/constants'
 import { dictationShortcutModeSettings } from '../../../shared/speech/dictation/dictation-shortcut-mode'
-import {
-  getCatalogModel,
-  isLocalSpeechModel,
-  SPEECH_MODEL_CATALOG
-} from '../../speech/model-catalog'
-import { speechModelRatingLanguage } from '../../../shared/speech/models/speech-model-quality'
+import { getCatalogModel, isLocalSpeechModel, SPEECH_MODEL_CATALOG, suggestHostSpeechModel } from '../../speech/model-catalog'
 import { isOfferedSpeechModel } from '../../../shared/speech/models/speech-model-retirement'
-import {
-  favorsAccurateSpeechModel,
-  suggestSpeechModel
-} from '../../../shared/speech/models/speech-model-suggestion'
 import { getSpeechModelManager, getSpeechSttService } from '../../speech/speech-runtime-service'
-import {
-  assertTeamAllowsCloudVoice,
-  isCloudVoiceBlockedByTeam
-} from '../../speech/voice-team-policy'
-import { hasLocalSpeechRecognizer } from '../../speech/stt-worker-paths'
-import {
-  deleteLocalSpeechModel,
-  getSpeechModelDeletionErrorCode
-} from '../../speech/speech-model-deletion'
+import { assertTeamAllowsCloudVoice, isCloudVoiceBlockedByTeam } from '../../speech/voice-team-policy'
+import { getSpeechEngineModulesDir, hasLocalSpeechRecognizer } from '../../speech/stt-worker-paths'
+import { deleteLocalSpeechModel, getSpeechModelDeletionErrorCode } from '../../speech/speech-model-deletion'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
 import { hostDictationTerms } from './runtime-dictation-terms'
-import {
-  clearOpenAiSpeechApiKey,
-  getOpenAiSpeechApiKeyProtection,
-  hasOpenAiSpeechApiKey
-} from '../../speech/openai-api-key-store'
+import { clearOpenAiSpeechApiKey, getOpenAiSpeechApiKeyProtection, hasOpenAiSpeechApiKey } from '../../speech/openai-api-key-store'
 import { saveVerifiedOpenAiSpeechApiKey } from '../../speech/openai-api-key-verification'
-import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
-
-export type OpenAiSpeechKeyStatus = {
-  configured: boolean
-  protection: SecretAtRestProtection | null
-}
-
-// The catalog default keeps the tag while it hears the language; otherwise the tag goes to one that does.
-function recommendedSpeechModelId(
-  voice: VoiceSettings,
-  locale: string | undefined
-): string | undefined {
-  const language = speechModelRatingLanguage(voice.dictationLanguage, locale)
-  const catalogDefault = SPEECH_MODEL_CATALOG.find((manifest) => manifest.recommended)
-  if (language === undefined || catalogDefault?.languages.includes(language)) {
-    return catalogDefault?.id
-  }
-  return suggestSpeechModel(SPEECH_MODEL_CATALOG, language, {
-    favorAccuracy: favorsAccurateSpeechModel(process, voice.speechGpu)
-  })?.id
-}
 
 export class RuntimeMobileSpeechCatalog {
   constructor(private readonly getStore: () => RuntimeStore | null) {}
@@ -66,22 +24,35 @@ export class RuntimeMobileSpeechCatalog {
     locale
   }: { worktreeId?: string; locale?: string } = {}): Promise<RuntimeSpeechSetupState> {
     const store = this.requireStore()
-    const voice = store.getSettings().voice ?? getDefaultVoiceSettings()
+    const settings = store.getSettings()
+    const voice = settings.voice ?? getDefaultVoiceSettings()
     const states = await getSpeechModelManager(store).getModelStates({
       setup: voice.sttModel ?? ''
     })
     const stateById = new Map(states.map((state) => [state.id, state]))
     const cloudBlocked = isCloudVoiceBlockedByTeam()
+    const modulesDir = getSpeechEngineModulesDir()
     // Omit unsupported status variants; older phones could treat them as pickable models.
     const runnable = SPEECH_MODEL_CATALOG.filter(
       (manifest) =>
         isOfferedSpeechModel(manifest) &&
-        (isLocalSpeechModel(manifest) ? hasLocalSpeechRecognizer() : !cloudBlocked) &&
+        (!manifest.hiddenByDefault ||
+          manifest.id === voice.sttModel ||
+          stateById.get(manifest.id)?.status === 'ready') &&
+        (isLocalSpeechModel(manifest) ? modulesDir !== null : !cloudBlocked) &&
         // Phones offer an unready cloud row as "add an OpenAI key", which can't set these up.
         ((manifest.provider !== 'openai-compatible' && manifest.provider !== 'doubao') ||
           stateById.get(manifest.id)?.status === 'ready')
     )
-    const recommendedId = recommendedSpeechModelId(voice, locale)
+    // Session reads ask for worktree terms and mic readiness, without displaying model choices.
+    const recommended = worktreeId
+      ? undefined
+      : await suggestHostSpeechModel(
+          runnable,
+          settings,
+          () => getSpeechSttService(store).hasSpeechGpu(modulesDir),
+          locale
+        )
     const models: RuntimeSpeechModelSummary[] = runnable.map((manifest) => {
       const state = stateById.get(manifest.id)
       return {
@@ -89,7 +60,7 @@ export class RuntimeMobileSpeechCatalog {
         label: manifest.label,
         provider: mobileSpeechProvider(manifest),
         sizeBytes: manifest.sizeBytes ?? null,
-        recommended: manifest.id === recommendedId,
+        recommended: manifest === recommended,
         status: state?.status ?? 'not-downloaded',
         ...(state?.restoring ? { restoring: true } : {}),
         progress: state?.progress ?? null

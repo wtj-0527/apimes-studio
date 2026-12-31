@@ -1,31 +1,18 @@
 /** Journal durably before mutation so interrupted deploys can finish or recover. Release the fence only once the host is provably settled on one slot. */
-import { describeOrcadLaunchCheck, OrcadLaunchBlockedError } from './orcad-launch-blocked'
+import { describeOrcadLaunchCheck, leftoverFilesAdvice, OrcadLaunchBlockedError } from './orcad-launch-blocked'
 import { orcadRemoteBaseDir } from '../install/orcad-remote-windows-node'
 import { randomUUID } from 'node:crypto'
 import type { OrcadDeployOptions, OrcadDeployResult } from '../install/orcad-remote-deploy'
 import { withActivatedVersion } from './orcad-activation-record'
-import {
-  readOrcadActivationRecord,
-  writeOrcadActivationRecord
-} from './orcad-activation-record-store'
+import { readOrcadActivationRecord, writeOrcadActivationRecord } from './orcad-activation-record-store'
 import { launchAndJudgeOrcadSlot } from './orcad-candidate-launch-verdict'
 import { refuseIncompleteRecount } from './orcad-update-plan'
-import {
-  asksCandidateForLiveDaemons,
-  awaitsCandidateDaemonProbe,
-  censusForLockedRecord,
-  countedLockedRecord,
-  orcadUpdatePlanner,
-  type OrcadUpdatePlan
-} from './orcad-activation-census'
+import { asksCandidateForLiveDaemons, awaitsCandidateDaemonProbe, censusForLockedRecord, countedLockedRecord, orcadUpdatePlanner, type OrcadUpdatePlan } from './orcad-activation-census'
 import { runFencedStop } from './orcad-fenced-stop'
 import { readRemoteOrcadManagedStopTarget } from '../lifecycle/orcad-managed-remote-stop'
 import { APIMES_DAEMON_UPDATE_CHATS_UNCOUNTED_CODE } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-managed-runtime'
 import { APIMES_DAEMON_LOG_FILENAME } from '../install/orcad-remote-host-support'
-import {
-  APIMES_DAEMON_SNAPSHOT_SPACE_INSUFFICIENT_CODE,
-  orcadSnapshotRoomRefusal
-} from '../host-state/orcad-snapshot-room'
+import { APIMES_DAEMON_SNAPSHOT_SPACE_INSUFFICIENT_CODE, orcadSnapshotRoomRefusal } from '../host-state/orcad-snapshot-room'
 import { orcadSnapshotDirName } from '../host-state/orcad-state-snapshot'
 import { captureOrcadActivationSnapshot } from './orcad-activation-snapshot-capture'
 import { joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
@@ -33,27 +20,15 @@ import { computeLocalOrcadBuildHash } from '../install/orcad-local-build-hash'
 import { preflightOrcadCandidate } from './orcad-candidate-preflight'
 import type { OrcadActivationLockControl } from './orcad-activation-lock'
 import type { OrcadActivateTransaction } from './orcad-activation-transaction'
-import {
-  createOrcadActivationTransaction,
-  withOrcadActivationCandidateReady,
-  withOrcadActivationStopRequest,
-  withOrcadActivationIncumbentStopped,
-  withOrcadActivationSnapshot
-} from './orcad-activation-transaction-transitions'
+import { createOrcadActivationTransaction, withOrcadActivationCandidateReady, withOrcadActivationStopRequest, withOrcadActivationIncumbentStopped, withOrcadActivationSnapshot } from './orcad-activation-transaction-transitions'
 import { writeOrcadActivationTransaction } from './orcad-activation-transaction-store'
 import { execOrcadRemoteOr, withoutAbortSignal } from '../install/orcad-remote-runtime-control'
-import {
-  initialOrcadActivationAdmissionCommand,
-  parseInitialOrcadActivationAdmission
-} from './orcad-initial-activation-admission'
+import { initialOrcadActivationAdmissionCommand, parseInitialOrcadActivationAdmission } from './orcad-initial-activation-admission'
 import { orcadSlotDir, type OrcadSlotIdentity } from './orcad-recovery-slot'
-import {
-  resolveTransactionIncumbent,
-  restartAfterSnapshotFailure,
-  restoreAfterRejectedCandidate,
-  stopTransactionIncumbent
-} from './orcad-transaction-incumbent'
+import { resolveTransactionIncumbent, restartAfterSnapshotFailure, restoreAfterRejectedCandidate, stopTransactionIncumbent } from './orcad-transaction-incumbent'
+import { clearOrcadFailedStarts, noteOrcadFailedStart } from './orcad-failed-starts'
 import { withOrcadLogTail } from '../install/orcad-remote-log-tail'
+import { heldDataRootOwnerFromOrcadLog } from '#shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
 import { orcadCandidateLaunchFailureCode } from '../../orcad/diagnostics/orcad-host-unavailable'
 import { errorMessage } from '../../../shared/errors/error-message'
 
@@ -288,6 +263,12 @@ export async function activateInstalledOrcad(
               ? `The candidate did not start because ${describeOrcadLaunchCheck(launchError.reason)} (launch check ${launchError.reason}).`
               : `The candidate failed while starting: ${errorMessage(launchError)}`
           ]
+    // Last on its line: it ends with a command to copy.
+    const cleanUp =
+      launchError instanceof OrcadLaunchBlockedError && !incumbent && !launchError.retry
+        ? leftoverFilesAdvice(launchError.reason, launchError, options.host.os)
+        : ''
+    let incumbentServing = false
     const restored = await restoreAfterRejectedCandidate(options, lock, {
       launchedDir: orcadSlotDir(options, transaction.candidateVersion),
       launchedVersion: transaction.candidateVersion,
@@ -296,12 +277,28 @@ export async function activateInstalledOrcad(
       restoreState: transaction.snapshot,
       leaveIncumbentStopped: leaveStopped,
       launchOwnership,
-      launchSpawnedPid
+      launchSpawnedPid,
+      onIncumbentServing: () => {
+        incumbentServing = true
+      }
     })
     const located =
       `${reason} Candidate stderr is at ` +
-      `${joinRemotePath(options.host, remoteDir, APIMES_DAEMON_LOG_FILENAME)}. ${restored}`
-    return notActivated(code, await withOrcadLogTail(options, remoteDir, located), {
+      `${joinRemotePath(options.host, remoteDir, APIMES_DAEMON_LOG_FILENAME)}. ${restored}${cleanUp}`
+    const explained = await withOrcadLogTail(options, remoteDir, located)
+    if (
+      incumbentServing &&
+      launchError === undefined &&
+      verdict.code !== 'orcad_activation_build_mismatch' &&
+      !heldDataRootOwnerFromOrcadLog(explained)
+    ) {
+      await noteOrcadFailedStart(options, {
+        transactionId: transaction.transactionId,
+        build: fullVersion,
+        reason: verdict.reason
+      })
+    }
+    return notActivated(code, explained, {
       startCheckFailed: true,
       ...(launchError instanceof OrcadLaunchBlockedError && !incumbent
         ? { launchBlocked: launchError }
@@ -313,5 +310,6 @@ export async function activateInstalledOrcad(
   transaction = withOrcadActivationCandidateReady(transaction, recordAfter, now())
   await writeOrcadActivationTransaction(options, transaction)
   await writeOrcadActivationRecord(options, recordAfter)
+  await clearOrcadFailedStarts(options)
   return { outcome: 'installed-and-activated', fullVersion, verdict }
 }

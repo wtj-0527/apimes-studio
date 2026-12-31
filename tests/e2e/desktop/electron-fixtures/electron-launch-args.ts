@@ -1,4 +1,5 @@
 import { dirname } from 'node:path'
+import { docklessElectronDist } from './dockless-electron'
 
 export function getIsolatedElectronArgs(): string[] {
   // 0.0.3 checks its fixed download feed via Electron net.fetch even with heartbeat off.
@@ -14,6 +15,11 @@ export function getOrcaElectronLaunchArgs(mainPath: string, headful: boolean): s
   const appPath = dirname(dirname(dirname(mainPath)))
   const isolatedArgs = getIsolatedElectronArgs()
   if (process.platform === 'darwin') {
+    const docklessDist = headful ? null : docklessElectronDist(appPath)
+    if (docklessDist) {
+      // Not executablePath: with it, Playwright skips the loader that holds app startup until it attaches.
+      process.env.ELECTRON_OVERRIDE_DIST_PATH = docklessDist
+    }
     // Crash tests must not block later launches on AppKit's saved-window recovery dialog.
     return [...isolatedArgs, appPath, '-ApplePersistenceIgnoreState', 'YES']
   }

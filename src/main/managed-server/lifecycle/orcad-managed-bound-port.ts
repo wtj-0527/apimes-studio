@@ -1,49 +1,30 @@
 // Preferred ports may belong to other runtimes; tunnel to the active slot's published bound port.
-import {
-  getRuntimeSshAccess,
-  type KnownRuntimeEnvironment
-} from '../../../shared/remote-runtime/host-catalog/runtime-environments'
-import { PRIMARY_RUNTIME_METADATA_FILE } from '../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
-import {
-  APIMES_DAEMON_LAUNCHER_FILENAME,
-  APIMES_DAEMON_SERVER_ENTRY_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
+import { getRuntimeSshAccess, type KnownRuntimeEnvironment } from '#shared/remote-runtime/host-catalog/runtime-environments'
+import { PRIMARY_RUNTIME_METADATA_FILE } from '#shared/remote-runtime/bootstrap/runtime-bootstrap'
+import { APIMES_DAEMON_LAUNCHER_FILENAME, APIMES_DAEMON_SERVER_ENTRY_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
+import type { SshTarget } from '#shared/remote-runtime/ssh/ssh-types'
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { isWindowsRemoteHost, joinRemotePath } from '../../ssh/remote-host/ssh-remote-platform'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { managedOrcadInstallDir } from './orcad-managed-runtime-context'
 import { resolveOrcadRemoteContext, type OrcadRemoteContext } from '../install/orcad-remote-context'
-import {
-  posixProcessAliveShellFunction,
-  posixProcessArgsShellFunction
-} from '../install/orcad-remote-host-support'
+import { posixProcessAliveShellFunction, posixProcessArgsShellFunction } from '../install/orcad-remote-host-support'
 import { posixSlotServerArgsMatchShellFunction } from '../install/orcad-remote-pid-marker'
 import { selectOrcadSlotRuntimeCommand } from '../install/orcad-remote-runtime'
-import {
-  parseOrcadReadinessWaitOutput,
-  readOrcadReadinessNowCommand
-} from '../install/orcad-remote-readiness-wait'
-import {
-  execOrcadRemote,
-  type OrcadRemoteExecTarget
-} from '../install/orcad-remote-runtime-control'
+import { parseOrcadReadinessWaitOutput, readOrcadReadinessNowCommand } from '../install/orcad-remote-readiness-wait'
+import { execOrcadRemote, type OrcadRemoteExecTarget } from '../install/orcad-remote-runtime-control'
 import { refreshManagedOrcadSshAuthSock } from '../install/orcad-ssh-auth-sock'
-import {
-  APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES,
-  parseEndpointPort,
-  parseOrcadRuntimeMetadataEndpoint,
-  posixMetadataIncarnationCheckShell
-} from '../install/orcad-runtime-metadata-parse'
+import { APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES, parseEndpointPort, parseOrcadRuntimeMetadataEndpoint, posixMetadataIncarnationCheckShell } from '../install/orcad-runtime-metadata-parse'
 import type { OrcadHostTarget, OrcadHostTransport } from '../install/orcad-host-transport'
-import { parsePairingCode } from '../../../shared/remote-runtime/pairing/pairing'
+import { parsePairingCode } from '#shared/remote-runtime/pairing/pairing'
 
 export type OrcadTunnelPortInput = {
   environment: KnownRuntimeEnvironment
   target: SshTarget
   connection: OrcadHostTransport
+  signal?: AbortSignal
 }
 
 export function orcadBoundPort(readiness: Pick<ServeReadiness, 'boundEndpoint'>): number | null {
@@ -52,7 +33,8 @@ export function orcadBoundPort(readiness: Pick<ServeReadiness, 'boundEndpoint'>)
 
 async function readLiveRuntimeMetadataPort(
   context: OrcadRemoteContext,
-  remoteInstallDir: string
+  remoteInstallDir: string,
+  signal?: AbortSignal
 ): Promise<number | null> {
   if (isWindowsRemoteHost(context.host)) {
     return null
@@ -100,7 +82,10 @@ async function readLiveRuntimeMetadataPort(
     incarnationCheck,
     'printf "%s\\n%s\\n" "$apimes_studio_mpid" "$apimes_studio_raw"'
   ].join(' ')
-  const output = await execOrcadRemote({ conn: context.connection, host: context.host }, probe)
+  const output = await execOrcadRemote(
+    { conn: context.connection, host: context.host, signal },
+    probe
+  )
   const newline = output.indexOf('\n')
   if (newline === -1) {
     return null
@@ -147,7 +132,8 @@ async function readActiveSlotBoundPort(
   if (!input.environment.orcadDeployment) {
     return null
   }
-  const context = await resolveOrcadRemoteContext(input.target, input.connection)
+  const { signal } = input
+  const context = await resolveOrcadRemoteContext(input.target, input.connection, signal)
   if (options?.refreshSshAuthSock) {
     await refreshManagedOrcadSshAuthSock(context)
   }
@@ -158,7 +144,7 @@ async function readActiveSlotBoundPort(
   const remoteInstallDir = managedOrcadInstallDir(context, active)
   // Prefer the active slot's live runtime metadata so a restarted server or stale readiness never pins an obsolete port.
   try {
-    const livePort = await readLiveRuntimeMetadataPort(context, remoteInstallDir)
+    const livePort = await readLiveRuntimeMetadataPort(context, remoteInstallDir, signal)
     if (livePort !== null) {
       return livePort
     }
@@ -169,7 +155,8 @@ async function readActiveSlotBoundPort(
     conn: context.connection,
     host: context.host,
     remoteHome: context.remoteHome,
-    remoteInstallDir
+    remoteInstallDir,
+    signal
   })
   return readiness ? orcadBoundPort(readiness) : null
 }

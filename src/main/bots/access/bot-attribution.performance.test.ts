@@ -3,13 +3,9 @@
 // serves every message a turn took; a search per message re-read every submission for each one, and
 // a turn a bot request opened checked its messages for a paired device's stamp twice.
 import { describe, expect, it } from 'vitest'
-import type {
-  AgentJournalItemBody,
-  AgentJournalRenderItem,
-  AgentJournalSubmission
-} from '../../../shared/agent-session/journal/agent-session-journal-types'
-import type { AgentJournalTypedBy } from '../../../shared/agent-session/journal/agent-journal-typed-by'
-import { OWNER_ACTS_FOR } from '../../../shared/bots/access/bot-acts-for'
+import type { AgentJournalItemBody, AgentJournalRenderItem, AgentJournalSubmission } from '#shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalTypedBy } from '#shared/agent-session/journal/agent-journal-typed-by'
+import { OWNER_ACTS_FOR } from '#shared/bots/access/bot-acts-for'
 import { journalSubmission, APIMES_STUDIO_SEND } from '../chats/bot-journal-submission.test-fixture'
 import { readBotActingTurn, type BotActingTurnLookups } from './bot-request-asker'
 

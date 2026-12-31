@@ -1,14 +1,8 @@
-import type { SessionSocket } from '../peer-session'
-import { encrypt } from '../../../../../shared/remote-runtime/e2ee/node/e2ee-crypto'
+import { encrypt } from '#shared/remote-runtime/e2ee/node/e2ee-crypto'
 import type { MobileE2EEDesktopOutboundOwner } from './mobile-e2ee-desktop-outbound-owner'
-import {
-  isLegacyMobileE2EEBinaryPayloadWithinLimit,
-  isMobileE2EETextPayloadWithinLimit,
-  mobileE2EEReplyMethod,
-  resolveMobileE2EEReplyMethod,
-  type MobileE2EEOutboundBudgetClose
-} from './mobile-e2ee-outbound-admission'
+import { isLegacyMobileE2EEBinaryPayloadWithinLimit, isMobileE2EETextPayloadWithinLimit, mobileE2EEReplyMethod, resolveMobileE2EEReplyMethod, type MobileE2EEOutboundBudgetClose } from './mobile-e2ee-outbound-admission'
 import type { RpcBinarySender } from '../../transports/rpc-binary-sender'
+import type { SessionSocket } from '../peer-session'
 
 /** Reply senders for one legacy-framed request. */
 export function createLegacyReplySenders(args: {

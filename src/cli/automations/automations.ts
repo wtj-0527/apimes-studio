@@ -1,81 +1,32 @@
-import type {
-  Automation,
-  AutomationUpdateInput
-} from '../../shared/automations/automation-definition'
-import { connectorPlanSavedNote } from '../../shared/bot-event-sources'
-import type { AutomationRun } from '../../shared/automations/history/automation-run'
+import type { AutomationUpdateInput } from '../../shared/automations/automation-definition'
 import type { WorkspaceRunContext } from '../../shared/work-items/task-source-context'
 import type { CommandHandler } from '../dispatch/dispatch'
-import {
-  formatAutomationList,
-  formatAutomationRemoved,
-  formatAutomationRun,
-  formatAutomationShow,
-  printAutomationResult,
-  type AutomationListPayload,
-  type AutomationShowPayload
-} from './automation-format'
+import { formatAutomationList, formatAutomationRemoved, formatAutomationRun, formatAutomationShow, printAutomationResult, type AutomationShowPayload } from './automation-format'
 import { formatAutomationRuns, formatAutomationRunsPage } from './automation-runs-format'
 import { printResult } from '../output/command-result-output'
-import {
-  getOptionalNonNegativeIntegerFlag,
-  getOptionalPromptFlag,
-  getOptionalStringFlag,
-  getPresentStringFlag,
-  getPromptFlag,
-  getRequiredStringFlag
-} from '../arguments/flags'
+import { getOptionalNonNegativeIntegerFlag, getOptionalPromptFlag, getOptionalStringFlag, getPresentStringFlag, getPromptFlag, getRequiredStringFlag } from '../arguments/flags'
 import { getOptionalPositiveIntegerValueFlag } from '../orchestration/numeric-flags'
-import {
-  createRepoAutomation,
-  resolveAutomationDestination,
-  type AutomationCreateParams
-} from './automation-destination'
-import {
-  AUTOMATION_RUNS_PAGE_SIZE,
-  automationRunsRpc,
-  readAllAutomationRuns,
-  readAutomationRunsPage
-} from './automation-runs-paging'
+import { createRepoAutomation, resolveAutomationDestination, type AutomationCreateParams } from './automation-destination'
+import { AUTOMATION_RUNS_PAGE_SIZE, automationRunsRpc, readAllAutomationRuns, readAutomationRunsPage } from './automation-runs-paging'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { resolveCurrentWorktreeSelector } from '../workspace-selection/workspace-selector'
 import { getExplicitTarget } from './automation-target-flags'
-import {
-  getBaseBranchFlag,
-  getEnabledFlag,
-  getOptionalProviderFlag,
-  getProviderFlag,
-  getReuseSessionFlag,
-  getScheduleFlag,
-  getSourceContextFlag,
-  getWorkspaceModeFlag
-} from './automation-handler-flags'
+import { getBaseBranchFlag, getEnabledFlag, getOptionalProviderFlag, getProviderFlag, getReuseSessionFlag, getScheduleFlag, getSourceContextFlag, getWorkspaceModeFlag } from './automation-handler-flags'
 import { getExtraAgentArgsFlag } from './automation-extra-agent-args-flag'
 import { getPrecheckFlag, readPrecheckFlags, resolvePrecheck } from './automation-precheck-flag'
 import { assertAutomationFieldsSupported } from './automation-host-support'
 import { assertAutomationSetupMode, getAutomationSetupFlag } from './automation-setup-flag'
 import { getTimezoneFlags } from './automation-timezone-flag'
 import { AUTOMATION_RUN_CANCEL_HANDLERS } from './automation-run-cancel-cli'
-import {
-  createBotAutomation,
-  editedBotTarget,
-  editNeedsBot,
-  getBotAgentSetupEdit,
-  getBotTargetEditFlags,
-  getBotTargetFlags
-} from './automation-bot-create'
-import { findBot } from '../bots/bot'
+import { createBotAutomation, editedBotTarget, editNeedsBot, getBotAgentSetupEdit, getBotTargetEditFlags, getBotTargetFlags } from './automation-bot-create'
+import { findBot } from '../bots/bot-client'
 import { writeStdoutLine } from '../output/stdout-line'
 import { printSavedAutomation } from '../webhooks/webhooks'
-import {
-  AUTOMATION_EVENT_TRIGGER_HANDLERS,
-  getCreateScheduleFlag,
-  getEventTriggersFlag,
-  withWontFire
-} from './automation-event-triggers-cli'
+import { AUTOMATION_EVENT_TRIGGER_HANDLERS, getCreateScheduleFlag, getEventTriggersFlag, withWontFire } from './automation-event-triggers-cli'
 import { callerChat } from './automation-caller-chat'
 import { getOnceFlags } from './automation-once-flag'
 import { watchPrCreateFlags } from './automation-watch-pr'
+import { connectorPlanSavedNote } from '../../shared/bot-event-sources'
 
 type AutomationUpdateParams = AutomationUpdateInput & {
   repo?: string
@@ -106,7 +57,7 @@ async function resolveAutomationMutationState(
   client: Parameters<CommandHandler>[0]['client'],
   id: string
 ): Promise<AutomationShowPayload> {
-  const result = await client.call<AutomationShowPayload>('automation.show', { id })
+  const result = await client.call('automation.show', { id })
   return result.result
 }
 
@@ -114,11 +65,11 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
   ...AUTOMATION_EVENT_TRIGGER_HANDLERS,
   ...AUTOMATION_RUN_CANCEL_HANDLERS,
   'automations list': async ({ client, json }) => {
-    const listed = await client.call<AutomationListPayload>('automation.list')
+    const listed = await client.call('automation.list')
     printAutomationResult(await withWontFire(client, listed), json, formatAutomationList)
   },
   'automations show': async ({ flags, client, json }) => {
-    const result = await client.call<AutomationShowPayload>('automation.show', {
+    const result = await client.call('automation.show', {
       id: getRequiredStringFlag(flags, 'id')
     })
     printAutomationResult(result, json, formatAutomationShow)
@@ -226,7 +177,7 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
     const bot = editedBotTarget(current, botEdits, agentEdit, liveBot)
     // Owner fencing covers the source host; moves must fence the destination too.
     const destination = await resolveAutomationDestination(client, target)
-    const result = await client.call<{ automation: Automation }>('automation.update', {
+    const result = await client.call('automation.update', {
       id,
       ...(expectedOwner ? { expectedOwner } : {}),
       ...(destination ? { destination } : {}),
@@ -251,7 +202,7 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
   'automations remove': async ({ flags, client, json }) => {
     const id = getRequiredStringFlag(flags, 'id')
     const { owner: expectedOwner } = await resolveAutomationMutationState(client, id)
-    const result = await client.call<{ removed: boolean; id: string }>('automation.delete', {
+    const result = await client.call('automation.delete', {
       id,
       ...(expectedOwner ? { expectedOwner } : {})
     })
@@ -260,7 +211,7 @@ export const AUTOMATION_HANDLERS: Record<string, CommandHandler> = {
   'automations run': async ({ flags, client, json }) => {
     const id = getRequiredStringFlag(flags, 'id')
     const { owner: expectedOwner } = await resolveAutomationMutationState(client, id)
-    const result = await client.call<{ run: AutomationRun }>('automation.runNow', {
+    const result = await client.call('automation.runNow', {
       id,
       ...(expectedOwner ? { expectedOwner } : {}),
       ...(client.isRemote ? {} : callerChat())

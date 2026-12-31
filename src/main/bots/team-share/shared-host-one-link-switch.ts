@@ -1,9 +1,6 @@
-import { APIMES_STUDIO_CLOUD_SHARED_HOST_ONE_LINK_FLAG } from '../../../shared/orca-profiles/orca-cloud-capabilities'
-import { unshippedTestSwitchOn } from '../../../shared/app-lifecycle/unshipped-test-switch'
-import {
-  isActiveCloudFlagOn,
-  onTeamCapabilitiesInvalidated
-} from '../../orca-profiles/cloud-auth/active-team-capabilities'
+import { APIMES_STUDIO_CLOUD_SHARED_HOST_ONE_LINK_FLAG } from '#shared/orca-profiles/orca-cloud-capabilities'
+import { unshippedTestSwitchOn } from '#shared/app-lifecycle/unshipped-test-switch'
+import { isActiveCloudFlagOn, onTeamCapabilitiesInvalidated } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 
 export const SHARED_HOST_ONE_LINK_TEST_SWITCH = 'APIMES_STUDIO_TEST_SHARED_HOST_ONE_LINK'
 

@@ -1,14 +1,8 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import {
-  APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV,
-  APIMES_STUDIO_SCRUB_SAFE_PANE_ENV
-} from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV, APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '#shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 import { runProcess } from '@orca/process-host'
-import {
-  getOpenCodeCliCapabilities,
-  type OpenCodeCliCapabilities
-} from '../../../shared/agent-launch/startup/opencode-cli-version'
+import { getOpenCodeCliCapabilities, type OpenCodeCliCapabilities } from '#shared/agent-launch/startup/opencode-cli-version'
 
 export type OpenCodeCliVersionProbe = {
   executablePath: string

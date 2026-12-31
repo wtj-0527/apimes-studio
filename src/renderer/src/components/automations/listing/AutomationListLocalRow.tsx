@@ -1,38 +1,18 @@
-import { automationMenuMode } from './automation-list-view'
 import { automationCadenceLabel, automationNextRunDisplay } from '../details/automation-when-label'
 import { useBots } from '@/lib/bot-catalog'
 import { automationWebhookUrlCopy } from '@/components/bots/webhooks/automation-webhook-url'
 import { automationTargetLabel } from '../authoring/automation-bot-target-label'
 import { automationAgentLabel, runsOnChatAgent } from '../authoring/automation-bot-runs-in-chat'
 import { AutomationWontFireMark } from '../details/AutomationWontFireNote'
-import {
-  capturedAutomationOwner,
-  type AutomationCapturedOwner,
-  type AutomationRowAction
-} from '../hosts/automation-captured-owner'
+import { capturedAutomationOwner, type AutomationCapturedOwner, type AutomationRowAction } from '../hosts/automation-captured-owner'
 import type { RuntimeEnvironmentSshBucket } from '../../../store/slices/ssh/runtime-environment-ssh'
 import React from 'react'
-import {
-  Link,
-  MessageSquare,
-  MoreHorizontal,
-  Pause,
-  Pencil,
-  Play,
-  ShieldCheck,
-  Trash2
-} from 'lucide-react'
+import { Link, MessageSquare, MoreHorizontal, Pause, Pencil, Play, ShieldCheck, Trash2 } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { MenuItem, MenuRunItem, MenuSeparator } from './AutomationListRowContextMenuItems'
 import { pendingAutomationSetupReviewFromSummary } from '../authoring/automation-setup-review'
 import type { SetupTrustMismatch } from '../../../../../shared/worktree/create-types'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { preloadAutomationsEditorDialog } from '../LazyAutomationsPageEditorDialog'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -53,19 +33,13 @@ import { automationProjectName, type AutomationListRow } from './automation-list
 import { formatAutomationUsageSummary } from '../runs/automation-usage-model'
 import { automationsTableGridClass } from './automations-table-layout'
 import { automationRowHostLabel } from './automation-list-host'
-import {
-  LIST_TABLE_ROW_CLASS,
-  LIST_TABLE_ROW_SELECTED_CLASS,
-  LIST_TABLE_STICKY_ROW_CELL_CLASS
-} from '@/lib/list-interaction/list-table-layout'
-import {
-  isPortaledRowMenuClick,
-  isRowActivationKey
-} from '@/lib/list-interaction/list-row-interaction'
+import { LIST_TABLE_ROW_CLASS, LIST_TABLE_ROW_SELECTED_CLASS, LIST_TABLE_STICKY_ROW_CELL_CLASS } from '@/lib/list-interaction/list-table-layout'
+import { isPortaledRowMenuClick, isRowActivationKey } from '@/lib/list-interaction/list-row-interaction'
 import { AutomationListNextRunCell } from './AutomationListNextRunCell'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { wslMovedProjectForAutomation } from '@/store/repos/wsl-moved-projects'
+import { automationMenuMode } from './automation-list-view'
 
 export type AutomationListLocalRowProps = {
   row: AutomationListRow
@@ -155,7 +129,7 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
     : (automationProjectName(automation, automationRepo, repoMap, !!needsMigration?.(row)) ??
       t('auto.components.automations.AutomationsPage.13118faadf', 'Unknown project'))
   const scheduleLabel = automationCadenceLabel(automation, t, intlLocale)
-  const nextRun = automationNextRunDisplay(automation, relativeNow, t, intlLocale)
+  const nextRun = automationNextRunDisplay(automation, relativeNow, t, intlLocale, row.pausedBot)
   const nextRunTitle =
     !automation.once && nextRun.scheduledAt
       ? formatAutomationDateTime(nextRun.scheduledAt, t, intlLocale)
@@ -316,7 +290,7 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
             </span>
           ) : null}
           <AutomationListNextRunCell
-            enabled={automation.enabled}
+            enabled={automation.enabled && !row.pausedBot}
             nextRunLabel={nextRun.label}
             nextRunTitle={nextRunTitle}
             wrapTime={automation.once?.by !== undefined}

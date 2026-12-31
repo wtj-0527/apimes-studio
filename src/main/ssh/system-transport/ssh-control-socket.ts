@@ -57,6 +57,7 @@ export function getControlSocketPath(
       configHost: target.configHost || '',
       host: target.host || '',
       port: target.port || 22,
+      portPinned: target.portPinned,
       user: target.username || '',
       proxyCommand: target.proxyCommand || '',
       jumpHost: target.jumpHost || '',

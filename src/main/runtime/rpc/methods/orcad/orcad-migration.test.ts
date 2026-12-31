@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '../../../../../shared/orcad-migration/orcad-migration-manifest-validation'
-import type { OrcadMigrationManifest } from '../../../../../shared/orcad-migration/orcad-migration-manifest'
+import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '#shared/orcad-migration/orcad-migration-manifest-validation'
+import type { OrcadMigrationManifest } from '#shared/orcad-migration/orcad-migration-manifest'
 import { computeOrcadMigrationManifestSha256 } from '../../../../orcad/migration/orcad-migration-manifest-digest'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import { eraseRpcMethods, isStreamingMethod, type RpcContext } from '../../core'

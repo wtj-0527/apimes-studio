@@ -1,9 +1,5 @@
-import {
-  APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
-  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
-  APIMES_DAEMON_RUNTIMES_DIRNAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME, APIMES_DAEMON_RUNTIMES_DIRNAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 

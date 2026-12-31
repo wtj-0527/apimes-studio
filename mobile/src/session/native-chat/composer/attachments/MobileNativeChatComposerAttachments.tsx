@@ -1,13 +1,11 @@
 import type { MobileNativeChatImageSource } from '../../visual/mobile-native-chat-image-preview'
 import { useMobileComposerImagePreview } from './use-mobile-composer-image-preview'
 import type { Translate } from '../../../../i18n/mobile-i18n'
+import { shouldContainCoverThumbnail } from '../../../../../../src/shared/file-preview/image-thumbnail-fit'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native'
-import { AlertCircle, Image as ImageIcon, X } from '../../../../components/icons/app-icons'
-import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-type-icon'
-import { splitChatFileName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
-import { MiddleEllipsisText } from '../../../../components/text/MiddleEllipsisText'
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { Image as ImageIcon, X, AlertCircle } from '../../../../components/icons/app-icons'
 import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -16,10 +14,13 @@ import type { PendingNativeChatImage } from './mobile-native-chat-image-attachme
 import type { PendingNativeChatFile } from './mobile-native-chat-file-attachment'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { MobileNativeChatRowOverlaysContext } from '../../transcript/message-actions/mobile-native-chat-row-overlays'
-import { createElement, useContext, useState } from 'react'
+import { useContext, useState, createElement } from 'react'
 import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
 import { chatTextAttachmentName } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
+import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-type-icon'
+import { splitChatFileName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
+import { MiddleEllipsisText } from '../../../../components/text/MiddleEllipsisText'
 import { composerAttachmentStylesSheet } from './composer-attachment-styles'
 
 function composerFileMeta(
@@ -59,7 +60,11 @@ function ComposerImageThumb({
   const styles = useThemedStyles(composerAttachmentStylesSheet)
   const t = useMobileTranslation()
   const { uri, loading, onError } = useMobileComposerImagePreview(image, imageSource)
+  const [containedUri, setContainedUri] = useState<string | null>(null)
   const label = imageLabel(image.path, t)
+  const fit = containedUri === uri ? 'contain' : 'cover'
+  const onSize = (width: number, height: number) =>
+    setContainedUri(shouldContainCoverThumbnail(width, height) ? uri : null)
 
   return (
     <View style={styles.thumb}>
@@ -71,7 +76,29 @@ function ComposerImageThumb({
           accessibilityHint={t('chat.nativeChatProse.openImageHint', 'Opens the image full size')}
           onPress={() => onOpen(uri, label)}
         >
-          <Image source={{ uri }} style={styles.thumbImage} resizeMode="cover" onError={onError} />
+          {Platform.OS === 'web' ? (
+            // React Native Web forwards the load event after decode, when its target can be null.
+            <img
+              src={uri}
+              alt=""
+              draggable={false}
+              style={{ width: '100%', height: '100%', objectFit: fit, pointerEvents: 'none' }}
+              onLoad={({ currentTarget }) =>
+                onSize(currentTarget.naturalWidth, currentTarget.naturalHeight)
+              }
+              onError={onError}
+            />
+          ) : (
+            <Image
+              source={{ uri }}
+              style={styles.thumbImage}
+              resizeMode={fit}
+              onLoad={({ nativeEvent: { source } }) =>
+                onSize(source?.width ?? 0, source?.height ?? 0)
+              }
+              onError={onError}
+            />
+          )}
         </Pressable>
       ) : (
         <View style={styles.thumbFallback} accessible accessibilityLabel={label}>

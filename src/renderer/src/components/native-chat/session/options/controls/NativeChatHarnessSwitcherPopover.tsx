@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { withApimesModelPicker } from './apimes/ApimesModelPicker'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { agentCliProductName } from '@/components/agent-cli-update/agent-cli-product-name'
+import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
 import { forgetHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
@@ -8,44 +10,22 @@ import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useRuntimeHostStatusViewSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { isAgentCliUpdateAgent } from '../../../../../../../shared/agent-launch/installation/agent-cli-update'
 import { isRemoteServerOlderThanClientVersion } from '../../../../../../../shared/remote-runtime/host-updates/remote-server-version-skew'
-import {
-  AgentLaunchPickerDropdown,
-  type AgentLaunchPickerDropdownPick
-} from '../../../../agent/AgentLaunchPickerDropdown'
+import { AgentLaunchPickerDropdown, type AgentLaunchPickerDropdownPick } from '../../../../agent/AgentLaunchPickerDropdown'
 import { retryAgentPickerCatalog } from '../../../../agent/agent-launch-picker-acquisition'
 import { useAgentPickerDraftScope } from '../../../../agent/agent-launch-picker-drafts'
 import { agentLaunchSetupShownChoices } from '../../../../agent/agent-launch-setup-state'
 import { agentPickerOpeningAgent } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import { isTuiAgent } from '../../../../../../../shared/agent-launch/catalog/tui-agent-config'
-import {
-  codexChatPickDefaults,
-  codexLiveSwitchDefaults,
-  type AgentPickerEntry
-} from '../../../../../../../shared/agent-launch/picker/agent-launch-picker'
+import { codexChatPickDefaults, codexLiveSwitchDefaults, type AgentPickerEntry } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker'
 import { agentPickerEffectiveChoices } from '../../../../../../../shared/agent-launch/picker/agent-launch-picker-effective-choices'
-import type {
-  SessionOptionDescriptor,
-  SessionOptionsCliUpdate,
-  SessionOptionValue
-} from '../../../../../../../shared/native-chat/input/native-chat-session-options'
-import {
-  sessionOptionsCliUpdateFromView,
-  useNativeChatCliUpdate
-} from '../../../host-access/native-chat-cli-update'
+import type { SessionOptionDescriptor, SessionOptionsCliUpdate, SessionOptionValue } from '../../../../../../../shared/native-chat/input/native-chat-session-options'
+import { sessionOptionsCliUpdateFromView, useNativeChatCliUpdate } from '../../../host-access/native-chat-cli-update'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { HarnessPendingSwitchNotice } from './HarnessPendingSwitchNotice'
-import {
-  NativeChatModelCliUpdatePrompt,
-  resolveModelCliUpdatePrompt
-} from './NativeChatModelCliUpdatePrompt'
+import { NativeChatModelCliUpdatePrompt, resolveModelCliUpdatePrompt } from './NativeChatModelCliUpdatePrompt'
 import { useHarnessSwitcherEntries } from './use-harness-switcher-entries'
-import {
-  buildHarnessSwitcherChatEntries,
-  harnessSwitcherValue,
-  liveHarnessPick,
-  switchModelLabel,
-  switchOptionsFromChoices
-} from './native-chat-harness-switcher-options'
+import { buildHarnessSwitcherChatEntries, harnessSwitcherValue, liveHarnessPick, switchModelLabel, switchOptionsFromChoices } from './native-chat-harness-switcher-options'
+import { withApimesModelPicker } from './apimes/ApimesModelPicker'
 
 type Agent = AgentPickerEntry['agent']
 
@@ -101,6 +81,40 @@ type NativeChatHarnessSwitcherPopoverProps = {
   /** APIMes: the model picker (ApimesModelPicker) shows why the model is locked and its action. */
   modelReason: string | null
   onAction: (descriptor: SessionOptionDescriptor) => void
+}
+
+function ClaudeUpdateSettingsButton({
+  target,
+  onClose
+}: {
+  target: NonNullable<NativeChatHarnessSwitchControl['target']>
+  onClose: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const settings = openAgentSettingsAction(target, t)
+  const product = agentCliProductName('claude', t)
+  return (
+    <Button
+      type="button"
+      variant="ghost-muted-inset"
+      size="xs"
+      className="h-auto min-h-6 w-full flex-wrap justify-between text-left whitespace-normal"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.stopPropagation()
+        }
+      }}
+      onClick={() => {
+        onClose()
+        settings.onClick()
+      }}
+    >
+      <span>
+        {product} · {t('agentCliUpdate.updateAvailable', 'Update available')}
+      </span>
+      <span className="text-foreground">{settings.label}</span>
+    </Button>
+  )
 }
 
 function HarnessSwitcherBody({
@@ -239,6 +253,12 @@ function HarnessSwitcherBody({
     () => resolveModelCliUpdatePrompt(displayedCliUpdate, listedModelIds, searchQuery),
     [displayedCliUpdate, listedModelIds, searchQuery]
   )
+  const showUpdateSettings =
+    !unavailable &&
+    !searchQuery.trim() &&
+    paneCliUpdateView?.update?.agent === 'claude' &&
+    paneCliUpdateView.update.runnable &&
+    !paneCliUpdateView.run
   const value = useMemo(
     () => harnessSwitcherValue(pickedTargetSelection, activeAgent, live),
     [pickedTargetSelection, activeAgent, live]
@@ -297,10 +317,10 @@ function HarnessSwitcherBody({
     const writes = liveHarnessPick(picked, live, entry, modelPicked)
     const apply = () => writes.forEach(([row, next]) => onSetOption(row, next))
     const switched = harnessSwitch.switchTo(agent)
-    // Nothing staged: apply now so the picker never shows a gap; the host clear still runs.
-    if (harnessSwitch.targetSelection && !harnessSwitch.pickedTargetSelection) {
+    // Nothing staged: apply now, even before the chat can switch agents; the host clear still runs.
+    if (!harnessSwitch.pickedTargetSelection && !harnessSwitch.clearingPick) {
       apply()
-      lastSwitch.current = switched
+      lastSwitch.current = Promise.resolve(true)
       return
     }
     // Applied once the pick is saved, so a refused one changes nothing.
@@ -338,6 +358,8 @@ function HarnessSwitcherBody({
             cliUpdate={displayedCliUpdate}
             density="switcher"
           />
+        ) : target && showUpdateSettings ? (
+          <ClaudeUpdateSettingsButton target={target} onClose={onClose} />
         ) : null
       }
       onPick={pick}

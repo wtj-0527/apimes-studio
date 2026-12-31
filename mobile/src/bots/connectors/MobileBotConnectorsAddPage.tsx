@@ -1,10 +1,4 @@
 // Connectors › Add a connector: what Connectors knows of the bot, as the Add page's options.
-import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
-import {
-  connectorClosed,
-  connectorHeldLine,
-  MobileConnectorAccessLine
-} from './MobileConnectorAccessLine'
 import type { ReactNode } from 'react'
 import { botLinearWorkspaces, botSlackApps } from '../../../../src/shared/bot-types'
 import { isBotAppTool } from '../../../../src/shared/bots/connectors/bot-connector-entries'
@@ -18,6 +12,12 @@ import type { useBotToolsPage } from '../tools/use-bot-tools-page'
 import { openGitHubLink } from './connector-link'
 import type { ConnectorPage } from './connector-pages'
 import { MobileBotAddConnector } from './MobileBotAddConnector'
+import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
+import {
+  connectorClosed,
+  connectorHeldLine,
+  MobileConnectorAccessLine
+} from './MobileConnectorAccessLine'
 
 export function MobileBotConnectorsAddPage(props: {
   client: RpcClient | null
@@ -48,8 +48,13 @@ export function MobileBotConnectorsAddPage(props: {
   const appTools = (props.tools.tools?.own ?? []).filter(isBotAppTool)
   const setUpSlack = (teamId: string | undefined) =>
     props.setPage({ kind: 'slack-setup', teamId, from: props.page })
+  // Linear and GitHub sign in as the owner, so a teammate can't add them.
+  const setUpLinear = props.bot.shareViewer
+    ? undefined
+    : () => props.setPage({ kind: 'linear-setup', workspaceId: undefined, from: props.page })
   const askInChat = props.onAskInChat
-  const installUrl = props.githubInstallUrl
+  const teammate = Boolean(props.bot.shareViewer)
+  const installUrl = teammate ? null : props.githubInstallUrl
   return (
     <MobileBotAddConnector
       botName={props.bot.name}
@@ -80,16 +85,18 @@ export function MobileBotConnectorsAddPage(props: {
           ...(installUrl ? { addAnother: () => openGitHubLink(installUrl) } : {}),
           ...(closed || held
             ? { held }
-            : { add: () => props.setPage({ kind: 'github-setup', from: props.page }) }),
+            : {
+                add: teammate
+                  ? undefined
+                  : () => props.setPage({ kind: 'github-setup', from: props.page })
+              }),
           manage: list
         },
         {
           id: 'linear',
           added: botLinearWorkspaces(props.bot).length > 0,
-          addAnother: () =>
-            props.setPage({ kind: 'linear-setup', workspaceId: undefined, from: props.page }),
-          add: () =>
-            props.setPage({ kind: 'linear-setup', workspaceId: undefined, from: props.page }),
+          addAnother: setUpLinear,
+          add: setUpLinear,
           manage: list
         },
         {

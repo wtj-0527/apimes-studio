@@ -1,4 +1,4 @@
-import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { callAbortableRuntimeEnvironment } from '../../../runtime/rpc/calls/abortable-runtime-environment-call'
 import { unwrapRuntimeRpcResult } from '../../../runtime/rpc/calls/runtime-rpc-result'
 import type { PreloadApi } from '../../../../../preload/api-types'
@@ -6,35 +6,17 @@ import type { SearchResult } from '../../../../../shared/file-search/code-search
 import { assertFileMutationOwnershipCapability } from '../../../../../shared/file-write/file-mutation-ownership'
 import type { DirEntry } from '../../../../../shared/file-listing/directory-entry'
 import type { RuntimeRpcResponse } from '../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import { toRuntimeWorktreeSelector } from '../../../runtime/rpc/targets/runtime-worktree-selector'
 import { createWebFileMutationMethods } from './web-file-mutation-methods'
 import { createWebRuntimeFilePreviewGrant } from './web-media-preview-grant'
 import { RUNTIME_CONNECTION_CHANGED_MESSAGE } from '../../runtime/client/web-runtime-request-registry'
-import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
-import type {
-  WebRuntimeEnvelopeCaller,
-  WebRuntimeResultCaller
-} from '../../runtime/client/web-runtime-calls'
-import {
-  getClientForEnvironment,
-  requireActiveEnvironment,
-  requireActiveEnvironmentOrNull,
-  runtimeCallQueuePool,
-  updateEnvironmentFromResponse,
-  webRuntimeState
-} from '../../runtime/client/web-runtime-session'
-import {
-  isMissingPathError,
-  resolveRuntimeFilePath
-} from '../workspaces/web-runtime-worktree-catalog'
+import { callRuntimeResult, type WebRuntimeEnvelopeCaller, type WebRuntimeResultCaller } from '../../runtime/client/web-runtime-calls'
+import { getClientForEnvironment, requireActiveEnvironment, requireActiveEnvironmentOrNull, runtimeCallQueuePool, updateEnvironmentFromResponse, webRuntimeState } from '../../runtime/client/web-runtime-session'
+import { isMissingPathError, resolveRuntimeFilePath } from '../workspaces/web-runtime-worktree-catalog'
 import { noopUnsubscribe } from '../web-storage'
-import {
-  abortWebAgentSessionAttachmentUpload,
-  onWebAgentSessionAttachmentUploadProgress,
-  uploadBrowserFilesToWebAgentSessionAttachments
-} from '../agents/web-agent-session-attachment-upload'
+import { abortWebAgentSessionAttachmentUpload, onWebAgentSessionAttachmentUploadProgress, uploadBrowserFilesToWebAgentSessionAttachments } from '../agents/web-agent-session-attachment-upload'
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 
 export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
   const searches = new Map<string, AbortController>()
@@ -61,10 +43,13 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     },
     readDir: async ({ dirPath }) => {
       const file = await resolveRuntimeFilePath(dirPath)
-      return callRuntimeResult<DirEntry[]>('files.readDir', {
-        worktree: toRuntimeWorktreeSelector(file.worktree.id),
-        relativePath: file.relativePath
-      })
+      return callRuntimeResult<Extract<RpcResultByMethod['files.readDir'], DirEntry[]>>(
+        'files.readDir',
+        {
+          worktree: toRuntimeWorktreeSelector(file.worktree.id),
+          relativePath: file.relativePath
+        }
+      )
     },
     grantRuntimeFilePreview,
     // Never minted here, so no viewer asks.
@@ -140,14 +125,10 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     },
     listFiles: async ({ rootPath, excludePaths }) => {
       const file = await resolveRuntimeFilePath(rootPath)
-      const result = await callRuntimeResult<{ files: { relativePath: string }[] }>(
-        'files.listAll',
-        {
-          worktree: toRuntimeWorktreeSelector(file.worktree.id),
-          excludePaths
-        }
-      )
-      return result.files.map((entry) => entry.relativePath)
+      return callRuntimeResult('files.listAll', {
+        worktree: toRuntimeWorktreeSelector(file.worktree.id),
+        excludePaths
+      })
     },
     cancelListFiles: async () => {
       // Runtime RPC owns its timeout; no host-side search cancellation exists here.
@@ -265,7 +246,7 @@ export function captureWebFileMutationSession(): {
       ),
     assertMutationSupported: async ({ pinConnection }) => {
       const epochBeforeProbe = client.connectionEpoch
-      const status = await callBoundRuntimeResult<RuntimeStatus>('status.get', undefined, 15_000)
+      const status = await callBoundRuntimeResult('status.get', undefined, 15_000)
       assertFileMutationOwnershipCapability(status)
       if (!pinConnection) {
         return status.capabilities ?? []
@@ -280,7 +261,7 @@ export function captureWebFileMutationSession(): {
     callRuntimeResult: callBoundRuntimeResult,
     getSshState: async (targetId) =>
       (
-        await callBoundRuntimeResult<{ state: SshConnectionState | null }>('ssh.getState', {
+        await callBoundRuntimeResult('ssh.getState', {
           targetId
         })
       ).state

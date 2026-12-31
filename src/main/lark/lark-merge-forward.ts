@@ -1,17 +1,8 @@
 // Expands inbound Feishu/Lark merge_forward messages into bounded forwarded context and child attachments.
-import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
-import { botMemberSource } from '../../shared/bot-types'
-import type { ConnectorContextItem } from '../../shared/connectors/connector-cloud-contract'
-import {
-  formatInboundPromptWithAttachments,
-  type InboundAttachmentItem
-} from '../external-conversations/connector-inbound-attachments'
-import {
-  listLarkMessageAttachments,
-  mapLarkDownloadError,
-  prepareLarkInboundMessage,
-  type LarkAttachmentSource
-} from './lark-attachments'
+import { botMemberSource } from '#shared/bot-types'
+import type { ConnectorContextItem } from '#shared/connectors/connector-cloud-contract'
+import { formatInboundPromptWithAttachments, type InboundAttachmentItem } from '../external-conversations/connector-inbound-attachments'
+import { listLarkMessageAttachments, mapLarkDownloadError, prepareLarkInboundMessage, type LarkAttachmentSource } from './lark-attachments'
 import { replyLarkNote } from './lark-bridge-delivery'
 import { LarkApiError } from './lark-http-transport'
 import { formatLarkListedMessage } from './lark-message-text'
@@ -20,6 +11,7 @@ import type { LarkListedMessage, LarkRestClient } from './lark-rest-client'
 import type { LarkRoutedMessage } from './lark-router-types'
 import type { LarkStateStore } from './lark-state-store'
 import { clipTopicText } from './lark-topic-history'
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 
 export const MAX_FORWARD_CHILDREN = 50
 export const MAX_FORWARD_MESSAGE_CHARS = 2_000

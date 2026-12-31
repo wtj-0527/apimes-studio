@@ -1,18 +1,19 @@
-import { updatePreferencePatch } from './update-preference-patch'
 import { defineMethod } from '../../core'
 import {
-  runRemoteUpdateCard,
   checkRemoteServerUpdater,
   downloadRemoteServerUpdater,
   getRemoteServerUpdaterSnapshot,
-  installRemoteServerUpdater
+  installRemoteServerUpdater,
+  runRemoteUpdateCard
 } from '../../../hosts/management/remote-server-updater'
 import {
-  UpdaterPreferencesParams,
   UpdaterCheckParams,
-  UpdaterInstallParams
-} from '../../../../../shared/rpc-contract/updater/updater-params'
+  UpdaterInstallParams,
+  UpdaterPreferencesParams
+} from '#shared/rpc-contract/updater/updater-params'
 import { readUpdateRestartImpact } from '../../../hosts/management/update-restart-impact'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { updatePreferencePatch } from './update-preference-patch'
 
 export const UPDATER_METHODS = [
   defineMethod({
@@ -22,7 +23,8 @@ export const UPDATER_METHODS = [
     // Phones gate their Orca update sheet on updater.mobile.v1.
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: null,
-    handler: (_params, { runtime }) => getRemoteServerUpdaterSnapshot(runtime.getRuntimeId())
+    handler: (_params, { runtime }): Promise<RpcResultByMethod['updater.getStatus']> =>
+      getRemoteServerUpdaterSnapshot(runtime.parts.host.getRuntimeId())
   }),
   defineMethod({
     name: 'updater.check',
@@ -30,10 +32,10 @@ export const UPDATER_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: UpdaterCheckParams,
-    handler: (params, { runtime }) =>
+    handler: (params, { runtime }): Promise<RpcResultByMethod['updater.check']> =>
       params.card
-        ? runRemoteUpdateCard(runtime.getRuntimeId(), params.card)
-        : checkRemoteServerUpdater(runtime.getRuntimeId(), params)
+        ? runRemoteUpdateCard(runtime.parts.host.getRuntimeId(), params.card)
+        : checkRemoteServerUpdater(runtime.parts.host.getRuntimeId(), params)
   }),
   defineMethod({
     name: 'updater.setPreference',
@@ -60,7 +62,8 @@ export const UPDATER_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: null,
-    handler: (_params, { runtime }) => downloadRemoteServerUpdater(runtime.getRuntimeId())
+    handler: (_params, { runtime }): Promise<RpcResultByMethod['updater.download']> =>
+      downloadRemoteServerUpdater(runtime.parts.host.getRuntimeId())
   }),
   defineMethod({
     name: 'updater.install',
@@ -68,7 +71,8 @@ export const UPDATER_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: 'refused' },
     params: UpdaterInstallParams,
-    handler: (params, { runtime }) => installRemoteServerUpdater(runtime.getRuntimeId(), params)
+    handler: (params, { runtime }): Promise<RpcResultByMethod['updater.install']> =>
+      installRemoteServerUpdater(runtime.parts.host.getRuntimeId(), params)
   }),
   // A remote client's restart confirm names exactly what the update would stop.
   defineMethod({

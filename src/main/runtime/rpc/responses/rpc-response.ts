@@ -1,5 +1,4 @@
-import { brandResultReasons } from '../../../../shared/branding/apimes-app-sentences'
-import { brandRpcError } from '../../../apimes/apimes-rpc-error-brand'
+import { BotToolAddressError } from '#shared/bot-tool-sign-in'
 import { BotFailureError } from '../../../../shared/bots/core/bot-failure-copy'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
 import { BranchSwitchCollisionError } from '../../../git/worktrees/checkout/branch-switch-target'
@@ -8,19 +7,11 @@ import { BotSessionRefusedError } from '../../../bots/chats/bot-session-refused-
 import { AgentConversationRefusal } from '../../agent-conversations/agent-conversation-refusal'
 import { McpServersError } from '../../../mcp-servers/mcp-servers-error'
 import { SparsePresetValidationError } from '../../../../shared/worktree/creation/sparse-preset-failure'
-import {
-  RECIPE_VM_REFUSAL_CODES,
-  RecipeVmWakeUnavailableError
-} from '../../../../shared/remote-runtime/recipe-vm-wake'
+import { RECIPE_VM_REFUSAL_CODES, RecipeVmWakeUnavailableError } from '../../../../shared/remote-runtime/recipe-vm-wake'
 import { RecipeWorkspaceRemovalError } from '../../../../shared/remote-runtime/ephemeral-vm-recipes/recipe-host-removal'
 import { formatTerminalStartFailure } from '../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
-// Centralize the runtimeId envelope and error-code contracts that clients use for decisions and display.
 import { AGENT_LAUNCH_SURFACE_UNAVAILABLE_CODE } from '../../../../shared/agent-launch/contracts/agent-launch-surface'
-import {
-  agentSessionRefusalReference,
-  isAgentSessionRefusalError,
-  type AgentSessionRefusalError
-} from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
+import { agentSessionRefusalReference, isAgentSessionRefusalError, type AgentSessionRefusalError } from '../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import type { RpcEnvelopeMeta, RpcFailure, RpcSuccess } from '../core'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
 import { RUNTIME_PASSTHROUGH_CODES } from '../runtime-passthrough-codes'
@@ -33,6 +24,7 @@ import { computerUseErrorRecoveryData } from '../../../../shared/computer/comput
 import { COMPUTER_ERROR_CODES } from '../../../../shared/computer/computer-use-runtime-types'
 import { TerminalSplitOutcomeError } from '../../../../shared/workspace-layout/terminal-topology/terminal-split-outcome'
 import { WslHostWindowsDriveRefusalError } from '../../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
+import { WslProjectNeedsHostError } from '#shared/remote-runtime/wsl-hosts/wsl-project-needs-host-refusal'
 import { StructuredSessionTeardownRefusedError } from '../../../../shared/worktree/removal/structured-session-teardown-refusal'
 import { wslDistroHoldRpcFailure } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
 import { LINEAR_ERROR_CODES } from '../../../../shared/linear/agent-access'
@@ -40,37 +32,23 @@ import { ARTIFACT_SHARING_DISABLED_CODE } from '../../../../shared/artifacts/art
 import { ARTIFACT_RATE_LIMITED_CODE } from '../../../../shared/artifacts/artifacts'
 import { AGENT_SKILL_SHARING_DISABLED_CODE } from '../../../../shared/skills/sharing/agent-skill-sharing-gate'
 import { SHARING_UNAVAILABLE_ON_HOST_CODE } from '../../../../shared/remote-runtime/host-status/sharing-unavailable-on-host'
-import {
-  AGENT_SKILL_NOT_SHAREABLE_CODE,
-  AGENT_SKILL_SELECTOR_AMBIGUOUS_CODE,
-  AGENT_SKILL_SELECTOR_NOT_FOUND_CODE,
-  AGENT_SKILL_SHARING_BLOCKED_BY_TEAM_CODE,
-  AGENT_SKILL_SHARING_BUSY_CODE,
-  AGENT_SKILL_BUNDLE_NAME_TAKEN_CODE,
-  AGENT_SKILL_SHARING_UNSUPPORTED_ENVIRONMENT_CODE
-} from '../../../../shared/skills/sharing/agent-skill-sharing-contract'
-import {
-  SKILL_INSTALL_RPC_ERROR_CODE,
-  classifySkillInstallFailureCode
-} from '../../../../shared/skills/installation/skill-install-failure'
+import { AGENT_SKILL_NOT_SHAREABLE_CODE, AGENT_SKILL_SELECTOR_AMBIGUOUS_CODE, AGENT_SKILL_SELECTOR_NOT_FOUND_CODE, AGENT_SKILL_SHARING_BLOCKED_BY_TEAM_CODE, AGENT_SKILL_SHARING_BUSY_CODE, AGENT_SKILL_BUNDLE_NAME_TAKEN_CODE, AGENT_SKILL_SHARING_UNSUPPORTED_ENVIRONMENT_CODE } from '../../../../shared/skills/sharing/agent-skill-sharing-contract'
+import { SKILL_INSTALL_RPC_ERROR_CODE, classifySkillInstallFailureCode } from '../../../../shared/skills/installation/skill-install-failure'
 import { PLUGIN_CLI_ERROR_CODES } from '../../../../shared/plugins/approval/plugin-cli-approval'
 import { GIT_DIFF_TOO_LARGE_CODE } from '../../../../shared/git/diff/git-diff-transport-budget'
 import { AUTOMATION_OWNER_CONFLICT_CODES } from '../../../../shared/automations/ownership/automation-owner-conflict'
 import { ARCHIVE_HOOK_FAILED_REMOVAL_CODE } from '../../../../shared/worktree/removal/archive-hook-removal-gate'
 import { NESTED_WORKER_DEPTH_EXCEEDED_CODE } from '../../../../shared/orchestration/workers/nested-worker-depth'
 import { PROJECT_RUNTIME_REPAIR_REQUIRED_CODE } from '../../../../shared/execution-host/project-runtime-repair-message'
-import {
-  WORKTREE_CREATE_COLLISION_CODE,
-  WORKTREE_CREATE_EXACT_NAME_TAKEN_CODE
-} from '../../../../shared/new-workspace/worktree-create-collision'
-import {
-  parseTerminalSpawnDeferral,
-  TERMINAL_SPAWN_DEFERRED_CODE
-} from '../../../../shared/terminal/pty/admission/spawn-admission-contract'
+import { WORKTREE_CREATE_COLLISION_CODE, WORKTREE_CREATE_EXACT_NAME_TAKEN_CODE } from '../../../../shared/new-workspace/worktree-create-collision'
+import { parseTerminalSpawnDeferral, TERMINAL_SPAWN_DEFERRED_CODE } from '../../../../shared/terminal/pty/admission/spawn-admission-contract'
 import { ACCOUNTS_MANAGED_BY_DESKTOP_ERROR_CODE } from '../../../../shared/agent-launch/startup/host-account-launch-env'
 import { withReleasedPaneOwnerCode } from '../../../../shared/terminal/pty/lifecycle/pane-owner-unasked-daemon'
 import { errorMessage } from '../../../../shared/errors/error-message'
 import { stripRequestSentData } from '../../../../shared/remote-runtime/remote-runtime-client-error'
+import { brandResultReasons } from '../../../../shared/branding/apimes-app-sentences'
+import { brandRpcError } from '../../../apimes/apimes-rpc-error-brand'
+// Centralize the runtimeId envelope and error-code contracts that clients use for decisions and display.
 
 export function successResponse(id: string, meta: RpcEnvelopeMeta, result: unknown): RpcSuccess {
   return { id, ok: true, result: brandResultReasons(result), _meta: meta }
@@ -112,6 +90,7 @@ const STRUCTURED_RUNTIME_PASSTHROUGH_CODES: ReadonlySet<string> = new Set([
   'selector_ambiguous',
   // A refused worker-start names its flag in data; a plain Error('selector_not_found') keeps the bare code.
   'selector_not_found',
+  'wsl_distro_stopped',
   'run_not_found',
   'run_home_unreachable',
   'run_required',
@@ -215,7 +194,7 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
     return errorResponse(id, meta, error.code, message, { effectsApplied: false })
   }
   if (error instanceof McpServersError) {
-    return errorResponse(id, meta, error.code, message)
+    return errorResponse(id, meta, error.code, message, error.data)
   }
   // A recipe workspace removal keeps its environment's own code (archive hook, PTY stop, selector).
   if (
@@ -229,9 +208,11 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
     error instanceof TerminalSplitOutcomeError ||
     error instanceof SparsePresetValidationError ||
     error instanceof WslHostWindowsDriveRefusalError ||
+    error instanceof WslProjectNeedsHostError ||
     error instanceof StructuredSessionTeardownRefusedError ||
     error instanceof BotSessionRefusedError ||
     error instanceof BotFailureError ||
+    error instanceof BotToolAddressError ||
     error instanceof HostCopyError
   ) {
     // Keep the existing RPC code while preserving structured details.

@@ -1,8 +1,4 @@
-import {
-  isAppCheckVerdict,
-  isRelayPlanVerdict,
-  type RelayHostReachability
-} from '../relay/relay-host-reachability'
+import { type RelayHostReachability, isAppCheckVerdict, isRelayPlanVerdict } from '../relay/relay-host-reachability'
 import type { MobileConnectionPath } from './stable-logical-rpc-client'
 
 export class LogicalClientConnectionPath {
@@ -95,6 +91,7 @@ export class LogicalClientConnectionPath {
     return (
       this.relayHostReachability === 'credential-refused' ||
       this.relayHostReachability === 'host-offline' ||
+      this.relayHostReachability === 'host-unresponsive' ||
       this.relayHostReachability === 'signed-out' ||
       isAppCheckVerdict(this.relayHostReachability) ||
       isRelayPlanVerdict(this.relayHostReachability)

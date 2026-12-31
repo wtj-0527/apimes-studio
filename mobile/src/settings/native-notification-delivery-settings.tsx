@@ -1,21 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Platform } from 'react-native'
-import { useFocusEffect } from 'expo-router'
-import { BackgroundKeepAliveSection } from '../notifications/delivery-policy/BackgroundKeepAliveSection'
+import { useCallback, useRef, useState } from 'react'
+import { useAppReturn } from '../navigation/use-app-return'
+import { useAppScreenFocus } from '../navigation/use-app-screen-focus'
 import { NotificationDeliverySection } from '../notifications/delivery-policy/NotificationDeliverySection'
-import {
-  DEFAULT_NOTIFICATION_DELIVERY,
-  loadNotificationDeliveryPreferences,
-  type NotificationDeliveryPreferences
-} from '../notifications/delivery-policy/notification-delivery-preferences'
-import { setNotificationDeliveryPreferences } from '../notifications/push-registration'
+import { DEFAULT_NOTIFICATION_DELIVERY, type NotificationDeliveryPreferences } from '../notifications/delivery-policy/notification-delivery-preferences'
+import { readNotificationDelivery, saveNotificationDelivery } from './notification-delivery-store'
 import { useRemotePushCapableHosts } from '../notifications/push-registration/use-remote-push-capable-hosts'
-import { refreshBackgroundKeepAlive } from '../transport/connection/background-keep-alive'
-import { nativeNotificationSettingsOperations } from './native-notification-settings-operations'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SettingsNote } from './settings-screen-frame'
 import { ListGroup } from '../components/list/ListGroup'
 import { HostUpdateNotice } from '../host-update-notice/HostUpdateNotice'
+import { Platform } from 'react-native'
+import { BackgroundKeepAliveSection } from '../notifications/delivery-policy/BackgroundKeepAliveSection'
+import { refreshBackgroundKeepAlive } from '../transport/connection/background-keep-alive'
+import { nativeNotificationSettingsOperations } from './native-notification-settings-operations'
 
 export function NativeNotificationDeliverySettings({ enabled }: { enabled: boolean }) {
   const t = useMobileTranslation()
@@ -32,7 +29,7 @@ export function NativeNotificationDeliverySettings({ enabled }: { enabled: boole
     }
     const revision = ++refreshRevision.current
     try {
-      const value = await loadNotificationDeliveryPreferences()
+      const value = await readNotificationDelivery()
       if (revision !== refreshRevision.current) {
         return
       }
@@ -51,19 +48,12 @@ export function NativeNotificationDeliverySettings({ enabled }: { enabled: boole
       )
     }
   }, [t])
-  useFocusEffect(
+  useAppScreenFocus(
     useCallback(() => {
       void refresh()
     }, [refresh])
   )
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void refresh()
-      }
-    })
-    return () => subscription.remove()
-  }, [refresh])
+  useAppReturn(refresh)
   // Leaving the app decides at once, so it can't wait to read a setting changed here.
   useEffect(() => void refreshBackgroundKeepAlive(), [enabled, delivery.keepRelayAliveInBackground])
   const openSystemSettings = () =>
@@ -86,7 +76,7 @@ export function NativeNotificationDeliverySettings({ enabled }: { enabled: boole
     setSaving(true)
     setError(null)
     try {
-      await setNotificationDeliveryPreferences(value)
+      await saveNotificationDelivery(value)
       setDelivery(value)
     } catch {
       setError(

@@ -1,18 +1,12 @@
-import { SHARE_SCOPED } from '../../../../../../shared/bots/sharing/bot-share-rpc-methods'
+import { SHARE_SCOPED } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { botShareScopedView } from '../../../../../bots/team-share/bot-share-scoped-view'
 import { viewedAnswer } from '../../../../../bots/team-share/bot-share-connector-views'
-import {
-  BotDiscordDefaultBot,
-  BotDiscordGuild,
-  BotDiscordPeople,
-  BotDiscordUnlink
-} from '../../../../../../shared/rpc-contract/bots-connector-setup-params'
-import {
-  removeConnectorFromBots,
-  runtimeConnectorRemoval
-} from '../../../../../bots/bot-connector-removal'
+import { BotDiscordDefaultBot, BotDiscordGuild, BotDiscordPeople, BotDiscordUnlink } from '#shared/rpc-contract/bots-connector-setup-params'
 import { defineMethod } from '../../../core'
 import { withHostCloudClient } from './bots-slack'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { MEMBER_FILTERED } from '../../../callers/rpc-method-callers'
+import { removeConnectorFromBots, runtimeConnectorRemoval } from '../../../../../bots/bot-connector-removal'
 
 export const BOT_DISCORD_METHODS = [
   defineMethod({
@@ -20,9 +14,9 @@ export const BOT_DISCORD_METHODS = [
     permission: 'accounts-admin',
     share: SHARE_SCOPED,
     // Gated on bots.chat-app-people.v1; older hosts refuse it here.
-    callers: { phone: 'execution-host', teammate: { class: 'filtered', hostWindow: 'none' } },
+    callers: { phone: 'execution-host', teammate: MEMBER_FILTERED },
     params: null,
-    handler: async (_params, context) =>
+    handler: async (_params, context): Promise<RpcResultByMethod['bots.discord.state']> =>
       viewedAnswer(
         await withHostCloudClient(context, (client) => client.discordState()),
         botShareScopedView(context)?.['bots.discord.state']
@@ -34,7 +28,7 @@ export const BOT_DISCORD_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'accountWide' },
     params: null,
-    handler: async (_params, context) =>
+    handler: async (_params, context): Promise<RpcResultByMethod['bots.discord.install']> =>
       withHostCloudClient(context, (client) => client.startDiscordInstall())
   }),
   defineMethod({
@@ -43,7 +37,7 @@ export const BOT_DISCORD_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'accountWide' },
     params: null,
-    handler: async (_params, context) =>
+    handler: async (_params, context): Promise<RpcResultByMethod['bots.discord.guilds']> =>
       withHostCloudClient(context, (client) => client.discordGuilds())
   }),
   defineMethod({
@@ -52,7 +46,7 @@ export const BOT_DISCORD_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'accountWide' },
     params: BotDiscordGuild,
-    handler: async ({ guildId }, context) =>
+    handler: async ({ guildId }, context): Promise<RpcResultByMethod['bots.discord.join']> =>
       withHostCloudClient(context, (client) => client.joinDiscordGuild(guildId))
   }),
   defineMethod({
@@ -62,7 +56,10 @@ export const BOT_DISCORD_METHODS = [
     // Gated on bots.chat-app-people.v1; older hosts refuse it here.
     callers: { phone: 'execution-host', teammate: 'accountWide' },
     params: BotDiscordPeople,
-    handler: async ({ guildId, query }, context) =>
+    handler: async (
+      { guildId, query },
+      context
+    ): Promise<RpcResultByMethod['bots.discord.people']> =>
       withHostCloudClient(context, (client) => client.discordPeople(guildId, query))
   }),
   defineMethod({
@@ -71,7 +68,10 @@ export const BOT_DISCORD_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'accountWide' },
     params: BotDiscordDefaultBot,
-    handler: async ({ botId, guildId, userId }, context) =>
+    handler: async (
+      { botId, guildId, userId },
+      context
+    ): Promise<RpcResultByMethod['bots.discord.setDefaultBot']> =>
       withHostCloudClient(context, (client) =>
         client.setDiscordDefaultBot(botId, { guildId, userId })
       )
@@ -82,7 +82,7 @@ export const BOT_DISCORD_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'accountWide' },
     params: BotDiscordGuild,
-    handler: async ({ guildId }, context) =>
+    handler: async ({ guildId }, context): Promise<RpcResultByMethod['bots.discord.disconnect']> =>
       withHostCloudClient(context, async (client) => {
         const disconnected = await client.disconnectDiscordGuild(guildId)
         // Off the account, so off every bot here; a bot's own Remove already took it off that bot.
@@ -101,7 +101,7 @@ export const BOT_DISCORD_METHODS = [
     share: 'not-shared',
     callers: { phone: 'refused', teammate: 'accountWide' },
     params: BotDiscordUnlink,
-    handler: async ({ userId }, context) =>
+    handler: async ({ userId }, context): Promise<RpcResultByMethod['bots.discord.unlink']> =>
       withHostCloudClient(context, (client) => client.unlinkDiscord(userId))
   })
 ]

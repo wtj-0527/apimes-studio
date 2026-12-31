@@ -1,12 +1,8 @@
 import { STATUS_METHODS } from './host-management/status'
 import { SIDEBAR_INPUT_METHODS } from './sidebar-inputs/sidebar-inputs'
 import { CLIENT_EVENT_METHODS } from './client-events/client-events'
-import {
-  LAYOUT_APPLY_METHODS,
-  LAYOUT_VIEW_REPORT_METHODS,
-  WORKSPACE_LAYOUT_METHODS
-} from './workspace-layout/workspace-layout'
-import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../../shared/sidebar-list/feed/sidebar-inputs-switch'
+import { LAYOUT_APPLY_METHODS, LAYOUT_VIEW_REPORT_METHODS, WORKSPACE_LAYOUT_METHODS } from './workspace-layout/workspace-layout'
+import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '#shared/sidebar-list/feed/sidebar-inputs-switch'
 import type { LazyRpcMethodGroup } from '../lazy-rpc-method-group'
 import { DEFAULT_LAZY_RPC_METHOD_GROUPS } from './lazy-rpc-method-groups'
 

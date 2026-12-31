@@ -1,12 +1,8 @@
 import { existsSync } from 'node:fs'
 import { win32 as pathWin32 } from 'node:path'
-import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
-import { readOpenSshDefaultShell } from '../../../shared/shell/launch/openssh-default-shell'
-import {
-  loadWindowsNativeRegistry,
-  WINDOWS_REG_EXPAND_SZ,
-  WINDOWS_REG_SZ
-} from '../../windows/windows-native-registry'
+import { APIMES_DAEMON_MANAGED_ACTIVATION_ROOT_ENV } from '#shared/remote-runtime/serve-supervisor/orcad-managed-launch-env'
+import { readOpenSshDefaultShell } from '#shared/shell/launch/openssh-default-shell'
+import { loadWindowsNativeRegistry, WINDOWS_REG_EXPAND_SZ, WINDOWS_REG_SZ } from '../../windows/windows-native-registry'
 
 const OPENSSH_REGISTRY_SUBKEY = 'SOFTWARE\\OpenSSH'
 const DEFAULT_SHELL_VALUE = 'DefaultShell'

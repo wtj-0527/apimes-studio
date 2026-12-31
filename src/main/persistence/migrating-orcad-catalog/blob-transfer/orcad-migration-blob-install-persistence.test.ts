@@ -1,31 +1,20 @@
 import { randomUUID } from 'node:crypto'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type * as NodeFsPromises from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '../../../../shared/orcad-migration/orcad-migration-manifest-validation'
-import type { OrcadMigrationImportReceipt } from '../../../../shared/orcad-migration/orcad-migration-manifest'
-import { getDefaultPersistedState } from '../../../../shared/orca-profiles/constants'
-import { makePaneKey } from '../../../../shared/workspace-layout/stable-pane-id'
-import type { TerminalTab } from '../../../../shared/workspace-layout/terminal-tab-types'
+import { APIMES_DAEMON_MIGRATION_MANIFEST_VERSION } from '#shared/orcad-migration/orcad-migration-manifest-validation'
+import type { OrcadMigrationImportReceipt } from '#shared/orcad-migration/orcad-migration-manifest'
+import { getDefaultPersistedState } from '#shared/orca-profiles/constants'
+import { makePaneKey } from '#shared/workspace-layout/stable-pane-id'
+import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
 import { getDaemonHistoryDir } from '../../../daemon/launch/daemon-launch-paths'
 import { directoryFsyncSupported } from '../../../filesystem/directory-fsync-support.test-support'
 import { getHistorySessionDirName } from '../../../daemon/history/storage/history-paths'
 import { APIMES_STUDIO_E2E_WSL_MOVE_DESTINATION_ENV } from '../../../orcad/migration/orcad-migration-wsl-destination'
 import { claimMovedPaneHistorySession } from '../../../runtime/session-lifecycle/projection/moved-pane-history-claim'
-import {
-  movedPaneHistorySessionId,
-  orcadMigrationTerminalHistoryKey
-} from '../terminal-history/orcad-terminal-history-installer'
+import { movedPaneHistorySessionId, orcadMigrationTerminalHistoryKey } from '../terminal-history/orcad-terminal-history-installer'
 import { UnsavedProfileChanges } from '../../loading-store/profile-writing/unsaved-profile-changes'
 import { OrcadCommitDurability } from '../catalog-commit/orcad-commit-durability'
 import { OrcadTerminalRestoreHintStore } from '../terminal-history/orcad-terminal-restore-hint-store'
