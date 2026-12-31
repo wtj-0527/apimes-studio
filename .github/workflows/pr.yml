@@ -33,8 +33,8 @@ env:
     /src/shared/node-runtime/
     /src/shared/remote-runtime/orcad-distribution/
     /src/shared/runtime/bun-aot-artifacts.ts
-  APIMES_STUDIO_COMPAT_OLD_RELEASE: '1.4.304'
-  # The wire samples above use the upstream schema. Desktop E2E needs our released pairing and profile formats.
+  APIMES_STUDIO_COMPAT_OLD_RELEASE: 'apimes-v0.0.7'
+  # Our last release reads the wire samples; desktop E2E starts from the oldest pairing and profile formats we support.
   APIMES_STUDIO_E2E_OLD_RELEASE: '0.0.3'
   APIMES_STUDIO_E2E_OLD_RELEASE_SHA512: 'n3nuOqyWDSR7q0fEnFR9enLAdP2WzTy7/5Cao+SB1DIj28WYW5myyWJ+haLBtdN1aM2ygqdf2yIP0gQTkUlBBg=='
 
@@ -1003,7 +1003,7 @@ jobs:
 
       # The last shipped release must read today's recorded layout frames and layout.apply requests.
       - name: Release reads today's layout wire samples
-        run: node config/scripts/ci/layout-owner/check-wire-samples-with-release.mjs "v$APIMES_STUDIO_COMPAT_OLD_RELEASE"
+        run: node config/scripts/ci/layout-owner/check-wire-samples-with-release.mjs "$APIMES_STUDIO_COMPAT_OLD_RELEASE"
 
   managed_hook_node18:
     name: managed hooks on Node 18
