@@ -63,17 +63,22 @@ export class SameAccountComputers {
     return this.marks.get(deviceKey)
   }
 
-  /** Those not saved here yet; undefined when the list can't be had. */
+  /** Those not saved here yet; undefined where computers can't open each other. */
   async others(): Promise<OtherComputer[] | undefined> {
     const rows = await this.unsaved()
-    return rows?.map(({ computer, replaces }) => ({
-      id: computer.computerId,
-      name: readableName(computer.name),
-      platform: computer.platform,
-      online: computer.online,
-      ...(computer.opensToComputers ? {} : { outdated: true as const }),
-      ...(replaces ? { replaces } : {})
-    }))
+    if (!rows) {
+      throw new Error('network')
+    }
+    return rows === 'off'
+      ? undefined
+      : rows.map(({ computer, replaces }) => ({
+          id: computer.computerId,
+          name: readableName(computer.name),
+          platform: computer.platform,
+          online: computer.online,
+          ...(computer.opensToComputers ? {} : { outdated: true as const }),
+          ...(replaces ? { replaces } : {})
+        }))
   }
 
   /** The code another computer gave this one, read from it just now. */
@@ -86,7 +91,7 @@ export class SameAccountComputers {
     this.opening.set(token, attempt)
     try {
       const rows = await this.unsaved()
-      if (!rows) {
+      if (!rows || rows === 'off') {
         throw new Error('network')
       }
       const row = rows.find(({ computer }) => computer.computerId === computerId)
@@ -149,10 +154,12 @@ export class SameAccountComputers {
     }
   }
 
-  private async unsaved(): Promise<{ computer: ListedComputer; replaces?: string }[] | undefined> {
+  private async unsaved(): Promise<
+    { computer: ListedComputer; replaces?: string }[] | 'off' | null
+  > {
     const listed = await this.listed()
-    if (!listed) {
-      return undefined
+    if (!listed || listed === 'off') {
+      return listed
     }
     const { api, publicKey } = this.session
     const saved = (await savedComputers()).map((environment) => {
@@ -175,11 +182,13 @@ export class SameAccountComputers {
       }))
   }
 
-  private async listed(): Promise<ListedComputer[] | null> {
+  private async listed(): Promise<ListedComputer[] | 'off' | null> {
     const call = desktopLinks.callComputers
-    const listed = call ? await listAccountComputers(call) : []
+    const listed = call ? await listAccountComputers(call) : 'off'
     if (listed) {
       this.learnedAt = performance.now()
+    }
+    if (listed && listed !== 'off') {
       this.marks = new Map(
         listed.flatMap(({ deviceKey, installMark }) =>
           deviceKey && installMark ? [[deviceKey, installMark]] : []

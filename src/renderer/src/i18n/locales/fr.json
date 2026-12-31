@@ -37435,5 +37435,32 @@
     "permissionNeeded": "Autorisez APIMes Studio dans Réglages Système > Confidentialité et sécurité > Enregistrement de l’écran, puis rouvrez l’app pour faire des captures.",
     "unsupported": "Les captures d’écran ne sont pas disponibles sous Wayland. Ouvrez une session X11 pour les utiliser.",
     "failed": "Impossible de faire la capture d’écran. Réessayez."
+  },
+  "desktopAccess": {
+    "others": "Vos autres ordinateurs",
+    "othersHint": "Les ordinateurs connectés au même compte APIMes se relient en un clic.",
+    "connectTrial": "La connexion démarre votre essai de Studio.",
+    "trialNeeded": "La connexion démarre votre essai de Studio. Cliquez de nouveau sur Connecter pour continuer.",
+    "useCode": "Utiliser un code d’association",
+    "unnamed": "Ordinateur sans nom",
+    "outdated": "Mettez d’abord à jour APIMes Studio sur {{name}}, ou utilisez un code d’association.",
+    "replaces": "Remplace son ancienne entrée hors ligne ci-dessus.",
+    "openOffline": "{{name}} est hors ligne. Ouvrez-y APIMes Studio, puis réessayez.",
+    "directOff": "Les connexions directes sont désactivées sur {{name}}. Activez-les sur cet ordinateur dans Paramètres → Hôtes distants, ou utilisez un code d’association.",
+    "removedThere": "{{name}} ne laisse pas cet ordinateur se connecter directement. Autorisez-le sur cet autre ordinateur dans Paramètres → Hôtes distants, ou utilisez un code d’association.",
+    "tooMany": "Trop de tentatives. Attendez 10 minutes, puis réessayez.",
+    "openFailed": "Impossible de se connecter à {{name}}. Réessayez.",
+    "sameAccount": "Laisser les ordinateurs du même compte se connecter directement",
+    "sameAccountHint": "Ils se connectent en un clic, sans autorisation à donner ici, et peuvent utiliser les fichiers et le terminal de cet ordinateur. Désactiver ce réglage ne déconnecte pas les ordinateurs déjà connectés.",
+    "unsure": "Il a demandé à se connecter, mais il peut s’agir d’un ordinateur que vous avez retiré. Autorisez-le si vous le reconnaissez.",
+    "removedHere": "Vous l’avez retiré. Il ne pourra se connecter directement que si vous l’autorisez ici ou s’il utilise un code d’association.",
+    "allow": "Autoriser"
+  },
+  "computerConnected": {
+    "title": "{{name}} s’est connecté à cet ordinateur",
+    "unnamed": "Un ordinateur sans nom",
+    "remove": "Déconnecter et retirer",
+    "removeFailed": "Impossible de retirer l’ordinateur. Réessayez dans Paramètres → Hôtes distants.",
+    "body": "Il est connecté à votre compte et peut utiliser les fichiers et le terminal de cet ordinateur. Pour l’arrêter, ouvrez Paramètres → Hôtes distants."
   }
 }

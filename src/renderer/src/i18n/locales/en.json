@@ -37088,7 +37088,25 @@
     "other": "Other connection options",
     "generate": "Generate pairing code",
     "refresh": "The pairing code refreshes automatically. A copied code works for up to 10 minutes.",
-    "hint": "Copy the pairing code from “Share” on the other computer. Sign in to the same account on both computers."
+    "hint": "Copy the pairing code from “Share” on the other computer. Sign in to the same account on both computers.",
+    "others": "Your other computers",
+    "othersHint": "Computers signed in to the same APIMes account connect with one click.",
+    "connectTrial": "Connecting starts your Studio trial.",
+    "trialNeeded": "Connecting starts your Studio trial. Click Connect again to go on.",
+    "useCode": "Use a pairing code",
+    "unnamed": "Computer with no name",
+    "outdated": "Update APIMes Studio on {{name}} first, or use a pairing code.",
+    "replaces": "Takes the place of its old offline entry above.",
+    "openOffline": "{{name}} is offline. Open APIMes Studio on it, then try again.",
+    "directOff": "Direct connections are off on {{name}}. Turn them on there in Settings → Remote Hosts, or use a pairing code.",
+    "removedThere": "{{name}} doesn’t let this computer connect directly. Allow it there in Settings → Remote Hosts, or use a pairing code.",
+    "tooMany": "Too many tries. Wait 10 minutes, then try again.",
+    "openFailed": "Couldn’t connect to {{name}}. Try again.",
+    "sameAccount": "Let computers on the same account connect directly",
+    "sameAccountHint": "They connect with one click, with nothing to allow here, and can use this computer’s files and terminal. Turning this off keeps computers that are already connected.",
+    "unsure": "It asked to connect, but may be a computer you removed. Allow it if you know it.",
+    "removedHere": "You removed it. It can’t connect directly until you allow it here or it uses a pairing code.",
+    "allow": "Allow"
   },
   "studioUpdate": {
     "remaining": "About {{time}} left",
@@ -37342,5 +37360,12 @@
     "permissionNeeded": "Allow APIMes Studio under System Settings > Privacy & Security > Screen Recording, then reopen the app to take screenshots.",
     "unsupported": "Screenshots aren’t available on Wayland. Sign in with an X11 session to use them.",
     "failed": "Couldn’t take the screenshot. Try again."
+  },
+  "computerConnected": {
+    "title": "{{name}} connected to this computer",
+    "unnamed": "A computer with no name",
+    "remove": "Disconnect and remove",
+    "removeFailed": "Couldn’t remove the computer. Try again in Settings → Remote Hosts.",
+    "body": "It is signed in to your account and can use this computer’s files and terminal. To stop it, open Settings → Remote Hosts."
   }
 }

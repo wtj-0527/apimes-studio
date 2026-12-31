@@ -11,6 +11,7 @@ import {
   getWebRuntimeEnvironmentsSearchEntry
 } from './runtime-environments-search'
 import { RuntimeEnvironmentSwitchDialog } from './runtime-environment-dialogs'
+import { OtherComputers } from '../other-computers'
 import { RuntimeAddServerDialog } from '../pairing/runtime-add-server-dialog'
 import { RuntimeDefaultHostFallback } from './runtime-default-host-fallback'
 import { RuntimeInstallServerDialog } from '../managed-servers/runtime-install-server-dialog'
@@ -229,6 +230,8 @@ export function RuntimeEnvironmentsPane({
           onUseThisComputer={(trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger)}
         />
       </div>
+
+      {canGeneratePairingUrl ? <OtherComputers connect={connectPairedComputer} /> : null}
 
       {managedCatalog.loadFailed ? (
         <p className="text-xs text-destructive">

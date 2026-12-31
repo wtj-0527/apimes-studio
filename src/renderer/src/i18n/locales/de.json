@@ -36776,5 +36776,32 @@
     "permissionNeeded": "Erlaube APIMes Studio unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirmaufnahme und öffne die App dann erneut, um Screenshots aufzunehmen.",
     "unsupported": "Screenshots sind unter Wayland nicht verfügbar. Melde dich mit einer X11-Sitzung an, um sie zu verwenden.",
     "failed": "Der Screenshot konnte nicht aufgenommen werden. Versuche es erneut."
+  },
+  "desktopAccess": {
+    "others": "Deine anderen Computer",
+    "othersHint": "Computer mit demselben APIMes-Konto verbinden sich mit einem Klick.",
+    "connectTrial": "Mit dem Verbinden beginnt deine Studio-Testphase.",
+    "trialNeeded": "Mit dem Verbinden beginnt deine Studio-Testphase. Klicke zum Fortfahren noch einmal auf „Verbinden“.",
+    "useCode": "Kopplungscode verwenden",
+    "unnamed": "Computer ohne Namen",
+    "outdated": "Aktualisiere zuerst APIMes Studio auf {{name}} oder verwende einen Kopplungscode.",
+    "replaces": "Ersetzt den alten Offline-Eintrag oben.",
+    "openOffline": "{{name}} ist offline. Öffne dort APIMes Studio und versuche es erneut.",
+    "directOff": "Direkte Verbindungen sind auf {{name}} ausgeschaltet. Schalte sie dort unter „Einstellungen → Remote-Hosts“ ein oder verwende einen Kopplungscode.",
+    "removedThere": "{{name}} lässt diesen Computer nicht direkt verbinden. Erlaube ihn dort unter „Einstellungen → Remote-Hosts“ oder verwende einen Kopplungscode.",
+    "tooMany": "Zu viele Versuche. Warte 10 Minuten und versuche es dann erneut.",
+    "openFailed": "Verbindung mit {{name}} fehlgeschlagen. Versuche es erneut.",
+    "sameAccount": "Computer mit demselben Konto direkt verbinden lassen",
+    "sameAccountHint": "Sie verbinden sich mit einem Klick, ohne dass hier etwas erlaubt werden muss, und können Dateien und Terminal dieses Computers nutzen. Beim Ausschalten bleiben bereits verbundene Computer verbunden.",
+    "unsure": "Er wollte sich verbinden, könnte aber ein von dir entfernter Computer sein. Erlaube ihn nur, wenn du ihn kennst.",
+    "removedHere": "Du hast ihn entfernt. Er kann sich erst wieder direkt verbinden, wenn du ihn hier erlaubst oder er einen Kopplungscode verwendet.",
+    "allow": "Erlauben"
+  },
+  "computerConnected": {
+    "title": "{{name}} hat sich mit diesem Computer verbunden",
+    "unnamed": "Ein Computer ohne Namen",
+    "remove": "Trennen und entfernen",
+    "removeFailed": "Der Computer konnte nicht entfernt werden. Versuche es unter „Einstellungen → Remote-Hosts“ erneut.",
+    "body": "Er ist mit deinem Konto angemeldet und kann Dateien und Terminal dieses Computers nutzen. Zum Trennen öffne „Einstellungen → Remote-Hosts“."
   }
 }

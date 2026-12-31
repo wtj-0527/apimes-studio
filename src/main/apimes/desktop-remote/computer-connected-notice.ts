@@ -25,7 +25,7 @@ export function announceComputer({ grantId, name }: Grant): void {
     }),
     body: translateMain(
       'computerConnected.body',
-      'It is signed in to your account and can use this computer’s files and terminal. To stop it, open Settings > Remote hosts.'
+      'It is signed in to your account and can use this computer’s files and terminal. To stop it, open Settings → Remote Hosts.'
     )
   })
   const release = retainNotificationUntilRelease(notification)

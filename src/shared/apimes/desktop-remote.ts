@@ -65,7 +65,7 @@ export type DesktopView = {
   repaired?: true
   /** The first connection failed, so the computer has its earlier access link back. */
   restored?: true
-  /** Absent when the account's computers can't connect directly, or the list can't be had. */
+  /** Absent where the account's computers can't open each other. */
   computers?: OtherComputer[]
   removed?: RemovedComputer[]
   invite?: DesktopInvite

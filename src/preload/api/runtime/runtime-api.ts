@@ -1,4 +1,8 @@
-import type { DesktopCommand, DesktopView } from '../../../shared/apimes/desktop-remote'
+import type {
+  ConnectedComputer,
+  DesktopCommand,
+  DesktopView
+} from '../../../shared/apimes/desktop-remote'
 import type { RelayedWslHostMachine } from '../../../shared/remote-runtime/relay/relayed-wsl-host-view'
 import type {
   RendererStatusPublication,
@@ -107,6 +111,8 @@ export type RuntimeApi = {
   }
   runtimeEnvironments: {
     desktopCreatedChatIds?: () => Promise<string[]>
+    /** Another computer of the account connected here, with nobody at this one allowing it. */
+    onComputerConnected?: (callback: (computer: ConnectedComputer) => void) => () => void
     desktopRemote?: (command: DesktopCommand) => Promise<DesktopView>
     getStatusSnapshots: () => Promise<RuntimeHostStatusSnapshot[]>
     onStatusChanged: (callback: (snapshot: RuntimeHostStatusSnapshot) => void) => () => void

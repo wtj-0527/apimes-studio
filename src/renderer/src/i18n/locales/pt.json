@@ -37264,5 +37264,32 @@
     "permissionNeeded": "Permita o APIMes Studio em Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e reabra o app para fazer capturas.",
     "unsupported": "Capturas de tela não estão disponíveis no Wayland. Entre com uma sessão X11 para usá-las.",
     "failed": "Não foi possível fazer a captura de tela. Tente novamente."
+  },
+  "desktopAccess": {
+    "others": "Seus outros computadores",
+    "othersHint": "Computadores na mesma conta APIMes se conectam com um clique.",
+    "connectTrial": "Ao conectar, seu teste do Studio começa.",
+    "trialNeeded": "Ao conectar, seu teste do Studio começa. Clique em Conectar de novo para continuar.",
+    "useCode": "Usar um código de pareamento",
+    "unnamed": "Computador sem nome",
+    "outdated": "Atualize primeiro o APIMes Studio em {{name}} ou use um código de pareamento.",
+    "replaces": "Substitui a entrada antiga offline acima.",
+    "openOffline": "{{name}} está offline. Abra o APIMes Studio nele e tente de novo.",
+    "directOff": "As conexões diretas estão desativadas em {{name}}. Ative-as lá em Configurações → Hosts remotos ou use um código de pareamento.",
+    "removedThere": "{{name}} não deixa este computador se conectar diretamente. Permita-o lá em Configurações → Hosts remotos ou use um código de pareamento.",
+    "tooMany": "Muitas tentativas. Aguarde 10 minutos e tente de novo.",
+    "openFailed": "Não foi possível conectar a {{name}}. Tente de novo.",
+    "sameAccount": "Permitir que computadores da mesma conta se conectem diretamente",
+    "sameAccountHint": "Eles se conectam com um clique, sem nada para permitir aqui, e podem usar os arquivos e o terminal deste computador. Ao desativar, os computadores já conectados continuam conectados.",
+    "unsure": "Ele pediu para se conectar, mas pode ser um computador que você removeu. Permita-o se o reconhecer.",
+    "removedHere": "Você o removeu. Ele só poderá se conectar diretamente se você o permitir aqui ou se ele usar um código de pareamento.",
+    "allow": "Permitir"
+  },
+  "computerConnected": {
+    "title": "{{name}} se conectou a este computador",
+    "unnamed": "Um computador sem nome",
+    "remove": "Desconectar e remover",
+    "removeFailed": "Não foi possível remover o computador. Tente de novo em Configurações → Hosts remotos.",
+    "body": "Ele está na sua conta e pode usar os arquivos e o terminal deste computador. Para interromper, abra Configurações → Hosts remotos."
   }
 }

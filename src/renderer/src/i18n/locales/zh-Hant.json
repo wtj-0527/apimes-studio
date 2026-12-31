@@ -36952,7 +36952,25 @@
     "accessEnded": "連線已停用。請檢查帳號，或在另一台電腦上重新允許存取。",
     "control": "目前連線正常，備用路線正在恢復。",
     "retryPath": "立即重試",
-    "stopPath": "中斷連線"
+    "stopPath": "中斷連線",
+    "others": "我的其他電腦",
+    "othersHint": "登入同一 APIMes 帳號的電腦，點一下就能連線。",
+    "connectTrial": "點「連線」會開始 Studio 試用。",
+    "trialNeeded": "連線會開始 Studio 試用。要繼續，請再點一次「連線」。",
+    "useCode": "改用配對碼",
+    "unnamed": "未命名的電腦",
+    "outdated": "請先更新「{{name}}」上的 APIMes Studio，或改用配對碼。",
+    "replaces": "連線後會接替上面離線的舊記錄。",
+    "openOffline": "「{{name}}」不在線上。請在那台電腦開啟 APIMes Studio，再試一次。",
+    "directOff": "「{{name}}」關閉了直接連線。請在那台電腦的「設定 → 遠端主機」開啟「允許同帳號的電腦直接連線」，或改用配對碼。",
+    "removedThere": "「{{name}}」不讓這台電腦直接連線。請在那台電腦的「設定 → 遠端主機」允許它，或改用配對碼。",
+    "tooMany": "嘗試次數太多，請 10 分鐘後再試。",
+    "openFailed": "沒有連上「{{name}}」，請重試。",
+    "sameAccount": "允許同帳號的電腦直接連線",
+    "sameAccountHint": "對方點一下就能連上，這台電腦不會詢問。連上後可以操作這台電腦的檔案和終端機。關閉後，已連線的電腦不會中斷。",
+    "unsure": "它想連線這台電腦，但可能是您移除過的電腦。確認認識再允許。",
+    "removedHere": "已移除。在這裡允許它，或對方改用配對碼後，才能再次連線。",
+    "allow": "允許"
   },
   "studioUpdate": {
     "remaining": "剩餘約 {{time}}",
@@ -37170,5 +37188,12 @@
     "permissionNeeded": "請在「系統設定 > 隱私權與安全性 > 螢幕錄製」中允許 APIMes Studio，然後重新開啟 App 再截圖。",
     "unsupported": "Wayland 下無法截圖。請改用 X11 工作階段登入後再試。",
     "failed": "截圖失敗，請再試一次。"
+  },
+  "computerConnected": {
+    "title": "「{{name}}」已連線這台電腦",
+    "unnamed": "一台未命名的電腦",
+    "remove": "中斷並移除",
+    "removeFailed": "沒有移除成功。請到「設定 → 遠端主機」再試一次。",
+    "body": "它登入了您的帳號，可以操作這台電腦的檔案和終端機。要中斷，請開啟「設定 → 遠端主機」。"
   }
 }

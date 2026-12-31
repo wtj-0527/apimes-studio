@@ -36988,7 +36988,25 @@
     "generate": "生成配对码",
     "refresh": "配对码自动刷新，复制后 10 分钟内有效。",
     "hint": "在另一台电脑的“共享”中复制配对码，两台电脑须登录同一账号。",
-    "control": "当前连接正常，备用线路正在恢复。"
+    "control": "当前连接正常，备用线路正在恢复。",
+    "others": "我的其他电脑",
+    "othersHint": "登录同一 APIMes 账号的电脑，点一下就能连接。",
+    "connectTrial": "点“连接”会开始 Studio 试用。",
+    "trialNeeded": "连接会开始 Studio 试用。要继续，请再点一次“连接”。",
+    "useCode": "改用配对码",
+    "unnamed": "未命名的电脑",
+    "outdated": "请先更新“{{name}}”上的 APIMes Studio，或改用配对码。",
+    "replaces": "连接后会接替上面离线的旧记录。",
+    "openOffline": "“{{name}}”不在线。请在那台电脑上打开 APIMes Studio，再试一次。",
+    "directOff": "“{{name}}”关闭了直接连接。请在那台电脑的“设置 → 远程主机”里打开“允许同账号的电脑直接连接”，或改用配对码。",
+    "removedThere": "“{{name}}”不让这台电脑直接连接。请在那台电脑的“设置 → 远程主机”里允许它，或改用配对码。",
+    "tooMany": "尝试次数太多，请 10 分钟后再试。",
+    "openFailed": "没有连上“{{name}}”，请重试。",
+    "sameAccount": "允许同账号的电脑直接连接",
+    "sameAccountHint": "对方点一下就能连上，这台电脑不会询问。连上后可以操作这台电脑的文件和终端。关闭后，已连接的电脑不会断开。",
+    "unsure": "它想连接这台电脑，但可能是您移除过的电脑。确认认识再允许。",
+    "removedHere": "已移除。在这里允许它，或对方改用配对码后，才能再次连接。",
+    "allow": "允许"
   },
   "studioUpdate": {
     "remaining": "剩余约 {{time}}",
@@ -37237,5 +37255,12 @@
     "permissionNeeded": "请在“系统设置 > 隐私与安全性 > 屏幕录制”中允许 APIMes Studio，然后重新打开应用再截图。",
     "unsupported": "Wayland 下无法截图。请改用 X11 会话登录后再试。",
     "failed": "截图失败，请重试。"
+  },
+  "computerConnected": {
+    "title": "“{{name}}”已连接这台电脑",
+    "unnamed": "一台未命名的电脑",
+    "remove": "断开并移除",
+    "removeFailed": "没有移除成功。请到“设置 → 远程主机”再试一次。",
+    "body": "它登录了您的账号，可以操作这台电脑的文件和终端。要断开，请打开“设置 → 远程主机”。"
   }
 }

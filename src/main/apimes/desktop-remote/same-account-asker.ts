@@ -24,15 +24,17 @@ const ANSWER_LIMIT_MS = 45_000
 const WAIT_REQUEST_MS = 40_000
 const RETRY_MS = 2_000
 
-/** The account's computers; none where the cloud passes no asks on, null when the list can't be had. */
-export async function listAccountComputers(call: CallComputers): Promise<ListedComputer[] | null> {
+/** The account's computers; 'off' where the cloud passes no asks on, null when the list can't be had. */
+export async function listAccountComputers(
+  call: CallComputers
+): Promise<ListedComputer[] | 'off' | null> {
   const listed = await call(CONNECTOR_PATHS.computers, undefined, ComputersSchema, {
     method: 'GET'
   })
   if (listed.ok) {
     return listed.value.computers
   }
-  return listed.status === 403 || listed.status === 404 ? [] : null
+  return listed.status === 403 || listed.status === 404 ? 'off' : null
 }
 
 function askRefusal({ status, error }: ConnectorFailure): string {
