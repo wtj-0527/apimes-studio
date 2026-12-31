@@ -128,7 +128,7 @@ it('holds an undone edit whose answer was lost, until the person picks over some
   connection.move('connected')
   await vi.advanceTimersByTimeAsync(60_000)
 
-  expect(saved.map(([, , text]) => text)).toEqual(['B', 'B'])
+  expect(saved.map(([, , text]) => text)).toEqual(['B', 'A'])
   expect(chat).toBe('C')
   expect(heldMobileChatFile('draft /undone', client)).toBe(editing)
   expect(editing.read()).toMatchObject({

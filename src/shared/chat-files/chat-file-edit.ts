@@ -38,6 +38,11 @@ export type ChatFileSaveResult =
   | { status: 'conflict'; revision: number; by: ChatFileWriter }
   | { status: 'missing' }
   | { status: 'not-utf8' }
+  /** A newer attempt of the same editor was here first; nothing was written. */
+  | { status: 'superseded'; seen: number }
+
+/** What a numbered attempt ends in. */
+export type ChatFileSettledResult = Exclude<ChatFileSaveResult, { status: 'superseded' }>
 
 const text = () => z.string().max(512)
 const WriterSchema = lazyZodSchema(() =>
@@ -101,7 +106,8 @@ export const ChatFileSaveResultSchema = lazyZodSchema(() =>
     }),
     z.object({ status: z.literal('conflict'), revision: z.number().int(), by: WriterSchema }),
     z.object({ status: z.literal('missing') }),
-    z.object({ status: z.literal('not-utf8') })
+    z.object({ status: z.literal('not-utf8') }),
+    z.object({ status: z.literal('superseded'), seen: z.number().int() })
   ])
 )
 

@@ -27,6 +27,7 @@ import {
   type ChatFileVersion
 } from '#shared/chat-files/chat-file-edit'
 import { ChatFileCoverSchema, type ChatFileCover } from '#shared/chat-files/chat-file-cover'
+import type { ChatFileAttempt } from '#shared/chat-files/chat-file-attempt'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 
 const CALL_TIMEOUT_MS = 30_000
@@ -102,7 +103,9 @@ export type ChatFileSaveRequest = {
   path: string
   content: Uint8Array
   base?: ChatFileBase
+  attempt: ChatFileAttempt
   overwrite?: boolean
+  revive?: boolean
   aside?: boolean
   convert?: boolean
 }
@@ -110,7 +113,7 @@ export type ChatFileSaveRequest = {
 /** Saves a chat's file as its next version. Large content goes up in parts first. */
 export async function saveChatFile(
   target: RuntimeClientTarget,
-  { path, content, base, overwrite, aside, convert }: ChatFileSaveRequest,
+  { path, content, base, attempt, overwrite, revive, aside, convert }: ChatFileSaveRequest,
   beforeSend?: () => void
 ): Promise<ChatFileSaveResult> {
   const options = callOptions(target)
@@ -146,7 +149,9 @@ export async function saveChatFile(
           path,
           ...sent,
           ...(base ? { base } : {}),
+          attempt,
           ...(overwrite ? { overwrite: true } : {}),
+          ...(revive ? { revive: true } : {}),
           ...(aside ? { aside: true } : {}),
           ...(convert ? { convert: true } : {})
         },
@@ -196,6 +201,7 @@ export async function restoreChatFileVersion(
   target: RuntimeClientTarget,
   path: string,
   revision: number,
+  attempt: ChatFileAttempt,
   base?: ChatFileBase
 ): Promise<ChatFileSaveResult> {
   return ChatFileSaveResultSchema.parse(
@@ -203,7 +209,7 @@ export async function restoreChatFileVersion(
       callRuntimeRpc(
         target,
         'agentSessionAttachment.restoreVersion',
-        { path, revision, ...(base ? { base } : {}) },
+        { path, revision, attempt, ...(base ? { base } : {}) },
         callOptions(target)
       )
     )

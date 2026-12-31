@@ -1,6 +1,6 @@
 // Writes an editor tab's edits into the chat's own file, never over a version the tab hasn't seen.
-import { saveChatFile } from '@/runtime/files/chat-files/chat-file-client'
-import { chatFileTarget, savesIntoChatNow } from '@/lib/files/access/chat-store-file'
+import { saveOpenChatFile } from '@/lib/files/access/chat-file-save-attempts'
+import { savesIntoChatNow } from '@/lib/files/access/chat-store-file'
 import {
   recordSelfWrite,
   SELF_WRITE_REMOTE_TTL_MS
@@ -14,6 +14,7 @@ import { errorMessage } from '#shared/errors/error-message'
 import type { FileWriteResult } from '#shared/file-write/file-write-disk-precondition'
 import type { EditorSaveTrigger } from '../queue/editor-save-disk-precondition'
 import {
+  chatFileSaveStatus,
   noteChatFileSaveError,
   setChatFileSaveStatus
 } from '@/lib/files/access/chat-file-save-status'
@@ -30,15 +31,17 @@ export async function writeToChatFile(
   trigger: EditorSaveTrigger,
   beforeSend: () => void
 ): Promise<ChatFileWrite> {
+  // The file may be there again since it was seen deleted; then the person compares first.
+  const revive = trigger === 'overwrite' && chatFileSaveStatus(file)?.state === 'deleted'
   setChatFileSaveStatus(file, { state: 'saving' })
   try {
-    const saved = await saveChatFile(
-      chatFileTarget(file),
+    const saved = await saveOpenChatFile(
+      file,
       {
-        path: file.filePath,
         content,
         ...(base ? { base } : {}),
-        overwrite: trigger === 'overwrite',
+        revive,
+        overwrite: trigger === 'overwrite' && !revive,
         convert: trigger === 'convert'
       },
       beforeSend

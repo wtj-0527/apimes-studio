@@ -7,6 +7,7 @@ import {
   AGENT_SESSION_ATTACHMENT_CHUNK_BASE64_CHARS,
   AGENT_SESSION_ATTACHMENT_MAX_BYTES
 } from '../../agent-session/agent-session-attachments'
+import { ChatFileAttemptSchema } from '../../chat-files/chat-file-attempt'
 import { isValidBase64 } from '../clipboard/clipboard-params'
 import { Identifier, SessionId } from './structured-agent-session-identifiers'
 
@@ -76,7 +77,9 @@ export const ChatFileSaveParams = lazyZodSchema(() =>
     base: ChatFileBaseParam.optional(),
     contentBase64: AttachmentUploadAppendParams.shape.contentBase64.optional(),
     uploadId: UploadId.optional(),
+    attempt: ChatFileAttemptSchema.optional(),
     overwrite: z.literal(true).optional(),
+    revive: z.literal(true).optional(),
     aside: z.literal(true).optional(),
     convert: z.literal(true).optional()
   })
@@ -97,7 +100,8 @@ export const ChatFileVersionReadParams = lazyZodSchema(() =>
 export const ChatFileRestoreParams = lazyZodSchema(() =>
   AttachmentReadParams.extend({
     revision: z.number().int().nonnegative(),
-    base: ChatFileBaseParam.optional()
+    base: ChatFileBaseParam.optional(),
+    attempt: ChatFileAttemptSchema.optional()
   }).strict()
 )
 

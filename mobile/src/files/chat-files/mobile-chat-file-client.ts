@@ -19,6 +19,7 @@ import {
   ChatFileCoverSchema,
   type ChatFileCover
 } from '../../../../src/shared/chat-files/chat-file-cover'
+import type { ChatFileAttempt } from '../../../../src/shared/chat-files/chat-file-attempt'
 import { concatBytes } from '../../../../src/shared/remote-runtime/e2ee/e2ee-byte-arrays'
 import { readHostStatusReply } from '../../query/host-status-query'
 import { readProbedHostCapabilities } from '../../transport/connection/host-status-probe-operations'
@@ -48,6 +49,15 @@ const saveAppend = bindDeferredRpcOperation(
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
     read: rpcResultVariant('chat-file-chunk-appended', z.unknown())
+  })
+)
+const copyCommit = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'chat-file.copy-commit',
+    method: 'agentSessionAttachment.uploadCommit',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('chat-file-copy', z.looseObject({ path: z.string() }))
   })
 )
 const saveVersion = bindDeferredRpcOperation(
@@ -109,6 +119,38 @@ export async function hostOffersChatFiles(
   return capabilities?.includes(capability) === true
 }
 
+async function uploadContent(
+  client: RpcClient,
+  path: string,
+  content: Uint8Array
+): Promise<string> {
+  const { uploadId } = saveStart.interpret(
+    await saveStart.request(client, { path, byteLength: content.length }, OPTIONS)
+  )
+  for (let offset = 0; offset < content.length; offset += AGENT_SESSION_ATTACHMENT_CHUNK_BYTES) {
+    const chunk = content.subarray(offset, offset + AGENT_SESSION_ATTACHMENT_CHUNK_BYTES)
+    saveAppend.interpret(
+      await saveAppend.request(
+        client,
+        { uploadId, offset, contentBase64: encodeBase64Bytes(chunk) },
+        OPTIONS
+      )
+    )
+  }
+  return uploadId
+}
+
+/** Puts a text beside the chat's file under the same name, for the phone to download; the host drops
+ *  it again once no message names it. Answers its path. */
+export async function storeMobileChatFileCopy(
+  client: RpcClient,
+  path: string,
+  content: Uint8Array
+): Promise<string> {
+  const uploadId = await uploadContent(client, path, content)
+  return copyCommit.interpret(await copyCommit.request(client, { uploadId }, OPTIONS)).path
+}
+
 /** Saves a chat's file as its next version. Large content goes up in parts first. */
 export async function saveMobileChatFile(
   client: RpcClient,
@@ -116,29 +158,17 @@ export async function saveMobileChatFile(
     path: string
     content: Uint8Array
     base?: ChatFileBase
+    attempt: ChatFileAttempt
     overwrite?: boolean
+    revive?: boolean
     aside?: boolean
   }
 ): Promise<ChatFileSaveResult> {
-  const { path, content, base, overwrite, aside } = request
-  const chunk = (offset: number): string =>
-    encodeBase64Bytes(content.subarray(offset, offset + AGENT_SESSION_ATTACHMENT_CHUNK_BYTES))
-  let sent: { contentBase64: string } | { uploadId: string } = { contentBase64: chunk(0) }
-  if (content.length > AGENT_SESSION_ATTACHMENT_CHUNK_BYTES) {
-    const { uploadId } = saveStart.interpret(
-      await saveStart.request(client, { path, byteLength: content.length }, OPTIONS)
-    )
-    for (let offset = 0; offset < content.length; offset += AGENT_SESSION_ATTACHMENT_CHUNK_BYTES) {
-      saveAppend.interpret(
-        await saveAppend.request(
-          client,
-          { uploadId, offset, contentBase64: chunk(offset) },
-          OPTIONS
-        )
-      )
-    }
-    sent = { uploadId }
-  }
+  const { path, content, base, attempt, overwrite, revive, aside } = request
+  const sent =
+    content.length > AGENT_SESSION_ATTACHMENT_CHUNK_BYTES
+      ? { uploadId: await uploadContent(client, path, content) }
+      : { contentBase64: encodeBase64Bytes(content) }
   return saveVersion.interpret(
     await saveVersion.request(
       client,
@@ -146,7 +176,9 @@ export async function saveMobileChatFile(
         path,
         ...sent,
         ...(base ? { base } : {}),
+        attempt,
         ...(overwrite ? { overwrite: true as const } : {}),
+        ...(revive ? { revive: true as const } : {}),
         ...(aside ? { aside: true as const } : {})
       },
       OPTIONS
@@ -191,10 +223,15 @@ export async function restoreMobileChatFileVersion(
   client: RpcClient,
   path: string,
   revision: number,
+  attempt: ChatFileAttempt,
   base?: ChatFileBase
 ): Promise<ChatFileSaveResult> {
   return versionRestore.interpret(
-    await versionRestore.request(client, { path, revision, ...(base ? { base } : {}) }, OPTIONS)
+    await versionRestore.request(
+      client,
+      { path, revision, attempt, ...(base ? { base } : {}) },
+      OPTIONS
+    )
   )
 }
 

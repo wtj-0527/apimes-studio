@@ -4,7 +4,13 @@ import { getWrittenContentDiskSignature } from '../../../../src/shared/file-writ
 import { mobileChatFileSaveLabel } from './mobile-chat-file-save-label'
 import { createMobileChatFileEditing, type MobileChatFileDraft } from './mobile-chat-file-editing'
 
-type Asked = { content: string; base?: string; overwrite?: boolean; aside?: boolean }
+type Asked = {
+  content: string
+  base?: string
+  overwrite?: boolean
+  aside?: boolean
+  since?: number
+}
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
@@ -28,8 +34,8 @@ function open(draft: MobileChatFileDraft | null = null) {
       phone.draft = kept
     },
     onSaved: () => {},
-    save: (request) => {
-      asked.push(request)
+    save: ({ attempt, ...request }) => {
+      asked.push({ ...request, since: attempt.since })
       return phone.answer(request)
     }
   })
@@ -156,19 +162,19 @@ it('puts the old text back when it was typed again while a newer one was on its 
     connected: () => true,
     keepDraft: () => {},
     onSaved: () => {},
-    save: async (request) => {
-      restarted.push(request)
+    save: async ({ attempt, ...request }) => {
+      restarted.push({ ...request, since: attempt.since })
       return { status: 'saved', revision: 3 }
     }
   })
   await later.flush()
-  expect(restarted).toEqual([{ content: 'one\n', base: signed('two\n') }])
+  expect(restarted).toEqual([{ content: 'one\n', base: signed('one\n'), since: 0 }])
 
   phone.online = true
   phone.answer = async () => ({ status: 'saved', revision: phone.asked.length })
   await editing.flush()
-  expect(phone.asked.map(({ content }) => content)).toEqual(['two\n', 'two\n', 'one\n'])
-  expect(phone.asked[2]!.base).toBe(signed('two\n'))
+  expect(phone.asked.map(({ content }) => content)).toEqual(['two\n', 'one\n'])
+  expect(phone.asked[1]).toMatchObject({ base: signed('one\n'), since: 0 })
   expect(editing.read()).toMatchObject({ text: 'one\n', unsaved: false })
 })
 
@@ -242,27 +248,27 @@ it.each<{
     status: undefined,
     next: []
   },
-  // It may have landed before the disk failed or the line went: “B” is asked about first.
+  // It may have landed before the disk failed or the line went: “A” goes with the question whether it did.
   {
     answer: 'the disk is full',
     reply: fails('ENOSPC: no space left on device'),
     held: true,
     status: 'failed',
-    next: ['B', 'A']
+    next: ['A']
   },
   {
     answer: 'no permission on the disk',
     reply: fails('EACCES: permission denied'),
     held: true,
     status: 'failed',
-    next: ['B', 'A']
+    next: ['A']
   },
   {
     answer: 'nothing, the line went',
     reply: fails('connection lost'),
     held: true,
     status: 'offline',
-    next: ['B', 'A']
+    next: ['A']
   }
 ])('holds an edit typed back meanwhile as the answer needs: $answer', async (row) => {
   const asked: string[] = []
@@ -308,26 +314,18 @@ it.each<{
   expect(draft === null).toBe(!waits)
 })
 
-it('asks again after a restart who won, and never brings back what was undone', async () => {
+it('asks once after a restart who won, without a text to go on from', async () => {
   const { phone, editing } = open()
   phone.answer = async () => theirs
   editing.edit('mine\n')
   await editing.flush()
   editing.edit('one\n')
   expect(phone.draft).toMatchObject({ content: 'one\n', unresolved: true })
-  const later = open({ content: 'mine\n', baseHash: signed('older\n'), unresolved: true })
+  const later = open(phone.draft)
+  later.phone.answer = async () => theirs
   await vi.advanceTimersByTimeAsync(60_000)
-  expect(later.phone.asked).toEqual([])
+  expect(later.phone.asked).toEqual([{ content: 'one\n' }])
   expect(later.editing.read()).toMatchObject({ unsaved: true, status: { state: 'conflict' } })
-
-  // “two” was sent and undone, and someone else has written since.
-  const undone = open({
-    content: 'before\n',
-    baseHash: signed('before\n'),
-    sentHash: signed('two\n')
-  })
-  await undone.editing.flush()
-  expect(undone.phone.asked).toEqual([{ content: 'before\n', base: signed('two\n') }])
 })
 
 it('writes over someone else’s text only at the person’s word, once', async () => {
@@ -350,7 +348,7 @@ it('writes over someone else’s text only at the person’s word, once', async 
   await editing.flush()
   expect(phone.asked.slice(1)).toEqual([
     { content: 'mine\n', overwrite: true },
-    { content: 'mine\n' }
+    { content: 'mine\n', since: 1 }
   ])
   expect(editing.read()).toMatchObject({ unsaved: true, status: { state: 'conflict' } })
 })

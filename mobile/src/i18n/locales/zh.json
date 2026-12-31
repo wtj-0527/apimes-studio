@@ -3310,6 +3310,8 @@
       "pageBuild": "页面 {{version}}"
     },
     "chatFile": {
+      "downloadCopy": "下载副本",
+      "unread": "这个文件打不开，现在显示的是保存在本手机上的修改。",
       "compareTitle": "比较版本",
       "compareLegend": "− 聊天里的最新版 · + 你的版本",
       "saving": "正在保存…",

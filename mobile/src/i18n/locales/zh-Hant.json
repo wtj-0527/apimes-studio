@@ -3291,6 +3291,8 @@
       "pageBuild": "頁面 {{version}}"
     },
     "chatFile": {
+      "downloadCopy": "下載副本",
+      "unread": "這個檔案打不開，現在顯示的是保存在這支手機上的修改。",
       "compareTitle": "比較版本",
       "compareLegend": "− 聊天裡的最新版 · + 你的版本",
       "saving": "正在儲存…",

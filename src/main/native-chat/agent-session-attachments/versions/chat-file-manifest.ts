@@ -33,6 +33,17 @@ export type KeptVersion = {
   aside?: true | undefined
 }
 
+type SeenAttempt = {
+  key: string
+  seen: number
+  landed?: { n: number; mine: number; at: number } | undefined
+}
+
+/** `mine` is the version with the text as sent, when `pending` itself is a merge of it. */
+export type PendingVersion = KeptVersion & {
+  attempt?: { key: string; n: number; mine: number } | undefined
+}
+
 /** Tells a file nobody has written since from one that must be read again. */
 export type DiskMark = { mtimeMs: number; size: number; ino: number }
 
@@ -45,7 +56,11 @@ export type ChatFileManifest = {
   /** The version each chat's agent last heard of. */
   told: Record<string, number>
   /** Being put in the chat's file; a stop before it is settled leaves it here. */
-  pending?: KeptVersion | undefined
+  pending?: PendingVersion | undefined
+  /** Each editor's newest attempt seen, and the last one that landed; the one heard of last at the end. */
+  attempts?: SeenAttempt[] | undefined
+  /** Attempts that landed up to this version may be missing from `attempts`. */
+  forgotten?: number | undefined
   /** The chat's file when it was last known to hold `head`. */
   disk?: DiskMark | undefined
 }
@@ -78,7 +93,25 @@ const ManifestSchema = lazyZodSchema(() => {
       head: z.number().int().nonnegative(),
       versions: z.array(version).min(1),
       told: z.record(z.string(), z.number().int()),
-      pending: version.optional(),
+      pending: version
+        .extend({
+          attempt: z
+            .object({ key: z.string(), n: z.number().int(), mine: z.number().int() })
+            .optional()
+        })
+        .optional(),
+      attempts: z
+        .array(
+          z.object({
+            key: z.string(),
+            seen: z.number().int(),
+            landed: z
+              .object({ n: z.number().int(), mine: z.number().int(), at: z.number().int() })
+              .optional()
+          })
+        )
+        .optional(),
+      forgotten: z.number().int().optional(),
       disk: z.object({ mtimeMs: z.number(), size: z.number(), ino: z.number() }).optional()
     })
     .refine(({ head, versions }) => versions.some(({ revision }) => revision === head))
@@ -116,7 +149,9 @@ export async function readChatFileManifest(
     name,
     head: newest.revision,
     versions,
-    told: {}
+    told: {},
+    // Which attempts made them was only in the list.
+    forgotten: newest.revision
   })
 }
 

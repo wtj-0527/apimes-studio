@@ -3110,6 +3110,8 @@
       "pageBuild": "Page {{version}}"
     },
     "chatFile": {
+      "downloadCopy": "Download a copy",
+      "unread": "This file couldn’t be opened. These are your changes, kept on this phone.",
       "compareTitle": "Compare versions",
       "compareLegend": "− latest in the chat · + yours",
       "saving": "Saving…",

@@ -3226,6 +3226,8 @@
       "pageBuild": "Sayfa {{version}}"
     },
     "chatFile": {
+      "downloadCopy": "Kopyasını indir",
+      "unread": "Bu dosya açılamadı. Bunlar, bu telefonda saklanan değişiklikleriniz.",
       "compareTitle": "Sürümleri karşılaştır",
       "compareLegend": "− sohbetteki en son · + sizinki",
       "saving": "Kaydediliyor…",

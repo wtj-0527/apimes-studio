@@ -75,20 +75,21 @@ export async function versionText(folder: string, version: KeptVersion): Promise
 export async function baseVersionOf(
   folder: string,
   manifest: ChatFileManifest,
-  base: ChatFileBase | undefined
+  base: ChatFileBase | undefined,
+  oldest = false
 ): Promise<KeptVersion | undefined> {
   const head = headOf(manifest)
-  const newestFirst = [head, ...manifest.versions.toReversed()]
+  const inOrder = oldest ? manifest.versions : [head, ...manifest.versions.toReversed()]
   if (!base) {
     return undefined
   }
   if ('revision' in base) {
-    return newestFirst.find(({ revision }) => revision === base.revision)
+    return inOrder.find(({ revision }) => revision === base.revision)
   }
   if ('sha256' in base) {
-    return newestFirst.find((version) => version.sha256 === base.sha256)
+    return inOrder.find((version) => version.sha256 === base.sha256)
   }
-  for (const version of newestFirst) {
+  for (const version of inOrder) {
     const bytes = await versionText(folder, version).catch(() => null)
     if (
       bytes &&

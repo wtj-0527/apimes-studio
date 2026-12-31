@@ -6,6 +6,7 @@ import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
 import { openEditorHtmlPreview } from './panel/open-editor-html-preview'
 import { useEditorCopyPathToast } from './panel/use-editor-copy-path-toast'
+import { chatFileSaveUnanswered } from '@/lib/files/access/chat-file-save-attempts'
 import { getRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-runtime-target'
 import { exportActiveMarkdownToPdf } from './markdown/export/export-active-markdown'
 import type { EditorToggleValue } from './view-mode/EditorViewToggle'
@@ -173,7 +174,7 @@ function EditorPanelInner({
   const handleDirtyStateHint = useCallback(
     (dirty: boolean) => {
       if (activeFile) {
-        appStoreActions.markFileDirty(activeFile.id, dirty)
+        appStoreActions.markFileDirty(activeFile.id, dirty || chatFileSaveUnanswered(activeFile))
       }
     },
     [activeFile]

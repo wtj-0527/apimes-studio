@@ -31,6 +31,7 @@ export function useMobileChatFileEditor({
   path,
   draftKey,
   hostText,
+  unread,
   readOf,
   reload
 }: {
@@ -40,6 +41,8 @@ export function useMobileChatFileEditor({
   draftKey: string
   /** The chat's whole text as last read; null while unread, or too long to edit here. */
   hostText: string | null
+  /** The file couldn't be read whole, so only edits this phone still holds can be shown. */
+  unread: boolean
   /** New for every read, even one that found the same text. */
   readOf: unknown
   reload: () => void
@@ -82,7 +85,7 @@ export function useMobileChatFileEditor({
   const askAgain = useCallback(() => setAsks((count) => count + 1), [])
 
   const editable = offered === 'yes'
-  const ready = offered !== null && hostText !== null
+  const ready = unread || (offered !== null && hostText !== null)
   useEffect(() => {
     if (!ready) {
       return
@@ -103,7 +106,7 @@ export function useMobileChatFileEditor({
       void loadDocumentEditDraft(draftKey).then((draft) => {
         const { hostText: text, client: now } = live.current
         // Edits held from before are shown even where no more can be made.
-        if (current && text !== null && now && (editable || draft)) {
+        if (current && now && (draft || (editable && text !== null))) {
           show(
             openMobileChatFile({
               draftKey,
@@ -123,7 +126,7 @@ export function useMobileChatFileEditor({
         closeMobileChatFile(draftKey)
       }
     }
-  }, [draftKey, editable, path, ready])
+  }, [draftKey, editable, path, ready, unread])
 
   useEffect(() => {
     if (editing && connected) {
@@ -158,6 +161,14 @@ export function useMobileChatFileEditor({
     }
   }, [editing, newest, reload, unsaved])
 
+  useEffect(() => {
+    // With the edits in the chat, the file may be there to read.
+    if (unread && editing && !unsaved && editing.saves() > Math.max(0, savesAtReload.current)) {
+      savesAtReload.current = editing.saves()
+      reload()
+    }
+  }, [editing, reload, unread, unsaved])
+
   const leave = useCallback(async (): Promise<void> => {
     if (editing?.read().unsaved) {
       await Promise.race([
@@ -169,7 +180,7 @@ export function useMobileChatFileEditor({
   return {
     refusal: editable ? null : offered,
     /** `editing` while more edits can be made. */
-    editable: editable ? editing : null,
+    editable: editable && !unread ? editing : null,
     askAgain,
     editing,
     shown,

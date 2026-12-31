@@ -9,6 +9,7 @@ import {
   unlink,
   writeFile
 } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -307,6 +308,40 @@ it('rebuilds a damaged list of versions from the kept files', async () => {
     true
   )
 })
+
+it.each(['many other editors came since', 'the list of versions was rebuilt'])(
+  'leaves an unanswered save to the person once nobody can tell what became of it: %s',
+  async (why) => {
+    const { parent, path, versions, text } = await chatFile('one\ntwo\n')
+    const send = (key: string, n: number, from: string, to: string, since?: number) =>
+      versions.save({
+        path,
+        content: Buffer.from(to),
+        by: ME,
+        base: { signature: getDiskBaselineSignature(from) },
+        attempt: { key, n, since }
+      })
+    const mine = randomUUID()
+    // It landed, but its editor never heard so, and has undone it meanwhile.
+    await send(mine, 1, 'one\ntwo\n', 'mine\ntwo\n')
+    if (why.startsWith('many')) {
+      for (let other = 0; other < 50; other += 1) {
+        await send(randomUUID(), 1, 'mine\ntwo\n', 'mine\ntwo\n')
+      }
+    } else {
+      const folder = join(parent, 'agent-session-attachment-versions', UPLOAD)
+      await writeFile(join(folder, 'manifest.json'), '{"half')
+    }
+    expect(await send(mine, 2, 'one\ntwo\n', 'one\nmore\n', 0)).toMatchObject({
+      status: 'conflict'
+    })
+    expect(await text()).toBe('mine\ntwo\n')
+    // One that began from a text newer than anything forgotten goes on as ever.
+    expect(await send(randomUUID(), 2, 'mine\ntwo\n', 'mine\nnew\n', 0)).toMatchObject({
+      status: 'saved'
+    })
+  }
+)
 
 it.each([
   ['a document over 10 MB', 'long.md', 11 * 1024 * 1024],

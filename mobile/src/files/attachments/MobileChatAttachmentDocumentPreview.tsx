@@ -12,7 +12,7 @@ import { useConflictComputerName } from '../preview/MobileFilePreviewConflictBar
 import { MobileChatFileSheets } from '../../session/native-chat/transcript/message-content/MobileChatFileSheets'
 import { MobileChatDocumentDownload } from './MobileChatDocumentDownload'
 import { useMobileChatDocumentMenu } from './use-mobile-chat-document-menu'
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Check, ChevronLeft, Ellipsis, Pencil } from '../../components/icons/app-icons'
@@ -54,13 +54,11 @@ import {
   readMobileChatAttachmentDocument,
   type MobileChatAttachmentDocumentContent
 } from './mobile-chat-attachment-document-read'
+import {
+  useMobileChatAttachmentDocument,
+  type MobileChatAttachmentDocumentState
+} from './use-mobile-chat-attachment-document'
 import { MobileChatAttachmentDocumentBody } from './MobileChatAttachmentDocumentBody'
-
-type State =
-  | { status: 'loading' }
-  | { status: 'waiting' }
-  | ({ status: 'ready' } & MobileChatAttachmentDocumentContent)
-  | { status: 'error'; message: string }
 
 export function MobileChatAttachmentDocumentPreview({
   params,
@@ -84,47 +82,8 @@ export function MobileChatAttachmentDocumentPreview({
   const insets = useSafeAreaInsets()
   const { message: toast, showToast } = useTransientToast()
   const [mode, setMode] = useState<MobilePreviewMode>('preview')
-  const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState<State>({ status: 'loading' })
-  const stateRef = useRef(state)
-  const loadedKeyRef = useRef<string | null>(null)
-  useEffect(() => {
-    stateRef.current = state
-  })
-
-  useEffect(() => {
-    const loadKey = `${path}\0${attempt}`
-    if (loadedKeyRef.current === loadKey && stateRef.current.status === 'ready') {
-      return
-    }
-    if (!client || clientState !== 'connected') {
-      setState({ status: 'waiting' })
-      return
-    }
-    loadedKeyRef.current = loadKey
-    const controller = new AbortController()
-    // A newer version replaces the one on screen without a blank page between.
-    setState((shown) => (shown.status === 'ready' ? shown : { status: 'loading' }))
-    void readMobileChatAttachmentDocument(read, path, controller.signal).then(
-      (result) => !controller.signal.aborted && setState({ status: 'ready', ...result }),
-      (error: unknown) =>
-        !controller.signal.aborted &&
-        setState((shown) =>
-          shown.status === 'ready'
-            ? shown
-            : {
-                status: 'error',
-                message:
-                  error instanceof Error ? error.message : 'Unable to open attachment. Try again.'
-              }
-        )
-    )
-    return () => {
-      controller.abort()
-    }
-  }, [attempt, client, clientState, path, read])
-
-  const retry = useCallback(() => setAttempt((count) => count + 1), [])
+  const connected = client !== null && clientState === 'connected'
+  const { state, hostText, unread, retry } = useMobileChatAttachmentDocument(read, path, connected)
   const {
     refusal,
     editable,
@@ -134,21 +93,23 @@ export function MobileChatAttachmentDocumentPreview({
     leave
   } = useMobileChatFileEditor({
     client,
-    connected: clientState === 'connected',
+    connected,
     path,
     draftKey: fileEditDraftKey(
       { hostId: params.hostId, executionHost, worktreeId: params.worktreeId },
       path
     ),
-    hostText: state.status === 'ready' && !state.truncated ? state.content : null,
+    hostText,
+    unread,
     readOf: state,
     reload: retry
   })
-  const [writing, setWriting] = useState(false)
+  const [asked, setWriting] = useState(false)
+  const writing = asked && !unread
+  const { document, content, isDraft } = shownDocument(state, unread, edited)
   const computer = useConflictComputerName(params.hostId)
   const keyboardHeight = useKeyboardOcclusion()
   const words = useMemo(() => ({ t, locale: intlLocaleFor(locale) }), [locale, t])
-  const content = edited?.text ?? (state.status === 'ready' ? state.content : '')
   const taskToggle = useMarkdownTaskToggle(kind === 'markdown' ? editable : null, content)
   const readLatest = useCallback(async (): Promise<string> => {
     const latest = await readMobileChatAttachmentDocument(read, path)
@@ -168,28 +129,23 @@ export function MobileChatAttachmentDocumentPreview({
     pushPreviewRoute: router.push,
     onOpenFailed: showToast
   })
-  const markdownLinks = useMobileMarkdownPreviewLinks(
-    client,
-    linkParams,
-    clientState === 'connected',
-    content
-  )
+  const markdownLinks = useMobileMarkdownPreviewLinks(client, linkParams, connected, content)
   const forceReconnect = useForceReconnect()
   const reconnect = useMemo(
     () =>
       connectionRetryAction({
         hostId: params.hostId,
-        needsReconnect: state.status === 'waiting' || clientState !== 'connected',
+        needsReconnect: !connected,
         forceReconnect,
         reload: retry
       }),
-    [clientState, forceReconnect, params.hostId, retry, state.status]
+    [connected, forceReconnect, params.hostId, retry]
   )
-  const hasContent = state.status === 'ready' && content.length > 0
+  const hasContent = document !== null && content.length > 0
   const labels = hasContent
-    ? previewSourceSwitchLabels({ ...state, content, kind }, false, t)
+    ? previewSourceSwitchLabels({ ...document, status: 'ready', content, kind }, false, t)
     : null
-  const canCopy = hasContent && !state.truncated
+  const canCopy = hasContent && !document.truncated
   const menu = useMobileChatDocumentMenu({
     path,
     copyable: canCopy ? content : null,
@@ -208,43 +164,15 @@ export function MobileChatAttachmentDocumentPreview({
     setWriting(!writing)
   }
   // The paged reader copies and scrolls a text of any length.
-  if (
-    kind === 'text' &&
-    state.status === 'ready' &&
-    state.truncated &&
-    detectMobileFileLanguage(name) === 'plaintext'
-  ) {
+  if (kind === 'text' && document?.truncated && detectMobileFileLanguage(name) === 'plaintext') {
     return <MobileChatAttachmentPreview params={params} />
   }
 
   let body: React.ReactNode
-  if (state.status === 'loading') {
-    body = (
-      <MobileStateView loading title={t('chat.attachmentPreview.loading', 'Loading attachment…')} />
-    )
-  } else if (state.status === 'waiting') {
-    body = <MobileOfflineState onReconnect={reconnect} />
-  } else if (state.status === 'error') {
-    body =
-      state.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR ? (
-        <HostUpdateNotice
-          variant="screen"
-          hostId={params.hostId}
-          feature={t(
-            'chat.textAttachmentPreview.hostUpdateFeature',
-            'Text attachments need a newer version.'
-          )}
-        />
-      ) : (
-        <MobileLoadErrorState
-          error={formatAttachmentPreviewError(state.message, t)}
-          onRetry={retry}
-        />
-      )
-  } else {
+  if (document) {
     body = (
       <MobileChatAttachmentDocumentBody
-        document={state}
+        document={document}
         content={content}
         name={name}
         kind={kind}
@@ -254,13 +182,12 @@ export function MobileChatAttachmentDocumentPreview({
         links={markdownLinks}
         onOpenFile={openFile}
         confined={params.confined === '1'}
-        paged={{
-          path,
-          read,
-          ready: client !== null && clientState === 'connected',
-          hostId: params.hostId
-        }}
+        paged={{ path, read, ready: connected, hostId: params.hostId }}
       />
+    )
+  } else if (state.status !== 'ready') {
+    body = (
+      <MissingDocument state={state} hostId={params.hostId} reconnect={reconnect} retry={retry} />
     )
   }
 
@@ -279,16 +206,16 @@ export function MobileChatAttachmentDocumentPreview({
           title={name}
           fileTitle
           subtitle={
-            state.status === 'ready' ? (
+            document ? (
               <NavBarSubtitleText live>
                 {mobileChatFileSaveLabel(edited, words) ??
-                  formatPreviewByteLength(state.byteLength, t, locale)}
+                  formatPreviewByteLength(document.byteLength, t, locale)}
               </NavBarSubtitleText>
             ) : undefined
           }
           trailing={
             <>
-              {writing || editing || (refusal && canCopy) ? (
+              {writing || (!unread && (editing || (refusal && canCopy))) ? (
                 <NavBarButton
                   icon={writing ? Check : Pencil}
                   accessibilityLabel={writing ? t('common.done', 'Done') : t('common.edit', 'Edit')}
@@ -317,10 +244,13 @@ export function MobileChatAttachmentDocumentPreview({
       {editing && edited ? (
         <View style={writing ? { paddingBottom: keyboardHeight } : undefined}>
           <MobileChatFileNotice
+            client={client}
+            path={path}
             editing={editing}
             shown={edited}
             words={words}
             readLatest={readLatest}
+            readAgain={isDraft ? (reconnect ?? retry) : null}
           />
         </View>
       ) : null}
@@ -332,5 +262,60 @@ export function MobileChatAttachmentDocumentPreview({
       <MobileChatFileSheets path={path} controls={menu.controls} />
       <TransientToast message={toast} bottomInset={insets.bottom} />
     </View>
+  )
+}
+
+/** What the page draws: the chat's document, or this phone's edits of it while that can't be read. */
+function shownDocument(
+  state: MobileChatAttachmentDocumentState,
+  unread: boolean,
+  edited: { text: string; unsaved: boolean } | null
+): { document: MobileChatAttachmentDocumentContent | null; content: string; isDraft: boolean } {
+  if (unread && edited?.unsaved) {
+    const content = edited.text
+    const byteLength = new TextEncoder().encode(content).length
+    return {
+      document: { content, truncated: false, byteLength, loadedBytes: byteLength },
+      content,
+      isDraft: true
+    }
+  }
+  const document = state.status === 'ready' ? state : null
+  const content = (unread ? null : edited?.text) ?? document?.content ?? ''
+  return { document, content, isDraft: false }
+}
+
+/** In place of a document that isn't here, or isn't yet. */
+function MissingDocument({
+  state,
+  hostId,
+  reconnect,
+  retry
+}: {
+  state: Exclude<MobileChatAttachmentDocumentState, { status: 'ready' }>
+  hostId: string
+  reconnect: (() => void) | null
+  retry: () => void
+}): React.JSX.Element {
+  const t = useMobileTranslation()
+  if (state.status === 'loading') {
+    return (
+      <MobileStateView loading title={t('chat.attachmentPreview.loading', 'Loading attachment…')} />
+    )
+  }
+  if (state.status === 'waiting') {
+    return <MobileOfflineState onReconnect={reconnect} />
+  }
+  return state.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR ? (
+    <HostUpdateNotice
+      variant="screen"
+      hostId={hostId}
+      feature={t(
+        'chat.textAttachmentPreview.hostUpdateFeature',
+        'Text attachments need a newer version.'
+      )}
+    />
+  ) : (
+    <MobileLoadErrorState error={formatAttachmentPreviewError(state.message, t)} onRetry={retry} />
   )
 }

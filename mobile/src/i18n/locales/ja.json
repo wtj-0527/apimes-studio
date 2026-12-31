@@ -3381,6 +3381,8 @@
       "pageBuild": "ページ {{version}}"
     },
     "chatFile": {
+      "downloadCopy": "コピーをダウンロード",
+      "unread": "このファイルを開けませんでした。表示しているのは、このスマートフォンに残っているあなたの変更です。",
       "compareTitle": "バージョンを比較",
       "compareLegend": "− チャットの最新版 · + あなたの版",
       "saving": "保存中…",

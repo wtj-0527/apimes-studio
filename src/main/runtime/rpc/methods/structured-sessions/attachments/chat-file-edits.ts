@@ -40,7 +40,14 @@ export const CHAT_FILE_EDIT_METHODS = [
     params: ChatFileSaveStartParams,
     handler: async ({ path, byteLength }, ctx) => {
       const { store, callerKey } = await requireAttachmentStore(ctx)
-      return store.stageUpload({ callerKey, name: basename(path), byteLength })
+      // A phone may read back what it stored in its chat, as a copy to download.
+      const [sessionId] = await store.claimingSessions(path)
+      return store.stageUpload({
+        callerKey,
+        name: basename(path),
+        byteLength,
+        ...(sessionId ? { sessionId } : {})
+      })
     }
   }),
   defineMethod({

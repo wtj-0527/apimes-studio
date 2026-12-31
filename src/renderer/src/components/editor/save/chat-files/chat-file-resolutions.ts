@@ -5,7 +5,7 @@ import { startBotFileDownload } from '@/components/native-chat/media/files/bot-f
 import { translate } from '@/i18n/i18n'
 import { chatFileTarget } from '@/lib/files/access/chat-store-file'
 import { setChatFileSaveStatus } from '@/lib/files/access/chat-file-save-status'
-import { saveChatFile } from '@/runtime/files/chat-files/chat-file-client'
+import { saveOpenChatFile } from '@/lib/files/access/chat-file-save-attempts'
 import { useAppStore } from '@/store/index'
 import { flushPendingEditorBuffer } from '@/store/slices/editor/buffers/editor-pending-flush'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
@@ -41,8 +41,7 @@ export async function takeLatestFromChat(
   if (edits) {
     const { content } = edits
     try {
-      const kept = await saveChatFile(chatFileTarget(file), {
-        path: file.filePath,
+      const kept = await saveOpenChatFile(file, {
         content: typeof content === 'string' ? new TextEncoder().encode(content) : content,
         aside: true
       })

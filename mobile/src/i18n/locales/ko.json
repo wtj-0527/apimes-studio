@@ -3381,6 +3381,8 @@
       "pageBuild": "페이지 {{version}}"
     },
     "chatFile": {
+      "downloadCopy": "사본 다운로드",
+      "unread": "이 파일을 열 수 없습니다. 이 휴대폰에 보관된 변경 내용을 표시합니다.",
       "compareTitle": "버전 비교",
       "compareLegend": "− 채팅의 최신 버전 · + 내 버전",
       "saving": "저장 중…",

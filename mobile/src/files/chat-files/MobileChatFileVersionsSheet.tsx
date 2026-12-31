@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
+  chatFileUntouchedBy,
+  newChatFileAttempts,
+  sendChatFileAttempt
+} from '../../../../src/shared/chat-files/chat-file-attempt'
+import {
   isChatFileNoOriginalError,
+  type ChatFileSettledResult,
   type ChatFileVersion
 } from '../../../../src/shared/chat-files/chat-file-edit'
 import { errorMessage } from '../../../../src/shared/errors/error-message'
@@ -100,16 +106,23 @@ function Versions({
     )
     return () => reading.abort()
   }, [client, path, t, viewed])
+  const [attempts] = useState(newChatFileAttempts)
   const restore = async (version: ChatFileVersion): Promise<void> => {
     const newest = Array.isArray(listed) ? listed[0] : undefined
     setBusy(true)
     setNote(null)
     try {
-      const restored = await restoreMobileChatFileVersion(
-        client,
-        path,
-        version.revision,
-        newest?.current ? { revision: newest.revision } : undefined
+      const restored = await sendChatFileAttempt<ChatFileSettledResult>(
+        attempts,
+        (attempt) =>
+          restoreMobileChatFileVersion(
+            client,
+            path,
+            version.revision,
+            attempt,
+            newest?.current ? { revision: newest.revision } : undefined
+          ),
+        { untouched: chatFileUntouchedBy }
       )
       setNote(
         restored.status === 'saved'

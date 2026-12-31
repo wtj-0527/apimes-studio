@@ -3468,6 +3468,8 @@
       "pageBuild": "Página {{version}}"
     },
     "chatFile": {
+      "downloadCopy": "Descargar una copia",
+      "unread": "No se pudo abrir este archivo. Estos son tus cambios, guardados en este teléfono.",
       "compareTitle": "Comparar versiones",
       "compareLegend": "− la última del chat · + la tuya",
       "saving": "Guardando…",

@@ -14,8 +14,8 @@ export type DocumentEditDraft = {
   content: string
   baseHash: string
   savedAt: number
-  /** An earlier text of these edits whose save was never answered, so the host may hold it. */
-  sentHash?: string | undefined
+  /** Which saves of a chat file's edits were sent, and the last one known to have landed or not. */
+  attempts?: { key: string; n: number; known: number } | undefined
   /** The host refused these edits, over someone else's or for a deleted file, and nobody has chosen yet. */
   unresolved?: true | undefined
 }
@@ -24,7 +24,7 @@ export const documentEditDraftSchema = z.object({
   content: z.string(),
   baseHash: z.string(),
   savedAt: z.number(),
-  sentHash: z.string().optional(),
+  attempts: z.object({ key: z.string(), n: z.number(), known: z.number() }).optional(),
   unresolved: z.literal(true).optional()
 })
 

@@ -6,6 +6,7 @@ import { attachEditorAutosaveController } from '../../autosave/editor-autosave-c
 import { insertRichMarkdownImageFromPath } from '../../rich-markdown/images/rich-markdown-image-insert'
 import { hasUnsavedChatOriginalEdits } from '../originals/chat-original-copy'
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
+import { chatFileSaveUnanswered } from '@/lib/files/access/chat-file-save-attempts'
 import { chatFileSaveStatus, setChatFileSaveStatus } from '@/lib/files/access/chat-file-save-status'
 import { savesIntoChatNow } from '@/lib/files/access/chat-store-file'
 import { createEditorSaveQueue } from './editor-save-queue'
@@ -258,6 +259,7 @@ describe('editor save queue: a chat file saved into its chat', () => {
     expect(await queue.queueSave(file(), 'mine, and more', 'autosave')).toBe('written')
     expect(sent(1)).toEqual({
       path: CHAT_FILE,
+      attempt: { key: expect.any(String), n: 2 },
       text: 'mine, and more',
       base: { signature: getWrittenContentDiskSignature('mine') }
     })
@@ -269,9 +271,9 @@ describe('editor save queue: a chat file saved into its chat', () => {
   })
 
   it.each([
-    ['conflict', { status: 'conflict', revision: 4, by: { by: 'host' } }],
-    ['deleted', { status: 'missing' }]
-  ])('keeps the edit, and sends nothing more by itself, after: %s', async (state, answer) => {
+    ['conflict', { status: 'conflict', revision: 4, by: { by: 'host' } }, { overwrite: true }],
+    ['deleted', { status: 'missing' }, { revive: true }]
+  ])('keeps the edit, and sends nothing more by itself, after: %s', async (state, answer, word) => {
     chatHost.save.mockResolvedValue(answer)
     expect(await queue.queueSave(file(), 'mine', 'autosave')).toBe('blocked-stale')
     expect(chatFileSaveStatus(file())?.state).toBe(state)
@@ -284,8 +286,32 @@ describe('editor save queue: a chat file saved into its chat', () => {
     // Only the person's word goes over what the chat has now.
     chatHost.save.mockResolvedValue({ status: 'saved', revision: 5 })
     expect(await queue.queueSave(file(), 'mine again', 'overwrite')).toBe('written')
-    expect(sent(1)).toMatchObject({ text: 'mine again', overwrite: true })
+    expect(sent(1)).toMatchObject({ text: 'mine again', ...word })
     expect(file().isDirty).toBe(false)
+  })
+
+  it('asks with the next save, also after a restart, what became of one whose answer was lost', async () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+      removeItem: (key: string) => kept.delete(key)
+    })
+    chatHost.save.mockRejectedValueOnce(new Error('connection lost'))
+    await expect(queue.queueSave(file(), 'mine')).rejects.toThrow('connection lost')
+    expect(chatFileSaveUnanswered(file())).toBe(true)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: what this app's own first save sent.
+    const { key, n } = (sent(0) as { attempt: { key: string; n: number } }).attempt
+
+    vi.resetModules()
+    const restarted = await import('@/lib/files/access/chat-file-save-attempts')
+    expect(restarted.chatFileSaveUnanswered(file())).toBe(true)
+
+    chatHost.save.mockResolvedValue({ status: 'saved', revision: 5 })
+    expect(await queue.queueSave(file(), 'mine 2', 'user')).toBe('written')
+    expect(sent(1)).toMatchObject({ attempt: { key, n: n + 1, since: n - 1 } })
+    expect(chatFileSaveUnanswered(file())).toBe(false)
+    expect(kept.size).toBe(0)
   })
 
   it('keeps the edit while its computer is away, and never writes the file itself', async () => {

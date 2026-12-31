@@ -74,7 +74,8 @@ export function openMobileChatFile({
   draftKey: string
   path: string
   client: RpcClient
-  hostText: string
+  /** Null where only this phone's edits could be read. */
+  hostText: string | null
   draft: MobileChatFileDraft | null
 }): MobileChatFileEditing {
   const held = heldMobileChatFile(draftKey, client)
@@ -92,12 +93,14 @@ export function openMobileChatFile({
         (versions) => noteMobileChatFileVersions(path, versions),
         () => {}
       ),
-    save: ({ content, base, overwrite, aside }) =>
+    save: ({ content, base, attempt, overwrite, revive, aside }) =>
       saveMobileChatFile(current, {
         path,
         content: new TextEncoder().encode(content),
         ...(base ? { base: { signature: base } } : {}),
+        attempt,
         ...(overwrite ? { overwrite } : {}),
+        ...(revive ? { revive } : {}),
         ...(aside ? { aside } : {})
       })
   })

@@ -18,7 +18,16 @@ import {
   readChatFileVersion,
   restoreChatFileVersion
 } from '@/runtime/files/chat-files/chat-file-client'
-import { isChatFileNoOriginalError, type ChatFileVersion } from '#shared/chat-files/chat-file-edit'
+import {
+  chatFileUntouchedBy,
+  newChatFileAttempts,
+  sendChatFileAttempt
+} from '#shared/chat-files/chat-file-attempt'
+import {
+  isChatFileNoOriginalError,
+  type ChatFileSettledResult,
+  type ChatFileVersion
+} from '#shared/chat-files/chat-file-edit'
 import { chatFileVersionWords } from '#shared/chat-files/chat-file-words'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { formatAttachmentPreviewError } from '../../text/native-chat-text-attachment-error'
@@ -48,6 +57,7 @@ export function ChatFileVersionsDialog({
   const [listed, setListed] = useState<Listed>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
   const [viewed, setViewed] = useState<string | null>(null)
+  const [attempts] = useState(newChatFileAttempts)
   const load = useCallback(
     () =>
       listChatFileVersions(target, path).then(
@@ -86,11 +96,17 @@ export function ChatFileVersionsDialog({
     })
   const restore = (version: ChatFileVersion, newest: ChatFileVersion | undefined): void =>
     run(async () => {
-      const restored = await restoreChatFileVersion(
-        target,
-        path,
-        version.revision,
-        newest?.current ? { revision: newest.revision } : undefined
+      const restored = await sendChatFileAttempt<ChatFileSettledResult>(
+        attempts,
+        (attempt) =>
+          restoreChatFileVersion(
+            target,
+            path,
+            version.revision,
+            attempt,
+            newest?.current ? { revision: newest.revision } : undefined
+          ),
+        { untouched: chatFileUntouchedBy }
       )
       await load()
       if (restored.status === 'saved') {

@@ -21,13 +21,13 @@ const listeners = createListenerSet()
 const OFFLINE_RETRY_MS = 5_000
 const FAILED_RETRY_MS = 30_000
 
-const keyOf = ({ filePath, runtimeEnvironmentId }: StatusFile): string =>
+export const chatFileKeyOf = ({ filePath, runtimeEnvironmentId }: StatusFile): string =>
   JSON.stringify([filePath, runtimeEnvironmentId?.trim() || null])
 
 export const subscribeChatFileSaves = listeners.subscribe
 
 export function chatFileSaveStatus(file: StatusFile): ChatFileSaveStatus | null {
-  return statuses.get(keyOf(file)) ?? null
+  return statuses.get(chatFileKeyOf(file)) ?? null
 }
 
 export function useChatFileSaveStatus(file: StatusFile): ChatFileSaveStatus | null {
@@ -35,7 +35,7 @@ export function useChatFileSaveStatus(file: StatusFile): ChatFileSaveStatus | nu
 }
 
 export function setChatFileSaveStatus(file: StatusFile, status: ChatFileSaveStatus | null): void {
-  const key = keyOf(file)
+  const key = chatFileKeyOf(file)
   if (status) {
     statuses.set(key, status)
   } else if (!statuses.delete(key)) {

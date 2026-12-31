@@ -1,34 +1,37 @@
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import {
   chatFileWriterName,
   type ChatFileWords
 } from '../../../../src/shared/chat-files/chat-file-words'
-import {
-  feedback,
-  hitTarget,
-  layout,
-  pressedStyle,
-  radii,
-  spacing,
-  typography
-} from '../../theme/mobile-theme'
+import { layout, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useFileSharer } from '../../platform/file-sharing/file-sharer'
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { MobileChatFileEditing, MobileChatFileSaveStatus } from './mobile-chat-file-editing'
 import { mobileChatFileNoOriginalWords } from './mobile-chat-file-save-label'
+import { MobileChatFileCopyDownload } from './MobileChatFileCopyDownload'
+import { MobileChatFileNoticeAction } from './MobileChatFileNoticeAction'
 import { MobileChatFileCompareSheet } from './MobileChatFileCompareSheet'
 
 /** Why the edits aren't in the chat yet, and what the person can do. */
 export function MobileChatFileNotice({
+  client,
+  path,
   editing,
   shown,
   words,
-  readLatest
+  readLatest,
+  readAgain
 }: {
+  client: RpcClient | null
+  path: string
   editing: MobileChatFileEditing
   shown: { text: string; status: MobileChatFileSaveStatus | null }
   words: ChatFileWords
   readLatest: () => Promise<string>
+  /** Set while the file itself couldn't be read, so these edits are all there is to see. */
+  readAgain: (() => void) | null
 }): React.JSX.Element | null {
   const styles = useThemedStyles(stylesSheet)
   const { t } = words
@@ -36,7 +39,9 @@ export function MobileChatFileNotice({
   const [notKept, setNotKept] = useState(false)
   const [comparing, setComparing] = useState(false)
   const { status } = shown
-  if (!status || status.state === 'saved' || (status.state === 'saving' && !busy)) {
+  const sharer = useFileSharer()
+  const quiet = !status || status.state === 'saved' || (status.state === 'saving' && !busy)
+  if (quiet && !readAgain) {
     return null
   }
   const run = (work: () => Promise<unknown>) => (): void => {
@@ -53,17 +58,27 @@ export function MobileChatFileNotice({
     label: t('files.chatFile.useMine', 'Use mine'),
     onPress: run(editing.saveMine)
   }
-  const actions = {
+  const retry = t('files.chatFile.retry', 'Try again')
+  const lost = status?.state === 'failed' && status.reason === 'original'
+  const choices = {
+    saved: [],
     saving: [],
     offline: [],
-    failed: [{ label: t('files.chatFile.retry', 'Try again'), onPress: run(editing.flush) }],
+    // Only its own copy helps once the chat lost the original; this is still tried now and then.
+    failed: lost && client && sharer ? [] : [{ label: retry, onPress: run(editing.flush) }],
     conflict: [
       { label: t('files.chatFile.compare', 'Compare'), onPress: () => setComparing(true) },
       useLatest,
       useMine
     ],
-    deleted: [{ ...useMine, label: t('files.chatFile.restoreFile', 'Restore file') }]
-  }[status.state]
+    deleted: [
+      { label: t('files.chatFile.restoreFile', 'Restore file'), onPress: run(editing.restoreFile) }
+    ]
+  }
+  const actions =
+    quiet || !status
+      ? [{ label: retry, onPress: readAgain ?? editing.flush }]
+      : choices[status.state]
   return (
     <View style={styles.bar}>
       <Text style={styles.message} accessibilityLiveRegion="polite">
@@ -72,26 +87,33 @@ export function MobileChatFileNotice({
               'files.chatFile.notKept',
               'Your version couldn’t be kept, so nothing changed. Try again.'
             )
-          : noticeWords(status, words)}
+          : quiet || !status
+            ? t(
+                'files.chatFile.unread',
+                'This file couldn’t be opened. These are your changes, kept on this phone.'
+              )
+            : noticeWords(status, words)}
       </Text>
       {actions.length > 0 ? (
         <View style={styles.actions}>
           {actions.map(({ label, onPress }) => (
-            <Pressable
+            <MobileChatFileNoticeAction
               key={label}
-              style={({ pressed }) => [
-                styles.action,
-                pressed && pressedStyle,
-                busy && { opacity: feedback.disabledOpacity }
-              ]}
+              label={label}
               disabled={busy}
-              accessibilityRole="button"
               onPress={onPress}
-            >
-              <Text style={styles.actionText}>{label}</Text>
-            </Pressable>
+            />
           ))}
         </View>
+      ) : null}
+      {lost && client && sharer ? (
+        <MobileChatFileCopyDownload
+          client={client}
+          sharer={sharer}
+          path={path}
+          text={shown.text}
+          words={words}
+        />
       ) : null}
       <MobileChatFileCompareSheet
         visible={comparing}
@@ -155,16 +177,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.bgPanel
   },
   message: { color: colors.textPrimary, fontSize: typography.bodySize, lineHeight: 20 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  action: {
-    minHeight: hitTarget,
-    paddingHorizontal: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.control,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    backgroundColor: colors.bgBase
-  },
-  actionText: { color: colors.textPrimary, fontSize: typography.bodySize, fontWeight: '500' }
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }
 }))

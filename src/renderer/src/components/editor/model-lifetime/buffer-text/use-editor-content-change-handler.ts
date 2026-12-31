@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import { chatFileSaveUnanswered } from '@/lib/files/access/chat-file-save-attempts'
 import type { DiffContent, FileContent } from '../../loading/editor-panel-content-types'
 import { isEditorContentAtBaseline } from './editor-content-dirty-state'
 import { applyEditorBufferText } from './editor-buffer-adapter'
@@ -37,7 +38,10 @@ export function useEditorContentChangeHandler({
       const ignoreTrailingWhitespace = file.language === 'markdown'
       if (file.mode === 'edit') {
         const loaded = fileContentsRef.current[file.id]
-        const atBaseline = isEditorContentAtBaseline(content, loaded, ignoreTrailingWhitespace)
+        // Typed back or not, a save the chat hasn't answered may have changed the file.
+        const atBaseline =
+          !chatFileSaveUnanswered(file) &&
+          isEditorContentAtBaseline(content, loaded, ignoreTrailingWhitespace)
         const atSavedText =
           atBaseline &&
           (!ignoreTrailingWhitespace || isEditorContentAtBaseline(content, loaded, false))
