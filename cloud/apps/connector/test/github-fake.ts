@@ -20,8 +20,8 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
   const tokens = new Map<string, { repos: number[] | null; write: boolean }>()
   let next = 1000
   let fail: number | null = null
-  let namesRefused: number | null = null
-  let onName: () => unknown = () => {}
+  let onList: () => unknown = () => undefined
+  let onName: (id: number) => unknown = () => undefined
   const at = () => new Date().toISOString()
   const request: typeof fetch = async (url, init) => {
     const u = new URL(String(url))
@@ -62,10 +62,15 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
     }
     const named = repos.find((r) => path === `/repositories/${r.id}`)
     if (named) {
-      onName()
-      return namesRefused === null
-        ? Response.json({ id: named.id, full_name: named.full_name })
-        : new Response(null, { status: namesRefused })
+      const answer = { id: named.id, full_name: named.full_name }
+      const instead = await onName(named.id)
+      return typeof instead === 'number' ? new Response(null, { status: instead }) : Response.json(answer)
+    }
+    if (path === '/installation/repositories') {
+      const listed = repos.map(({ id, full_name }) => ({ id, full_name }))
+      const answer = { total_count: listed.length, repositories: listed }
+      await onList()
+      return Response.json(answer)
     }
     const m =
       /^\/(?:repos\/([^/]+\/[^/]+)|repositories\/(\d+))\/(issues|labels)(?:\/(\d+))?(?:\/(comments|labels))?(?:\/(.+))?$/.exec(
@@ -140,13 +145,13 @@ export function fakeGitHub(repos: FakeRepo[], slug = 'test-app', login = 'wtj-05
     request,
     calls,
     repos,
-    /** Asked what a repository is called, answers this status; null answers again. */
-    refuseNames: (status: number | null) => {
-      namesRefused = status
-    },
-    /** Runs while GitHub is being asked what a repository is called. */
-    beforeName: (run: () => unknown) => {
+    /** Runs once GitHub knows what it will say a repository is called; a status it gives is said instead. */
+    onName: (run: (id: number) => unknown) => {
       onName = run
+    },
+    /** Runs once GitHub knows which repositories it will list. */
+    onList: (run: () => unknown) => {
+      onList = run
     },
     writes: () =>
       calls.filter(

@@ -473,12 +473,17 @@ it('turns a saved name into a ref at the first launch that can, and keeps it thr
   world.repositories = [{ id: 20, full_name: 'acme/renamed' }]
   await finished(55, 2)
   expect(await wakes(1)).toMatchObject([{ place: 'acme/renamed' }])
-  // An event from before the rename, come late.
+  // The name follows in the background.
+  await vi.waitFor(
+    async () =>
+      expect(await resolve('bot', 'github', 'place', 'acme/renamed')).toMatchObject({
+        ref: 'github:10:20'
+      }),
+    { timeout: 5000, interval: 250 }
+  )
+  // An event from before the rename, come late, wakes the rule and leaves the name.
   await merged(4, old)
-  expect(await wakes(1)).toMatchObject([{ id: named.id, place: 'acme/renamed' }])
-  await expect(resolve('bot', 'github', 'place', 'acme/renamed')).resolves.toMatchObject({
-    ref: 'github:10:20'
-  })
+  expect(await wakes(1)).toMatchObject([{ id: named.id }])
   await expect(resolve('bot', 'github', 'place', 'acme/app')).rejects.toThrow("isn't among")
 
   const moveTo = async (installation: number, login: string, name: string) => {

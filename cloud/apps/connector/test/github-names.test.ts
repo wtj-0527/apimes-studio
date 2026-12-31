@@ -1,139 +1,167 @@
 // A repository is its installation and id; its name is only what GitHub last said it is called.
 import { createHmac } from 'node:crypto'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { linkedActions, type FakeRepo } from './github-actions-host.js'
 
 const NEW = 'acme/new'
 const OLD = 'acme/old'
-const repo = (id: number, full_name: string): FakeRepo => ({ id, full_name, labels: [], issues: [] })
-const find = (ref: string) => ({ botId: 'writer', verb: 'find', ref, args: { of: 'place' } })
+const issue = {
+  number: 5, title: '', body: '', state: 'open', state_reason: null, user: { login: 'x' }, labels: [], comments: []
+}
+const repo = (id: number, full_name: string): FakeRepo => ({
+  id, full_name, labels: [], issues: [{ ...issue, title: `in ${id}` }]
+})
+const none = { ok: true, result: { matches: [] } }
 const only = (id: number, name: string) => ({
   ok: true,
   result: { matches: [{ ref: `github:10:${id}`, label: name, exact: true }] }
 })
-const none = { ok: true, result: { matches: [] } }
+const rule = (id: string, where: string, botId = 'writer') => ({
+  id, automationId: id, botId, source: 'github', event: 'pr_merged', graceMinutes: 10, in: [where]
+})
+const cleanups: (() => void)[] = []
+afterEach(() => {
+  vi.useRealTimers()
+  cleanups.splice(0).forEach((cleanup) => cleanup())
+})
 
 async function host(repos: FakeRepo[], triggers: object[] = []) {
   const at = await linkedActions(repos, { triggers })
+  // Limits count by the clock's minute; start one, and move on by whole ones.
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-01T00:00:01Z') })
+  cleanups.push(() => at.db.close())
   let sent = 0
-  /** A merged pull request in `repository`, as GitHub named it when it happened. */
-  const merged = async (repository: { id: number; full_name: string }, number = 1) => {
-    const raw = Buffer.from(
-      JSON.stringify({
-        action: 'closed',
-        installation: { id: 10 },
-        repository: { id: repository.id, full_name: repository.full_name },
-        sender: { id: 99, login: 'someone', type: 'User' },
-        number,
-        pull_request: { merged: true, title: 'Ship', closed_at: new Date().toISOString() }
-      })
-    )
+  const send = async (kind: string, payload: object) => {
+    const raw = Buffer.from(JSON.stringify({ installation: { id: 10 }, ...payload }))
     const reply = await at.app.receive(raw, {
-      'x-github-event': 'pull_request',
+      'x-github-event': kind,
       'x-github-delivery': `d${sent++}`,
       'x-hub-signature-256': `sha256=${createHmac('sha256', at.secret).update(raw).digest('hex')}`
     })
     expect(reply[0]).toBe(202)
     return reply[1]
   }
-  const lookups = () => at.github.calls.filter((c) => /^\/repositories\/\d+$/.test(c.path)).length
-  return { ...at, merged, lookups }
+  /** A merged pull request in the repository, as an event names it. */
+  const merged = (id: number, full_name: string) =>
+    send('pull_request', {
+      action: 'closed',
+      repository: { id, full_name },
+      sender: { id: 99, login: 'someone', type: 'User' },
+      number: ++sent,
+      pull_request: { merged: true, title: 'Ship', closed_at: '2026-12-01T00:00:00Z' }
+    })
+  const added = (...repositories_added: FakeRepo[]) =>
+    send('installation_repositories', { action: 'added', repositories_added })
+  const removed = (...repositories_removed: FakeRepo[]) =>
+    send('installation_repositories', { action: 'removed', repositories_removed })
+  const find = (ref: string, botId = 'writer') => at.act({ botId, verb: 'find', ref, args: { of: 'place' } })
+  const read = (ref: string) => at.act({ botId: 'writer', verb: 'read', ref, args: {} })
+  const asked = (path: string) => at.github.calls.filter((c) => c.path === path).length
+  const nextMinute = () => vi.setSystemTime(Date.now() + 60000)
+  /** Once what runs behind the events has settled. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 20))
+  return { ...at, merged, added, removed, find, read, asked, nextMinute, settled }
 }
-const rule = (id: string, where: string) => ({
-  id, automationId: id, botId: 'writer', source: 'github', event: 'pr_merged', graceMinutes: 10, in: [where]
+
+it('delivers by id and by the kept name without waiting for GitHub, whatever it then says', async () => {
+  for (const answer of [429, 403, 'never'] as const) {
+    const at = await host([repo(20, OLD)], [rule('by-id', 'github:10:20'), rule('by-name', OLD)])
+    at.github.onName(() => (answer === 'never' ? new Promise(() => {}) : answer))
+    expect(await at.merged(20, NEW)).toMatchObject({ count: 2 })
+    await at.settled()
+    expect(await at.find(OLD)).toEqual(only(20, OLD))
+    // The next event after the limit asks again.
+    at.github.onName(() => undefined)
+    at.github.repos[0]!.full_name = NEW
+    expect(await at.merged(20, NEW)).toMatchObject({ count: 2 })
+    expect(at.asked('/repositories/20')).toBe(1)
+    at.nextMinute()
+    expect(await at.merged(20, NEW)).toMatchObject({ count: 2 })
+    await vi.waitFor(async () => expect(await at.find(NEW)).toEqual(only(20, NEW)))
+    expect(await at.merged(20, NEW)).toMatchObject({ count: 1 })
+    expect(at.asked('/repositories/20')).toBe(2)
+  }
 })
 
-it('keeps the current name when an event from before a rename comes late, and still delivers it', async () => {
-  const { db, act, merged } = await host(
+it('takes no name from a late event, and wakes no rule on the repository that has that name now', async () => {
+  const at = await host(
     [repo(20, NEW), repo(21, OLD)],
     [rule('by-id', 'github:10:20'), rule('other-by-name', OLD)]
   )
-  try {
-    // The old name is another repository's now: the late event must not wake that one's rule.
-    expect(await merged({ id: 20, full_name: OLD })).toMatchObject({ count: 1 })
-    expect(await act(find(NEW))).toEqual(only(20, NEW))
-    expect(await act(find(OLD))).toEqual(only(21, OLD))
-  } finally {
-    db.close()
-  }
+  expect(await at.merged(20, OLD)).toMatchObject({ count: 1 })
+  await at.settled()
+  expect(await at.find(NEW)).toEqual(only(20, NEW))
+  expect(await at.find(OLD)).toEqual(only(21, OLD))
 })
 
-it('takes a new name from GitHub, once for events that come together, and at most once a minute', async () => {
-  const moved = repo(20, OLD)
-  const { db, act, merged, lookups } = await host([moved], [rule('by-id', 'github:10:20')])
-  vi.useFakeTimers({ toFake: ['Date'] })
-  try {
-    moved.full_name = NEW
-    await Promise.all([1, 2, 3].map((n) => merged(moved, n)))
-    expect(lookups()).toBe(1)
-    expect(await act(find(NEW))).toEqual(only(20, NEW))
-    expect(await act(find(OLD))).toEqual(none)
-    for (const n of [4, 5]) {
-      expect(await merged({ id: 20, full_name: OLD }, n)).toMatchObject({ count: 1 })
-    }
-    expect(lookups()).toBe(1)
-    vi.setSystemTime(Date.now() + 61000)
-    await merged({ id: 20, full_name: OLD }, 6)
-    expect(lookups()).toBe(2)
-    expect(await act(find(NEW))).toEqual(only(20, NEW))
-  } finally {
-    vi.useRealTimers()
-    db.close()
-  }
+it('renames no row that was removed, or renamed again, while GitHub was asked', async () => {
+  const at = await host([repo(20, OLD), repo(21, 'acme/b')])
+  at.github.onName(async (id) => {
+    await (id === 20
+      ? at.removed(repo(20, OLD))
+      : at.db.db.prepare("UPDATE gh_repos SET name='acme/newest' WHERE repo='21'").run())
+  })
+  await at.merged(20, NEW)
+  await at.merged(21, 'acme/c')
+  await at.settled()
+  expect(at.db.db.prepare('SELECT repo,name FROM gh_repos').all()).toEqual([
+    { repo: '21', name: 'acme/newest' }
+  ])
 })
 
-it('keeps the name it has and delivers the event when GitHub gives no answer', async () => {
-  const { db, github, act, merged } = await host([repo(20, OLD)], [rule('by-id', 'github:10:20')])
-  try {
-    github.refuseNames(503)
-    expect(await merged({ id: 20, full_name: NEW })).toMatchObject({ count: 1 })
-    expect(await act(find(OLD))).toEqual(only(20, OLD))
-  } finally {
-    db.close()
-  }
+it('ends with a repository removed when its added came first, or comes late', async () => {
+  const at = await host([repo(21, OLD)], [rule('by-id', 'github:10:20')])
+  const gone = repo(20, OLD)
+  // Added under a name another repository has, then removed at once.
+  await Promise.all([at.added(gone), at.removed(gone)])
+  await at.settled()
+  expect(await at.find('github:10:20')).toEqual(none)
+  expect(await at.find(OLD)).toEqual(only(21, OLD))
+  await at.added(gone)
+  await at.settled()
+  expect(await at.find('github:10:20')).toEqual(none)
+  expect(await at.merged(20, OLD)).toMatchObject({ count: 0 })
 })
 
-it('changes nothing once the repository was removed while GitHub was being asked', async () => {
-  const { db, github, merged } = await host([repo(20, OLD)], [rule('by-id', 'github:10:20')])
-  try {
-    github.beforeName(() => db.db.prepare("DELETE FROM gh_repos WHERE repo='20'").run())
-    expect(await merged({ id: 20, full_name: NEW })).toMatchObject({ count: 0 })
-    expect(db.db.prepare('SELECT * FROM gh_repos').all()).toEqual([])
-  } finally {
-    db.close()
-  }
+it('takes a removed repository back once GitHub lists it, unless it is removed again meanwhile', async () => {
+  const back = repo(20, NEW)
+  const at = await host([back, repo(21, 'acme/b')])
+  await at.removed(back)
+  at.github.onList(async () => {
+    vi.setSystemTime(Date.now() + 1000)
+    await at.removed(back)
+  })
+  await at.added(back)
+  await at.settled()
+  expect(await at.find(NEW)).toEqual(none)
+  at.github.onList(() => undefined)
+  await at.added({ ...back, full_name: OLD })
+  await vi.waitFor(async () => expect(await at.find(NEW)).toEqual(only(20, NEW)))
 })
 
-it('resolves and acts on no shared name until GitHub says whose it is', async () => {
-  const first = { ...repo(20, OLD), issues: [issue(5, 'first')] }
-  const { db, github, act, merged } = await host([first], [rule('by-name', OLD)])
-  try {
-    // 20 was renamed with no event yet, and 21 took its name.
-    first.full_name = NEW
-    github.repos.push({ ...repo(21, OLD), issues: [issue(5, 'second')] })
-    db.db.prepare("INSERT INTO gh_repos VALUES('10','21',?,'acme','7','host')").run(OLD)
-    github.refuseNames(503)
-    const read = (ref: string) => act({ botId: 'writer', verb: 'read', ref, args: {} })
-    expect(await act(find(OLD))).toEqual(none)
-    expect(await read(`${OLD}#5`)).toMatchObject({ ok: false, refusal: 'not_found' })
-    expect(await merged({ id: 21, full_name: OLD })).toMatchObject({ count: 0 })
-    // An id is never in doubt, whatever the repository was last called.
-    expect(await read('github:10:20:5')).toMatchObject({ ok: true, result: { facts: { title: 'first' } } })
-    expect(await read('github:10:21:5')).toMatchObject({ ok: true, result: { facts: { title: 'second' } } })
-
-    github.refuseNames(null)
-    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 61000 })
-    expect(await merged({ id: 21, full_name: OLD }, 2)).toMatchObject({ count: 1 })
-    expect(await act(find(OLD))).toEqual(only(21, OLD))
-    expect(await act(find(NEW))).toEqual(only(20, NEW))
-  } finally {
-    vi.useRealTimers()
-    db.close()
+it('stops only what goes by a name two of the bot’s repositories have, until GitHub settles it', async () => {
+  // 20 was renamed with no event, and 21 took its name; GitHub no longer answers for 20.
+  const at = await host([repo(20, OLD), repo(30, OLD)], [rule('by-name', OLD), rule('scoped', OLD, 'scoped')])
+  at.github.onName(() => 503)
+  expect(await at.find(OLD)).toEqual(none)
+  expect(await at.read(`${OLD}#5`)).toMatchObject({ ok: false, refusal: 'not_found' })
+  for (const id of [20, 30]) {
+    expect(await at.read(`github:10:${id}:5`)).toMatchObject({ result: { facts: { title: `in ${id}` } } })
   }
+  // A bot that can't use 20 isn't held up by it.
+  expect(await at.find(OLD, 'scoped')).toEqual(only(30, OLD))
+  expect(await at.merged(30, OLD)).toMatchObject({ count: 1 })
+
+  at.github.onName((id) => (id === 20 ? 404 : undefined))
+  at.nextMinute()
+  expect(await at.merged(30, OLD)).toMatchObject({ count: 1 })
+  await vi.waitFor(async () => expect(await at.find(OLD)).toEqual(only(30, OLD)))
+  expect(await at.merged(30, OLD)).toMatchObject({ count: 2 })
+  expect(await at.find('github:10:20')).toMatchObject({ result: { matches: [{ ref: 'github:10:20' }] } })
+  // Its next event names it again.
+  at.github.onName(() => undefined)
+  at.github.repos[0]!.full_name = NEW
+  at.nextMinute()
+  await at.merged(20, NEW)
+  await vi.waitFor(async () => expect(await at.find(NEW)).toEqual(only(20, NEW)))
 })
-
-function issue(number: number, title: string) {
-  return {
-    number, title, body: '', state: 'open', state_reason: null, user: { login: 'stranger' }, labels: [], comments: []
-  }
-}

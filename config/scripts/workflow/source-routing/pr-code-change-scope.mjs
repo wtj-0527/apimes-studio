@@ -304,13 +304,6 @@ const DESKTOP_IRRELEVANT_PREFIXES = [
 // Desktop unit tests compare src/shared/connector-slack-card*.ts with this copy.
 const MIRRORED_SLACK_CARD_PREFIX = 'cloud/packages/connector-contract/src/slack-card'
 
-// tests/e2e/connectors/github-service-waits.unit.test.ts runs the desktop against this service's source.
-const CONNECTOR_SERVICE_PREFIXES = [
-  'cloud/apps/connector/src/',
-  'cloud/packages/connector-contract/src/',
-  'cloud/packages/push-contract/src/'
-]
-
 // The main and preload builds read these from inside otherwise skipped trees.
 const MAIN_BUNDLE_PREFIXES = [
   'src/renderer/src/i18n/locales/',
@@ -446,8 +439,6 @@ export function classifyPrJobs(
   jobs.static_analysis = jobs.static_analysis || mainBundle
   // Some ratchets also read cloud/, which no other static check does.
   jobs.ratchets = jobs.static_analysis || changedFiles.some((file) => file.startsWith('cloud/'))
-  jobs.test =
-    jobs.test || changedFiles.some((file) => matchesPrefix(file, CONNECTOR_SERVICE_PREFIXES))
   // Page-bundle gate must bypass desktop should_run or mobile-only diffs skip the very build they change.
   jobs.mobile_web_app = jobs.mobile_web_app || changesMobileWebApp(changedFiles)
   const mobileWebBuilder =

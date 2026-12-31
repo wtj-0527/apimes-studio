@@ -66,23 +66,14 @@ const FINDS_PER_MINUTE = 60
 /** The issue verbs' GitHub calls, for GitHubConnector. */
 export class GitHubIssues extends GitHubApp {
   /** The repositories a name or id is, of those this bot may use: the one lookup for every verb. */
-  private reachable(owner: Owner, bot: HostBot, by: { name: string } | { id: string }) {
-    const rows = this.db
-      .prepare(
-        `SELECT installation,repo,name FROM gh_repos WHERE account=? AND machine=? AND ${'name' in by ? 'name=? COLLATE NOCASE' : 'repo=?'} ORDER BY installation`
-      )
-      .all(...owner, 'name' in by ? by.name : by.id)
-    // Two repositories under one name: one was renamed, and which isn't known until GitHub says.
-    if (new Set(rows.map((row) => row.repo)).size > 1) {
+  private reachable(owner: Owner, bot: HostBot, by: 'name' | 'repo', value: string) {
+    const found = this.kept(owner, by, value).filter((r) => botReaches(bot, r.installation, r.repo))
+    // Two under one name: which was renamed isn't known until GitHub says.
+    if (new Set(found.map((row) => row.repo)).size > 1) {
+      found.forEach((row) => this.refreshName(row.installation, row.repo))
       return []
     }
-    return rows
-      .map((row) => ({
-        installation: String(row.installation),
-        repo: String(row.repo),
-        name: String(row.name)
-      }))
-      .filter((row) => botReaches(bot, row.installation, row.repo))
+    return found
   }
   /**
    * find: the repository a name, link or ref names, as the ref a rule keeps. One the bot can't use, one
@@ -105,7 +96,7 @@ export class GitHubIssues extends GitHubApp {
       refuse('rate_limited', 'Too many GitHub lookups for now; try again in a minute.')
     }
     // One repository seen through two installations is one place: rules match its id alone.
-    const [found] = this.reachable(owner, bot, name ? { name } : { id })
+    const [found] = this.reachable(owner, bot, name ? 'name' : 'repo', name ?? id)
     return {
       matches: found
         ? [{ ref: `github:${found.installation}:${found.repo}`, label: found.name, exact: true }]
@@ -127,10 +118,10 @@ export class GitHubIssues extends GitHubApp {
       refuse('invalid_request', 'Name an issue: owner/repo#17, its link, or its ref.')
     }
     const found = ref
-      ? this.reachable(owner, bot, { id: ref.containerId }).find(
+      ? this.reachable(owner, bot, 'repo', ref.containerId).find(
           (row) => row.installation === ref.workspaceId
         )
-      : this.reachable(owner, bot, { name: named?.[1] ?? '' })[0]
+      : this.reachable(owner, bot, 'name', named?.[1] ?? '')[0]
     if (!found) {
       return refuse('not_found', "That repository isn't one this bot can use on GitHub.")
     }

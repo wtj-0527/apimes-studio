@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ConnectorHelloRequest } from '@apimes-cloud/connector-contract'
-import { GitHubError, numeric, type GitHubConfig, type repo, type Reply } from './github-auth.js'
+import { GitHubError, numeric, type repo, type GitHubConfig, type Reply } from './github-auth.js'
 import { clip, eventSender as sender, inRepo, type GitHubEvent as RoutedEvent } from './github-events.js'
 import { GitHubNames, repoPath } from './github-names.js'
 import type { Outbox } from './outbox.js'
@@ -54,6 +54,14 @@ export abstract class GitHubWatch extends GitHubNames {
       }
       throw error
     }
+  }
+  protected hosts(installation: string, repository: string) {
+    return this.db
+      .prepare(`SELECT r.account,r.machine,r.name,l.user,l.login,h.hello,g.bot,g.users FROM gh_repos r
+JOIN gh_links l USING(account,machine) JOIN hosts h USING(account,machine)
+LEFT JOIN gh_rules g ON g.account=r.account AND g.machine=r.machine AND g.installation=r.installation AND g.repo=r.repo AND g.user=l.user
+WHERE r.installation=? AND r.repo=?`)
+      .all(installation, repository)
   }
   /** Keeps an alert until GitHub has said who may see it, across restarts and outages. */
   protected keepAlert(event: RoutedEvent) {
@@ -217,10 +225,7 @@ WHERE ? IS NULL OR base IS NULL OR base=?`)
   }
   private async checkConflict(row: Record<string, unknown>, now: number) {
     const installation = String(row.installation)
-    const id = String(row.repo)
-    // The kept name, not the one an event followed it under, which may be late.
-    const full_name = String(this.hosts(installation, id)[0]?.name ?? row.name)
-    const repository = { id, full_name }
+    const repository = { id: String(row.repo), full_name: String(row.name) }
     const number = Number(row.number)
     const key = [installation, repository.id, number]
     if (!this.followed(installation, repository).has(number)) {

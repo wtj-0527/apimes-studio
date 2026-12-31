@@ -106,6 +106,7 @@ export class GitHubApp extends GitHubWatch {
     super(box, config)
     this.db.exec(`
 CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KEY(key,until));
+CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machine);
 `)
   }
   override sweep(now: number) {
@@ -197,7 +198,6 @@ CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KE
     const ci = kind === 'check_suite' && action === 'completed' ? checkSuite.parse(payload) : null
     const reports = this.config.github4 ? reportEvents(kind, action, payload) : []
     const alert = reports.find((event) => event.alert)
-    await this.settleNames(installation.id, payload)
     const first = this.guard((): Reply | null => {
       if (
         !this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(id, Date.now()).changes
@@ -205,20 +205,19 @@ CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KE
         this.outbox.metrics?.inc('duplicates_total')
         return [200, { status: 'duplicate' }]
       }
-      this.notePermissions(installation.id, payload.installation?.permissions)
+      if (kind === 'installation') {
+        this.notePermissions(installation.id, payload.installation.permissions)
+      }
+      this.noteName(installation.id, payload.repository)
       if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {
         this.revoke(installation.id)
       } else if (kind === 'installation_repositories' && action === 'removed') {
         for (const item of z.array(repo).parse(payload.repositories_removed)) {
           this.revoke(installation.id, item.id)
+          this.noteRemoved(installation.id, item.id)
         }
       } else if (kind === 'installation_repositories' && action === 'added') {
-        // Hosts already linked to the installation get the new repository without connecting again.
-        const insert = this.db.prepare(`INSERT OR IGNORE INTO gh_repos
-SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE installation=?`)
-        for (const item of z.array(repo).parse(payload.repositories_added)) {
-          insert.run(item.id, item.full_name, installation.id)
-        }
+        this.noteAdded(installation.id, z.array(repo).parse(payload.repositories_added))
       } else if (ci || alert) {
         if (ci) {
           this.followConflicts(ci, { base: ci.check_suite.head_branch ?? undefined })
@@ -609,7 +608,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       return 0
     }
     const { installation, repository } = first
-    const { id } = repository
+    const { id, full_name: name } = repository
     const ref = `github:${installation}:${id}`
     const rows = this.hosts(installation, id)
     for (const e of events) {
@@ -619,13 +618,12 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         this.outbox.metrics?.inc(`${e.event}_limited_total`)
         continue
       }
+      const subject = e.number ? `${name}#${e.number}` : undefined
       const subjectRef = e.number ? `${ref}:${e.number}` : undefined
       const actorId = e.sender.id
       for (const row of rows) {
         const owner: Owner = [String(row.account), String(row.machine)]
         const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
-        const name = String(row.name)
-        const subject = e.number ? `${name}#${e.number}` : undefined
         if (
           !hello.sources.includes('github') ||
           !hello.features.includes('trigger') ||
@@ -641,8 +639,19 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         ) {
           continue
         }
+        const rivals = this.kept(owner, 'name', String(row.name)).filter((r) => r.repo !== id)
         let room: boolean | undefined
         for (const rule of hello.triggers ?? []) {
+          const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
+          if (!bot || !botReaches(bot, installation, id)) {
+            continue
+          }
+          // A rule by name matches the kept name, unless the bot has two repositories under it.
+          const contested = rivals.some((r) => botReaches(bot, r.installation, r.repo))
+          const place = contested ? '' : String(row.name)
+          if (contested) {
+            this.refreshName(installation, id)
+          }
           if (
             rule.source !== 'github' ||
             rule.inThread ||
@@ -654,10 +663,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
                 source: 'github',
                 event: e.event,
                 actorId,
-                // Two repositories kept under one name: a rule by name could mean either.
-                in: row.contested ? '' : name,
+                in: place,
                 inRef: ref,
-                subject: row.contested ? undefined : subject,
+                subject: e.number ? `${place}#${e.number}` : undefined,
                 subjectRef,
                 text: e.text,
                 ...(e.label ? { label: e.label } : {}),
@@ -666,10 +674,6 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
               { ownerUserId: String(row.user), botUserId: '' }
             )
           ) {
-            continue
-          }
-          const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
-          if (!bot || !botReaches(bot, installation, id)) {
             continue
           }
           // The bot opens its own as its owner; the desktop tells the unmarked ones by their branch.

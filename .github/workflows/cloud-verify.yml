@@ -262,3 +262,22 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+
+  # The desktop's own code against the connector service: it needs the app's dependencies, not cloud's.
+  desktop-connector:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
+    runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04-arm"') }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-node-dependencies
+        with:
+          native-runtime: node
+      - run: pnpm test tests/e2e/connectors/github-service-waits.unit.test.ts
+        env:
+          APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
