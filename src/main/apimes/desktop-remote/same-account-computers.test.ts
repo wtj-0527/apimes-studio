@@ -408,7 +408,10 @@ it('gives no code to a key the website didn’t bind to a sign-in of this accoun
     })
   }
   const unproven = refusal('device_unproven')
+  // This computer refuses it by itself, even if the website would not.
+  bound.set(laptop.pass.session, attacker.api.publicKey)
   expect(await answered(attacker)).toEqual(unproven)
+  bound.set(laptop.pass.session, laptop.api.publicKey)
   expect(await answered(laptop, { pass: undefined })).toEqual(unproven)
   expect(await answered(laptop, { pass: passes({ userId: 'bob' }) })).toEqual(unproven)
   expect(invites).toEqual([])
@@ -421,8 +424,8 @@ it('gives no code to a key the website didn’t bind to a sign-in of this accoun
 it('hands out no code a website didn’t lock, and claims none', async () => {
   const create = tower.api.call
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: an older website, which ignores the field.
-  tower.api.call = (async (action: string, { deviceKey: _, ...data }: Record<string, unknown>) =>
-    create(action, data)) as DesktopApi['call']
+  tower.api.call = (async (action: string, data: object) =>
+    create(action, { ...data, deviceKey: undefined })) as DesktopApi['call']
   expect(await answered(laptop)).toEqual(refusal('failed'))
   await settle()
   expect(invites.map((one) => one.state)).toEqual(['revoked'])
@@ -677,11 +680,12 @@ it('puts the earlier pairing back when the app quit before the new one connected
   await laptop.service.command({ action: 'status', id: again.claim!.id })
   laptop.service.stop()
   services.push(new DesktopService(laptop.api, laptop.service['server']))
-  await settle()
-  expect(await listEnvironments(root.path)).toMatchObject([
-    { endpoints: [{ publicKeyB64: tower.hostKey }] }
-  ])
-  expect(laptop.local.grants.map((g) => g.grantId)).toEqual([joined.claim!.id])
+  await vi.waitFor(async () => {
+    expect(await listEnvironments(root.path)).toMatchObject([
+      { endpoints: [{ publicKeyB64: tower.hostKey }] }
+    ])
+    expect(laptop.local.grants.map((g) => g.grantId)).toEqual([joined.claim!.id])
+  })
 })
 
 it('keeps both when its person didn’t say they are one computer', async () => {

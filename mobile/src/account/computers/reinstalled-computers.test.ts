@@ -9,7 +9,7 @@ import { pairingRelay } from '../../test-support/rpc-recording/fixtures/relay-pa
 const phone = vi.hoisted(() => ({
   keychain: new Map<string, string>(),
   storage: new Map<string, string>(),
-  refusesWrite: (_key: string) => false,
+  refusesWrite: (_key: string): boolean => false,
   shares: {
     files: new Map<string, string>(),
     list: async () => [...phone.shares.files.keys()].filter((id) => id !== 'index'),

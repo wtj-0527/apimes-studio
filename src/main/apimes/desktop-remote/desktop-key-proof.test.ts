@@ -59,9 +59,9 @@ const proof = (apimesKey: string | null = null) =>
   new DesktopKeyProof({
     api: { publicKey, sign: (input) => nacl.sign.detached(input, key.secretKey) },
     origin: ORIGIN,
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the proof reads only the passes.
     account: async (run) => ({
       status: 'ok',
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the proof reads only the passes.
       value: await run('access1', ORIGIN, session as OrcaCloudSession)
     }),
     apimesKey: () => apimesKey,
