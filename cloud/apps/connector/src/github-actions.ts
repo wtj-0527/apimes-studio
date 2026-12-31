@@ -13,7 +13,7 @@ import {
 } from '@apimes-cloud/connector-contract'
 import type { Outbox, Owner } from './outbox.js'
 import { GitHubError, type GitHubConfig, type Reply } from './github-auth.js'
-import { repoPath, type HostBot } from './github-names.js'
+import { repoPath, type HostBot } from './github-watch.js'
 import {
   commentSchema,
   GitHubIssues,

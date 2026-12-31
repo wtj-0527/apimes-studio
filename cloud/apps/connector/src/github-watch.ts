@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { ConnectorHelloRequest } from '@apimes-cloud/connector-contract'
 import { GitHubError, numeric, type repo, type GitHubConfig, type Reply } from './github-auth.js'
 import { clip, eventSender as sender, inRepo, type GitHubEvent as RoutedEvent } from './github-events.js'
-import { GitHubNames, repoPath } from './github-names.js'
+import { GitHubPermissions } from './github-permissions.js'
 import type { Outbox } from './outbox.js'
 
 // GitHub works a pull request's mergeability out on request; ask again until it has.
@@ -29,8 +29,20 @@ const baseChange = inRepo.extend({
 
 export class Full extends Error {}
 
+export type HostBot = NonNullable<ConnectorHelloRequest['bots']>[number]
+/** Whether a bot's GitHub connection covers a repository: its installation, and its `repos` when set. */
+export const botReaches = (bot: HostBot, installation: string, repository: string) =>
+  (bot.sharedAppWorkspaces ?? []).some(
+    (w) =>
+      w.source === 'github' &&
+      w.workspaceId === installation &&
+      (!w.repos || w.repos.includes(repository))
+  )
+/** Its API path by id: one by name reads whichever repository has that name now. */
+export const repoPath = (repository: string) => `/repositories/${repository}`
+
 /** What GitHub never says in an event, so it is read: who may see an alert, and what conflicts. */
-export abstract class GitHubWatch extends GitHubNames {
+export abstract class GitHubWatch extends GitHubPermissions {
   constructor(box: Outbox, config: GitHubConfig) {
     super(box, config)
     this.db.exec(

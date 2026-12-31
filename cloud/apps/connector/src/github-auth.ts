@@ -162,23 +162,6 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     this.tokens.set(id, { token, until: Date.parse(expires_at) - 600000 })
     return token
   }
-  /** Every repository GitHub lists there, or none of them: a partial list reads as repositories gone. */
-  protected async repositories(path: string, token: string) {
-    const repositories: z.infer<typeof repo>[] = []
-    for (let page = 1; page <= 10; page++) {
-      const list = z
-        .object({ repositories: z.array(repo), total_count: z.number().int().max(1000) })
-        .parse(await this.api(`${path}?per_page=100&page=${page}`, token))
-      repositories.push(...list.repositories)
-      if (repositories.length === list.total_count) {
-        return repositories
-      }
-      if (!list.repositories.length) {
-        break
-      }
-    }
-    throw new Error('Incomplete repository list')
-  }
   private scoped = new Map<string, { token: string; until: number }>()
   /** A token that writes only one repository's issues, whatever the installation itself may do. */
   protected async issueWriteToken(id: string, repository: string, signal?: AbortSignal) {
@@ -305,7 +288,24 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
         throw new Error('Wrong app')
       }
       stage = 'github_repositories'
-      const repositories = await this.repositories(`/user/installations/${id}/repositories`, access)
+      const repositories: z.infer<typeof repo>[] = []
+      for (let page = 1; page <= 10; page++) {
+        const list = z
+          .object({ repositories: z.array(repo), total_count: z.number().int().max(1000) })
+          .parse(
+            await this.api(
+              `/user/installations/${id}/repositories?per_page=100&page=${page}`,
+              access
+            )
+          )
+        repositories.push(...list.repositories)
+        if (repositories.length === list.total_count) {
+          break
+        }
+        if (!list.repositories.length || page === 10) {
+          throw new Error('Incomplete repository list')
+        }
+      }
       if (!repositories.length) {
         return { error: 'github_repositories' }
       }

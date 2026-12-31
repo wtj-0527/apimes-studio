@@ -9,8 +9,7 @@ import {
 import type { Outbox, Owner } from './outbox.js'
 import { numeric, repo, type Reply, type GitHubConfig } from './github-auth.js'
 import { OWN_MARK, parseCommand, resolveRequest, type Bot, type CommentRequest } from './github-requests.js'
-import { botReaches, repoPath } from './github-names.js'
-import { Full, GitHubWatch } from './github-watch.js'
+import { botReaches, Full, GitHubWatch, repoPath } from './github-watch.js'
 import {
   changeEvents,
   checkSuite,
@@ -208,16 +207,19 @@ CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machi
       if (kind === 'installation') {
         this.notePermissions(installation.id, payload.installation.permissions)
       }
-      this.noteName(installation.id, payload.repository)
       if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {
         this.revoke(installation.id)
       } else if (kind === 'installation_repositories' && action === 'removed') {
         for (const item of z.array(repo).parse(payload.repositories_removed)) {
           this.revoke(installation.id, item.id)
-          this.noteRemoved(installation.id, item.id)
         }
       } else if (kind === 'installation_repositories' && action === 'added') {
-        this.noteAdded(installation.id, z.array(repo).parse(payload.repositories_added))
+        // Hosts already linked to the installation get the new repository without connecting again.
+        const insert = this.db.prepare(`INSERT OR IGNORE INTO gh_repos
+SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE installation=?`)
+        for (const item of z.array(repo).parse(payload.repositories_added)) {
+          insert.run(item.id, item.full_name, installation.id)
+        }
       } else if (ci || alert) {
         if (ci) {
           this.followConflicts(ci, { base: ci.check_suite.head_branch ?? undefined })
@@ -639,19 +641,10 @@ CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machi
         ) {
           continue
         }
-        const rivals = this.kept(owner, 'name', String(row.name)).filter((r) => r.repo !== id)
+        // Under another name than the kept one, a rule by name could mean a different repository.
+        const named = String(row.name).toLowerCase() === name.toLowerCase()
         let room: boolean | undefined
         for (const rule of hello.triggers ?? []) {
-          const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
-          if (!bot || !botReaches(bot, installation, id)) {
-            continue
-          }
-          // A rule by name matches the kept name, unless the bot has two repositories under it.
-          const contested = rivals.some((r) => botReaches(bot, r.installation, r.repo))
-          const place = contested ? '' : String(row.name)
-          if (contested) {
-            this.refreshName(installation, id)
-          }
           if (
             rule.source !== 'github' ||
             rule.inThread ||
@@ -663,9 +656,9 @@ CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machi
                 source: 'github',
                 event: e.event,
                 actorId,
-                in: place,
+                in: named ? name : '',
                 inRef: ref,
-                subject: e.number ? `${place}#${e.number}` : undefined,
+                subject: named ? subject : undefined,
                 subjectRef,
                 text: e.text,
                 ...(e.label ? { label: e.label } : {}),
@@ -674,6 +667,10 @@ CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machi
               { ownerUserId: String(row.user), botUserId: '' }
             )
           ) {
+            continue
+          }
+          const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
+          if (!bot || !botReaches(bot, installation, id)) {
             continue
           }
           // The bot opens its own as its owner; the desktop tells the unmarked ones by their branch.

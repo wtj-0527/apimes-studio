@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { expect, it, vi } from 'vitest'
 import { linkedActions, type FakeRepo } from './github-actions-host.js'
 
@@ -220,6 +221,76 @@ it('looks up at most 60 repositories a minute for one computer', async () => {
     expect(await act(find('a/b'))).toMatchObject({ ok: true })
   } finally {
     vi.useRealTimers()
+    db.close()
+  }
+})
+
+it('finds no repository by a name two are kept under, and each still by id', async () => {
+  const named = (id: number): FakeRepo => ({ id, full_name: 'acme/old', labels: [], issues: [issue(5)] })
+  const { db, act } = await linkedActions([named(20), named(30)])
+  try {
+    // `scoped` can use only 30, and learns no more from the name.
+    for (const botId of ['writer', 'scoped']) {
+      expect(await act(find('acme/old', { botId }))).toEqual({ ok: true, result: { matches: [] } })
+      expect(await act({ botId, verb: 'read', ref: 'acme/old#5', args: {} })).toMatchObject({
+        refusal: 'not_found'
+      })
+      expect(await act(find('github:10:30', { botId }))).toMatchObject({
+        result: { matches: [{ ref: 'github:10:30' }] }
+      })
+    }
+  } finally {
+    db.close()
+  }
+})
+
+it('wakes rules by id under any name, and rules by name only under the kept one', async () => {
+  const rule = (id: string, more: object) => ({
+    id, automationId: id, botId: 'writer', source: 'github', event: 'pr_merged', graceMinutes: 10, ...more
+  })
+  // 20 was acme/old until 21 took that name; the rules by name were saved for 21.
+  const { db, app, github, secret } = await linkedActions(
+    [{ id: 20, full_name: 'acme/old', labels: [], issues: [] }],
+    {
+      triggers: [
+        rule('by-id', { in: ['github:10:20'] }),
+        rule('by-name', { in: ['acme/old'] }),
+        rule('by-new-name', { in: ['acme/new'] }),
+        rule('by-subject', { subject: 'acme/old#1' }),
+        rule('scoped', { botId: 'scoped', in: ['github:10:20'] })
+      ]
+    }
+  )
+  try {
+    const asked = github.calls.length
+    const woken = async (full_name: string) => {
+      db.db.prepare('DELETE FROM deliveries').run()
+      const raw = Buffer.from(
+        JSON.stringify({
+          action: 'closed',
+          installation: { id: 10 },
+          repository: { id: 20, full_name },
+          sender: { id: 99, login: 'someone', type: 'User' },
+          number: 1,
+          pull_request: { merged: true, title: 'Ship', closed_at: new Date().toISOString() }
+        })
+      )
+      const [status] = await app.receive(raw, {
+        'x-github-event': 'pull_request',
+        'x-github-delivery': full_name.replace('/', '-'),
+        'x-hub-signature-256': `sha256=${createHmac('sha256', secret).update(raw).digest('hex')}`
+      })
+      expect(status).toBe(202)
+      return db.db
+        .prepare("SELECT json_extract(body,'$.triggerId') id FROM deliveries ORDER BY id")
+        .all()
+        .map((row) => row.id)
+    }
+    expect(await woken('acme/new')).toEqual(['by-id'])
+    expect(await woken('acme/old')).toEqual(['by-id', 'by-name', 'by-subject'])
+    expect(github.calls).toHaveLength(asked)
+    expect(db.db.prepare('SELECT name FROM gh_repos').all()).toEqual([{ name: 'acme/old' }])
+  } finally {
     db.close()
   }
 })

@@ -10,7 +10,7 @@ import {
 import type { Owner } from './outbox.js'
 import { GitHubApp } from './github.js'
 import { GitHubError, numeric } from './github-auth.js'
-import { botReaches, repoPath, type HostBot } from './github-names.js'
+import { botReaches, repoPath, type HostBot } from './github-watch.js'
 
 export const MAX_TEXT = 20000
 export const STATES = ['open', 'closed', 'not_planned'] as const
@@ -67,13 +67,20 @@ const FINDS_PER_MINUTE = 60
 export class GitHubIssues extends GitHubApp {
   /** The repositories a name or id is, of those this bot may use: the one lookup for every verb. */
   private reachable(owner: Owner, bot: HostBot, by: 'name' | 'repo', value: string) {
-    const found = this.kept(owner, by, value).filter((r) => botReaches(bot, r.installation, r.repo))
-    // Two under one name: which was renamed isn't known until GitHub says.
-    if (new Set(found.map((row) => row.repo)).size > 1) {
-      found.forEach((row) => this.refreshName(row.installation, row.repo))
-      return []
-    }
-    return found
+    const kept = this.db
+      .prepare(
+        `SELECT installation,repo,name FROM gh_repos WHERE account=? AND machine=? AND ${by}=? COLLATE NOCASE ORDER BY installation`
+      )
+      .all(...owner, value)
+      .map((row) => ({
+        installation: String(row.installation),
+        repo: String(row.repo),
+        name: String(row.name)
+      }))
+    // Two repositories under one name: one was renamed, and which isn't known.
+    return new Set(kept.map((row) => row.repo)).size > 1
+      ? []
+      : kept.filter((row) => botReaches(bot, row.installation, row.repo))
   }
   /**
    * find: the repository a name, link or ref names, as the ref a rule keeps. One the bot can't use, one
