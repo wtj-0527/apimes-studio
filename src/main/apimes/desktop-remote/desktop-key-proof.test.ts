@@ -135,3 +135,20 @@ it('asks again only when this sign-in has no word for this key', async () => {
   status = 404
   await expect(proof().own()).rejects.toThrow('direct_unavailable')
 })
+
+it('keeps the sign-in ticket through an outage and binds once the website is back', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    session.desktopKeyTicket = { token: 'ticket', expiresAt: NOW + 1000 }
+    status = 503
+    const own = proof()
+    await expect(own.own()).rejects.toThrow('network')
+    await vi.advanceTimersByTimeAsync(30_000)
+    status = 200
+    await vi.advanceTimersByTimeAsync(30_000)
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(asked.map((one) => one.authorization)).toEqual(Array(3).fill('Bearer ticket'))
+  } finally {
+    vi.useRealTimers()
+  }
+})

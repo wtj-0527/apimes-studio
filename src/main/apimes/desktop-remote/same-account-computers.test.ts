@@ -426,12 +426,24 @@ it('hands out no code a website didn’t lock, and claims none', async () => {
   expect(await answered(laptop)).toEqual(refusal('failed'))
   await settle()
   expect(invites.map((one) => one.state)).toEqual(['revoked'])
+  // Nor one that comes back locked to another computer.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the echo differs.
+  tower.api.call = (async (action: string, data: object) => {
+    const made = await create<object>(action, data)
+    return action === 'create' ? { ...made, deviceKey: tower.api.publicKey } : made
+  }) as DesktopApi['call']
+  expect(await answered(laptop)).toEqual(refusal('failed'))
+  await settle()
+  expect(invites.map((one) => one.state)).toEqual(['revoked', 'revoked'])
+  tower.api.call = create
   const shared = (await tower.service.command({ action: 'create' })).invite!
   connect([laptop, tower], () => {
     throw new Error('unused')
   })
   laptop.service.computers.open = async () => ({ code: shared.code, publicKey: tower.hostKey })
   await expect(open(laptop, 'tower')).rejects.toThrow('invalid_proof')
+  await settle()
+  expect(invites.at(-1)?.state).toBe('revoked')
 })
 
 it('ends every connection of a removed computer, whichever notice was used', async () => {

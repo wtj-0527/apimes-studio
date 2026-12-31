@@ -12,7 +12,10 @@ import {
   runWithFreshOrcaCloudSession
 } from '../orca-profiles/cloud-session/profile-cloud-session-refresh'
 import { ensureActiveOrcaProfile } from '../apimes-profiles/profile-index-store'
-import type { OrcaCloudWakeToken } from '../orca-profiles/cloud-session/profile-cloud-session-exchange'
+import {
+  connectorTokenOf,
+  type OrcaCloudWakeToken
+} from '../orca-profiles/cloud-session/profile-cloud-session-exchange'
 import { loadOrCreateHostInstallationId } from '../runtime/hosts/platform-probe/host-descriptor'
 import {
   requestConnector,
@@ -144,11 +147,14 @@ export function desktopConnectorCredentials(
     mintFor: (account, claimTrial) =>
       desktopConnectorTokenMint(authConfig, userDataPath, account, globalThis.fetch, claimTrial),
     signIn: {
-      // Older auth services issue no pass; the access token would then be the only way in.
       call: (operation) =>
-        cloudCall((accessToken, _origin, session) =>
-          operation(session.connectorPass?.token ?? accessToken)
-        ),
+        cloudCall(async (_accessToken, _origin, session) => {
+          const token = connectorTokenOf(session, serverNow())
+          if (token === null) {
+            throw new Error('the auth service gave this sign-in no new connector pass')
+          }
+          return await operation(token)
+        }),
       machineId: () => loadOrCreateHostInstallationId(userDataPath),
       // The session's usual refresh runs first if its access token is about to expire.
       freshWakeToken: async () => {

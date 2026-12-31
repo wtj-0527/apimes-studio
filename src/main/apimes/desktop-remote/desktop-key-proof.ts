@@ -10,6 +10,7 @@ import type { DesktopApi } from './desktop-api'
 
 const REFUSED_MS = 10 * 60_000
 const SPARE_MS = 30_000
+const RETRY_MS = 30_000
 const TIMEOUT_MS = 14_000
 
 const DesktopPassClaims = lazyZodSchema(() =>
@@ -55,6 +56,7 @@ export class DesktopKeyProof implements DesktopProof {
   private bound: { accessToken: string; pass: Token } | undefined
   private refused: { accessToken: string; reason: string; until: number } | undefined
   private binding: Promise<string> | undefined
+  private retry: ReturnType<typeof setTimeout> | undefined
 
   constructor(private readonly deps: KeyProofDeps) {
     this.passes = new ServicePassVerifier({
@@ -124,7 +126,8 @@ export class DesktopKeyProof implements DesktopProof {
     const issuedAt = serverNow()
     const hash = createHash('sha256').update(accessToken).digest('hex')
     const signed = Buffer.from(`apimes-desktop-key-v1\n${api.publicKey}\n${issuedAt}\n${hash}`)
-    const credential = ticket && ticket.expiresAt > issuedAt ? ticket.token : apimesKey()
+    const isTicketGood = ticket !== undefined && ticket.expiresAt > issuedAt
+    const credential = isTicketGood ? ticket.token : apimesKey()
     const response = await fetchImpl(`${origin}/v1/desktop/auth/desktop-key`, {
       method: 'POST',
       redirect: 'error',
@@ -140,6 +143,9 @@ export class DesktopKeyProof implements DesktopProof {
         issuedAt,
         signature: Buffer.from(api.sign(signed)).toString('base64url')
       })
+    }).catch((error: unknown) => {
+      this.retryWhile(isTicketGood)
+      throw error
     })
     if (response.ok) {
       const { desktopPass } = Bound.parse(await response.json())
@@ -153,10 +159,22 @@ export class DesktopKeyProof implements DesktopProof {
           ? 'sign_in_again'
           : undefined
     if (!reason) {
+      this.retryWhile(isTicketGood)
       throw new ProofError('network')
     }
     this.refused = { accessToken, reason, until: performance.now() + REFUSED_MS }
     throw new ProofError(reason)
+  }
+
+  /** A browser sign-in's ticket lasts minutes; unused, its person would have to sign in again. */
+  private retryWhile(isTicketGood: boolean) {
+    if (isTicketGood && !this.retry) {
+      this.retry = setTimeout(() => {
+        this.retry = undefined
+        void this.own().catch(() => {})
+      }, RETRY_MS)
+      this.retry.unref?.()
+    }
   }
 }
 

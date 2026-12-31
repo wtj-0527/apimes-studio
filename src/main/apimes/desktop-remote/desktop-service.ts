@@ -126,6 +126,8 @@ export function installDesktopRemote(
   desktopLinks.allowsPeer = () => !opening && (service?.allowsPeer ?? true)
   const stop = onTeamCapabilitiesInvalidated(() => {
     service?.loginChanged()
+    // A new sign-in's ticket has to be used within minutes.
+    service?.computers.prepare()
     void refresh()
   })
   function recover(moved = false) {

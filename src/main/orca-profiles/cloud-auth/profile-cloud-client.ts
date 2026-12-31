@@ -14,7 +14,10 @@ import type { OrcaCloudAuthConfig } from './profile-cloud-auth-config'
 import type { OrcaCloudAuthorizationCode } from './profile-cloud-pkce'
 import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-store'
 import { readConnectorStudioPlan } from '../../../shared/bots/connector-access'
-import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-cloud-session-exchange'
+import {
+  keptSignInPasses,
+  type OrcaCloudSessionExchangeResponse
+} from '../cloud-session/profile-cloud-session-exchange'
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { OrcaCloudRequestError } from './profile-cloud-request-error'
 
@@ -302,7 +305,7 @@ export async function createOrcaCloudProfile(
   session: OrcaCloudSession,
   args: CreateCloudProfileArgs
 ): Promise<OrcaCloudSessionExchangeResponse> {
-  return normalizeSessionResponse(
+  const created = normalizeSessionResponse(
     await postJson(
       config.profileEndpoint,
       // The refresh token proves the long-lived sign-in, not just a short-lived access token.
@@ -310,6 +313,7 @@ export async function createOrcaCloudProfile(
       { accessToken: session.accessToken }
     )
   )
+  return { ...created, ...keptSignInPasses(created, session) }
 }
 
 export async function selectOrcaCloudOrg(

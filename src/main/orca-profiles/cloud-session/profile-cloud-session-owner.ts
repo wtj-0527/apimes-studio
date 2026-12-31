@@ -6,7 +6,10 @@ import type {
 } from '../../../shared/orca-profiles/orca-profiles'
 import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
 import { loadOrCreateProfileIndex } from '../../apimes-profiles/profile-index-store'
-import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
+import {
+  keptSignInPasses,
+  type OrcaCloudSessionExchangeResponse
+} from './profile-cloud-session-exchange'
 import {
   clearOrcaCloudSession,
   flushUnsavedOrcaCloudSessions,
@@ -203,9 +206,7 @@ export function commitCloudSessionRotation(
     expiresAt: rotated.expiresAt,
     // Replaced on every rotation: an older token's object may no longer be this sign-in's.
     wakeToken: rotated.wakeToken,
-    connectorPass: rotated.connectorPass,
-    desktopPass: rotated.desktopPass,
-    desktopKeyTicket: current.session.desktopKeyTicket
+    ...keptSignInPasses(rotated, current.session)
   }
   const linkUnmoved = owner.linkVersion === ticket.linkVersion && ticket.sequence > owner.committed
   const hasPolicyReply = rotated.capabilities !== spent.capabilities

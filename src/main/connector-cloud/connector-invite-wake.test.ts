@@ -60,7 +60,7 @@ let cloud: {
   issuesWakeTokens: boolean
   issuesPasses: boolean
   // The connector refuses every token.
-  refusesAll: boolean
+  refusesAll: false | 401 | 503
   // The rollout's switch: off, a sign-in read carries no wake URL.
   sendsWakeUrl: boolean
   refreshes: Record<string, unknown>[]
@@ -107,7 +107,7 @@ const fetchImpl: typeof globalThis.fetch = async (input, init) => {
     const token = headers.get('authorization')?.slice('Bearer '.length) ?? null
     cloud.mineReads.push({ token, machineId: headers.get('x-orca-machine-id') })
     if (cloud.refusesAll) {
-      return new Response(null, { status: 401 })
+      return new Response(null, { status: cloud.refusesAll })
     }
     // The wake URL rides only on a read made with the sign-in token, as the rollout sends it.
     const signIn = token?.startsWith('access-') === true
@@ -301,21 +301,42 @@ describe('the invite wake on a desktop with no connector', () => {
   })
 })
 
-it('never sends the access token to a connector that refuses the pass, until the service issues none', async () => {
+it('never sends the access token to the connector once a sign-in had a pass', async () => {
   cloud.issuesPasses = true
-  cloud.refusesAll = true
+  cloud.refusesAll = 401
   const { connector } = setUp({ connector: false })
-  const read = () => connector.invites.callComputers(MINE, undefined, z.unknown(), { method: 'GET' })
+  const read = () =>
+    connector.invites.callComputers(MINE, undefined, z.unknown(), { method: 'GET' })
   const tokens = () => cloud.mineReads.map(({ token }) => token)
   expect(await read()).toMatchObject({ ok: false, status: 401 })
   expect(await read()).toMatchObject({ ok: false, status: 401 })
   expect(tokens()).toEqual(['pass-1', 'pass-2', 'pass-2'])
-  // The sign-in service went back to a version without passes: the next refresh drops the last one.
+  // A refresh that brings no pass proves nothing: the spent one is not replaced by the access token.
   cloud.issuesPasses = false
   cloud.refusesAll = false
   await vi.advanceTimersByTimeAsync(HOUR_MS)
+  expect(await read()).toMatchObject({ ok: false, status: null })
+  expect(await read()).toMatchObject({ ok: false, status: null })
+  expect([tokens().length, cloud.refreshes.length]).toEqual([3, 3])
+  cloud.issuesPasses = true
+  await vi.advanceTimersByTimeAsync(HOUR_MS)
   expect(await read()).toMatchObject({ ok: true })
-  expect(tokens().at(-1)).toBe('access-3')
+  expect(tokens().at(-1)).toBe('pass-4')
+})
+
+it('stays signed in, and asks once, at a connector too old to know the pass', async () => {
+  cloud.issuesPasses = true
+  cloud.refusesAll = 503
+  const { connector } = setUp({ connector: false })
+  const read = () =>
+    connector.invites.callComputers(MINE, undefined, z.unknown(), { method: 'GET' })
+  expect(await read()).toMatchObject({ ok: false, status: 503 })
+  await vi.advanceTimersByTimeAsync(10 * MINUTE_MS)
+  expect(cloud.mineReads.map(({ token }) => token)).toEqual(['pass-1'])
+  expect(cloud.refreshes).toHaveLength(1)
+  cloud.refusesAll = false
+  expect(await read()).toMatchObject({ ok: true })
+  expect(cloud.mineReads.at(-1)?.token).toBe('pass-1')
 })
 
 /** A desktop with no connector whose invite socket is open after its first read. */

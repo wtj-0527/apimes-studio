@@ -5,6 +5,8 @@ import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '../../shared/orca-profil
 import { requestConnector } from '../connector-cloud/connector-cloud-request'
 import { resolveConnectorOrigin } from '../connector-cloud/connector-origin'
 import { mainSessionFetch } from '../network/main-session-fetch'
+import { serverNow } from '../network/server-clock'
+import { connectorTokenOf } from '../orca-profiles/cloud-session/profile-cloud-session-exchange'
 import type { OrcaCloudSession } from '../orca-profiles/cloud-session/profile-cloud-session-store'
 import { loadOrCreateHostInstallationId } from '../runtime/hosts/platform-probe/host-descriptor'
 
@@ -22,10 +24,11 @@ export async function leaveAccount(
     return
   }
   const machineId = await loadOrCreateHostInstallationId(userDataPath).catch(() => null)
-  if (machineId) {
+  const token = connectorTokenOf(session, serverNow())
+  if (machineId && token !== null) {
     await requestConnector(
       {
-        token: session.connectorPass?.token ?? session.accessToken,
+        token,
         fetchImpl,
         timeoutMs: TIMEOUT_MS,
         method: 'DELETE',
