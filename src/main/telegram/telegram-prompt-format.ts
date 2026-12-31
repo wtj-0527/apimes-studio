@@ -139,8 +139,8 @@ export async function putTelegramItemCard(
     answeredInOrca: answerLine(applyApimesBrand('Answered in Orca'), closed?.label),
     answered: answerLine('Answered'),
     noLongerWaiting: 'No longer waiting for an answer.',
-    answerInOrca: 'Answer in Orca to continue.',
-    answerHereOrInOrca: 'Answer here or in Orca.',
+    answerInOrca: applyApimesBrand('Answer in Orca to continue.'),
+    answerHereOrInOrca: applyApimesBrand('Answer here or in Orca.'),
     open: null
   }[closed?.how ?? (options.length > 0 ? 'open' : 'answerHereOrInOrca')]
   const message = {

@@ -7,6 +7,7 @@ import {
   missingAppSentences
 } from './app-sentences.mjs'
 import { outputs, stale, translation } from './audit-brand.mjs'
+import { upstreamNames } from './upstream-names.mjs'
 import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 
 function findings(source, file = 'page.tsx') {
@@ -23,6 +24,18 @@ function findings(source, file = 'page.tsx') {
   )
   return values
 }
+
+const upstream = (source) =>
+  upstreamNames('src/main/a.ts', source).map(([rule, , name]) => [rule, name])
+assert.deepEqual(upstream("open('https://relay.onorca.dev/x')"), [['url', 'relay.onorca.dev']])
+assert.deepEqual(upstream("get('orca:graceMs'); get(appKey('graceMs'))"), [
+  ['storage', 'orca:graceMs']
+])
+assert.deepEqual(
+  upstream("join(dir, '.orca-task.json'); join(dir, orcaFileName('.orca-task.json'))"),
+  [['file', '.orca-task.json']]
+)
+assert.deepEqual(upstream("read('orca.yaml') // https://orca.dev"), [])
 
 assert.equal(findings('const header = <GeneralSupportStarAction />').length, 1)
 assert.equal(findings('const card = <GitHubStarBanner />').length, 1)
@@ -207,7 +220,7 @@ assert.ok(findings('const previous=writeFile(join(root,legacyMachine.dev),data)'
 assert.deepEqual(findings("join(root,'APIMes Studio','install.lock')"), [])
 assert.deepEqual(findings("const slice='apimes_studio_agents.slice'"), [])
 
-const metadata = 'src/main/native-chat/checkpoints/git-checkpoint-commit-metadata.ts'
+const metadata = 'src/main/native-chat/checkpoints/git/git-checkpoint-commit-metadata.ts'
 assert.ok(findings("const trailer = 'Orca-Checkpoint-Lfs-Filters: '", metadata).length)
 assert.ok(
   findings('function formatCheckpointCommitMessage(){return legacyMachine.filters}', metadata)

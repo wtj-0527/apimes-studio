@@ -1,10 +1,11 @@
 // Isolated per-version npm/uv package installs for Official ACP Registry npx & uvx distributions.
 
+import { orcaFileName } from '#shared/branding/apimes-machine-names'
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { runProcess } from '@orca/process-host'
 
-const INSTALL_COMPLETE_MARKER = '.orca-install-complete.json'
+const INSTALL_COMPLETE_MARKER = orcaFileName('.orca-install-complete.json')
 
 const EXACT_VERSION = 'v?[0-9]+\\.[0-9]+\\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?'
 const EXACT_NPX_PACKAGE_PATTERN = new RegExp(

@@ -27,7 +27,8 @@
           }
         },
         "serverList": {
-          "copyFailed": "无法复制错误信息。"
+          "copyFailed": "无法复制错误信息。",
+          "unreachable": "无法访问"
         }
       }
     }
@@ -119,7 +120,6 @@
     "teamShare": {
       "devicesBusy": "同时连接的设备太多，稍后会自动重试。",
       "devicesFull": "连不上：你的账号可连接的分享设备已满。请移除不再需要分享的人。",
-      "devicesOff": "连不上：你的账号现在不能使用分享。",
       "full": "最多分享给 {{count}} 人。请先移除一个人。",
       "give": {
         "warningTrust": "对方会拥有和你一样的访问权，只邀请你信任的人。"
@@ -134,9 +134,13 @@
       }
     }
   },
-  "ephemeralVm": {
-    "errors": {
-      "recipeTrustMismatch": "配方 {{recipeId}} 在 orca.yaml 中已更改，需要批准后才能运行"
+  "components": {
+    "agentNotes": {
+      "customCliUnavailable": "备注仍可编辑。如有可用的内置智能体，请选择一个。"
+    },
+    "paneHeader": {
+      "buttons": "标题栏按钮",
+      "split": "拆分"
     }
   },
   "phoneApproval": {
@@ -151,6 +155,12 @@
     "navigation": {
       "browse": "浏览设置",
       "skip": "跳至设置内容"
+    }
+  },
+  "statusBar": {
+    "usage": {
+      "limitReached": "已达到{{limit}}限额 · {{usage}}",
+      "modelWeekly": "{{model}} 每周"
     }
   }
 }

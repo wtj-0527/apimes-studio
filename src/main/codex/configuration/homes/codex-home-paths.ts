@@ -1,3 +1,4 @@
+import { orcaFileName } from '#shared/branding/apimes-machine-names'
 import { randomUUID } from 'node:crypto'
 import {
   cpSync,
@@ -291,7 +292,7 @@ function copySystemCodexResourceAsOwnedFallback(
  * folder holds the same names, so a delete still working at `path` would remove them there.
  */
 function removeUnderOwnName(path: string): void {
-  const ownPath = `${path}.orca-discarded-${randomUUID()}`
+  const ownPath = `${path}${orcaFileName('.orca-discarded-')}${randomUUID()}`
   try {
     renameFileWithWindowsRetry(path, ownPath)
   } catch (error) {

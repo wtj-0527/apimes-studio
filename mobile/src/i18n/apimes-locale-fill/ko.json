@@ -1,10 +1,46 @@
 {
-  "chat": {
-    "queuedMessages": {
-      "stopCommands": "하네스를 {{agent}}(으)로 전환하려면 모든 명령을 중지하세요",
-      "stopCommandsConfirm": "모든 명령 중지",
-      "stopCommandsTitle": "이 채팅의 하네스를 {{agent}}(으)로 전환할 수 있도록 {{from}}의 백그라운드 명령을 모두 중지할까요?",
-      "stopCommandsWarning": "확인한 뒤에 시작된 명령을 포함해 Codex가 요청을 처리하는 시점에 실행 중인 모든 명령이 중지됩니다. 개발 서버가 중지될 수 있으며 자동으로 다시 시작되지 않습니다. 메시지는 대기열에 남아 있습니다."
+  "activity": {
+    "empty": {
+      "body": "확인이 필요한 에이전트, 완료된 턴, bot의 요청이 여기에 표시됩니다.",
+      "caughtUp": "새 활동이 없습니다",
+      "itemsFailed": "일부 bot 항목을 불러오지 못했습니다",
+      "loading": "활동 불러오는 중…",
+      "noComputerBody": "컴퓨터가 연결되면 여기에 활동이 표시됩니다.",
+      "noUnread": "읽지 않은 활동이 없습니다",
+      "pairComputer": "컴퓨터를 페어링하면 해당 컴퓨터의 활동이 여기에 표시됩니다."
+    },
+    "options": {
+      "clearRead": "읽은 항목 지우기",
+      "localClear": "이 기기에서 지웠습니다. 다른 기기와의 동기화는 확인되지 않았습니다."
+    }
+  },
+  "home": {
+    "bots": {
+      "cantReachMany": "컴퓨터 {{count}}대에 연결할 수 없습니다. 다시 연결되면 봇이 표시됩니다."
+    },
+    "more": {
+      "alwaysFirst": "항상 맨 앞",
+      "artifactsNeedsComputer": "아티팩트를 지원하는 컴퓨터를 연결하면 볼 수 있습니다",
+      "artifactsOn": "아티팩트를 열 호스트",
+      "hostsChanged": "연결된 컴퓨터가 변경되었습니다. 다시 시도하세요.",
+      "inMore": "‘더 보기’에 표시",
+      "reorderExplainerTop4": "드래그하여 순서를 바꾸세요. 위의 4개가 탭 바에 표시됩니다.",
+      "resetOrder": "초기화",
+      "saveFailed": "탭 순서를 저장하지 못했습니다. 이전 순서로 되돌렸습니다.",
+      "tasksNeedsComputer": "컴퓨터를 연결하면 해당 컴퓨터의 작업을 볼 수 있습니다"
+    },
+    "tabs": {
+      "activity": "활동",
+      "more": "더 보기",
+      "usage": "사용량"
+    },
+    "usage": {
+      "pairComputer": "에이전트 계정 사용량을 보려면 컴퓨터를 페어링하세요."
+    }
+  },
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "컴퓨터가 절전 모드가 아니며 APIMes가 실행 중인지 확인하세요."
     }
   }
 }

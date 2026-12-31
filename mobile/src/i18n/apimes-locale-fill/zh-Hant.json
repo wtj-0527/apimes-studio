@@ -2,14 +2,12 @@
   "account": {
     "computers": {
       "offline": "離線",
-      "online": "在線",
       "title": "我的電腦"
     },
     "delete": {
       "action": "刪除帳號",
       "confirmEmail": "輸入你的電子郵件來確認",
       "failed": "沒有刪除帳號，什麼都沒有改變。請重試，或聯絡 APIMes 客服。",
-      "failedMessage": "什麼都沒有改變。請重試，或聯絡 APIMes 客服。",
       "failedTitle": "沒有刪除帳號",
       "manualMessage": "請聯絡 APIMes 客服，由我們來刪除。",
       "manualTitle": "這個帳號不能自動刪除",
@@ -60,6 +58,21 @@
       "scan": "掃描 QR 碼"
     },
     "title": "帳號"
+  },
+  "activity": {
+    "empty": {
+      "body": "需要你處理的代理程式、已完成的回合和助手傳來的請求會顯示在這裡。",
+      "caughtUp": "都已處理完畢",
+      "itemsFailed": "無法載入部分 助手項目",
+      "loading": "正在載入活動…",
+      "noComputerBody": "電腦連線後，活動就會顯示在這裡。",
+      "noUnread": "沒有未讀活動",
+      "pairComputer": "請先配對電腦，才能在這裡查看其活動。"
+    },
+    "options": {
+      "clearRead": "清除已讀",
+      "localClear": "已在此裝置上清除，尚未確認是否已同步到其他裝置。"
+    }
   },
   "apimes": {
     "download": {
@@ -162,6 +175,30 @@
     "return": "回到應用程式後繼續",
     "waiting": "等待連線"
   },
+  "home": {
+    "bots": {
+      "cantReachMany": "無法連線至 {{count}} 台電腦。恢復連線後會顯示其助手。"
+    },
+    "more": {
+      "alwaysFirst": "固定在最前",
+      "artifactsNeedsComputer": "請先連線支援成品的電腦，才能查看成品",
+      "artifactsOn": "選擇開啟成品的主機",
+      "hostsChanged": "已連線的電腦有變動。請再試一次。",
+      "inMore": "在「更多」中",
+      "reorderExplainerTop4": "拖曳以調整順序。前 4 項會顯示在分頁列中。",
+      "resetOrder": "重設",
+      "saveFailed": "無法儲存分頁順序，已還原先前的順序。",
+      "tasksNeedsComputer": "請先連線電腦，才能查看其任務"
+    },
+    "tabs": {
+      "activity": "活動",
+      "more": "更多",
+      "usage": "用量"
+    },
+    "usage": {
+      "pairComputer": "請先配對電腦，才能查看代理程式帳戶用量。"
+    }
+  },
   "onboarding": {
     "sessionViewPreview": {
       "chatCaption": "Claude Code、Codex 等的對話顯示成聊天氣泡，直接打字傳送訊息。",
@@ -172,6 +209,11 @@
       "sampleTests": "✓ 12 項測試通過",
       "terminalCaption": "和電腦上的終端機畫面完全一樣，可以按鍵操作。",
       "terminalTitle": "終端機"
+    }
+  },
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "確認電腦已喚醒，且 APIMes 正在執行"
     }
   }
 }

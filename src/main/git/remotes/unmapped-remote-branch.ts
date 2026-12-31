@@ -88,9 +88,12 @@ export async function rememberRecordedBranch(
   const { recorded } = config ?? (await readFetchConfig(runGit))
   if (!recorded.get(remoteName)?.has(branchName)) {
     // Without this note the record only outlives its branch, so a locked config must not fail the push.
-    await runGit(['config', '--add', `remote.${remoteName}.orca-recorded`, branchName]).catch(
-      () => {}
-    )
+    await runGit([
+      'config',
+      '--add',
+      `remote.${remoteName}.apimes-studio-recorded`,
+      branchName
+    ]).catch(() => {})
   }
 }
 
@@ -108,7 +111,7 @@ async function forgetRecordedBranches(
     await runGit([
       'config',
       '--unset-all',
-      `remote.${remoteName}.orca-recorded`,
+      `remote.${remoteName}.apimes-studio-recorded`,
       `^(${pattern})$`
     ]).catch(() => {})
   }
@@ -150,12 +153,12 @@ export async function readFetchConfig(runGit: GitCommandRunner): Promise<FetchCo
     'config',
     '--null',
     '--get-regexp',
-    '^(remote\\..*\\.(url|fetch|orca-recorded)|branch\\..*\\.base)$'
+    '^(remote\\..*\\.(url|fetch|apimes-studio-recorded)|branch\\..*\\.base)$'
   ]).catch(() => ({ stdout: '' }))
   for (const record of stdout.split('\0')) {
     const [, remote, key, value] =
-      /^remote\.(.*)\.(url|fetch|orca-recorded)\n(.*)$/.exec(record) ?? []
-    if (key === 'orca-recorded') {
+      /^remote\.(.*)\.(url|fetch|apimes-studio-recorded)\n(.*)$/.exec(record) ?? []
+    if (key === 'apimes-studio-recorded') {
       recorded.set(remote, (recorded.get(remote) ?? new Set()).add(value))
     } else if (remote) {
       rules.set(remote, [...(rules.get(remote) ?? []), ...(key === 'fetch' ? [value] : [])])

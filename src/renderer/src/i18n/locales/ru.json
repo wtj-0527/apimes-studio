@@ -1675,7 +1675,7 @@
       },
       "customCli": {
         "hookHintOsc": "Отправляйте OSC 7501 с app={{id}}, чтобы сообщать Orca текущее состояние «работает/простаивает».",
-        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } на http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH с заголовком X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
+        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } на http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH с заголовком X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
         "hookHintClaude": "Orca внедряет свой плагин хуков, совместимый с Claude, и направляет /hook/custom/claude/{{id}}.",
         "hookHintPi": "Orca устанавливает своё расширение состояния Pi в PI_CODING_AGENT_DIR и направляет /hook/custom/pi/{{id}}.",
         "hookPresetLabel": "Хуки статуса",
@@ -17469,7 +17469,7 @@
           "hashCopied": "Хеш содержимого скопирован",
           "hashCopyFailed": "Не удалось скопировать хеш.",
           "readme": "Читать README на {{value0}}",
-          "webPage": "Открыть на orca.dev"
+          "webPage": "Открыть веб-страницу"
         },
         "PluginDetailPage": {
           "back": "Плагины",

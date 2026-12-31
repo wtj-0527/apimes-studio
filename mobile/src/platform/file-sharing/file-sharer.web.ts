@@ -242,7 +242,7 @@ export function useFileSharer(): FileSharer | null {
                 throw new FileShareRefusedError(
                   translate(
                     'chat.nativeChatImageViewer.photosAccessDenied',
-                    'Allow Orca to add photos in Settings'
+                    'Allow APIMes to add photos in Settings'
                   )
                 )
               }

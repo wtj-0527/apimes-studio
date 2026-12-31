@@ -99,7 +99,7 @@ const ROWS_REPAIR_ENTRIES: readonly [versionKey: string, rowFilter: string][] = 
   // Handed-off sessions titled with the opening of Orca's hand-off prompt.
   [
     'handed_off_title_rows_version',
-    `instr(rows.session, '"title":"Continue work from the prior Orca session') > 0`
+    `rows.session LIKE '%"title":"Continue work from the prior % session%'`
   ],
   [
     'next_message_title_rows_version',
@@ -113,15 +113,15 @@ const ROWS_REPAIR_ENTRIES: readonly [versionKey: string, rowFilter: string][] = 
   // Orca worker sessions cached before non-Claude/Codex task titles and OpenCode/Hermes origin detection.
   [
     'orca_worker_origin_and_title_rows_version',
-    `instr(rows.session, '"agent":"opencode"') > 0 OR instr(rows.session, '"agent":"opencode2"') > 0 OR instr(rows.session, '"agent":"zcode"') > 0 OR instr(rows.session, '"agent":"hermes"') > 0 OR instr(rows.session, '"title":"You are working inside Orca,') > 0 OR instr(rows.session, '"title":"You are a worker started by Orca,') > 0 OR instr(rows.session, '"title":"Please carry out this task from my Orca coordinator') > 0`
+    `instr(rows.session, '"agent":"opencode"') > 0 OR instr(rows.session, '"agent":"opencode2"') > 0 OR instr(rows.session, '"agent":"zcode"') > 0 OR instr(rows.session, '"agent":"hermes"') > 0 OR rows.session LIKE '%"title":"You are working inside %' OR rows.session LIKE '%"title":"You are a worker started by %' OR rows.session LIKE '%"title":"Please carry out this task from my % coordinator%'`
   ],
   // Bot chats titled with the recent-chats list or worker warning Orca puts before the request.
   [
     'recent_chats_title_rows_version',
-    `instr(rows.session, '"title":"[Orca: your other chats active') > 0 OR instr(rows.session, '"title":"[Orca: Worker status') > 0`
+    `rows.session LIKE '%"title":"[%: your other chats active%' OR rows.session LIKE '%"title":"[%: Worker status%'`
   ],
   // Bot chats titled with the live-work list Orca sends alone when no other chat is recent.
-  ['live_work_title_rows_version', `instr(rows.session, '"title":"[Orca: your live work now') > 0`],
+  ['live_work_title_rows_version', `rows.session LIKE '%"title":"[%: your live work now%'`],
   // Claude and Qoder rows that previewed injected turns as the user's.
   [
     'claude_harness_preview_rows_version',

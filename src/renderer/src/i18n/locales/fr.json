@@ -1056,7 +1056,7 @@
       },
       "customCli": {
         "hookHintOsc": "Émettez OSC 7501 avec app={{id}} pour signaler l’état actif/inactif en direct à Orca.",
-        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } vers http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH avec l’en-tête X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
+        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } vers http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH avec l’en-tête X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
         "hookHintClaude": "Orca injecte son plugin de hook compatible Claude et achemine /hook/custom/claude/{{id}}.",
         "hookHintPi": "Orca installe son extension d’état Pi dans PI_CODING_AGENT_DIR et achemine /hook/custom/pi/{{id}}.",
         "hookPresetLabel": "Hooks d’état",
@@ -10280,7 +10280,6 @@
           "identityFileFromConfigHint": "Volontairement laissé vide : Orca utilise toutes les clés résolues par ~/.ssh/config pour {{value0}}. Saisissez un chemin pour n'utiliser que cette clé.",
           "sshConfigPickerRetry": "Réessayer",
           "sshConfigPickerResolving": "Lecture…",
-          "pairingHelpShareComputer": "Créez-le dans Paramètres → Serveurs Orca distants → Partager cet ordinateur sur l’autre ordinateur.",
           "sshImportSynced_one": "{{count}} hôte ajouté à Orca.",
           "sshImportSynced_other": "{{count}} hôtes ajoutés à Orca.",
           "sshImportSynced_many": "{{count}} hôtes ajoutés à Orca.",
@@ -11607,7 +11606,6 @@
           "5f539ff331": "Téléphones appairés"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "l’App Store",
           "e7a3ae8c4e": "Mobile",
           "174f4a3c6d": "Contrôlez les terminaux et les agents depuis votre téléphone.",
           "682293cadf": "Afficher le bouton Orca Mobile en haut de la barre latérale gauche.",
@@ -16260,7 +16258,6 @@
           "submit": "Réappairer",
           "success": "Réappairé avec {{name}}",
           "failed": "Échec du réappairage",
-          "descriptionShareComputer": "{{name}} n’accepte plus cet ordinateur. Sur {{name}}, ouvrez Paramètres → Serveurs Orca distants → Partager cet ordinateur, créez un lien pour un autre Orca, puis collez-le ici.",
           "accessLinkHelp": "Sur un serveur sans écran, exécutez `orca pair` sur place pour obtenir un lien."
         },
         "usageCredentialHost": {
@@ -16450,7 +16447,7 @@
           "wslProjectsMoved": "Certains projets WSL ne s’ouvrent que dans son application Orca",
           "wslProjectsMovedHelp": "L’application Orca sur l’ordinateur qui héberge ce serveur a déplacé certains projets vers un hôte WSL, et orca serve ne peut pas les ouvrir. Sur ce même ordinateur, arrêtez orca serve, puis ouvrez l’application Orca pour utiliser ces projets.",
           "wslProjectsNeedApp": "Ses projets WSL nécessitent l’application Orca",
-          "wslProjectsNeedAppHelp": "Ce serveur a des projets dans une distribution WSL. Les hôtes WSL ne fonctionnent que dans l’application Orca ; pour ces projets, utilisez comme serveur l’application Orca de l’ordinateur concerné plutôt qu’orca serve.",
+          "wslProjectsNeedAppHelp": "Ce serveur a des projets dans une distribution WSL. Les hôtes WSL ne fonctionnent que dans l’application Orca ; pour ces projets, utilisez comme serveur l’application Orca de l’ordinateur concerné plutôt que la commande orca serve.",
           "sharedLinks_one": "Partagé · {{count}} lien",
           "sharedLinks_many": "Partagé · {{count}} liens",
           "sharedLinks_other": "Partagé · {{count}} liens",
@@ -16715,7 +16712,7 @@
           "hashCopyFailed": "Impossible de copier l’empreinte.",
           "readme": "Lire le README sur {{value0}}",
           "installs": "Installations",
-          "webPage": "Voir sur orca.dev"
+          "webPage": "Voir la page web"
         },
         "PluginListEmptyStates": {
           "noFilterMatches": "Aucun plugin ne correspond à ces filtres",
@@ -36351,8 +36348,7 @@
         "chats": "Lire tous les chats de {{name}}, y compris les vôtres",
         "titleOne": "Donner à {{person}} accès à {{name}} sur votre ordinateur ?",
         "titleMany": "Donner à {{count}} personnes accès à {{name}} sur votre ordinateur ?",
-        "confirm": "Donner accès",
-        "warning": "Cet accès sera identique au vôtre sur cet ordinateur."
+        "confirm": "Donner accès"
       },
       "teammate": "Coéquipier"
     },

@@ -1572,7 +1572,7 @@
       },
       "customCli": {
         "hookHintOsc": "送出包含 app={{id}} 的 OSC 7501，即可向 Orca 回報即時的工作中／閒置狀態。",
-        "hookHintHttpStatus": "以 POST 請求將 JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } 傳送至 http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH 並附上 X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 標頭。",
+        "hookHintHttpStatus": "以 POST 請求將 JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } 傳送至 http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH 並附上 X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 標頭。",
         "hookHintClaude": "Orca 會注入與 Claude 相容的掛鉤外掛，並設定 /hook/custom/claude/{{id}} 的路由。",
         "hookHintPi": "Orca 會將 Pi 狀態擴充功能安裝到 PI_CODING_AGENT_DIR，並設定 /hook/custom/pi/{{id}} 的路由。",
         "hookPresetLabel": "狀態掛鉤",
@@ -16534,7 +16534,6 @@
           "submit": "重新配對",
           "success": "已與 {{name}} 重新配對",
           "failed": "重新配對失敗",
-          "descriptionShareComputer": "{{name}} 已不再接受這臺電腦連線。請在 {{name}} 上開啟「設定 → 遠端 Orca 伺服器 → 共用此電腦」，建立供另一個 Orca 使用的連結，再貼到這裡。",
           "accessLinkHelp": "在沒有螢幕的伺服器上，請在該伺服器上執行 `orca pair` 以取得連結。"
         },
         "usageCredentialHost": {
@@ -16891,7 +16890,7 @@
           "hashCopied": "已複製內容雜湊",
           "hashCopyFailed": "無法複製雜湊。",
           "readme": "在 {{value0}} 上閱讀 README",
-          "webPage": "在 orca.dev 上檢視"
+          "webPage": "檢視網頁"
         },
         "PluginDetailPage": {
           "back": "外掛",
@@ -30767,8 +30766,7 @@
       "warpThemeYaml": "Warp 主題 YAML",
       "browserProfileFolder": "選擇瀏覽器設定檔資料夾",
       "chatAttachmentsFolder": "請選擇聊天附件目錄以外的資料夾。"
-    },
-    "pet": {}
+    }
   },
   "runtime": {
     "compat": {

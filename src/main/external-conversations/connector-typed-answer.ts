@@ -1,4 +1,5 @@
 // A message typed while a chat app shows a question that takes words: it answers that question.
+import { applyApimesBrand } from '#shared/branding/apimes-brand'
 import type { ConnectorPromptCards, PromptCardRetirement } from './connector-prompt-cards'
 import type { ExternalConversationHost } from './external-conversation-host'
 import type { ExternalConversationSeam } from './external-conversation-seam'
@@ -38,6 +39,6 @@ export async function answerByTyping<C extends { promptId: string }>(input: {
     }
     return accepted
   }
-  await input.say("Couldn't confirm your answer. Check the question in Orca.")
+  await input.say(applyApimesBrand("Couldn't confirm your answer. Check the question in Orca."))
   return true
 }

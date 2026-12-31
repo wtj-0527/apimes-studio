@@ -31,7 +31,7 @@ export function CustomCliAdvancedFields({
       : form.hookPreset === 'http-status'
         ? t(
             'settings.chat.customCli.hookHintHttpStatus',
-            'POST JSON { "paneKey": "$APIMES_STUDIO_PANE_KEY", "status": "working" | "waiting" | "done" | "stopped" | "error" } to http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH with header X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.'
+            'POST JSON { "paneKey": "$APIMES_STUDIO_PANE_KEY", "status": "working" | "waiting" | "done" | "stopped" | "error" } to http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH with header X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.'
           )
         : form.hookPreset === 'claude-hooks'
           ? t(

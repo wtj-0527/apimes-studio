@@ -26,7 +26,7 @@
       "unsureTitle": "삭제 여부를 확인하지 못했습니다",
       "unsureMessage": "인터넷 연결을 확인하고 다시 시도하거나 APIMes 지원팀에 문의하세요.",
       "failedTitle": "계정을 삭제하지 못했습니다",
-      "failedMessage": "변경된 사항은 없습니다. 다시 시도하거나 APIMes 지원팀에 문의하세요.",
+      "failedMessage": "다시 시도하거나 APIMes 지원팀에 문의하세요.",
       "failed": "계정을 삭제하지 못했습니다. 변경된 사항은 없습니다. 다시 시도하거나 APIMes 지원팀에 문의하세요."
     },
     "noComputer": {
@@ -44,18 +44,10 @@
     "start": {
       "scan": "QR 코드 스캔"
     },
-    "signedOut": {
-      "title": "로그아웃되었습니다",
-      "message": "컴퓨터를 보려면 다시 로그인하세요.",
-      "line": "Orca에서 로그아웃되었습니다.",
-      "signIn": "로그인"
-    },
     "computers": {
       "unreachable": "Orca에 연결할 수 없습니다",
       "unreachableDetail": "인터넷 연결을 확인하세요.",
       "tryAgain": "다시 시도",
-      "companyRule": "{{name}}을(를) 열 수 없습니다",
-      "companyRuleDetail": "회사에서 휴대폰으로 여는 것을 허용하지 않습니다.",
       "online": "온라인",
       "updateNeeded": "안 보이는 컴퓨터는 \nOrca를 업데이트하세요.",
       "offline": "오프라인",
@@ -3396,9 +3388,6 @@
       "firstBody": "템플릿을 선택하거나 봇이 할 일을 설명하세요.",
       "discoveryFailed": "{{host}}의 서버를 불러오지 못했습니다.",
       "readFailed": "{{host}}의 봇을 불러오지 못했습니다.",
-      "viewAll": "모두 보기",
-      "viewAllNeedsYou": "{{title}} 모두 보기, {{asks}}, {{bots}}",
-      "searchNeedsYou": "확인 필요 항목 검색",
       "seeAll": "모든 봇 보기",
       "filterNeedsYou": "확인 필요 항목만",
       "filterPaused": "일시 중지됨",
@@ -3462,7 +3451,6 @@
       "automations": "자동화",
       "feed": "피드",
       "agents": "에이전트",
-      "sessions": "스레드",
       "navigationSessions": "에이전트",
       "computers": "컴퓨터"
     },
@@ -3504,7 +3492,6 @@
       "artifacts": "아티팩트"
     },
     "feed": {
-      "moreInSessions": "스레드에 {{count}}개 더",
       "ask": {
         "plan": "계획 검토 대기 중",
         "runProgram": "{{program}} 실행 요청",
@@ -4444,7 +4431,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "이 {{agent}} 대화는 채팅에서 열려 있습니다. 열려면 에이전트 기록을 새로고침하세요.",
-      "ownershipUnknown": "Orca가 이 {{agent}} 대화의 소유자를 확인할 수 없습니다. 에이전트 기록을 새로고침한 후 다시 시도하세요.",
+      "ownershipUnknown": "APIMes가 이 {{agent}} 대화의 소유자를 확인할 수 없습니다. 에이전트 기록을 새로고침한 후 다시 시도하세요.",
       "preparationRefused": "Orca가 이 {{agent}} 대화를 준비할 수 없습니다. 계속하려면 새 채팅을 시작하세요.",
       "prepareFailed": "이 레거시 Codex 세션을 준비하지 못했습니다. 재개를 다시 시도하세요."
     },
@@ -6574,7 +6561,6 @@
       "viewNumber": "보기 #{{number}}",
       "viewOrder": "보기 순서"
     },
-    "prFileDiff": {},
     "projectComments": {
       "comments_one": "댓글 {{count}}개",
       "comments_other": "댓글 {{count}}개",
@@ -6607,13 +6593,11 @@
       "cloneTo": "{{host}}에 복제",
       "chooseItsFolder": "폴더 선택…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "description": "설명",
       "noDescription": "설명이 없습니다.",
       "title": "제목"
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "모든 저장소",
       "upstreamSource": "업스트림 · {{slug}}",
@@ -8124,7 +8108,6 @@
         "unlink": "GitHub 계정 연결 해제",
         "title": "GitHub 이벤트로 깨우기"
       },
-      "addMore": "저장소 또는 조직 추가",
       "connect": {
         "ipAllowList": "조직의 IP 허용 목록이 Orca를 차단하고 있습니다. GitHub 조직 설정의 IP 허용 목록에서 \"Enable IP allow list configuration for installed GitHub Apps\"를 켜세요."
       },

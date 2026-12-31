@@ -1,4 +1,5 @@
 // The one owner of a place in a chat app that a bot automation's results go to: its app, who may choose it, the post.
+import { agentText } from '#shared/branding/apimes-brand'
 import { z } from 'zod'
 import {
   CHAT_APPS,
@@ -283,7 +284,7 @@ function assertAskersMayChoose(app: ChatAppSource, askers: PlaceAskers | undefin
 function notTakenByCloud(app: ChatAppSource, features: ReadonlySet<string>): string | null {
   const { label, resultsFeature } = CHAT_APPS[app]
   return resultsFeature && !features.has(resultsFeature)
-    ? `Results can't go to a channel in ${label} yet: this computer's Orca Cloud doesn't support it.`
+    ? agentText`Results can't go to a channel in ${label} yet: this computer's Orca Cloud doesn't support it.`
     : null
 }
 

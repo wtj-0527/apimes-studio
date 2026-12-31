@@ -1,5 +1,6 @@
 // A request bound for a chat whose last turn stopped at a usage limit queues there, and the sender is
 // told why it waits. After any other failure the request runs as the chat's next turn.
+import { agentText } from '#shared/branding/apimes-brand'
 import { isBotGroupMemberSession } from '#shared/bots/groups/bot-group'
 import type { ChatHostRuntime } from '../../runtime/session-tabs/chat/structured-chat-host-contract'
 import { chatHoldsAgentMail } from './bot-chat-mail-hold'
@@ -30,7 +31,7 @@ export function heldChatSentNext(
   const bot = record.toBotName
   const inGroup = record.group !== undefined || isBotGroupMemberSession(held.chat)
   if (inGroup) {
-    const waits = `${bot} reached its usage limit in the group, so this is queued and has not started. Orca tries it by itself later, so don't send it again; that try fails if ${bot} is still out of quota.`
+    const waits = agentText`${bot} reached its usage limit in the group, so this is queued and has not started. Orca tries it by itself later, so don't send it again; that try fails if ${bot} is still out of quota.`
     return record.purpose === 'status'
       ? `${waits} Nothing comes back.`
       : `${waits} Tell the asker in one line that it is waiting on that.`

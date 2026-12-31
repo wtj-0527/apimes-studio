@@ -513,7 +513,7 @@
       "continuedOutsideRewound": "已在此聊天外繼續對話。上方較早的回覆已不在此對話的歷史記錄中。",
       "continuedInNewHome": "已在新的主聊天中繼續對話。",
       "antigravityOutdated": "你的 Antigravity CLI 版本低於 1.5.15。當此對話進入閒置狀態時，背景子代理程式可能會被停止；已完成的背景命令可能要在你傳送下一則訊息後才會顯示。請執行「agy update」，然後開始新的對話。",
-      "dshSandboxKept": "此聊天儲存時已開啟 DeepSeek Harness 沙箱，因此命令和檔案變更一開始都會在沙箱中執行。若使用「完整存取權」，APIMes Studio 會自動核准在沙箱外執行的請求。若不想使用沙箱，請開始新的聊天。",
+      "dshSandboxKept": "此聊天儲存時已開啟 DeepSeek Harness 沙箱，因此命令和檔案變更一開始都會在沙箱中執行。若使用「完整存取權」，在沙箱外執行的請求會自動獲得核准。若不想使用沙箱，請開始新的聊天。",
       "antigravityUpdated": "Antigravity CLI 已更新。開始新對話即可使用新版本。",
       "historyItemTooLarge": "聊天的這一部分過大，無法顯示。",
       "historyRepaired": "此聊天的部分歷史記錄無法載入。",
@@ -672,23 +672,23 @@
     },
     "orcaStop": {
       "canContinue": "你可以在此對話中繼續。",
-      "crash": "此回覆進行期間，{{machine}} 上的 APIMes 意外停止。",
-      "quit": "此回覆進行期間，{{machine}} 上的 APIMes 已關閉。",
+      "crash": "此回覆進行期間，{{machine}} 上的應用程式已重新啟動。",
+      "quit": "此回覆進行期間，{{machine}} 上的應用程式已關閉。",
       "reboot": "{{machine}} 在此回覆進行期間重新啟動了。",
       "rebootUnnamed": "遠端伺服器在此回覆進行期間重新啟動了。",
-      "remote": "此回覆進行期間，{{machine}} 上的 APIMes 已停止。",
+      "remote": "此回覆進行期間，{{machine}} 上的應用程式已停止。",
       "unnamedServer": "遠端伺服器",
-      "update": "此回覆進行期間，{{machine}} 上的 APIMes 為更新而重新啟動。"
+      "update": "此回覆進行期間，{{machine}} 上的應用程式為更新而重新啟動。"
     },
     "interruptedContinue": {
       "failed": "無法繼續此聊天。請重試，或傳送一則訊息。",
       "explanation": "繼續後，代理程式會先檢查其上一步是否已完成。"
     },
     "restartNote": {
-      "continued": "APIMes 在重新啟動後已請代理程式繼續。",
-      "refused": "APIMes 在重新啟動後無法繼續此聊天。請傳送訊息以繼續。",
-      "unconfirmed": "APIMes 在重新啟動後已請此代理程式繼續，但無法確認它是否照做。傳送其他訊息前，請先查看它的最新回覆。",
-      "notConnected": "APIMes 在重新啟動後無法重新連線到此聊天，因此未請代理程式繼續。"
+      "continued": "重新啟動後已請代理程式繼續。",
+      "refused": "重新啟動後無法繼續此聊天。請傳送訊息以繼續。",
+      "unconfirmed": "重新啟動後已請此代理程式繼續，但無法確認它是否照做。傳送其他訊息前，請先查看它的最新回覆。",
+      "notConnected": "重新啟動後無法重新連線到此聊天，因此未請代理程式繼續。"
     },
     "sendError": {
       "dismiss": "關閉",
@@ -3314,7 +3314,6 @@
       "feed": "首頁",
       "agents": "代理程式",
       "bots": "助手",
-      "sessions": "討論串",
       "navigationSessions": "工作階段",
       "computers": "電腦"
     },
@@ -3357,9 +3356,6 @@
       "firstBody": "選擇範本，或描述你想讓 bot 做的事。",
       "discoveryFailed": "無法載入 {{host}} 上的伺服器。",
       "readFailed": "無法載入 {{host}} 上的 bots。",
-      "viewAll": "檢視全部",
-      "viewAllNeedsYou": "檢視全部「{{title}}」，{{asks}}，{{bots}}",
-      "searchNeedsYou": "在「需要你」中搜尋",
       "seeAll": "查看所有機器人",
       "filterNeedsYou": "只看需要你的機器人",
       "filterPaused": "已暫停",
@@ -3398,7 +3394,6 @@
       "artifacts": "成品"
     },
     "feed": {
-      "moreInSessions": "「討論串」中還有 {{count}} 個",
       "ask": {
         "plan": "計畫等待你審閱",
         "runProgram": "想執行 {{program}}",
@@ -4322,7 +4317,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "此 {{agent}} 對話已在聊天中開啟。請重新整理代理程式歷史記錄以開啟它。",
-      "ownershipUnknown": "APIMes 無法確認此 {{agent}} 對話的歸屬。請重新整理工作階段歷史記錄並重試。",
+      "ownershipUnknown": "APIMes 無法確認此 {{agent}} 對話的歸屬。請重新整理代理程式歷史記錄並重試。",
       "preparationRefused": "APIMes 無法準備此 {{agent}} 對話。請開啟新聊天以繼續。",
       "prepareFailed": "無法準備此舊版 Codex 工作階段。請再次嘗試恢復。"
     },
@@ -4492,7 +4487,7 @@
       "hostFault": "APIMes 遇到問題，因此此操作未完成。",
       "hostFaultTryAgain": "APIMes 遇到問題，因此此操作未完成。請重試。",
       "hostDiskFull": "執行此聊天的電腦磁碟已滿，因此 {{agent}} 已停止。",
-      "hostRestarted": "此訊息傳送前 APIMes 已重新啟動。",
+      "hostRestarted": "此訊息傳送前應用程式已重新啟動。",
       "hostStopped": "{{agent}} 始終未完成啟動，因此 APIMes 已將其停止。",
       "interactiveAgentNotSignedIn": "請在執行此聊天的電腦上啟動 `{{loginCommand}}` 並使用 `{{slashCommand}}` 登入 {{agent}}。",
       "launchFolderMissing": "此聊天執行所在的資料夾已不存在。請恢復該資料夾以繼續此聊天。",
@@ -6452,7 +6447,6 @@
       "viewNumber": "檢視 #{{number}}",
       "viewOrder": "檢視順序"
     },
-    "prFileDiff": {},
     "projectComments": {
       "comments_one": "{{count}} 則留言",
       "comments_other": "{{count}} 則留言",
@@ -6485,13 +6479,11 @@
       "cloneTo": "複製到 {{host}}",
       "chooseItsFolder": "選擇其資料夾…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "description": "描述",
       "noDescription": "沒有描述。",
       "title": "標題"
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "所有存放庫",
       "upstreamSource": "上游 · {{slug}}",
@@ -10128,7 +10120,6 @@
       "account": {
         "unlink": "取消連結 GitHub 帳戶"
       },
-      "addMore": "新增儲存庫或組織",
       "connect": {
         "ipAllowList": "你的組織的 IP 允許清單封鎖了 APIMes。請在 GitHub 組織設定的「IP allow list」下，開啟「Enable IP allow list configuration for installed GitHub Apps」。"
       },
@@ -10766,20 +10757,12 @@
   },
   "account": {
     "delete": {
-      "failedMessage": "請再試一次，或寄信至 help@stably.ai。"
-    },
-    "signedOut": {
-      "title": "你已登出",
-      "message": "重新登入即可查看你的電腦。",
-      "line": "你已被登出 Orca。",
-      "signIn": "登入"
+      "failedMessage": "請再試一次，或聯絡 APIMes 支援團隊。"
     },
     "computers": {
       "unreachable": "無法連線到 Orca",
       "unreachableDetail": "請檢查網路連線。",
       "tryAgain": "再試一次",
-      "companyRule": "無法開啟 {{name}}",
-      "companyRuleDetail": "你的公司不允許從手機開啟它。",
       "online": "線上",
       "updateNeeded": "沒看到電腦？\n請更新那台電腦的 Orca。",
       "connect": "點一下連線",

@@ -256,7 +256,7 @@
       },
       "customCli": {
         "hookHintOsc": "Emite OSC 7501 con app={{id}} para informar a Orca del estado activo/inactivo en directo.",
-        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } a http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH con el encabezado X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
+        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } a http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH con el encabezado X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
         "hookHintClaude": "Orca inyecta su plugin de hook compatible con Claude y enruta /hook/custom/claude/{{id}}.",
         "hookHintPi": "Orca instala su extensión de estado Pi en PI_CODING_AGENT_DIR y enruta /hook/custom/pi/{{id}}.",
         "hookPresetLabel": "Hooks de estado",
@@ -11193,13 +11193,11 @@
           "serverRuntimeUnavailable": "Orca no disponible",
           "serverRuntimeUnavailableDescription": "El transporte SSH está conectado, pero el entorno de ejecución de Orca no respondió. Es posible que el host todavía esté ejecutándose.",
           "serverReconnecting": "Reconectando",
-          "accessRevoked": "{{value0}} ya no acepta este equipo. Vuelve a emparejarlo con un nuevo enlace de acceso.",
           "managedAccessRevoked": "{{value0}} ya no acepta este equipo y Orca no pudo volver a emparejarse con él por SSH. Conéctate para intentarlo de nuevo.",
           "connectAccessRevoked": "{{value0}} ya no acepta este equipo. Conéctate para intentarlo de nuevo.",
           "repair": "Volver a emparejar…",
           "serverAccessRevoked": "Acceso revocado",
           "pairedTwice": "Mismo servidor que {{value0}}, emparejado dos veces. Quita uno para poder editar sus proyectos.",
-          "serverReplaced": "{{value0}} no es el servidor Orca con el que se emparejó este equipo: Orca se conecta al host con otro usuario SSH o su servidor se ha reinstalado. Abre aquí el menú ⋯ y elige «Olvidar…»; después conecta el host SSH para emparejar este equipo con el servidor actual del host.",
           "6f303a89a3": "Cambiar servidor",
           "removeForgottenWebDefault": "Eliminar este servidor también lo quita como servidor predeterminado para los proyectos nuevos.",
           "connectedNewProjectsRowMenuHint": "Conectado a {{value0}}. Para crear proyectos nuevos allí de forma predeterminada, elige «Abrir proyectos nuevos aquí» en su menú ⋯.",
@@ -15914,7 +15912,7 @@
           "hashCopyFailed": "No se pudo copiar el hash.",
           "readme": "Leer el README en {{value0}}",
           "installs": "Instalaciones",
-          "webPage": "Ver en orca.dev"
+          "webPage": "Ver página web"
         },
         "PluginListEmptyStates": {
           "noFilterMatches": "Ningún plugin coincide con estos filtros",

@@ -265,7 +265,7 @@ export function saveTerminalSplitLayout(layout: TerminalSplitLayout): Promise<vo
   return write
 }
 
-const RELAY_BACKGROUND_GRACE_KEY = 'orca:relayBackgroundGraceMs'
+const RELAY_BACKGROUND_GRACE_KEY = appKey('relayBackgroundGraceMs')
 const DEFAULT_RELAY_BACKGROUND_GRACE_MS = 30_000
 const MAX_STORED_RELAY_BACKGROUND_GRACE_MS = 5 * 60_000
 let cachedRelayBackgroundGraceMs = DEFAULT_RELAY_BACKGROUND_GRACE_MS

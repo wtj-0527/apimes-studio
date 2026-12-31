@@ -1,10 +1,46 @@
 {
-  "chat": {
-    "queuedMessages": {
-      "stopCommands": "Pare todos os comandos para mudar para {{agent}}",
-      "stopCommandsConfirm": "Parar todos os comandos",
-      "stopCommandsTitle": "Parar todos os comandos em segundo plano de {{from}} para que este chat possa mudar para {{agent}}?",
-      "stopCommandsWarning": "Isso inclui todos os comandos em execução quando o Codex processar a solicitação, mesmo os iniciados depois da sua confirmação. Servidores de desenvolvimento podem parar e não reiniciarão sozinhos. Sua mensagem continua na fila."
+  "activity": {
+    "empty": {
+      "body": "Aqui aparecem os agentes que precisam da sua atenção, os turnos concluídos e os pedidos dos bots.",
+      "caughtUp": "Você está em dia",
+      "itemsFailed": "Não foi possível carregar alguns itens dos bots",
+      "loading": "Carregando atividade…",
+      "noComputerBody": "A atividade aparecerá aqui assim que um computador se conectar.",
+      "noUnread": "Nenhuma atividade não lida",
+      "pairComputer": "Emparelhe um computador para ver a atividade dele aqui."
+    },
+    "options": {
+      "clearRead": "Limpar itens lidos",
+      "localClear": "Removido aqui. A sincronização com outros dispositivos não foi confirmada."
+    }
+  },
+  "home": {
+    "bots": {
+      "cantReachMany": "Não foi possível acessar {{count}} computadores. Os bots deles aparecem quando eles voltarem."
+    },
+    "more": {
+      "alwaysFirst": "Sempre primeiro",
+      "artifactsNeedsComputer": "Conecte um computador com artefatos para vê-los",
+      "artifactsOn": "Abrir artefatos em",
+      "hostsChanged": "Os computadores conectados mudaram. Tente novamente.",
+      "inMore": "Em “Mais”",
+      "reorderExplainerTop4": "Arraste para reordenar. Os 4 primeiros aparecem na barra de abas.",
+      "resetOrder": "Redefinir",
+      "saveFailed": "Não foi possível salvar a ordem das abas. A ordem anterior foi restaurada.",
+      "tasksNeedsComputer": "Conecte um computador para ver as tarefas dele"
+    },
+    "tabs": {
+      "activity": "Atividade",
+      "more": "Mais",
+      "usage": "Uso"
+    },
+    "usage": {
+      "pairComputer": "Pareie um desktop para ver o uso das contas de agentes."
+    }
+  },
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "Verifique se o computador não está suspenso e se o APIMes está em execução"
     }
   }
 }

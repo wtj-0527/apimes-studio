@@ -1,3 +1,4 @@
+import { orcaFileName } from '#shared/branding/apimes-machine-names'
 import type { Stats } from 'node:fs'
 import { lstat, mkdir, stat } from 'node:fs/promises'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
@@ -10,7 +11,7 @@ import {
 import { followLocalFileSymlinks } from '../filesystem/local-file-io/local-disk-write-precondition'
 import { windowsFsPath } from '../wsl/filesystem/wsl-unc-drive-fs-path'
 
-const APIMES_STUDIO_DIR = '.orca'
+const APIMES_STUDIO_DIR = orcaFileName('.orca')
 const ISSUE_COMMAND_FILENAME = 'issue-command'
 
 function escapeError(relPath: string): Error {

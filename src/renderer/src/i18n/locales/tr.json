@@ -1591,7 +1591,7 @@
         "expectedProcessLabel": "İşlem adı (isteğe bağlı)",
         "hookClaude": "Claude uyumlu HTTP kancaları",
         "hookHintClaude": "Orca, Claude uyumlu kanca eklentisini ekler ve /hook/custom/claude/{{id}} yolundaki istekleri yönlendirir.",
-        "hookHintHttpStatus": "JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } verisini X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN başlığıyla http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH adresine POST yöntemiyle gönderin.",
+        "hookHintHttpStatus": "JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } verisini X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN başlığıyla http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH adresine POST yöntemiyle gönderin.",
         "hookHintOsc": "Çalışma veya boşta olma durumunu Orca’ya anlık olarak bildirmek için app={{id}} ile OSC 7501 gönderin.",
         "hookHintPi": "Orca, Pi durum uzantısını PI_CODING_AGENT_DIR içine kurar ve /hook/custom/pi/{{id}} yolundaki istekleri yönlendirir.",
         "hookHttpStatus": "HTTP durum webhook’u",
@@ -7905,9 +7905,7 @@
             "6d0a8cd179": "Evcil hayvanı göster",
             "1fbc51cc77": "Evcil hayvanı gizle",
             "petFallbackLabel": "Evcil Hayvan",
-            "petHiddenLabel": "{{pet}} gizli",
-            "showOutsideWindow": "Orca penceresinin dışında göster",
-            "outsideUnavailable": "Wayland'de kullanılamaz"
+            "petHiddenLabel": "{{pet}} gizli"
           },
           "PortsStatusSegment": {
             "4ebf90c12e": "Harici bağlantı noktası bulunamadı",
@@ -16374,8 +16372,7 @@
           "setupStopUnmanagedRuntime": "Bu uygulamanın başlatmadığı bir Orca sunucusu hâlâ bu sunucunun Orca verilerini kullanıyor görünüyor. Onu sunucuda durdurup yeniden bağlanın. İşlemin adı Ayarlar > SSH Sunucuları bölümünde, bu sunucunun Ayrıntılar ekranında görünür.",
           "setupSeeDetails": "Orca bu sunucuda kendi sunucusunu başlatamadı. Nedenini Ayarlar > SSH Sunucuları bölümünde, bu sunucunun Ayrıntılar ekranında görebilirsiniz.",
           "linkedProjects": "Bu ana makinenin Orca sunucusunda {{paths}} zaten bulunduğu için bu masaüstü artık sunucudaki kopyayı kullanıyor. Bu masaüstünün oradaki sekmeleri ve {{count}} otomasyonu taşınmadı; orada oluşturduğu worktree'ler ise harici worktree olarak görünüyor.",
-          "olderTerminals": "Orca'nın eski bir sürümünün başlattığı {{count}} terminal bu ana makinede hâlâ çalışıyor ve kendiliğinden durmuyor. İlgili Orca sürümünde kapatın veya ana makinede sonlandırın, ardından yeniden bağlanın.",
-          "runtimeMissingLibrary": "Bu ana makinede Orca sunucusunun ihtiyaç duyduğu bir sistem kitaplığı eksik, genellikle libstdc++. Ana makineye kurun (Alpine: apk add libstdc++; Debian veya Ubuntu: apt install libstdc++6), ardından yeniden bağlanın."
+          "olderTerminals": "Orca'nın eski bir sürümünün başlattığı {{count}} terminal bu ana makinede hâlâ çalışıyor ve kendiliğinden durmuyor. İlgili Orca sürümünde kapatın veya ana makinede sonlandırın, ardından yeniden bağlanın."
         },
         "ZcodeCliSetupSection": {
           "title": "GLM'yi ZCode ile kullanın",
@@ -16886,7 +16883,7 @@
           "hashCopied": "İçerik karması kopyalandı",
           "hashCopyFailed": "Karma kopyalanamadı.",
           "readme": "README dosyasını {{value0}} üzerinde okuyun",
-          "webPage": "orca.dev'de görüntüle"
+          "webPage": "Web sayfasını görüntüle"
         },
         "PluginDetailPage": {
           "back": "Eklentiler",
@@ -30616,11 +30613,6 @@
       "pickAppIcon": "Uygulama simgesini seç",
       "appIconImage": "Uygulama simgesi görseli",
       "browserProfileFolder": "Tarayıcı profili klasörü seçin"
-    },
-    "pet": {
-      "openOrca": "Orca'yı aç",
-      "moveInside": "Orca'nın içine geri taşı",
-      "hide": "Evcil hayvanı gizle"
     }
   },
   "runtime": {

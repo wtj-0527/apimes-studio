@@ -35,7 +35,7 @@ export function createZcodeModelCatalogProbe(
       account,
       unknownPreferences
     } = await resolveZcodeAppServer(baseEnv, commandSettings)
-    const scratchStorageDir = await mkdtemp(join(tmpdir(), 'orca-zcode-catalog-'))
+    const scratchStorageDir = await mkdtemp(join(tmpdir(), 'apimes-studio-zcode-catalog-'))
     const workspacePath = options?.cwd ?? options?.workspacePath ?? scratchStorageDir
 
     const answerRequest = (

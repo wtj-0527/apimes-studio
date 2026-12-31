@@ -48,7 +48,7 @@ export function requireMove(ok: unknown, reason: MoveFailure = 'invalid'): asser
 export async function withMoveGit<T>(cwd: string, run: (git: MoveGit) => Promise<T>): Promise<T> {
   try {
     requireMove(!hasRelocatingGitEnv())
-    const root = await mkdtemp(join(tmpdir(), 'orca-move-'))
+    const root = await mkdtemp(join(tmpdir(), 'apimes-studio-move-'))
     try {
       const hooks = join(root, 'hooks')
       await mkdir(hooks)

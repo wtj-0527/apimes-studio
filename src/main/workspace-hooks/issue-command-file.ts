@@ -269,12 +269,12 @@ async function ensureOrcaDirIgnored(repoPath: string): Promise<void> {
   try {
     const current = await readFile(gitignorePath).catch(() => Buffer.alloc(0))
     const content = current.toString('utf8')
-    if (/^\.orca\/?$/m.test(content)) {
+    if (content.split(/\r?\n/).some((line) => line.replace(/\/$/, '') === APIMES_STUDIO_DIR)) {
       return
     }
     const separator = current.length > 0 && !content.endsWith('\n') ? '\n' : ''
     // Git patterns can contain non-UTF-8 bytes. Encode only the new rule.
-    const updated = Buffer.concat([current, Buffer.from(`${separator}.orca\n`)])
+    const updated = Buffer.concat([current, Buffer.from(`${separator}${APIMES_STUDIO_DIR}\n`)])
     // A partial in-place write would truncate the repo's .gitignore; swap a complete temp file in instead.
     const written = await replaceLocalFileBytesIfUnchanged(
       gitignorePath,

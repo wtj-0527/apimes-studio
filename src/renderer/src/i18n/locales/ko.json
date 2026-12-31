@@ -252,7 +252,7 @@
         "expectedProcessLabel": "프로세스 이름(선택 사항)",
         "hookClaude": "Claude 호환 HTTP 훅",
         "hookHintClaude": "Orca가 Claude 호환 훅 플러그인을 삽입하고 /hook/custom/claude/{{id}} 경로로 요청을 라우팅합니다.",
-        "hookHintHttpStatus": "JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } 데이터를 X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 헤더와 함께 http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH 주소로 POST하세요.",
+        "hookHintHttpStatus": "JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } 데이터를 X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 헤더와 함께 http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH 주소로 POST하세요.",
         "hookHintOsc": "app={{id}}을 지정해 OSC 7501을 전송하면 작업 중 또는 유휴 상태가 Orca에 실시간으로 보고됩니다.",
         "hookHintPi": "Orca가 PI_CODING_AGENT_DIR에 Pi 상태 확장 프로그램을 설치하고 /hook/custom/pi/{{id}} 경로로 요청을 라우팅합니다.",
         "hookHttpStatus": "HTTP 상태 웹훅",
@@ -15684,7 +15684,7 @@
           "hashCopyFailed": "해시를 복사할 수 없습니다.",
           "readme": "{{value0}}에서 README 읽기",
           "installs": "설치 수",
-          "webPage": "orca.dev에서 보기"
+          "webPage": "웹페이지 보기"
         },
         "PluginListEmptyStates": {
           "noFilterMatches": "이 필터와 일치하는 플러그인이 없습니다",

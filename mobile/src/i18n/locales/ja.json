@@ -26,7 +26,7 @@
       "unsureTitle": "削除を確認できませんでした",
       "unsureMessage": "インターネット接続を確認してもう一度お試しいただくか、APIMes サポートにお問い合わせください。",
       "failedTitle": "アカウントを削除できませんでした",
-      "failedMessage": "変更は行われていません。もう一度お試しいただくか、APIMes サポートにお問い合わせください。",
+      "failedMessage": "もう一度お試しいただくか、APIMes サポートにお問い合わせください。",
       "failed": "アカウントを削除できませんでした。変更は行われていません。もう一度お試しいただくか、APIMes サポートにお問い合わせください。"
     },
     "noComputer": {
@@ -44,18 +44,10 @@
     "start": {
       "scan": "QR コードをスキャン"
     },
-    "signedOut": {
-      "title": "サインアウトしています",
-      "message": "もう一度サインインすると、コンピュータが表示されます。",
-      "line": "Orcaからサインアウトされました。",
-      "signIn": "サインイン"
-    },
     "computers": {
       "unreachable": "Orcaに接続できません",
       "unreachableDetail": "インターネット接続を確認してください。",
       "tryAgain": "もう一度試す",
-      "companyRule": "{{name}}を開けません",
-      "companyRuleDetail": "会社の設定により、スマートフォンから開くことはできません。",
       "online": "オンライン",
       "updateNeeded": "未表示のコンピュータは、\nOrcaを更新。",
       "offline": "オフライン",
@@ -766,23 +758,23 @@
     },
     "orcaStop": {
       "canContinue": "この会話で続行できます。",
-      "crash": "この応答の途中で、{{machine}} の APIMes が予期せず停止しました。",
-      "quit": "この応答の途中で、{{machine}} の APIMes が終了しました。",
+      "crash": "この応答の途中で、{{machine}} のアプリが再起動しました。",
+      "quit": "この応答の途中で、{{machine}} のアプリが終了しました。",
       "reboot": "この応答の処理中に {{machine}} が再起動しました。",
       "rebootUnnamed": "この応答の処理中にリモートサーバーが再起動しました。",
-      "remote": "この応答の途中で、{{machine}} の APIMes が停止しました。",
+      "remote": "この応答の途中で、{{machine}} のアプリが停止しました。",
       "unnamedServer": "リモートサーバー",
-      "update": "この応答の途中で、{{machine}} の APIMes がアップデートのため再起動しました。"
+      "update": "この応答の途中で、{{machine}} のアプリがアップデートのため再起動しました。"
     },
     "interruptedContinue": {
       "failed": "このチャットを続行できませんでした。もう一度試すか、メッセージを送信してください。",
       "explanation": "続行すると、Agent はまず最後の手順が完了したかどうかを確認します。"
     },
     "restartNote": {
-      "continued": "再起動後、APIMes は Agent に続行を依頼しました。",
-      "refused": "再起動後、APIMes はこのチャットを続行できませんでした。続けるにはメッセージを送信してください。",
-      "unconfirmed": "再起動後、APIMes はこの Agent に続行を依頼しましたが、実行されたかどうか確認できませんでした。別のメッセージを送信する前に、最新の返信を確認してください。",
-      "notConnected": "再起動後、APIMes はこのチャットに再接続できなかったため、Agent に続行を依頼していません。"
+      "continued": "再起動後、Agent に続行を依頼しました。",
+      "refused": "再起動後、このチャットを続行できませんでした。続けるにはメッセージを送信してください。",
+      "unconfirmed": "再起動後、この Agent に続行を依頼しましたが、続行したかどうかは確認できていません。別のメッセージを送信する前に、最新の返信を確認してください。",
+      "notConnected": "再起動後、このチャットに再接続できなかったため、Agent に続行を依頼していません。"
     },
     "sendError": {
       "dismiss": "閉じる",
@@ -3420,7 +3412,6 @@
       "feed": "フィード",
       "agents": "Agent",
       "bots": "Bots",
-      "sessions": "スレッド",
       "navigationSessions": "Agent",
       "computers": "コンピュータ"
     },
@@ -3463,9 +3454,6 @@
       "firstBody": "テンプレートを選ぶか、ボットにしてほしいことを入力してください。",
       "discoveryFailed": "{{host}} のサーバーを読み込めませんでした。",
       "readFailed": "{{host}} のボットを読み込めませんでした。",
-      "viewAll": "すべて表示",
-      "viewAllNeedsYou": "{{title}}をすべて表示、{{asks}}、{{bots}}",
-      "searchNeedsYou": "確認が必要を検索",
       "seeAll": "すべてのボットを表示",
       "filterNeedsYou": "対応が必要な項目のみ",
       "filterPaused": "一時停止中",
@@ -3504,7 +3492,6 @@
       "artifacts": "アーティファクト"
     },
     "feed": {
-      "moreInSessions": "スレッドにあと {{count}} 件",
       "ask": {
         "plan": "プランの確認待ち",
         "runProgram": "{{program}} を実行しようとしています",
@@ -4438,7 +4425,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "この {{agent}} の会話はチャットで開かれています。開くには Agent 履歴を更新してください。",
-      "ownershipUnknown": "APIMes はこの {{agent}} の会話の所有者を確認できませんでした。セッション履歴を更新して、再試行してください。",
+      "ownershipUnknown": "APIMes はこの {{agent}} の会話の所有者を確認できませんでした。Agent 履歴を更新して、再試行してください。",
       "preparationRefused": "APIMes はこの {{agent}} の会話を準備できませんでした。続けるには新しいチャットを開始してください。",
       "prepareFailed": "この旧形式の Codex セッションを準備できませんでした。再開を再試行してください。"
     },
@@ -4608,7 +4595,7 @@
       "hostFault": "APIMes で問題が発生したため、この操作は完了しませんでした。",
       "hostFaultTryAgain": "APIMes で問題が発生したため、この操作は完了しませんでした。もう一度お試しください。",
       "hostDiskFull": "このチャットを実行しているコンピュータのディスクがいっぱいになったため、{{agent}} は停止しました。",
-      "hostRestarted": "このメッセージが送信される前に APIMes が再起動しました。",
+      "hostRestarted": "このメッセージが送信される前にアプリが再起動しました。",
       "hostStopped": "{{agent}} の起動が完了しなかったため、APIMes が停止させました。",
       "interactiveAgentNotSignedIn": "このチャットを実行しているコンピューターで `{{loginCommand}}` を起動し、`{{slashCommand}}` を使って {{agent}} にサインインしてください。",
       "launchFolderMissing": "このチャットが実行されていたフォルダーは存在しなくなりました。このチャットを続けるには、フォルダーを復元してください。",
@@ -6568,7 +6555,6 @@
       "viewNumber": "ビュー #{{number}}",
       "viewOrder": "ビューの並び順"
     },
-    "prFileDiff": {},
     "projectComments": {
       "comments_one": "{{count}} 件のコメント",
       "comments_other": "{{count}} 件のコメント",
@@ -6601,13 +6587,11 @@
       "cloneTo": "{{host}} にクローン",
       "chooseItsFolder": "フォルダーを選択…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "description": "説明",
       "noDescription": "説明はありません。",
       "title": "タイトル"
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "すべてのリポジトリ",
       "upstreamSource": "upstream · {{slug}}",
@@ -10243,7 +10227,6 @@
         "unlink": "GitHub アカウントのリンクを解除",
         "title": "GitHub イベントによる起動"
       },
-      "addMore": "リポジトリまたは組織を追加",
       "connect": {
         "ipAllowList": "組織の IP 許可リストにより APIMes がブロックされています。GitHub 組織設定の「IP allow list」で「Enable IP allow list configuration for installed GitHub Apps」をオンにしてください。"
       },

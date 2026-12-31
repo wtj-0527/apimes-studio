@@ -1,3 +1,4 @@
+import { orcaFileName } from '#shared/branding/apimes-machine-names'
 import { link, lstat, mkdtemp, rename, rmdir, unlink } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { wslDistroForCommand, toWindowsWslUncPath } from '#shared/file-access/wsl-paths'
@@ -322,7 +323,7 @@ async function removeUninitializedCheckout(worktreePath: string, options: Remove
       throw differentCheckoutAtPathError(path)
     }
   }
-  const staging = await mkdtemp(join(dirname(path), '.orca-rollback-'))
+  const staging = await mkdtemp(join(dirname(path), orcaFileName('.orca-rollback-')))
   const marker = join(path, '.git')
   const moved = join(staging, '.git')
   try {

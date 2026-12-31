@@ -1050,9 +1050,11 @@
       "feed": "Feed",
       "agents": "Agents",
       "bots": "Bots",
-      "sessions": "Threads",
       "navigationSessions": "Agents",
-      "computers": "Computers"
+      "computers": "Computers",
+      "more": "More",
+      "activity": "Activity",
+      "usage": "Usage"
     },
     "usage": {
       "refresh": "Refresh usage",
@@ -1062,7 +1064,8 @@
       "active": "Active",
       "emptyTitle": "No usage yet",
       "addAccountsOnComputer": "Add accounts in APIMes on your computer, in Settings → Accounts.",
-      "openComputerAccountsHint": "Opens this computer’s accounts"
+      "openComputerAccountsHint": "Opens this computer’s accounts",
+      "pairComputer": "Pair a computer to see agent account usage."
     },
     "bots": {
       "noBotsTitle": "No bots yet",
@@ -1093,14 +1096,12 @@
       "firstBody": "Start with a template or describe what you want your bot to do.",
       "discoveryFailed": "Couldn’t load the servers on {{host}}.",
       "readFailed": "Couldn’t load bots on {{host}}.",
-      "viewAll": "View all",
-      "viewAllNeedsYou": "View all {{title}}, {{asks}}, {{bots}}",
-      "searchNeedsYou": "Search needs you",
       "seeAll": "See all bots",
       "filterNeedsYou": "Needs you only",
       "filterPaused": "Paused",
       "filterPausedLabel": "Show paused bots",
-      "clearSearchAndFilters": "Clear search and filters"
+      "clearSearchAndFilters": "Clear search and filters",
+      "cantReachMany": "Can’t reach {{count}} computers. Their bots show when they’re back."
     },
     "computers": {
       "pairComputer": "Pair a computer",
@@ -1131,10 +1132,18 @@
       "hold": "Hold for bots"
     },
     "more": {
-      "artifacts": "Artifacts"
+      "artifacts": "Artifacts",
+      "saveFailed": "Could not save tab order. Previous order restored.",
+      "resetOrder": "Reset",
+      "alwaysFirst": "Always first",
+      "reorderExplainerTop4": "Drag to reorder. The top 4 show in your tab bar.",
+      "inMore": "In More",
+      "artifactsNeedsComputer": "Connect a computer with Artifacts to see them",
+      "hostsChanged": "Connected computers changed. Try again.",
+      "tasksNeedsComputer": "Connect a computer to see its tasks",
+      "artifactsOn": "Open Artifacts on"
     },
     "feed": {
-      "moreInSessions": "{{count}} more in Threads",
       "ask": {
         "plan": "Plan ready for your review",
         "runProgram": "Wants to run {{program}}",
@@ -1548,7 +1557,8 @@
       "reopen": "Reopen to update",
       "reopenDetail": "This host lists workspaces in a way this page does not know yet.",
       "loading": "Loading workspaces…",
-      "computerOffline": "This computer is offline"
+      "computerOffline": "This computer is offline",
+      "checkHost": "Check that your computer is awake and APIMes is running"
     },
     "serverHostHealth": {
       "startOnComputer": "Start on computer",
@@ -3322,7 +3332,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "This {{agent}} conversation is open in a chat. Refresh Agent history to open it.",
-      "ownershipUnknown": "APIMes could not confirm who owns this {{agent}} conversation. Refresh Session History and try again.",
+      "ownershipUnknown": "APIMes could not confirm who owns this {{agent}} conversation. Refresh Agent history and try again.",
       "preparationRefused": "APIMes could not prepare this {{agent}} conversation. Start a new chat to continue.",
       "prepareFailed": "Could not prepare this legacy Codex session. Retry resume."
     },
@@ -3742,7 +3752,7 @@
       "writeFailed": "APIMes couldn't hand this message to the agent, so it was not sent.",
       "cancelled": "This message was withdrawn before the agent started it.",
       "chatClosed": "The chat closed before this message was sent.",
-      "hostRestarted": "APIMes restarted before this message was sent.",
+      "hostRestarted": "The app restarted before this message was sent.",
       "notDelivered": "This message was not delivered.",
       "notDeliveredSendAgain": "This message was not delivered. Send it again to continue.",
       "commandRefused": "This command didn't run.",
@@ -4552,17 +4562,17 @@
       "continuedOutsideRewound": "Continued outside this chat. Earlier replies above are no longer in this conversation's history.",
       "continuedInNewHome": "Continued in a new Home Chat.",
       "antigravityOutdated": "Your Antigravity CLI is older than 1.5.15. A background subagent can be stopped when this chat goes idle, and a finished background command may not show until your next message. Run \"agy update\", then start a new chat.",
-      "dshSandboxKept": "This chat was saved with the DeepSeek Harness sandbox on, so commands and file changes start in the sandbox. With Full access, APIMes automatically approves requests to run outside it. To work without the sandbox, start a new chat.",
+      "dshSandboxKept": "This chat was saved with the DeepSeek Harness sandbox on, so commands and file changes start in the sandbox. With Full access, requests to run outside it are approved automatically. To work without the sandbox, start a new chat.",
       "antigravityUpdated": "Antigravity CLI updated. Start a new chat to use the new version.",
       "historyGap": "Some messages here haven't loaded yet."
     },
     "orcaStop": {
-      "update": "APIMes on {{machine}} restarted for an update while this response was in progress.",
-      "quit": "APIMes on {{machine}} was closed while this response was in progress.",
-      "crash": "APIMes on {{machine}} stopped unexpectedly while this response was in progress.",
+      "update": "The app on {{machine}} restarted for an update while this response was in progress.",
+      "quit": "The app on {{machine}} was closed while this response was in progress.",
+      "crash": "The app on {{machine}} restarted while this response was in progress.",
       "reboot": "{{machine}} restarted while this response was in progress.",
       "rebootUnnamed": "The remote server restarted while this response was in progress.",
-      "remote": "APIMes on {{machine}} stopped while this response was in progress.",
+      "remote": "The app on {{machine}} stopped while this response was in progress.",
       "canContinue": "You can continue in this conversation.",
       "unnamedServer": "the remote server"
     },
@@ -4571,10 +4581,10 @@
       "explanation": "Continue, and the agent first checks whether its last step finished."
     },
     "restartNote": {
-      "continued": "APIMes asked the agent to continue after the restart.",
-      "refused": "APIMes couldn't continue this chat after the restart. Send a message to continue it.",
-      "unconfirmed": "APIMes asked this agent to continue after the restart but couldn't confirm it did. Check its latest reply before sending another message.",
-      "notConnected": "APIMes couldn't reconnect this chat after the restart, so it didn't ask the agent to continue."
+      "continued": "The agent was asked to continue after the restart.",
+      "refused": "This chat couldn't continue after the restart. Send a message to continue it.",
+      "unconfirmed": "This agent was asked to continue after the restart, but there's no confirmation that it did. Check its latest reply before sending another message.",
+      "notConnected": "This chat couldn't reconnect after the restart, so the agent wasn't asked to continue."
     },
     "sendError": {
       "dismiss": "Dismiss",
@@ -6344,7 +6354,6 @@
       "mergePullRequestTitle": "Merge Pull Request",
       "updateItemTitle": "Update Item"
     },
-    "prFileDiff": {},
     "smartSourceModes": {
       "smart": "Smart",
       "branch": "Branch",
@@ -6546,13 +6555,11 @@
       "cloneTo": "Clone to {{host}}",
       "chooseItsFolder": "Choose its folder…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "title": "Title",
       "description": "Description",
       "noDescription": "No description."
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "All repositories",
       "upstreamSource": "Upstream · {{slug}}",
@@ -8911,9 +8918,9 @@
         "ownApproval": "Slack wants {{name}} approved separately.",
         "only": "Connect only {{name}}",
         "already": "{{workspace}} already has APIMes Studio in Slack. Press Allow there to add {{name}}.",
-        "first": "Approve Orca in Slack to add {{name}}. You only do this once.",
-        "unopened": "Approve Orca in Slack to add {{name}}.",
-        "declined": "Orca wasn’t approved in Slack.",
+        "first": "Approve APIMes Studio in Slack to add {{name}}. You only do this once.",
+        "unopened": "Approve APIMes Studio in Slack to add {{name}}.",
+        "declined": "APIMes Studio wasn’t approved in Slack.",
         "waitingDetail": "Finish in Slack. If an admin has to approve APIMes Studio, come back here once they do.",
         "continue": "Continue in Slack"
       },
@@ -9415,7 +9422,7 @@
       "connection": {
         "removeLastNote": "People can no longer ask it on GitHub, and its GitHub people are cleared. Only the owner can bring GitHub back.",
         "removeNote": "People can no longer ask it on GitHub, and its GitHub people are cleared. The APIMes app stays installed.",
-        "removeOrgNote": "People in {{org}} can no longer ask it on GitHub, and its GitHub people there are cleared. The Orca app stays installed there.",
+        "removeOrgNote": "People in {{org}} can no longer ask it on GitHub, and its GitHub people there are cleared. The APIMes app stays installed there.",
         "removeConfirm": "Remove"
       },
       "allRepositories": "All repositories of {{account}}",
@@ -9423,7 +9430,6 @@
         "unlink": "Unlink GitHub account",
         "title": "GitHub event wakes"
       },
-      "addMore": "Add repositories or an organization",
       "connect": {
         "ipAllowList": "Your organization's IP allow list blocks APIMes. In your GitHub organization settings, under IP allow list, turn on \"Enable IP allow list configuration for installed GitHub Apps\"."
       },
@@ -10728,6 +10734,19 @@
     },
     "filter": {
       "unread": "Unread"
+    },
+    "options": {
+      "clearRead": "Clear read",
+      "localClear": "Cleared here. Sync with other devices wasn’t confirmed."
+    },
+    "empty": {
+      "itemsFailed": "Couldn’t load some bot items",
+      "loading": "Loading activity…",
+      "caughtUp": "You’re all caught up",
+      "pairComputer": "Pair a computer to see its activity here.",
+      "noComputerBody": "Activity shows up here once a computer connects.",
+      "noUnread": "No unread activity",
+      "body": "Agents that need you, finished turns and bot asks show up here."
     }
   },
   "artifacts": {
@@ -10842,7 +10861,7 @@
       "unsureTitle": "Couldn’t confirm deletion",
       "unsureMessage": "Check your internet connection and try again, or contact APIMes support.",
       "failedTitle": "Couldn’t delete your account",
-      "failedMessage": "Nothing was changed. Try again, or contact APIMes support.",
+      "failedMessage": "Try again, or contact APIMes support.",
       "failed": "Couldn’t delete your account. Nothing was changed. Try again, or contact APIMes support."
     },
     "noComputer": {
@@ -10860,18 +10879,10 @@
     "start": {
       "scan": "Scan QR code"
     },
-    "signedOut": {
-      "title": "You are signed out",
-      "message": "Sign in again to see your computers.",
-      "line": "You were signed out of Orca.",
-      "signIn": "Sign in"
-    },
     "computers": {
       "unreachable": "Can’t reach Orca",
       "unreachableDetail": "Check your internet connection.",
       "tryAgain": "Try again",
-      "companyRule": "Can’t open {{name}}",
-      "companyRuleDetail": "Your company doesn’t allow opening it from a phone.",
       "online": "Online",
       "updateNeeded": "Computer missing? \nUpdate Orca on it.",
       "offline": "Offline",

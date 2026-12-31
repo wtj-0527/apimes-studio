@@ -27,10 +27,10 @@ export const orcadTargetShipsWorktreeCowClone = (target: string): boolean =>
   target.startsWith('linux-') && target.endsWith('-glibc')
 
 /** native/process-query-macos: without it a Mac server falls back to rationed ps reads, and chat starts can fail. */
-export const APIMES_DAEMON_PROCESS_QUERY_FILENAME = 'bin/orca-process-query'
+export const APIMES_DAEMON_PROCESS_QUERY_FILENAME = 'bin/apimes-studio-process-query'
 /** Read before each start of the helper, so altered bytes never run. */
 export const APIMES_DAEMON_PROCESS_QUERY_SHA256_FILENAME = `${APIMES_DAEMON_PROCESS_QUERY_FILENAME}.sha256`
-export const APIMES_DAEMON_PROCESS_QUERY_SLOT_FILE = 'process-query/orca-process-query'
+export const APIMES_DAEMON_PROCESS_QUERY_SLOT_FILE = 'process-query/apimes-studio-process-query'
 export const orcadTargetShipsProcessQuery = (target: string): boolean =>
   target.startsWith('darwin-')
 

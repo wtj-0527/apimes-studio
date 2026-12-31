@@ -274,7 +274,7 @@
         "expectedProcessLabel": "プロセス名（任意）",
         "hookClaude": "Claude 互換の HTTP フック",
         "hookHintClaude": "Orca が Claude 互換のフックプラグインを組み込み、/hook/custom/claude/{{id}} へのリクエストをルーティングします。",
-        "hookHintHttpStatus": "JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } をヘッダー X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 付きで http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH に POST します。",
+        "hookHintHttpStatus": "JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } をヘッダー X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 付きで http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH に POST します。",
         "hookHintOsc": "app={{id}} を指定して OSC 7501 を送信し、作業中またはアイドル状態であることを Orca にリアルタイムで報告します。",
         "hookHintPi": "Orca が Pi ステータス拡張機能を PI_CODING_AGENT_DIR にインストールし、/hook/custom/pi/{{id}} へのリクエストをルーティングします。",
         "hookHttpStatus": "ステータス通知用 HTTP Webhook",
@@ -3046,8 +3046,7 @@
           "localBaseRefUndoUncertain": "{{value0}} にはまだコミットがあります",
           "localBaseRefSyncUnverifiable": "{{value0}} が未使用であることを確認できませんでした。",
           "localBaseRefSyncNotEligible": "ローカルの {{value0}} は同期の対象ではなくなりました。",
-          "localBaseRefUndoUnavailable": "元に戻す操作は利用できなくなりました。",
-          "localBaseRefRefreshTurnOffTooltip": "APIMes Studio の設定 {{value0}} をオフにします。ワークスペースの作成時に APIMes Studio はローカルの {{value1}} を更新しなくなり、この警告も表示されなくなります。新規ワークスペースには影響しません。設定 › Git とレビュー からいつでも再度オンにできます。"
+          "localBaseRefUndoUnavailable": "元に戻す操作は利用できなくなりました。"
         },
         "repos": {
           "2975400634": "このランタイムで Git 以外のフォルダーを開くには、APIMes Studio サーバーを更新してください。",
@@ -15683,7 +15682,7 @@
           "hashCopyFailed": "ハッシュをコピーできませんでした。",
           "readme": "{{value0}} で README を読む",
           "installs": "インストール数",
-          "webPage": "orca.dev で見る"
+          "webPage": "Web ページを見る"
         },
         "PluginListEmptyStates": {
           "noFilterMatches": "これらのフィルターに一致するプラグインはありません",

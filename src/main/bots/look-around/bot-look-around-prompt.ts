@@ -1,4 +1,5 @@
 // What a look-around run is asked: find what waits on the owner and suggest next steps, reading only.
+import { agentText } from '#shared/branding/apimes-brand'
 import { BOT_QUIET_MARKER } from '#shared/bot-quiet-result'
 import type { BotAgent } from '#shared/bot-types'
 import type { BotItemStatus } from '#shared/bots/items/bot-items'
@@ -64,7 +65,7 @@ export const LOOK_AROUND_PROMPT_OPENING = 'Look around: find what is waiting on 
 
 /** Codex's POSIX sandbox blocks the CLI's connection to Orca. */
 function posixCodexSandboxEscalationRule(cli: string): string {
-  return `If a sandboxed \`${cli}\` command is blocked from connecting to Orca or reading Orca runtime metadata (EPERM or EACCES), the sandbox cannot reach Orca: re-run that command, and later \`${cli}\` commands including \`${cli} bot suggest\`, with escalated permissions, never chained with \`git\` or \`gh\`.`
+  return agentText`If a sandboxed \`${cli}\` command is blocked from connecting to Orca or reading Orca runtime metadata (EPERM or EACCES), the sandbox cannot reach Orca: re-run that command, and later \`${cli}\` commands including \`${cli} bot suggest\`, with escalated permissions, never chained with \`git\` or \`gh\`.`
 }
 
 export function lookAroundPrompt(input: {

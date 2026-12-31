@@ -72,7 +72,7 @@ export function zcodeStructuredLaunchPart() {
     // Isolate tool-free (tidy-up) runs in a throwaway ZCODE_STORAGE_DIR so they never pollute user history.
     let scratchStorageDir: string | null = null
     if (basis.toolFree) {
-      scratchStorageDir = await mkdtemp(join(tmpdir(), 'orca-zcode-toolfree-'))
+      scratchStorageDir = await mkdtemp(join(tmpdir(), 'apimes-studio-zcode-toolfree-'))
     }
 
     const storageEnv = scratchStorageDir

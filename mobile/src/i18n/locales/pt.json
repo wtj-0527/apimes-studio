@@ -17,7 +17,7 @@
       "startedMessage": "Entre em contato com o suporte do APIMes se precisar de ajuda.",
       "unsureTitle": "Não foi possível confirmar a exclusão",
       "failedTitle": "Não foi possível excluir sua conta",
-      "failedMessage": "Nada foi alterado. Tente novamente ou entre em contato com o suporte do APIMes.",
+      "failedMessage": "Tente novamente ou entre em contato com o suporte da APIMes.",
       "failed": "Não foi possível excluir sua conta. Nada foi alterado. Tente novamente ou entre em contato com o suporte do APIMes."
     },
     "title": "Conta",
@@ -44,18 +44,10 @@
     "start": {
       "scan": "Ler código QR"
     },
-    "signedOut": {
-      "title": "Você saiu da conta",
-      "message": "Entre novamente para ver seus computadores.",
-      "line": "Sua conta foi desconectada do Orca.",
-      "signIn": "Entrar"
-    },
     "computers": {
       "unreachable": "Não foi possível acessar o Orca",
       "unreachableDetail": "Verifique sua conexão com a internet.",
       "tryAgain": "Tentar novamente",
-      "companyRule": "Não é possível abrir {{name}}",
-      "companyRuleDetail": "Sua empresa não permite abri-lo em um celular.",
       "online": "Online",
       "updateNeeded": "Falta um computador? \nAtualize o Orca nele.",
       "offline": "Offline",
@@ -285,7 +277,6 @@
       "pasteCodeMessage": "Copie o código que aparece abaixo do QR no seu computador.",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... ou cole o código",
       "pasteCodeTitle": "Colar código de pareamento",
-      "runtimeAccessLink": "Este link é para outro app do Orca. Escaneie o código em Configurações → Celular no seu computador ou execute orca pair --mobile no seu servidor.",
       "couldNotPair": "Não foi possível parear",
       "pasteCode": "Colar código",
       "cameraOff": "A câmera está desativada",
@@ -769,23 +760,23 @@
     },
     "orcaStop": {
       "canContinue": "Você pode continuar nesta conversa.",
-      "crash": "O APIMes ({{machine}}) parou inesperadamente enquanto esta resposta estava em andamento.",
-      "quit": "O APIMes ({{machine}}) foi fechado enquanto esta resposta estava em andamento.",
+      "crash": "O aplicativo ({{machine}}) reiniciou enquanto esta resposta estava em andamento.",
+      "quit": "O aplicativo ({{machine}}) foi fechado enquanto esta resposta estava em andamento.",
       "reboot": "{{machine}} reiniciou enquanto esta resposta estava em andamento.",
       "rebootUnnamed": "O servidor remoto reiniciou enquanto esta resposta estava em andamento.",
-      "remote": "O APIMes ({{machine}}) parou enquanto esta resposta estava em andamento.",
+      "remote": "O aplicativo ({{machine}}) parou enquanto esta resposta estava em andamento.",
       "unnamedServer": "o servidor remoto",
-      "update": "O APIMes ({{machine}}) reiniciou para uma atualização enquanto esta resposta estava em andamento."
+      "update": "O aplicativo ({{machine}}) reiniciou para uma atualização enquanto esta resposta estava em andamento."
     },
     "interruptedContinue": {
       "failed": "Não foi possível continuar este chat. Tente novamente ou envie uma mensagem.",
       "explanation": "Ao continuar, o agente verifica primeiro se a última etapa foi concluída."
     },
     "restartNote": {
-      "continued": "O APIMes pediu ao agente que continuasse após a reinicialização.",
-      "refused": "O APIMes não conseguiu continuar este chat após a reinicialização. Envie uma mensagem para continuar.",
-      "unconfirmed": "O APIMes pediu a este agente que continuasse após a reinicialização, mas não conseguiu confirmar que ele continuou. Confira a última resposta dele antes de enviar outra mensagem.",
-      "notConnected": "O APIMes não conseguiu reconectar este chat após a reinicialização, por isso não pediu ao agente que continuasse."
+      "continued": "O agente recebeu o pedido para continuar após a reinicialização.",
+      "refused": "Este chat não pôde continuar após a reinicialização. Envie uma mensagem para continuar.",
+      "unconfirmed": "Este agente recebeu o pedido para continuar após a reinicialização, mas não há confirmação de que continuou. Confira a última resposta dele antes de enviar outra mensagem.",
+      "notConnected": "Este chat não pôde ser reconectado após a reinicialização, por isso o agente não recebeu o pedido para continuar."
     },
     "sendError": {
       "dismiss": "Descartar",
@@ -3505,7 +3496,6 @@
       "feed": "Feed",
       "agents": "Agentes",
       "bots": "Bots",
-      "sessions": "Threads",
       "navigationSessions": "Agentes",
       "computers": "Computadores"
     },
@@ -3552,9 +3542,6 @@
       "firstBody": "Escolha um modelo ou descreva o que você quer que o bot faça.",
       "discoveryFailed": "Não foi possível carregar os servidores de {{host}}.",
       "readFailed": "Não foi possível carregar os bots de {{host}}.",
-      "searchNeedsYou": "Buscar em “Precisam de você”",
-      "viewAll": "Ver tudo",
-      "viewAllNeedsYou": "Ver tudo em {{title}}, {{asks}}, {{bots}}",
       "seeAll": "Ver todos os bots",
       "filterNeedsYou": "Só o que precisa de você",
       "filterPaused": "Pausados",
@@ -3597,7 +3584,6 @@
       "artifacts": "Artefatos"
     },
     "feed": {
-      "moreInSessions": "Mais {{count}} em Threads",
       "ask": {
         "plan": "Plano pronto para sua revisão",
         "runProgram": "Quer executar {{program}}",
@@ -4565,7 +4551,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "Esta conversa de {{agent}} está aberta em um chat. Atualize o Histórico de Agentes para abri-la.",
-      "ownershipUnknown": "O APIMes não conseguiu confirmar quem é o proprietário desta conversa de {{agent}}. Atualize o Histórico de sessões e tente novamente.",
+      "ownershipUnknown": "O APIMes não conseguiu confirmar quem é o proprietário desta conversa de {{agent}}. Atualize o Histórico de Agentes e tente novamente.",
       "preparationRefused": "O APIMes não conseguiu preparar esta conversa do {{agent}}. Inicie um novo chat para continuar.",
       "prepareFailed": "Não foi possível preparar esta sessão legada do Codex. Tente retomar novamente."
     },
@@ -4737,7 +4723,7 @@
       "historyTooLarge": "O histórico desta conversa é grande demais para ser restaurado aqui.",
       "hostFault": "O APIMes encontrou um problema, por isso isto não foi concluído.",
       "hostFaultTryAgain": "O APIMes encontrou um problema, por isso isto não foi concluído. Tente novamente.",
-      "hostRestarted": "O APIMes reiniciou antes de esta mensagem ser enviada.",
+      "hostRestarted": "O aplicativo reiniciou antes de esta mensagem ser enviada.",
       "hostStopped": "{{agent}} não terminou de iniciar, por isso o APIMes o parou.",
       "interactiveAgentNotSignedIn": "Entre na conta de {{agent}} executando `{{loginCommand}}` e usando `{{slashCommand}}` no computador que executa este chat.",
       "launchFolderMissing": "A pasta em que este chat foi executado não existe mais. Restaure-a para continuar este chat.",
@@ -6631,7 +6617,6 @@
       "viewNumber": "Visualização #{{number}}",
       "viewOrder": "Ordem da visualização"
     },
-    "prFileDiff": {},
     "projectComments": {
       "comments_many": "{{count}} comentários",
       "comments_one": "{{count}} comentário",
@@ -6665,13 +6650,11 @@
       "cloneTo": "Clonar em {{host}}",
       "chooseItsFolder": "Escolher a pasta…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "description": "Descrição",
       "noDescription": "Sem descrição.",
       "title": "Título"
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "Todos os repositórios",
       "upstreamSource": "Upstream · {{slug}}",
@@ -10462,7 +10445,6 @@
         "unlink": "Desvincular conta do GitHub",
         "title": "Ativação por eventos do GitHub"
       },
-      "addMore": "Adicionar repositórios ou uma organização",
       "connect": {
         "ipAllowList": "A lista de IPs permitidos da sua organização bloqueia o APIMes. Nas configurações da sua organização no GitHub, em IP allow list, ative \"Enable IP allow list configuration for installed GitHub Apps\"."
       },

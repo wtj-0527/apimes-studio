@@ -26,7 +26,7 @@
       "unsureTitle": "Impossible de confirmer la suppression",
       "unsureMessage": "Vérifiez votre connexion Internet et réessayez, ou contactez l’assistance APIMes.",
       "failedTitle": "Impossible de supprimer votre compte",
-      "failedMessage": "Aucune modification n’a été effectuée. Réessayez ou contactez l’assistance APIMes.",
+      "failedMessage": "Réessayez ou contactez l’assistance APIMes.",
       "failed": "Impossible de supprimer votre compte. Aucune modification n’a été effectuée. Réessayez ou contactez l’assistance APIMes."
     },
     "noComputer": {
@@ -44,18 +44,10 @@
     "start": {
       "scan": "Scanner le QR code"
     },
-    "signedOut": {
-      "title": "Vous êtes déconnecté",
-      "message": "Reconnectez-vous pour voir vos ordinateurs.",
-      "line": "Vous avez été déconnecté d’Orca.",
-      "signIn": "Se connecter"
-    },
     "computers": {
       "unreachable": "Impossible de joindre Orca",
       "unreachableDetail": "Vérifiez votre connexion internet.",
       "tryAgain": "Réessayer",
-      "companyRule": "Impossible d’ouvrir {{name}}",
-      "companyRuleDetail": "Votre entreprise n’autorise pas son ouverture depuis un téléphone.",
       "online": "En ligne",
       "updateNeeded": "Ordinateur absent ? \nMettez-y Orca à jour.",
       "offline": "Hors ligne",
@@ -776,23 +768,23 @@
     },
     "orcaStop": {
       "canContinue": "Vous pouvez continuer dans cette conversation.",
-      "crash": "APIMes sur {{machine}} s'est arrêté de manière inattendue pendant que cette réponse était en cours.",
-      "quit": "APIMes sur {{machine}} a été fermé pendant que cette réponse était en cours.",
+      "crash": "L’application sur {{machine}} a redémarré pendant que cette réponse était en cours.",
+      "quit": "L’application sur {{machine}} a été fermée pendant que cette réponse était en cours.",
       "reboot": "{{machine}} a redémarré pendant cette réponse.",
       "rebootUnnamed": "Le serveur distant a redémarré pendant cette réponse.",
-      "remote": "APIMes sur {{machine}} s'est arrêté pendant que cette réponse était en cours.",
+      "remote": "L’application sur {{machine}} s’est arrêtée pendant que cette réponse était en cours.",
       "unnamedServer": "le serveur distant",
-      "update": "APIMes sur {{machine}} a redémarré pour une mise à jour pendant que cette réponse était en cours."
+      "update": "L’application sur {{machine}} a redémarré pour une mise à jour pendant que cette réponse était en cours."
     },
     "interruptedContinue": {
       "failed": "Impossible de poursuivre cette conversation. Réessayez ou envoyez un message.",
       "explanation": "Continuez, et l'agent vérifiera d'abord si sa dernière étape s'est terminée."
     },
     "restartNote": {
-      "continued": "APIMes a demandé à l’agent de poursuivre après le redémarrage.",
-      "refused": "APIMes n'a pas pu poursuivre ce chat après le redémarrage. Envoyez un message pour le poursuivre.",
-      "unconfirmed": "APIMes a demandé à cet agent de poursuivre après le redémarrage, mais n'a pas pu confirmer qu'il l'a fait. Vérifiez sa dernière réponse avant d'envoyer un autre message.",
-      "notConnected": "APIMes n'a pas pu reconnecter ce chat après le redémarrage et n'a donc pas demandé à l'agent de poursuivre."
+      "continued": "Il a été demandé à l’agent de poursuivre après le redémarrage.",
+      "refused": "Ce chat n’a pas pu se poursuivre après le redémarrage. Envoyez un message pour le poursuivre.",
+      "unconfirmed": "Il a été demandé à cet agent de poursuivre après le redémarrage, mais rien ne confirme qu’il l’a fait. Vérifiez sa dernière réponse avant d’envoyer un autre message.",
+      "notConnected": "Ce chat n’a pas pu se reconnecter après le redémarrage ; il n’a donc pas été demandé à l’agent de poursuivre."
     },
     "sendError": {
       "dismiss": "Ignorer",
@@ -3507,7 +3499,6 @@
       "feed": "Fil",
       "agents": "Agents",
       "bots": "Bots",
-      "sessions": "Discussions",
       "navigationSessions": "Agents",
       "computers": "Ordinateurs"
     },
@@ -3554,9 +3545,6 @@
       "firstBody": "Choisissez un modèle ou décrivez ce que votre bot doit faire.",
       "discoveryFailed": "Impossible de charger les serveurs de {{host}}.",
       "readFailed": "Impossible de charger les bots de {{host}}.",
-      "searchNeedsYou": "Rechercher dans « Nécessitent votre attention »",
-      "viewAll": "Tout voir",
-      "viewAllNeedsYou": "Tout voir dans {{title}}, {{asks}}, {{bots}}",
       "seeAll": "Voir tous les bots",
       "filterNeedsYou": "À traiter uniquement",
       "filterPaused": "En pause",
@@ -3596,7 +3584,6 @@
       "artifacts": "Artefacts"
     },
     "feed": {
-      "moreInSessions": "{{count}} de plus dans Discussions",
       "ask": {
         "plan": "Plan prêt pour votre relecture",
         "runProgram": "Veut exécuter {{program}}",
@@ -4564,7 +4551,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "Cette conversation {{agent}} est ouverte dans un chat. Actualisez l'historique des agents pour l'ouvrir.",
-      "ownershipUnknown": "APIMes n'a pas pu confirmer à qui appartient cette conversation {{agent}}. Actualisez l'historique des sessions et réessayez.",
+      "ownershipUnknown": "APIMes n'a pas pu confirmer à qui appartient cette conversation {{agent}}. Actualisez l'historique des agents et réessayez.",
       "preparationRefused": "APIMes n'a pas pu préparer cette conversation {{agent}}. Démarrez un nouveau chat pour continuer.",
       "prepareFailed": "Impossible de préparer cette ancienne session Codex. Réessayez de la reprendre."
     },
@@ -4739,7 +4726,7 @@
       "hostFault": "APIMes a rencontré un problème, l'opération n'a donc pas abouti.",
       "hostFaultTryAgain": "APIMes a rencontré un problème, l'opération n'a donc pas abouti. Réessayez.",
       "hostDiskFull": "{{agent}} s’est arrêté, car le disque de l’ordinateur qui exécute ce chat était plein.",
-      "hostRestarted": "APIMes a redémarré avant l'envoi de ce message.",
+      "hostRestarted": "L’application a redémarré avant l’envoi de ce message.",
       "hostStopped": "{{agent}} n'a jamais fini de démarrer, APIMes l'a donc arrêté.",
       "interactiveAgentNotSignedIn": "Connectez-vous à {{agent}} en exécutant `{{loginCommand}}` puis en utilisant `{{slashCommand}}` sur l’ordinateur qui exécute ce chat.",
       "launchFolderMissing": "Le dossier dans lequel ce chat s'exécutait n'existe plus. Restaurez-le pour poursuivre ce chat.",
@@ -6736,7 +6723,6 @@
       "viewNumber": "Vue n° {{number}}",
       "viewOrder": "Ordre de la vue"
     },
-    "prFileDiff": {},
     "projectComments": {
       "comments_many": "{{count}} commentaires",
       "comments_one": "{{count}} commentaire",
@@ -6770,13 +6756,11 @@
       "cloneTo": "Cloner sur {{host}}",
       "chooseItsFolder": "Choisir son dossier…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "description": "Description",
       "noDescription": "Aucune description.",
       "title": "Titre"
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "Tous les dépôts",
       "upstreamSource": "Upstream · {{slug}}",
@@ -10461,7 +10445,6 @@
         "unlink": "Dissocier le compte GitHub",
         "title": "Réveils par GitHub"
       },
-      "addMore": "Ajouter des dépôts ou une organisation",
       "connect": {
         "ipAllowList": "La liste d’adresses IP autorisées de votre organisation bloque APIMes. Dans les paramètres de votre organisation GitHub, sous IP allow list, activez « Enable IP allow list configuration for installed GitHub Apps »."
       },

@@ -1,3 +1,4 @@
+import { withOrcaHomeDir } from '#shared/branding/apimes-machine-names'
 import {
   getWindowsNativeHookAgent,
   WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME
@@ -10,9 +11,11 @@ import {
 import type { HookCommandConfig, HookDefinition } from '../configuration/hook-config-schema'
 import { isPlainRecord } from '../../../../shared/validation/plain-record'
 
-const STRICT_ORCA_NATIVE_EXE = new RegExp(
-  `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.orca\\/agent-hooks\\/${WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME.replaceAll('.', '\\.')}$`,
-  'i'
+const STRICT_ORCA_NATIVE_EXE = withOrcaHomeDir(
+  new RegExp(
+    `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.orca\\/agent-hooks\\/${WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME.replaceAll('.', '\\.')}$`,
+    'i'
+  )
 )
 
 const POSIX_SIMPLE_SHELL_EXECUTABLE = /^(?:\/bin\/sh|sh|bash|cmd|cmd\.exe)$/i

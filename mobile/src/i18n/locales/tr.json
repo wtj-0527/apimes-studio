@@ -194,7 +194,6 @@
       "pasteCodeMessage": "Bilgisayarınızda QR kodunun altında gösterilen kodu kopyalayın.",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... veya kodu yapıştırın",
       "pasteCodeTitle": "Eşleştirme kodunu yapıştır",
-      "runtimeAccessLink": "Bu bağlantı başka bir Orca uygulaması için. Bilgisayarınızdaki Ayarlar → Mobil bölümünde gösterilen kodu tarayın veya sunucunuzda orca pair --mobile komutunu çalıştırın.",
       "couldNotPair": "Eşleştirilemedi",
       "pasteCode": "Kodu yapıştır",
       "cameraOff": "Kamera kapalı",
@@ -706,13 +705,13 @@
     },
     "orcaStop": {
       "canContinue": "Bu konuşmada devam edebilirsiniz.",
-      "crash": "Bu yanıt hazırlanırken {{machine}} üzerindeki APIMes beklenmedik biçimde durdu.",
-      "quit": "Bu yanıt hazırlanırken {{machine}} üzerindeki APIMes kapatıldı.",
+      "crash": "Bu yanıt hazırlanırken {{machine}} üzerindeki uygulama yeniden başlatıldı.",
+      "quit": "Bu yanıt hazırlanırken {{machine}} üzerindeki uygulama kapatıldı.",
       "reboot": "Bu yanıt sürerken {{machine}} yeniden başlatıldı.",
       "rebootUnnamed": "Bu yanıt sürerken uzak sunucu yeniden başlatıldı.",
-      "remote": "Bu yanıt hazırlanırken {{machine}} üzerindeki APIMes durdu.",
+      "remote": "Bu yanıt hazırlanırken {{machine}} üzerindeki uygulama durdu.",
       "unnamedServer": "uzak sunucu",
-      "update": "Bu yanıt hazırlanırken {{machine}} üzerindeki APIMes bir güncelleme için yeniden başlatıldı."
+      "update": "Bu yanıt hazırlanırken {{machine}} üzerindeki uygulama bir güncelleme için yeniden başlatıldı."
     },
     "interruptedContinue": {
       "failed": "Bu sohbete devam edilemedi. Yeniden deneyin veya bir mesaj gönderin.",
@@ -1247,10 +1246,10 @@
       "pasteHintCopyLink": "Tarayıcı otomatik olarak açılamadı. “Bağlantıyı kopyala” düğmesine dokunun, bağlantıyı tarayıcınızda açın, ardından son adresi buraya yapıştırın."
     },
     "restartNote": {
-      "continued": "APIMes, yeniden başlatmanın ardından ajandan devam etmesini istedi.",
-      "refused": "APIMes yeniden başlatmanın ardından bu sohbeti sürdüremedi. Devam etmek için bir mesaj gönderin.",
-      "unconfirmed": "APIMes yeniden başlatmanın ardından ajandan devam etmesini istedi ancak devam ettiğini doğrulayamadı. Yeni bir mesaj göndermeden önce son yanıtını kontrol edin.",
-      "notConnected": "APIMes yeniden başlatmanın ardından bu sohbete yeniden bağlanamadığı için ajandan devam etmesini istemedi."
+      "continued": "Yeniden başlatmanın ardından ajandan devam etmesi istendi.",
+      "refused": "Yeniden başlatmanın ardından bu sohbet sürdürülemedi. Devam etmek için bir mesaj gönderin.",
+      "unconfirmed": "Yeniden başlatmanın ardından bu ajandan devam etmesi istendi ancak devam ettiği doğrulanmadı. Yeni bir mesaj göndermeden önce son yanıtını kontrol edin.",
+      "notConnected": "Yeniden başlatmanın ardından bu sohbete yeniden bağlanılamadığı için ajandan devam etmesi istenmedi."
     },
     "agentMessage": {
       "open": "{{name}} öğesini aç",
@@ -3304,7 +3303,6 @@
       "emptyTitle": "Ajan işlerini zamanlayın",
       "newAutomation": "Yeni otomasyon",
       "scheduled": "Zamanlanmış",
-      "showFor": "Otomasyonları gösterilecek bilgisayar",
       "toggleFailed": "{{name}} güncellenemedi",
       "pairComputer": "Otomasyonları görüntülemek ve çalıştırmak için bir bilgisayar eşleştirin.",
       "needsNewerOrca": "Otomasyonlar için daha yeni bir sürüm gerekiyor.",
@@ -3339,8 +3337,6 @@
       "feed": "Akış",
       "agents": "Ajanlar",
       "bots": "Botlar",
-      "chooseComputer": "{{desktop}}, başka bir bilgisayar seçin",
-      "sessions": "İleti dizileri",
       "navigationSessions": "Ajanlar",
       "computers": "Bilgisayarlar"
     },
@@ -3349,7 +3345,6 @@
       "connectDesktop": "Ajan hesabı kullanımını görmek için {{desktop}} ile bağlantı kurun.",
       "emptyTitle": "Henüz kullanım yok",
       "refresh": "Kullanımı yenile",
-      "showUsageFor": "Kullanımı gösterilecek bilgisayar",
       "updatedAgo": "{{time}} önce güncellendi",
       "updatedJustNow": "Az önce güncellendi",
       "pairComputer": "Ajan hesabı kullanımını görmek için bir bilgisayar eşleştirin.",
@@ -3388,14 +3383,6 @@
       "firstBody": "Bir şablon seçin veya botunuzun ne yapmasını istediğinizi açıklayın.",
       "discoveryFailed": "{{host}} üzerindeki sunucular yüklenemedi.",
       "readFailed": "{{host}} üzerindeki botlar yüklenemedi.",
-      "listedElsewhere": "Ayrı listeleniyor: {{names}}",
-      "pinPlace": "Sabitlendi, {{count}} içinden {{position}}",
-      "pinnedOne": "{{name}} sabitlendi",
-      "pinsNotSaved": "Sabitlemeler kaydedilemedi",
-      "unpinnedOne": "{{name}} sabitlemesi kaldırıldı",
-      "viewAll": "Tümünü görüntüle",
-      "viewAllNeedsYou": "{{title}}: tümünü görüntüle, {{asks}}, {{bots}}",
-      "searchNeedsYou": "Sizi bekleyenlerde ara",
       "seeAll": "Tüm botları gör",
       "filterNeedsYou": "Yalnızca sizi bekleyenler",
       "filterPaused": "Duraklatılanlar",
@@ -3434,7 +3421,6 @@
       "artifacts": "Artifact'ler"
     },
     "feed": {
-      "moreInSessions": "İleti dizilerinde {{count}} tane daha",
       "ask": {
         "plan": "Plan incelemenizi bekliyor",
         "runProgram": "{{program}} çalıştırmak istiyor",
@@ -4368,7 +4354,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "Bu {{agent}} konuşması bir sohbette açık. Açmak için Ajan Geçmişi'ni yenileyin.",
-      "ownershipUnknown": "APIMes, bu {{agent}} konuşmasının kime ait olduğunu doğrulayamadı. Oturum Geçmişi'ni yenileyip tekrar deneyin.",
+      "ownershipUnknown": "APIMes, bu {{agent}} konuşmasının kime ait olduğunu doğrulayamadı. Ajan Geçmişi'ni yenileyip tekrar deneyin.",
       "preparationRefused": "APIMes'da bu {{agent}} konuşması hazırlanamadı. Devam etmek için yeni bir sohbet başlatın.",
       "prepareFailed": "Bu eski Codex oturumu hazırlanamadı. Oturumu sürdürmeyi yeniden deneyin."
     },
@@ -4525,7 +4511,7 @@
       "historyTooLarge": "Bu konuşmanın geçmişi burada geri yüklenemeyecek kadar büyük.",
       "hostFault": "APIMes bir sorunla karşılaştığı için bu işlem gerçekleşmedi.",
       "hostFaultTryAgain": "APIMes bir sorunla karşılaştığı için bu işlem gerçekleşmedi. Tekrar deneyin.",
-      "hostRestarted": "Bu mesaj gönderilmeden önce APIMes yeniden başlatıldı.",
+      "hostRestarted": "Bu mesaj gönderilmeden önce uygulama yeniden başlatıldı.",
       "hostStopped": "{{agent}} başlatma aşamasında kaldığı için APIMes onu durdurdu.",
       "interactiveAgentNotSignedIn": "Bu sohbetin çalıştığı bilgisayarda `{{loginCommand}}` komutunu çalıştırıp `{{slashCommand}}` komutunu kullanarak {{agent}} oturumu açın.",
       "launchFolderMissing": "Bu sohbetin çalıştığı klasör artık yok. Sohbete devam etmek için klasörü geri yükleyin.",
@@ -6404,7 +6390,6 @@
       "viewNumber": "Görünüm #{{number}}",
       "viewOrder": "Görünüm sırası"
     },
-    "prFileDiff": {},
     "projectComments": {
       "comments_one": "{{count}} yorum",
       "comments_other": "{{count}} yorum",
@@ -6437,13 +6422,11 @@
       "cloneTo": "{{host}} üzerine klonla",
       "chooseItsFolder": "Klasörünü seç…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "description": "Açıklama",
       "noDescription": "Açıklama yok.",
       "title": "Başlık"
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "Tüm repository'ler",
       "upstreamSource": "Upstream · {{slug}}",
@@ -8077,7 +8060,6 @@
         "unlink": "GitHub hesabının bağlantısını kaldır",
         "title": "GitHub olayıyla uyandırma"
       },
-      "addMore": "Repository veya kuruluş ekle",
       "connect": {
         "ipAllowList": "Kuruluşunuzun IP izin listesi APIMes'yı engelliyor. GitHub kuruluş ayarlarınızda IP allow list altında \"Enable IP allow list configuration for installed GitHub Apps\" seçeneğini açın."
       },
@@ -10437,7 +10419,6 @@
       "activeLabel": "Filtre, {{count}} etkin",
       "reset": "Sıfırla",
       "done": "Tamam",
-      "allComputers": "Tüm bilgisayarlar",
       "show": "Göster",
       "workers": "Alt ajanlar"
     }
@@ -10834,12 +10815,6 @@
     "title": "Hesap",
     "signIn": {
       "title": "Orca'da oturum açın",
-      "apple": "Apple ile devam et",
-      "google": "Google ile devam et",
-      "github": "GitHub ile devam et",
-      "email": "E-posta ile devam et",
-      "company": "Şirket SSO'su ile oturum açın",
-      "companyRequired": "Şirketiniz yalnızca SSO ile oturum açmaya izin veriyor.",
       "unreachable": "Orca'ya ulaşılamıyor. İnternet bağlantınızı kontrol edin.",
       "failed": "Oturum açılamadı. Lütfen yeniden deneyin.",
       "continue": "Tarayıcıda devam et",
@@ -10863,7 +10838,7 @@
       "unsureTitle": "Silme işlemi doğrulanamadı",
       "unsureMessage": "İnternet bağlantınızı kontrol edip yeniden deneyin veya help@stably.ai adresine e-posta gönderin.",
       "failedTitle": "Hesabınız silinemedi",
-      "failedMessage": "Yeniden deneyin veya help@stably.ai adresine e-posta gönderin.",
+      "failedMessage": "Yeniden deneyin veya APIMes destek ekibiyle iletişime geçin.",
       "failed": "Hesabınız silinemedi. Hiçbir şey değiştirilmedi. Yeniden deneyin veya help@stably.ai adresine e-posta gönderin."
     },
     "noComputer": {
@@ -10879,28 +10854,12 @@
     },
     "signedInAs": "Oturum açan:",
     "start": {
-      "scan": "QR kodunu tara",
-      "or": "veya",
-      "title": "Ajanlarınız,\ntelefonunuzda",
-      "message": "Bilgisayarınızdaki Orca'da görünen kodu tarayın veya oturum açın."
-    },
-    "workEmail": {
-      "placeholder": "E-posta",
-      "title": "İş e-postanızı girin",
-      "unknownCompany": "Bu e-posta şirketle oturum açma için ayarlanmamış."
-    },
-    "signedOut": {
-      "title": "Oturumunuz kapalı",
-      "message": "Bilgisayarlarınızı görmek için yeniden oturum açın.",
-      "line": "Orca oturumunuz kapatıldı.",
-      "signIn": "Oturum aç"
+      "scan": "QR kodunu tara"
     },
     "computers": {
       "unreachable": "Orca’ya ulaşılamıyor",
       "unreachableDetail": "İnternet bağlantınızı kontrol edin.",
       "tryAgain": "Tekrar dene",
-      "companyRule": "{{name}} açılamıyor",
-      "companyRuleDetail": "Şirketiniz telefondan açılmasına izin vermiyor.",
       "online": "Çevrimiçi",
       "updateNeeded": "Eksik bilgisayarda \nOrca’yı güncelleyin.",
       "offline": "Çevrimdışı",

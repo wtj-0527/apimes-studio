@@ -222,12 +222,15 @@ async function assembleApp(scratch, identity, entitlementsPath, name) {
     .map((specifier) => /^(?:@[^/]+\/)?[^/]+/.exec(specifier)[0])
   copyPackages(packages, join(resources, 'node_modules'))
   cpSync(
-    join(root, `native/orca-terminal-host/.build/darwin-${arch}/orca-terminal-host`),
-    join(resources, 'bin', 'orca-terminal-host')
+    join(
+      root,
+      `native/apimes-studio-terminal-host/.build/darwin-${arch}/apimes-studio-terminal-host`
+    ),
+    join(resources, 'bin', 'apimes-studio-terminal-host')
   )
   cpSync(
-    join(root, `native/process-query-macos/.build/darwin-${arch}/orca-process-query`),
-    join(macos, 'orca-process-query')
+    join(root, `native/process-query-macos/.build/darwin-${arch}/apimes-studio-process-query`),
+    join(macos, 'apimes-studio-process-query')
   )
   const signCode = signerFor(identity)
   const common = {
@@ -241,8 +244,8 @@ async function assembleApp(scratch, identity, entitlementsPath, name) {
   await terminalHost.buildMacTerminalHost(common)
   await verifyPackagedMacTerminalHostBoots(appPath, { arch, required: true })
   await terminalHost.verifyMacTerminalHost(common)
-  signCode(join(macos, 'orca-process-query'))
-  signCode(join(resources, 'bin', 'orca-terminal-host'))
+  signCode(join(macos, 'apimes-studio-process-query'))
+  signCode(join(resources, 'bin', 'apimes-studio-terminal-host'))
   signCode(appPath, { entitlements: entitlementsPath })
   run('/usr/bin/codesign', ['--verify', '--deep', '--strict', appPath])
   return appPath

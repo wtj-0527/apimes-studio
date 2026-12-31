@@ -3037,7 +3037,7 @@
       },
       "customCli": {
         "hookHintOsc": "Emita OSC 7501 com app={{id}} para relatar o status ativo/inativo ao vivo ao Orca.",
-        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } para http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH com o cabeçalho X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
+        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } para http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH com o cabeçalho X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
         "hookHintClaude": "O Orca injeta seu plugin de hook compatível com Claude e encaminha /hook/custom/claude/{{id}}.",
         "hookHintPi": "O Orca instala sua extensão de status Pi em PI_CODING_AGENT_DIR e encaminha /hook/custom/pi/{{id}}.",
         "hookPresetLabel": "Hooks de status",
@@ -6782,9 +6782,7 @@
             "6d0a8cd179": "Mostrar bichinho",
             "1fbc51cc77": "Ocultar bichinho",
             "petFallbackLabel": "Bichinho",
-            "petHiddenLabel": "{{pet}} (não visível)",
-            "showOutsideWindow": "Mostrar fora da janela do Orca",
-            "outsideUnavailable": "Indisponível no Wayland"
+            "petHiddenLabel": "{{pet}} (não visível)"
           },
           "PortsStatusSegment": {
             "4ebf90c12e": "Nenhuma porta externa detectada",
@@ -8539,7 +8537,6 @@
           "0c55a47480": "Nome e código de pareamento são obrigatórios.",
           "e6410d72c3": "Falha ao carregar os ambientes de execução.",
           "6ef71985da": "Nenhum endpoint",
-          "ed3e3f069d": "Isso remove o servidor salvo do Orca. Não altera o host padrão para novos projetos.",
           "d25f0688b1": "Remover",
           "4b5c6d7e8f": "Nenhuma capacidade relatada",
           "hostModelCapabilityUnknown": "Suporte de modelo do host: verificando capacidades do servidor",
@@ -12838,8 +12835,7 @@
           "setupStopUnmanagedRuntime": "Um servidor Orca que não foi iniciado por este aplicativo ainda parece estar usando os dados do Orca neste host. Pare-o no host e conecte-se novamente. A seção Detalhes deste host, em Configurações > Hosts SSH, mostra o nome do processo.",
           "setupSeeDetails": "O Orca não conseguiu iniciar seu servidor neste host. A causa está nos detalhes deste host, em Configurações > Hosts SSH.",
           "linkedProjects": "O servidor Orca deste host já tinha {{paths}}, então este computador agora usa a cópia do servidor. As abas e {{count}} automações deste computador nesse host não foram movidas, e os worktrees que ele criou lá aparecem como worktrees externos.",
-          "olderTerminals": "{{count}} terminais iniciados por uma versão anterior do Orca ainda estão em execução neste host e não param sozinhos. Feche-os naquela versão do Orca ou encerre-os no host e conecte novamente.",
-          "runtimeMissingLibrary": "Este host não tem uma biblioteca de sistema necessária ao servidor do Orca, geralmente libstdc++. Instale-a no host (Alpine: apk add libstdc++; Debian ou Ubuntu: apt install libstdc++6) e conecte novamente."
+          "olderTerminals": "{{count}} terminais iniciados por uma versão anterior do Orca ainda estão em execução neste host e não param sozinhos. Feche-os naquela versão do Orca ou encerre-os no host e conecte novamente."
         },
         "ZcodeCliSetupSection": {
           "title": "Usar GLM com ZCode",
@@ -13534,7 +13530,7 @@
           "hashCopied": "Hash de conteúdo copiado",
           "hashCopyFailed": "Não foi possível copiar o hash.",
           "readme": "Ler o README no {{value0}}",
-          "webPage": "Ver no orca.dev"
+          "webPage": "Ver página web"
         },
         "PluginFilterPopover": {
           "kind": "Categoria",
@@ -31244,11 +31240,6 @@
       "pickAppIcon": "Escolher ícone do app",
       "appIconImage": "Imagem do ícone do app",
       "browserProfileFolder": "Escolher uma pasta de perfil do navegador"
-    },
-    "pet": {
-      "openOrca": "Abrir Orca",
-      "moveInside": "Mover de volta para dentro do Orca",
-      "hide": "Ocultar bichinho"
     }
   },
   "taskProviders": {

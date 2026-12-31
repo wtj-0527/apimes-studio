@@ -1,4 +1,5 @@
 // A Feishu/Lark group a bot's results may go to.
+import { agentText } from '#shared/branding/apimes-brand'
 import { botLarkApps, botLarkServiceName, type Bot } from '#shared/bot-types'
 import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
 import {
@@ -141,7 +142,7 @@ export async function larkResultPlace(
   throw new Error(
     [
       unlisted
-        ? `Orca couldn't look through all of this bot's Feishu / Lark groups for "${written}", so pass the group's ref. ${unlisted}`
+        ? agentText`Orca couldn't look through all of this bot's Feishu / Lark groups for "${written}", so pass the group's ref. ${unlisted}`
         : `"${written}" is more than one Feishu / Lark group. Pass one of these refs:`,
       ...found.map(({ ref, label }) => `  ${ref}  ${label}`)
     ].join('\n')

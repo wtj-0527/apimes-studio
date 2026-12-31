@@ -1,6 +1,7 @@
 // A launch the slot guard refused spawned nothing and changed nothing; name which check refused.
 import { isSshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 import { quotePosixShellUnlessPlain } from '#shared/shell/launch/shell-argument-quoting'
+import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY } from '../install/orcad-loopback-owner-gone-script'
 import {
   APIMES_DAEMON_LAUNCH_BLOCKED_MARKER,
@@ -40,8 +41,12 @@ export function leftoverFilesAdvice(reason: string, cause: unknown, os?: string)
   const line = new RegExp(`^${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY}=(/.*)$`, 'gmu')
   const [data, slot] = [...(isSshCommandExitError(guard) ? guard.stdout : '').matchAll(line)]
   const files = [
-    ...['orcad.lock', 'apimes-studio-runtime.json'].map((name) => `${data?.[1]}/${name}`),
-    ...['readiness', 'pid', 'pid-boot', 'pid-machine'].map((name) => `${slot?.[1]}/.orcad-${name}`)
+    ...[APIMES_DAEMON_LOCK_FILE_NAME, 'apimes-studio-runtime.json'].map(
+      (name) => `${data?.[1]}/${name}`
+    ),
+    ...['readiness', 'pid', 'pid-boot', 'pid-machine'].map(
+      (name) => `${slot?.[1]}/.apimes-studiod-${name}`
+    )
   ]
   return !data || !slot
     ? ' If a restart does not help, connect again in 5 minutes; if the lock is still unused, this message then says how to clear it.'

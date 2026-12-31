@@ -1573,7 +1573,7 @@
       },
       "customCli": {
         "hookHintOsc": "Sende OSC 7501 mit app={{id}}, um Orca den Live-Status „arbeitet/inaktiv“ zu melden.",
-        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } an http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH mit Header X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
+        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } an http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH mit Header X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
         "hookHintClaude": "Orca injiziert sein Claude-kompatibles Hook-Plugin und leitet /hook/custom/claude/{{id}} weiter.",
         "hookHintPi": "Orca installiert seine Pi-Statuserweiterung in PI_CODING_AGENT_DIR und leitet /hook/custom/pi/{{id}} weiter.",
         "hookPresetLabel": "Status-Hooks",
@@ -16880,7 +16880,7 @@
           "hashCopied": "Inhalts-Hash kopiert",
           "hashCopyFailed": "Der Hash konnte nicht kopiert werden.",
           "readme": "README auf {{value0}} lesen",
-          "webPage": "Auf orca.dev ansehen"
+          "webPage": "Webseite ansehen"
         },
         "PluginDetailPage": {
           "back": "Plugins",

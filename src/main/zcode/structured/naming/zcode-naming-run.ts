@@ -284,7 +284,7 @@ export async function runZcodeGenerateText(input: {
     unknownPreferences
   } = await resolveZcodeAppServer(baseEnv, commandSettings)
   // Use ZCODE_STORAGE_DIR (not ZCODE_HOME) so naming runs never touch ~/.zcode/cli/db/db.sqlite.
-  const scratchStorageDir = await mkdtemp(join(tmpdir(), 'orca-zcode-naming-'))
+  const scratchStorageDir = await mkdtemp(join(tmpdir(), 'apimes-studio-zcode-naming-'))
 
   const env: Record<string, string> = {
     ...serverEnv,

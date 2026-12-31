@@ -26,7 +26,7 @@
       "unsureTitle": "Löschung konnte nicht bestätigt werden",
       "unsureMessage": "Prüfe deine Internetverbindung und versuche es erneut oder wende dich an den APIMes-Support.",
       "failedTitle": "Dein Konto konnte nicht gelöscht werden",
-      "failedMessage": "Es wurde nichts geändert. Versuche es erneut oder wende dich an den APIMes-Support.",
+      "failedMessage": "Versuchen Sie es erneut oder wenden Sie sich an den APIMes-Support.",
       "failed": "Dein Konto konnte nicht gelöscht werden. Es wurde nichts geändert. Versuche es erneut oder wende dich an den APIMes-Support."
     },
     "noComputer": {
@@ -44,18 +44,10 @@
     "start": {
       "scan": "QR-Code scannen"
     },
-    "signedOut": {
-      "title": "Du bist abgemeldet",
-      "message": "Melde dich wieder an, um deine Computer zu sehen.",
-      "line": "Du wurdest von Orca abgemeldet.",
-      "signIn": "Anmelden"
-    },
     "computers": {
       "unreachable": "Orca ist nicht erreichbar",
       "unreachableDetail": "Prüfe deine Internetverbindung.",
       "tryAgain": "Erneut versuchen",
-      "companyRule": "{{name}} lässt sich nicht öffnen",
-      "companyRuleDetail": "Deine Firma erlaubt nicht, ihn von einem Telefon aus zu öffnen.",
       "online": "Online",
       "updateNeeded": "Computer fehlt? \nOrca dort aktualisieren.",
       "offline": "Offline",
@@ -767,23 +759,23 @@
     },
     "orcaStop": {
       "canContinue": "Die Unterhaltung kann fortgesetzt werden.",
-      "crash": "APIMes auf {{machine}} wurde während dieser Antwort unerwartet beendet.",
-      "quit": "APIMes auf {{machine}} wurde während dieser Antwort geschlossen.",
+      "crash": "Die App auf {{machine}} wurde während dieser Antwort neu gestartet.",
+      "quit": "Die App auf {{machine}} wurde während dieser Antwort geschlossen.",
       "reboot": "{{machine}} wurde während dieser Antwort neu gestartet.",
       "rebootUnnamed": "Der entfernte Server wurde während dieser Antwort neu gestartet.",
-      "remote": "APIMes auf {{machine}} wurde während dieser Antwort gestoppt.",
+      "remote": "Die App auf {{machine}} wurde während dieser Antwort gestoppt.",
       "unnamedServer": "dem entfernten Server",
-      "update": "APIMes auf {{machine}} wurde während dieser Antwort für ein Update neu gestartet."
+      "update": "Die App auf {{machine}} wurde während dieser Antwort für ein Update neu gestartet."
     },
     "interruptedContinue": {
       "failed": "Dieser Chat konnte nicht fortgesetzt werden. Erneut versuchen oder eine Nachricht senden.",
       "explanation": "Beim Fortfahren prüft der Agent zuerst, ob sein letzter Schritt abgeschlossen wurde."
     },
     "restartNote": {
-      "continued": "APIMes hat den Agenten nach dem Neustart gebeten fortzufahren.",
-      "refused": "APIMes konnte diesen Chat nach dem Neustart nicht fortsetzen. Eine Nachricht senden, um ihn fortzusetzen.",
-      "unconfirmed": "APIMes hat diesen Agenten nach dem Neustart zum Fortfahren aufgefordert, konnte aber nicht bestätigen, dass er es getan hat. Vor einer weiteren Nachricht seine letzte Antwort prüfen.",
-      "notConnected": "APIMes konnte diesen Chat nach dem Neustart nicht wiederverbinden und hat den Agenten daher nicht zum Fortfahren aufgefordert."
+      "continued": "Der Agent wurde nach dem Neustart gebeten fortzufahren.",
+      "refused": "Dieser Chat konnte nach dem Neustart nicht fortgesetzt werden. Eine Nachricht senden, um ihn fortzusetzen.",
+      "unconfirmed": "Dieser Agent wurde nach dem Neustart zum Fortfahren aufgefordert, eine Bestätigung dafür liegt aber nicht vor. Vor einer weiteren Nachricht seine letzte Antwort prüfen.",
+      "notConnected": "Dieser Chat konnte nach dem Neustart nicht wiederverbunden werden. Der Agent wurde daher nicht zum Fortfahren aufgefordert."
     },
     "sendError": {
       "dismiss": "Ausblenden",
@@ -3427,7 +3419,6 @@
       "feed": "Feed",
       "agents": "Agenten",
       "bots": "Bots",
-      "sessions": "Threads",
       "navigationSessions": "Agenten",
       "computers": "Computer"
     },
@@ -3470,9 +3461,6 @@
       "firstBody": "Wähle eine Vorlage oder beschreibe, was dein Bot tun soll.",
       "discoveryFailed": "Die Server auf {{host}} konnten nicht geladen werden.",
       "readFailed": "Die Bots auf {{host}} konnten nicht geladen werden.",
-      "viewAll": "Alle anzeigen",
-      "viewAllNeedsYou": "Alle anzeigen: {{title}}, {{asks}}, {{bots}}",
-      "searchNeedsYou": "„Braucht dich“ durchsuchen",
       "seeAll": "Alle Bots anzeigen",
       "filterNeedsYou": "Nur „Braucht dich“",
       "filterPaused": "Pausiert",
@@ -3511,7 +3499,6 @@
       "artifacts": "Artefakte"
     },
     "feed": {
-      "moreInSessions": "{{count}} weitere unter Threads",
       "ask": {
         "plan": "Plan wartet auf deine Prüfung",
         "runProgram": "Möchte {{program}} ausführen",
@@ -4445,7 +4432,7 @@
     },
     "aiVaultResumePreparation": {
       "openInChat": "Diese Unterhaltung mit {{agent}} ist in einem Chat geöffnet. Den Agentenverlauf aktualisieren, um sie zu öffnen.",
-      "ownershipUnknown": "APIMes konnte nicht bestätigen, wem diese {{agent}}-Unterhaltung gehört. Den Sitzungsverlauf aktualisieren und erneut versuchen.",
+      "ownershipUnknown": "APIMes konnte nicht bestätigen, wem diese {{agent}}-Unterhaltung gehört. Den Agentenverlauf aktualisieren und erneut versuchen.",
       "preparationRefused": "APIMes konnte diese {{agent}}-Unterhaltung nicht vorbereiten. Zum Fortfahren einen neuen Chat starten.",
       "prepareFailed": "Diese ältere Codex-Sitzung konnte nicht vorbereitet werden. Erneut versuchen, die Sitzung fortzusetzen."
     },
@@ -4615,7 +4602,7 @@
       "hostFault": "Bei APIMes ist ein Problem aufgetreten, daher wurde dies nicht übermittelt.",
       "hostFaultTryAgain": "Bei APIMes ist ein Problem aufgetreten, daher wurde dies nicht übermittelt. Erneut versuchen.",
       "hostDiskFull": "{{agent}} wurde beendet, weil der Datenträger des Computers, auf dem dieser Chat läuft, voll war.",
-      "hostRestarted": "APIMes wurde neu gestartet, bevor diese Nachricht gesendet wurde.",
+      "hostRestarted": "Die App wurde neu gestartet, bevor diese Nachricht gesendet wurde.",
       "hostStopped": "{{agent}} konnte den Start nicht abschließen und wurde daher von APIMes gestoppt.",
       "interactiveAgentNotSignedIn": "Auf dem Computer, auf dem dieser Chat läuft, `{{loginCommand}}` ausführen und mit `{{slashCommand}}` bei {{agent}} anmelden.",
       "launchFolderMissing": "Der Ordner, in dem dieser Chat lief, existiert nicht mehr. Den Ordner wiederherstellen, um diesen Chat fortzusetzen.",
@@ -6575,7 +6562,6 @@
       "viewNumber": "Ansicht #{{number}}",
       "viewOrder": "Reihenfolge der Ansicht"
     },
-    "prFileDiff": {},
     "projectComments": {
       "comments_one": "{{count}} Kommentar",
       "comments_other": "{{count}} Kommentare",
@@ -6608,13 +6594,11 @@
       "cloneTo": "Nach {{host}} klonen",
       "chooseItsFolder": "Ordner auswählen…"
     },
-    "projectFieldEditors": {},
     "projectMetadataEditors": {
       "description": "Beschreibung",
       "noDescription": "Keine Beschreibung.",
       "title": "Titel"
     },
-    "projectReviewPanels": {},
     "providerPickers": {
       "allRepositories": "Alle Repositorys",
       "upstreamSource": "Upstream · {{slug}}",
@@ -10253,7 +10237,6 @@
         "unlink": "Verknüpfung mit GitHub-Konto aufheben",
         "title": "GitHub-Weckereignisse"
       },
-      "addMore": "Repositorys oder eine Organisation hinzufügen",
       "connect": {
         "ipAllowList": "Die IP-Allowlist deiner Organisation blockiert APIMes. Aktiviere in den Einstellungen deiner GitHub-Organisation unter IP allow list die Option „Enable IP allow list configuration for installed GitHub Apps“."
       },

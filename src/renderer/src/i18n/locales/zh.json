@@ -256,7 +256,7 @@
       },
       "customCli": {
         "hookHintOsc": "发出带有 app={{id}} 的 OSC 7501，即可向 Orca 报告实时的工作中/空闲状态",
-        "hookHintHttpStatus": "以 POST 请求将 JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } 连同请求头 X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 发送到 http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH",
+        "hookHintHttpStatus": "以 POST 请求将 JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } 连同请求头 X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN 发送到 http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH",
         "hookHintClaude": "Orca 会注入其兼容 Claude 的钩子插件，并通过 /hook/custom/claude/{{id}} 路由钩子事件",
         "hookHintPi": "Orca 会将其 Pi 状态扩展安装到 PI_CODING_AGENT_DIR 指定的目录，并通过 /hook/custom/pi/{{id}} 路由钩子事件",
         "hookPresetLabel": "状态钩子",
@@ -10549,7 +10549,6 @@
           "5f539ff331": "已配对的手机"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
           "e7a3ae8c4e": "移动端",
           "174f4a3c6d": "用手机控制终端和智能体",
           "682293cadf": "在左侧边栏顶部显示 Orca Mobile 按钮",
@@ -10979,7 +10978,6 @@
           "repair": "重新配对…",
           "serverAccessRevoked": "访问权限已撤销",
           "pairedTwice": "与 {{value0}} 是同一台服务器，被配对了两次，请移除其中一个，以便编辑其项目",
-          "serverReplaced": "{{value0}} 不是此计算机配对的 Orca 服务器：Orca 正以其他 SSH 用户连接主机，或者其服务器已重新安装。请在此处打开 ⋯ 菜单并选择“忘记…”，然后连接 SSH 主机以配对当前服务器",
           "6f303a89a3": "切换服务器",
           "removeForgottenWebDefault": "移除此服务器后，它也将不再是新项目的默认主机",
           "connectedNewProjectsRowMenuHint": "已连接到 {{value0}}。若要默认在此创建新项目，请在此服务器的 ⋯ 菜单中选择“在此打开新项目”。",
@@ -15702,7 +15700,7 @@
           "hashCopyFailed": "无法复制哈希",
           "readme": "在 {{value0}} 上阅读 README",
           "installs": "安装次数",
-          "webPage": "在 orca.dev 上查看"
+          "webPage": "查看网页"
         },
         "PluginListEmptyStates": {
           "noFilterMatches": "没有与这些筛选条件匹配的插件",
@@ -30724,8 +30722,7 @@
       "appIconImage": "应用程序图标图片",
       "browserProfileFolder": "选择浏览器配置文件夹",
       "chatAttachmentsFolder": "请选择聊天附件目录以外的文件夹。"
-    },
-    "pet": {}
+    }
   },
   "taskProviders": {
     "linear": {

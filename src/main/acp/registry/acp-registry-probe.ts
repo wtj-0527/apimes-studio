@@ -131,7 +131,7 @@ export async function probeCustomAcpAgent(input: {
   env?: Readonly<Record<string, string>>
   signal?: AbortSignal
 }): Promise<AcpRegistryProbeResult> {
-  const tempDir = await mkdtemp(join(tmpdir(), 'orca-acp-probe-'))
+  const tempDir = await mkdtemp(join(tmpdir(), 'apimes-studio-acp-probe-'))
   const timeout = AbortSignal.timeout(PROBE_TIMEOUT_MS)
   const signal = input.signal ? AbortSignal.any([input.signal, timeout]) : timeout
   const options = new AcpStructuredOptions(GENERIC_ACP_DIALECT)

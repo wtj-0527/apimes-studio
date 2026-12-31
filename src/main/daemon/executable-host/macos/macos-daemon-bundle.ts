@@ -59,7 +59,7 @@ export function describeMacDaemonCopy(
       runtime,
       directory,
       execPath,
-      requiredPath: join(contents, 'MacOS', 'orca-terminal-host'),
+      requiredPath: join(contents, 'MacOS', 'apimes-studio-terminal-host'),
       entryArgs: buildOrcaInternalChildArgs('daemon-entry')
     }
   }

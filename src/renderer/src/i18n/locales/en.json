@@ -1558,7 +1558,7 @@
       },
       "customCli": {
         "hookHintOsc": "Emit OSC 7501 with app={{id}} to report live working/idle status to Orca.",
-        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } to http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH with header X-Orca-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
+        "hookHintHttpStatus": "POST JSON { \"paneKey\": \"$APIMES_STUDIO_PANE_KEY\", \"status\": \"working\" | \"waiting\" | \"done\" | \"stopped\" | \"error\" } to http://127.0.0.1:$APIMES_STUDIO_AGENT_HOOK_PORT$APIMES_STUDIO_CUSTOM_HOOK_PATH with header X-APIMes-Studio-Agent-Hook-Token: $APIMES_STUDIO_AGENT_HOOK_TOKEN.",
         "hookHintClaude": "Orca injects its Claude-compatible hook plugin and routes /hook/custom/claude/{{id}}.",
         "hookHintPi": "Orca installs its Pi status extension into PI_CODING_AGENT_DIR and routes /hook/custom/pi/{{id}}.",
         "hookPresetLabel": "Status hooks",
@@ -16709,7 +16709,8 @@
           "stopDescription": "Stopping the background service ends its terminals and removes the server from this list. The desktop app is unaffected.",
           "switchContinue": "Switch to this computer and continue",
           "switchFirst": "This is the default host. Switch to this computer before removing it.",
-          "removeNamed": "Remove {{host}}?"
+          "removeNamed": "Remove {{host}}?",
+          "unreachable": "Unreachable"
         },
         "sshBulkRemove": {
           "removedCount": "{{count}} removed",
@@ -17008,7 +17009,7 @@
           "hashCopyFailed": "Couldn't copy the hash.",
           "readme": "Read the README on {{value0}}",
           "installs": "Installs",
-          "webPage": "View on orca.dev"
+          "webPage": "View web page"
         },
         "PluginListEmptyStates": {
           "noFilterMatches": "No plugins match these filters",

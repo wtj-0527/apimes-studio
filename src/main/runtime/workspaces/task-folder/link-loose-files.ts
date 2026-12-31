@@ -21,6 +21,7 @@ export function excludesLooseFiles(entries: readonly { name: string }[]): boolea
   const names = new Set(entries.map((entry) => entry.name.toLowerCase()))
   return (
     names.has('.git') ||
+    names.has('.apimes-studio-task-folder.json') ||
     names.has('.orca-task-folder.json') ||
     (names.has('head') && names.has('refs') && names.has('objects'))
   )

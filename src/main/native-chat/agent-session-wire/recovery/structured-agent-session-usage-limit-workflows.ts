@@ -1,3 +1,4 @@
+import { agentText } from '#shared/branding/apimes-brand'
 import type { AgentJournalMessageItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import { isNativeChatUsageLimitContinue } from '#shared/native-chat/transcript/continuation/native-chat-usage-limit-cut'
 import type { JournalSqlReads } from '../../agent-session-journal/journal-sql-reads-types'
@@ -13,6 +14,6 @@ export async function usageLimitedWorkflowNotes(
   }
   return (await reads.usageLimitedWorkflows()).map(({ label, agents, resume }) => {
     const count = agents === 1 ? '1 agent' : `${agents} agents`
-    return `[Orca: the usage limit stopped ${count} in workflow ${JSON.stringify(label)}, even if its notice says it completed. If the work is still needed, use ${resume} with the original args, if any; skip work that already completed and never restart from scratch.]`
+    return agentText`[Orca: the usage limit stopped ${count} in workflow ${JSON.stringify(label)}, even if its notice says it completed. If the work is still needed, use ${resume} with the original args, if any; skip work that already completed and never restart from scratch.]`
   })
 }
