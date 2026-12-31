@@ -1,4 +1,4 @@
-import { BUN_RUNTIME_NAME } from '../../../shared/runtime/bun-aot-artifacts'
+import { BUN_RUNTIME_NAME } from '#shared/runtime/bun-aot-artifacts'
 import { access } from 'node:fs/promises'
 import { join } from 'node:path'
 import { getAppEnvironment, hasAppEnvironment } from '../../../shared/app-lifecycle/app-environment'

@@ -1,4 +1,4 @@
-import { bunRuntimeAsset } from '../../shared/runtime/bun-aot-artifacts'
+import { bunRuntimeAsset } from '#shared/runtime/bun-aot-artifacts'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../shared/apimes/apimes-studio-downloads'
 import { chmod, mkdir, rename, rm, access, constants as fsConstants, stat } from 'node:fs/promises'

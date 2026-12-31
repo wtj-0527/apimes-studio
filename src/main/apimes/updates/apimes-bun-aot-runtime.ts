@@ -5,7 +5,7 @@
 //   /desktop/<channel>/<version>/runtime/apimes-studio-runtime-<platform>-<arch>[.exe]   (+ .sha256)
 // The runners build only their own architecture, so only the targets below are published.
 
-import { bunRuntimeAsset } from '../../../shared/runtime/bun-aot-artifacts'
+import { bunRuntimeAsset } from '#shared/runtime/bun-aot-artifacts'
 import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../../shared/apimes/apimes-studio-downloads'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 

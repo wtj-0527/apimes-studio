@@ -1,4 +1,4 @@
-import { BUN_RUNTIME_NAME } from '../../../shared/runtime/bun-aot-artifacts'
+import { BUN_RUNTIME_NAME } from '#shared/runtime/bun-aot-artifacts'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises'

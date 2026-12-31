@@ -1,5 +1,5 @@
 // apimes-rename: keep plugin CLI protocol
-import { BUN_RUNTIME_NAME } from '../../../../shared/runtime/bun-aot-artifacts'
+import { BUN_RUNTIME_NAME } from '#shared/runtime/bun-aot-artifacts'
 import {
   access,
   constants,

@@ -1,5 +1,5 @@
 import type { BunAotStagedHelper } from '../../shared/runtime/bun-aot-rollout-policy'
-import { bunRuntimeFilename } from '../../shared/runtime/bun-aot-artifacts'
+import { bunRuntimeFilename } from '#shared/runtime/bun-aot-artifacts'
 import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
 import { link, rm, stat } from 'node:fs/promises'
 import { dirname, join, isAbsolute, extname } from 'node:path'
