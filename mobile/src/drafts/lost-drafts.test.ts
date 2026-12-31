@@ -8,7 +8,7 @@ import { durableDraftRowKey, workspaceDraftRowKey } from './durable-draft-rows'
 import { findLostDrafts } from './lost-drafts'
 import { markdownDraftIndexKey, markdownTabDraftKey } from './markdown-draft-index'
 
-const phone = vi.hoisted(() => ({ storage: new Map<string, string>(), hosts: new Array<object>() }))
+const phone = vi.hoisted(() => ({ storage: new Map<string, string>() }))
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios' },
@@ -21,21 +21,17 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     getItem: async (key: string) => phone.storage.get(key) ?? null,
     setItem: async (key: string, value: string) => void phone.storage.set(key, value),
     removeItem: async (key: string) => void phone.storage.delete(key),
+    getAllKeys: async () => [...phone.storage.keys()],
     multiGet: async (keys: string[]) => keys.map((key) => [key, phone.storage.get(key) ?? null])
   }
-}))
-vi.mock('../host-catalog/host-list-mutation-queue', () => ({
-  mutateStoredHosts: async (change: (hosts: object[]) => object[]) =>
-    void (phone.hosts = change(phone.hosts))
 }))
 
 const GONE = 'repo-1::/work/checkout'
 const KEPT = 'repo-1::/work/kept'
 const host = {
-  id: 'new',
+  mergedFrom: ['old', 'older'],
   formerWorkspaces: [
     { id: GONE, name: 'Checkout' },
-    { id: 'repo-1::/work/unnamed' },
     { id: 'repo-1::/work/empty' },
     { id: KEPT, name: 'Kept' }
   ]
@@ -61,23 +57,28 @@ async function mergedPhone(isLocked = false) {
     loadPairedHostIds: async () => ['new', 'old'],
     formerHostIds: async (id) => (id === 'new' ? ['old'] : [])
   })
-  const seal = (rows: [string, unknown][]) =>
+  const seal = (rows: [string, unknown][], hostId = 'old') =>
     store.write(
-      'old',
+      hostId,
       'draft',
       rows.map(([key, value]) => ({ key, value: encodeDeviceStoreValue(value) }))
     )
   const scope = { hostId: 'old', worktreeId: GONE }
   await seal([
     [durableDraftRowKey('chat', GONE, ''), chat({ one: 'first chat', two: 'second chat' })],
-    [durableDraftRowKey('chat', KEPT, ''), chat({ one: 'still has its place' })],
+    [durableDraftRowKey('chat', KEPT, ''), chat({ one: 'its place is still there' })],
     [workspaceDraftRowKey('commit', scope, ''), { message: 'half a commit message' }],
     [markdownDraftIndexKey(scope), [{ tabId: 'doc', title: 'Notes', relativePath: 'notes.md' }]],
     [markdownTabDraftKey(scope, 'doc'), { content: '# Unsaved', baseHash: 'x', savedAt: 1 }]
   ])
-  const legacy = workspaceScopedKey(appKey('terminalDrafts:'), 'new', 'repo-1::/work/unnamed')
+  await seal([[durableDraftRowKey('chat', GONE, ''), chat({ one: 'first chat' })]], 'older')
+  await seal(
+    [[durableDraftRowKey('chat', GONE, ''), chat({ one: 'typed after the merge' })]],
+    'new'
+  )
+  const legacy = workspaceScopedKey(appKey('terminalDrafts:'), 'old', 'repo-1::/work/unnamed')
   phone.storage.set(legacy, JSON.stringify(chat({ one: 'older build' })))
-  const find = () => findLostDrafts(store, host, new Set([KEPT, 'repo-2::/work/checkout']))
+  const find = () => findLostDrafts(store, host)
   return { store, find, legacy }
 }
 const shown = (drafts: readonly { title: string; text: string }[]) =>
@@ -85,24 +86,21 @@ const shown = (drafts: readonly { title: string; text: string }[]) =>
 const ALL = [
   ['Checkout · Notes', '# Unsaved'],
   ['Checkout', 'first chat'],
+  ['Checkout', 'first chat'],
   ['Checkout', 'half a commit message'],
   ['Checkout', 'second chat'],
+  ['Kept', 'its place is still there'],
   ['unnamed', 'older build']
 ]
 
 beforeEach(() => {
   phone.storage.clear()
-  phone.hosts = [host]
 })
 
-it('finds each draft whose workspace the merged computer no longer has, and keeps it', async () => {
+it('finds every draft of the merged hosts where it was typed, and keeps it', async () => {
   const { find } = await mergedPhone()
   expect(shown(await find())).toEqual(ALL)
   expect(shown(await find())).toEqual(ALL)
-  // Only what holds nothing is looked at no more; one with its place back may lose it again.
-  expect(phone.hosts).toEqual([
-    { ...host, formerWorkspaces: host.formerWorkspaces.filter(({ id }) => !id.endsWith('empty')) }
-  ])
 })
 
 it('deletes only the draft it is told to', async () => {
@@ -142,13 +140,14 @@ it.each([
 
 it('tells two drafts of one chat apart by what is attached', async () => {
   const { find } = await mergedPhone()
-  const older = workspaceScopedKey(appKey('terminalDrafts:'), 'new', GONE)
+  const older = workspaceScopedKey(appKey('terminalDrafts:'), 'old', GONE)
   const save = (draft: object) =>
     phone.storage.set(
       older,
       JSON.stringify({ chatDrafts: { one: { text: 'first chat', ...draft } } })
     )
-  const both = async () => (await find()).filter(({ text }) => text === 'first chat')
+  // The other merged host has one of the same text too.
+  const both = async () => (await find()).filter(({ text }) => text === 'first chat').slice(0, -1)
   save({})
   expect(await both()).toHaveLength(1)
   save({ images: [image] })
@@ -158,8 +157,7 @@ it('tells two drafts of one chat apart by what is attached', async () => {
   expect((await both()).map(({ attachments }) => attachments)).toEqual([1])
 })
 
-it('forgets no workspace while the drafts can not be read', async () => {
+it('says so while the drafts can not be read', async () => {
   const { find } = await mergedPhone(true)
   await expect(find()).rejects.toThrow('can not be read')
-  expect(phone.hosts).toEqual([host])
 })

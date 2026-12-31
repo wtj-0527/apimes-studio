@@ -1166,9 +1166,9 @@
       "changed": "This draft has changed, so it was kept. Check it before you delete it.",
       "title": "Drafts",
       "copyFailed": "Couldn’t copy the draft",
-      "note": "Their workspaces are no longer on this computer. Closing this list doesn’t delete drafts. Before you remove the computer, copy the text you need. Attachments can’t be copied here.",
-      "notice_one": "{{count}} draft has no matching workspace",
-      "notice_other": "{{count}} drafts have no matching workspace"
+      "note": "These are from an old entry you merged into this computer. Closing this list doesn’t delete them. Before you remove the computer, copy the text you need. Attachments can’t be copied here.",
+      "notice_one": "{{count}} draft from a merged computer",
+      "notice_other": "{{count}} drafts from a merged computer"
     }
   },
   "hooks": {
@@ -11070,7 +11070,7 @@
       "sameNot": "No",
       "sameOld": "Old entry: {{name}} (offline)",
       "sameKept": "Entry to keep: {{name}} (connected)",
-      "sameMoves": "If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. Drafts and pins move over. If this computer’s data was cleared, those from its old workspaces may not show by themselves."
+      "sameMoves": "If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. The old entry’s drafts go to a drafts list on Home, where you can copy or delete them. Unfinished file edits and comments may not be listed. Drafts in the entry to keep stay as they are. Pinned bots move over."
     },
     "delete": {
       "confirmEmail": "Type your email to confirm",

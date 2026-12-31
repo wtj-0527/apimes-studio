@@ -159,11 +159,7 @@ export function MobileHomeFeedTab(
             <FeedSection>
               <MobileHomeAppMoveBanner />
               <MobileHomeSignedOutNotice />
-              <MobileHomeLostDrafts
-                hosts={hostEntries}
-                states={data.hostStates}
-                worktreeInfo={data.worktreeInfo}
-              />
+              <MobileHomeLostDrafts hosts={hostEntries} states={data.hostStates} />
               <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
             </FeedSection>
             <MobileHomeBotStrip

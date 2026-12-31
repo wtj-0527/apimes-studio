@@ -33,7 +33,7 @@
       "sameNot": "Non",
       "sameOld": "Ancienne entrée : {{name}} (hors ligne)",
       "sameKept": "Entrée conservée : {{name}} (connectée)",
-      "sameMoves": "Si vous avez donné un nom à l’entrée conservée, il est gardé ; sinon, celui de l’ancienne entrée est utilisé. Les brouillons et les épingles sont déplacés. Si les données de cet ordinateur ont été effacées, ceux de ses anciens espaces de travail peuvent ne pas s’afficher d’eux-mêmes."
+      "sameMoves": "Si vous avez donné un nom à l’entrée conservée, il est gardé ; sinon, celui de l’ancienne entrée est utilisé. Les brouillons de l’ancienne entrée sont réunis dans une liste sur l’accueil, où vous pouvez les copier ou les supprimer. Les modifications de fichiers et commentaires inachevés peuvent ne pas y figurer. Les brouillons de l’entrée conservée ne changent pas. Les bots épinglés sont déplacés."
     },
     "delete": {
       "confirmEmail": "Saisissez votre e-mail pour confirmer",
@@ -3617,11 +3617,11 @@
       "all": "Tous"
     },
     "lostDrafts": {
-      "notice_one": "{{count}} brouillon sans espace de travail correspondant",
-      "notice_many": "{{count}} brouillons sans espace de travail correspondant",
-      "notice_other": "{{count}} brouillons sans espace de travail correspondant",
+      "notice_one": "{{count}} brouillon d’un ordinateur fusionné",
+      "notice_many": "{{count}} brouillons d’un ordinateur fusionné",
+      "notice_other": "{{count}} brouillons d’un ordinateur fusionné",
       "title": "Brouillons",
-      "note": "Leurs espaces de travail ne sont plus sur cet ordinateur. Fermer cette liste ne supprime pas les brouillons. Avant de retirer l’ordinateur, copiez le texte dont vous avez besoin. Les pièces jointes ne peuvent pas être copiées ici.",
+      "note": "Ils viennent d’une ancienne entrée que vous avez fusionnée avec cet ordinateur. Fermer cette liste ne supprime pas les brouillons. Avant de retirer l’ordinateur, copiez le texte dont vous avez besoin. Les pièces jointes ne peuvent pas être copiées ici.",
       "actions": "Actions pour le brouillon de {{name}}",
       "attachments_one": "{{count}} pièce jointe",
       "attachments_many": "{{count}} pièces jointes",

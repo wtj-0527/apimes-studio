@@ -35,6 +35,7 @@ import {
   openProfileStateDatabaseReadOnly
 } from '../../persistence/profile-state/database/profile-state-database'
 import { parseProfileStateRoot } from '../../persistence/profile-state/documents/profile-state-document-validation'
+import { withSameAccountOff } from '../../persistence/profile-state/recovery/same-account-switch-recovery'
 import { assertProfileStateCanInitialize } from '../../persistence/profile-state/recovery/profile-state-recovery-required'
 import { hasProfileStateDatabaseFiles } from '../../persistence/profile-state/database/profile-state-storage-classification'
 import { ensureProfileStateAuthorityMarker } from '../../persistence/profile-state/database/profile-state-authority-marker'
@@ -172,7 +173,11 @@ export function normalizeProfileProjectState(parsed: Partial<PersistedState>): P
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: floatingTerminalEnabled may stay absent; the loader re-derives it on first load.
     settings: (isRecord(parsed.settings)
       ? { ...settingsDefaults, ...cohortSeeds, ...parsed.settings }
-      : { ...settingsDefaults, ...cohortSeeds }) as PersistedState['settings'],
+      : {
+          ...settingsDefaults,
+          ...cohortSeeds,
+          ...(Object.hasOwn(parsed, 'settings') ? withSameAccountOff({}) : {})
+        }) as PersistedState['settings'],
     ui: {
       ...defaults.ui,
       ...(telemetryOnly ? NEW_PROFILE_UI_SEEDS : recordOrEmpty(parsed.ui))

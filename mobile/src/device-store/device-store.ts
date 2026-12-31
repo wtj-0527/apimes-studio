@@ -7,6 +7,7 @@ import type { AESEncryptionKey } from 'expo-crypto'
 import { Directory, Paths } from 'expo-file-system'
 import { AppState } from 'react-native'
 import { createExpoGenerationFileSystem } from '../mobile-web-shell/generations/generation-store-file-system'
+import { isListedDraftKey } from '../drafts/listed-draft-keys'
 import { formerHostIds, loadStoredHostProfiles } from '../host-catalog/host-metadata-store'
 import {
   readPairingKeychainItem,
@@ -134,13 +135,14 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
   // stays unavailable until open() runs again (the next foreground), not per call.
   void open()
 
-  /** A draft kept under a host merged into this one, moved here as it is read. */
+  /** A draft kept under a host merged into this one, moved here as it is read into an empty place. Those
+   *  Home lists stay where they are. */
   const takeFormerDraft = async (
     cryptoKey: AESEncryptionKey,
     row: DeviceStoreRow,
     former: readonly string[]
   ): Promise<{ value: string; bytes: number } | null> => {
-    for (const hostId of former) {
+    for (const hostId of isListedDraftKey(row.key) ? [] : former) {
       // Some keys name their host too.
       const key = row.key.replaceAll(row.hostId, hostId)
       const [old] = deviceStoreRows(roots, hostId, 'draft', [key])
@@ -154,6 +156,25 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
       }
     }
     return null
+  }
+
+  /** Ends a move that was cut off between its two steps, so what was moved can't come back once it is
+   *  edited or cleared here. */
+  const finishTaking = async (
+    cryptoKey: AESEncryptionKey,
+    row: DeviceStoreRow,
+    former: readonly string[]
+  ): Promise<void> => {
+    const now = former.length > 0 ? await readDeviceStoreRow(fs, cryptoKey, row) : null
+    for (const hostId of now ? former : []) {
+      const [old] = deviceStoreRows(roots, hostId, 'draft', [
+        row.key.replaceAll(row.hostId, hostId)
+      ])
+      if (old && (await readDeviceStoreRow(fs, cryptoKey, old))?.value === now?.value) {
+        await writeDeviceStoreRow(fs, old, null)
+        forgetIndexedFile(indexes.draft, old.uri)
+      }
+    }
   }
 
   return {
@@ -223,6 +244,11 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
           ops.map((op) => op.key)
         )
         try {
+          const moved = table === 'draft' ? rows.filter(({ key }) => !isListedDraftKey(key)) : []
+          const former = moved.length > 0 ? ((await options.formerHostIds?.(hostId)) ?? []) : []
+          for (const row of moved) {
+            await finishTaking(cryptoKey, row, former)
+          }
           const sealed = await Promise.all(
             ops.map(async (op, at) => {
               const row = rows[at]!

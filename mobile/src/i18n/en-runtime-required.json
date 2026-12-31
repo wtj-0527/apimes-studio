@@ -997,8 +997,8 @@
     "lostDrafts": {
       "attachments_one": "{{count}} attachment",
       "attachments_other": "{{count}} attachments",
-      "notice_one": "{{count}} draft has no matching workspace",
-      "notice_other": "{{count}} drafts have no matching workspace"
+      "notice_one": "{{count}} draft from a merged computer",
+      "notice_other": "{{count}} drafts from a merged computer"
     }
   },
   "homeWorkspaces": {

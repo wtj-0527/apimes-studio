@@ -33,7 +33,7 @@
       "sameNot": "No",
       "sameOld": "Entrada antigua: {{name}} (sin conexión)",
       "sameKept": "Entrada que se conserva: {{name}} (conectada)",
-      "sameMoves": "Si pusiste un nombre a la entrada que se conserva, se mantiene; si no, se usa el que diste a la antigua. Se trasladan los borradores y los elementos fijados. Si se borraron los datos de este equipo, los de sus espacios de trabajo antiguos quizá no aparezcan solos."
+      "sameMoves": "Si pusiste un nombre a la entrada que se conserva, se mantiene; si no, se usa el que diste a la antigua. Los borradores de la entrada antigua aparecen en una lista en Inicio, donde puedes copiarlos o eliminarlos. Es posible que no incluya ediciones de archivos ni comentarios sin terminar. Los borradores de la entrada que se conserva no cambian. Los bots fijados se trasladan."
     },
     "delete": {
       "confirmEmail": "Escribe tu correo electrónico para confirmar",
@@ -3617,11 +3617,11 @@
       "all": "Todos"
     },
     "lostDrafts": {
-      "notice_one": "{{count}} borrador sin espacio de trabajo correspondiente",
-      "notice_many": "{{count}} borradores sin espacio de trabajo correspondiente",
-      "notice_other": "{{count}} borradores sin espacio de trabajo correspondiente",
+      "notice_one": "{{count}} borrador de un equipo combinado",
+      "notice_many": "{{count}} borradores de un equipo combinado",
+      "notice_other": "{{count}} borradores de un equipo combinado",
       "title": "Borradores",
-      "note": "Sus espacios de trabajo ya no están en este equipo. Cerrar esta lista no elimina los borradores. Antes de quitar el equipo, copia el texto que necesites. Los archivos adjuntos no se pueden copiar aquí.",
+      "note": "Son de una entrada antigua que combinaste con este equipo. Cerrar esta lista no elimina los borradores. Antes de quitar el equipo, copia el texto que necesites. Los archivos adjuntos no se pueden copiar aquí.",
       "actions": "Acciones del borrador de {{name}}",
       "attachments_one": "{{count}} adjunto",
       "attachments_many": "{{count}} adjuntos",

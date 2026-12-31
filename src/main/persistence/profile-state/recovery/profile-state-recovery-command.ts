@@ -30,6 +30,7 @@ import {
 } from '../legacy-json/profile-state-authority-exports'
 import { writeVersionedProfileStateExport } from '../legacy-json/profile-state-versioned-export'
 import { readProfileStateDomain } from '../documents/profile-state-domain-reader'
+import { cutOffJsonRestore } from './cut-off-json-restore'
 import { repairProfileStateSections } from './profile-state-section-repair'
 import {
   turnSameAccountOff,
@@ -100,8 +101,10 @@ export function rollbackProfileState(
       repairedSections: repaired.sections
     }
   }
-  const revision =
-    selector.kind === 'latest-json'
+  const cutOff = selector.kind === 'latest-json' ? cutOffJsonRestore(result) : null
+  const revision = cutOff
+    ? cutOff.revision
+    : selector.kind === 'latest-json'
       ? exportLatestProfileStateJson(result, maintenance)
       : selector.kind === 'json'
         ? selector.revision
@@ -123,7 +126,11 @@ export function rollbackProfileState(
     dataFile: result.dataFile,
     exportPath,
     profileId: result.profileId,
-    ...(wasSameAccountOff(result) ? { edit: withSameAccountOffInJson } : {}),
+    ...(cutOff
+      ? { edit: () => cutOff.json }
+      : wasSameAccountOff(result)
+        ? { edit: withSameAccountOffInJson }
+        : {}),
     ...(revision === null ? { reason: 'profile-state-adopt-current-json' } : {}),
     beforeRestore: () => invalidateActiveProfileMarker(userDataPath, result.profileId)
   })

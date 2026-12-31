@@ -66,7 +66,8 @@ export type PhoneComputers = {
   sameQuestion: (seen: HostsSeen) => Promise<SameQuestion | null>
   /** Never asks again whether these two are one. */
   keepApart: (question: SameQuestion) => Promise<void>
-  /** Moves the old host's name, drafts and pins to the one that connects and takes the old one off.
+  /** Gives the one that connects the old host's name, pinned bots, shares and downloads and takes the
+   *  old one off, whose drafts Home then lists.
    *  False, with both kept, once anything asked about has changed. */
   merge: (question: SameQuestion, seen: HostsSeen) => Promise<boolean>
   /** Goes on moving what a merge that was broken off has left. */

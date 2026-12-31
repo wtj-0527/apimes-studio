@@ -42,11 +42,11 @@ export type HostProfile = {
   /** The host merged into this one, until all it had on this phone has moved here. `installationId`: its
    *  installation, where no other host reaches that one. */
   merging?: { hostId: string; installationId?: string }
-  /** Hosts merged into this one, whose drafts it still reads. */
+  /** Hosts merged into this one, which their drafts are still kept under. */
   mergedFrom?: string[]
   /** The keys those hosts had. */
   formerKeys?: string[]
-  /** Their workspaces that may still hold drafts this computer has no place for. */
+  /** Their workspaces, which may hold drafts. */
   formerWorkspaces?: { id: string; name?: string; executionHost?: string }[]
   /** Set by Disconnect; pairing again drops it. */
   userDisconnected?: boolean

@@ -29,7 +29,7 @@
       "sameNot": "Hayır",
       "sameOld": "Eski kayıt: {{name}} (çevrimdışı)",
       "sameKept": "Kalacak kayıt: {{name}} (bağlı)",
-      "sameMoves": "Kalacak kayda bir ad verdiyseniz o ad korunur, yoksa eski kayda verdiğiniz ad kullanılır. Taslaklar ve sabitlenenler taşınır. Bu bilgisayarın verileri silindiyse eski çalışma alanlarındakiler kendiliğinden görünmeyebilir."
+      "sameMoves": "Kalacak kayda bir ad verdiyseniz o ad korunur, yoksa eski kayda verdiğiniz ad kullanılır. Eski kaydın taslakları Ana sayfa’daki listede görünür; oradan kopyalayabilir veya silebilirsiniz. Tamamlanmamış dosya düzenlemeleri ve yorumlar listelenmeyebilir. Kalacak kaydın taslakları değişmez. Sabitlenen botlar taşınır."
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",
@@ -3370,10 +3370,10 @@
       "all": "Tümü"
     },
     "lostDrafts": {
-      "notice_one": "{{count}} taslağın eşleşen çalışma alanı yok",
-      "notice_other": "{{count}} taslağın eşleşen çalışma alanı yok",
+      "notice_one": "Birleştirilen bilgisayardan {{count}} taslak",
+      "notice_other": "Birleştirilen bilgisayardan {{count}} taslak",
       "title": "Taslaklar",
-      "note": "Çalışma alanları artık bu bilgisayarda değil. Bu listeyi kapatmak taslakları silmez. Bilgisayarı kaldırmadan önce ihtiyacınız olan metni kopyalayın. Ekler burada kopyalanamaz.",
+      "note": "Bunlar, bu bilgisayarla birleştirdiğiniz eski kayıttan. Bu listeyi kapatmak taslakları silmez. Bilgisayarı kaldırmadan önce ihtiyacınız olan metni kopyalayın. Ekler burada kopyalanamaz.",
       "actions": "{{name}} taslağı için işlemler",
       "attachments_one": "{{count}} ek",
       "attachments_other": "{{count}} ek",

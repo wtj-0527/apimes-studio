@@ -26,7 +26,7 @@ export async function removeHostAndCloseClient(
   hostId: string,
   forgetHostClient: (hostId: string) => void,
   queryClient: QueryClient,
-  /** Merged into another host, which goes on reading its drafts. */
+  /** Merged into another host, which lists its drafts. */
   { keepDrafts = false }: { keepDrafts?: boolean } = {}
 ): Promise<void> {
   const former = keepDrafts ? [] : await formerHostIds(hostId).catch(() => [])
@@ -59,14 +59,13 @@ export async function removeHostAndCloseClient(
   ).catch(() => undefined)
   for (const id of former) {
     void wipeHostStore(id).catch(() => undefined)
-    // Only there still when its merge was broken off.
     void forgetHostPageStorage(id).catch(() => undefined)
     removeHostDownloads(id)
   }
   void discardConnectionLogs(hostId).catch(() => undefined)
   void forgetHostAppVersion(hostId).catch(() => undefined)
   void forgetHostPath(hostId).catch(() => undefined)
-  void forgetHostPageStorage(hostId).catch(() => undefined)
+  void forgetHostPageStorage(hostId, { keepDrafts }).catch(() => undefined)
 }
 
 /** For a computer that no longer takes this phone. Unlike a removal it keeps drafts and saved files:

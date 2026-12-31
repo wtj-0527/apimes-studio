@@ -5,9 +5,9 @@ import {
   decodeDeviceStoreValue,
   encodeDeviceStoreValue
 } from '../device-store/device-store-value-codec'
-import { mutateStoredHosts } from '../host-catalog/host-list-mutation-queue'
 import type { StoredHostProfile } from '../host-catalog/host-profile'
 import { workspaceScopedKey } from '../mobile-web-shell/page-storage/page-storage-keys'
+import { hostWorkspaceIds } from '../mobile-web-shell/page-storage/removed-host-page-storage'
 import {
   parseSavedDrafts,
   savedDraftsValue
@@ -46,6 +46,8 @@ type Kind = {
 /** One place a draft is stored in, and what was there. */
 type Copy = { place: Place; part: string; whole: string }
 type Place = { key: string; isSealed: boolean; kind: Kind; title: string; workspace: string }
+type Store = Pick<DeviceStore, 'read' | 'write'>
+type MergedHost = Pick<StoredHostProfile, 'mergedFrom' | 'formerWorkspaces'>
 
 const only = (value: unknown, text: string) =>
   new Map<string, Found>(
@@ -93,17 +95,27 @@ function scopesOf(hostId: string, { id, executionHost }: FormerWorkspace): Works
   return executionHost ? [scope, { ...scope, executionHost }] : [scope]
 }
 
-/** The drafts kept for workspaces that `known`, all a connected host has now, doesn't list. Rejects while
- *  they can't be read. Edits to files, pull request texts and comments are stored by names it can't tell. */
+/** The drafts still kept under the hosts merged into this one, where nothing else writes. Only `remove`
+ *  changes any. Rejects while they can't be read. Edits to files, pull request texts and comments are
+ *  stored by names it can't tell. */
 export async function findLostDrafts(
-  store: Pick<DeviceStore, 'read' | 'write'>,
-  { id: hostId, formerWorkspaces = [] }: Pick<StoredHostProfile, 'id' | 'formerWorkspaces'>,
-  known: ReadonlySet<string>
+  store: Store,
+  { mergedFrom = [], formerWorkspaces = [] }: MergedHost
 ): Promise<LostDraft[]> {
-  const lost = formerWorkspaces.filter(({ id }) => !known.has(id))
-  if (lost.length === 0) {
-    return []
-  }
+  const found = await Promise.all(
+    mergedFrom.map((hostId) => draftsUnder(store, hostId, formerWorkspaces))
+  )
+  return found.flat()
+}
+
+async function draftsUnder(
+  store: Store,
+  hostId: string,
+  named: readonly FormerWorkspace[]
+): Promise<LostDraft[]> {
+  const others = new Set(await hostWorkspaceIds(hostId))
+  named.forEach(({ id }) => others.delete(id))
+  const workspaces = [...named, ...[...others].map((id): FormerWorkspace => ({ id }))]
 
   async function readAll(places: readonly Pick<Place, 'key' | 'isSealed'>[]): Promise<unknown[]> {
     const sealedKeys = places.flatMap(({ key, isSealed }) => (isSealed ? [key] : []))
@@ -148,7 +160,7 @@ export async function findLostDrafts(
     return 'removed'
   }
 
-  const places = lost.flatMap((workspace): Place[] => {
+  const places = workspaces.flatMap((workspace): Place[] => {
     const { id } = workspace
     const own = { title: workspaceName(workspace), workspace: id }
     const legacy = workspaceScopedKey(appKey('terminalDrafts:'), hostId, id)
@@ -165,7 +177,7 @@ export async function findLostDrafts(
       )
     ]
   })
-  const scopes = lost.flatMap((workspace) =>
+  const scopes = workspaces.flatMap((workspace) =>
     scopesOf(hostId, workspace).map((scope) => ({ scope, workspace }))
   )
   const indexes = await readAll(
@@ -187,27 +199,15 @@ export async function findLostDrafts(
   const values = await readAll(all)
 
   const drafts = new Map<string, LostDraft & { copies: Copy[] }>()
-  const holding = new Set<string>()
   all.forEach((place, at) => {
     for (const [part, { text, attachments, whole }] of place.kind.found(values[at])) {
-      holding.add(place.workspace)
       // The same chat may be in the older slot too, as one draft.
       const chat = place.kind === CHAT ? '' : place.key
-      const id = JSON.stringify([place.workspace, chat, part, whole])
+      const id = JSON.stringify([hostId, place.workspace, chat, part, whole])
       const copies = [...(drafts.get(id)?.copies ?? []), { place, part, whole }]
       const remove = () => removeCopies(copies)
       drafts.set(id, { id, title: place.title, text, attachments, copies, remove })
     }
   })
-  const empty = new Set(lost.flatMap(({ id }) => (holding.has(id) ? [] : [id])))
-  if (empty.size > 0) {
-    await mutateStoredHosts((hosts) =>
-      hosts.map((host) =>
-        host.id === hostId
-          ? { ...host, formerWorkspaces: host.formerWorkspaces?.filter(({ id }) => !empty.has(id)) }
-          : host
-      )
-    )
-  }
   return [...drafts.values()].map(({ copies: _copies, ...draft }) => draft)
 }

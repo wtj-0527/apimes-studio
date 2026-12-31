@@ -1,10 +1,6 @@
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { moveHomeBotPins } from '../home/bots/home-bot-pins'
-import {
-  hostWorkspaceIds,
-  joinedPageStorage,
-  moveHostPageStorage
-} from '../mobile-web-shell/page-storage/move-host-page-storage'
+import { hostWorkspaceIds } from '../mobile-web-shell/page-storage/removed-host-page-storage'
 import { mutateStoredHosts } from './host-list-mutation-queue'
 import { readStoredHostProfilesForMutation, withoutOtherSignIns } from './host-metadata-store'
 import { withPersonalName } from './host-name-identity'
@@ -76,8 +72,9 @@ function merged(
   })
 }
 
-/** Brings over what the phone kept for a host that is off the list, so nothing can go to a computer that
- *  is still there. Each step can be done again; what fails stays where it was. */
+/** Points what names a host that is off the list at the one that connects. Each step only renames the old
+ *  host, so doing it again never touches what was changed since. Drafts stay where they are, to be found
+ *  under the old host; pinned workspaces are the computer's own and are read from it. */
 async function moveData(hostId: string, context: MergeContext): Promise<void> {
   const hosts = await readStoredHostProfilesForMutation()
   const merging = hosts.find(({ id }) => id === hostId)?.merging
@@ -91,7 +88,6 @@ async function moveData(hostId: string, context: MergeContext): Promise<void> {
   }
   const local = `${hostId}\n${LOCAL_EXECUTION_HOST_ID}`
   const steps = [
-    () => moveHostPageStorage(oldId, hostId),
     () =>
       moveHomeBotPins(
         new Map([
@@ -139,8 +135,6 @@ export function mergeHosts(asked: HostPair, context: MergeContext): Promise<bool
       return false
     }
     const { hostId: oldId } = asked.old
-    // Throws while there is no room for both hosts' drafts.
-    await joinedPageStorage(oldId, asked.kept.hostId)
     const workspaces = joinedWorkspaces(
       context.workspacesOf(oldId),
       (await hostWorkspaceIds(oldId)).map((id) => ({ id }))

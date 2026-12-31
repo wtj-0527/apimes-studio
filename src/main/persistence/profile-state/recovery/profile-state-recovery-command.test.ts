@@ -1,4 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import type * as Fs from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -17,11 +26,32 @@ import { readProfileStateDomain } from '../documents/profile-state-domain-reader
 import { importProfileStateJson } from '../documents/profile-state-documents'
 import { getProfileStateExports, rollbackProfileState } from './profile-state-recovery-command'
 
+/** Runs before each change to the disk. */
+const disk = vi.hoisted(() => ({ onChange: () => {} }))
+vi.mock('node:fs', async (original) => {
+  const fs = await original<typeof Fs>()
+  const watched =
+    <Args extends unknown[], T>(change: (...args: Args) => T) =>
+    (...args: Args): T => {
+      disk.onChange()
+      return change(...args)
+    }
+  return {
+    ...fs,
+    rmSync: watched(fs.rmSync),
+    unlinkSync: watched(fs.unlinkSync),
+    renameSync: watched(fs.renameSync),
+    linkSync: watched(fs.linkSync),
+    mkdirSync: watched(fs.mkdirSync),
+    fsyncSync: watched(fs.fsyncSync)
+  }
+})
+
 let root: string
 let maintenance: ProfileStateMaintenance
 let profile: ReturnType<typeof getProfileStateExports>
 
-beforeEach(() => {
+function openProfile() {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'apimes-recovery-')))
   writeFileSync(
     join(root, 'apimes-studio-profile-index.json'),
@@ -30,11 +60,14 @@ beforeEach(() => {
   maintenance = acquireProfileStateMaintenance(root)
   profile = getProfileStateExports(root)
   mkdirSync(dirname(profile.databaseFile), { recursive: true })
-})
-afterEach(() => {
+}
+function closeProfile() {
+  disk.onChange = () => {}
   maintenance.release()
   rmSync(root, { recursive: true, force: true })
-})
+}
+beforeEach(openProfile)
+afterEach(closeProfile)
 
 function save(state: object) {
   const { db } = openWritableProfileStateDatabase(profile.databaseFile, 'pilot')
@@ -135,4 +168,54 @@ it('keeps them out after damaged settings gave way to the older JSON copy', () =
     settings: { ...OFF, theme: 'light' },
     ui: {}
   })
+})
+
+it.each([
+  ['on', { theme: 'dark' }, { theme: 'dark' }],
+  ['damaged as a whole', [], { apimesSameAccountComputers: false }]
+])(
+  'ends a restore of the latest JSON that was cut off anywhere when it is run again, %s before',
+  async (_name, settings, expected) => {
+    const restore = () => rollbackProfileState(root, { kind: 'latest-json' }, maintenance)
+    let cuts = 0
+    for (let isCut = true; isCut; cuts += 1) {
+      closeProfile()
+      openProfile()
+      await backUp({ settings: { theme: 'light' }, ui: {} })
+      writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, '{"settings":{"theme":"light"}}')
+      save({ settings, ui: {} })
+      let left = cuts
+      disk.onChange = () => {
+        left -= 1
+        if (left < 0) {
+          throw new Error('power loss')
+        }
+      }
+      try {
+        restore()
+      } catch {
+        // Not every step it takes ends the command.
+      }
+      isCut = left < 0
+      disk.onChange = () => {}
+      expect([cuts, restore()]).toEqual([cuts, expect.objectContaining({ storage: 'json' })])
+      const { exportPaths, backups } = getProfileStateExports(root)
+      expect([JSON.parse(readFileSync(profile.dataFile, 'utf8')), exportPaths, backups]).toEqual([
+        { settings: expected, ui: {} },
+        [],
+        []
+      ])
+      expect(existsSync(profile.databaseFile)).toBe(false)
+    }
+    expect(cuts).toBeGreaterThan(20)
+  }
+)
+
+it('puts no older JSON in place of a database that was lost another way', async () => {
+  save({ settings: OFF })
+  rmSync(profile.databaseFile)
+  writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, '{"settings":{"theme":"light"}}')
+  writeFileSync(profile.dataFile, '{"settings":{"theme":"dark"}}')
+  expect(() => rollbackProfileState(root, { kind: 'latest-json' }, maintenance)).toThrow()
+  expect(readFileSync(profile.dataFile, 'utf8')).toBe('{"settings":{"theme":"dark"}}')
 })

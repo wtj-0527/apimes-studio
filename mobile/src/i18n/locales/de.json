@@ -33,7 +33,7 @@
       "sameNot": "Nein",
       "sameOld": "Alter Eintrag: {{name}} (offline)",
       "sameKept": "Bleibt: {{name}} (verbunden)",
-      "sameMoves": "Hast du dem bleibenden Eintrag einen Namen gegeben, gilt dieser, sonst der des alten Eintrags. Entwürfe und angepinnte Elemente ziehen um. Wurden die Daten dieses Computers gelöscht, erscheinen die aus alten Workspaces eventuell nicht von selbst."
+      "sameMoves": "Hast du dem bleibenden Eintrag einen Namen gegeben, gilt dieser, sonst der des alten Eintrags. Die Entwürfe des alten Eintrags findest du auf der Startseite in einer Liste, wo du sie kopieren oder löschen kannst. Nicht abgeschlossene Dateiänderungen und Kommentare fehlen dort eventuell. Entwürfe im bleibenden Eintrag ändern sich nicht. Angeheftete Bots ziehen um."
     },
     "delete": {
       "confirmEmail": "Gib zur Bestätigung deine E-Mail-Adresse ein",
@@ -3532,10 +3532,10 @@
       "all": "Alle"
     },
     "lostDrafts": {
-      "notice_one": "{{count}} Entwurf ohne passenden Workspace",
-      "notice_other": "{{count}} Entwürfe ohne passenden Workspace",
+      "notice_one": "{{count}} Entwurf von einem zusammengeführten Computer",
+      "notice_other": "{{count}} Entwürfe von einem zusammengeführten Computer",
       "title": "Entwürfe",
-      "note": "Ihre Workspaces gibt es auf diesem Computer nicht mehr. Das Schließen dieser Liste löscht keine Entwürfe. Kopiere den benötigten Text, bevor du den Computer entfernst. Anhänge lassen sich hier nicht kopieren.",
+      "note": "Sie stammen aus einem alten Eintrag, den du mit diesem Computer zusammengeführt hast. Das Schließen dieser Liste löscht keine Entwürfe. Kopiere den benötigten Text, bevor du den Computer entfernst. Anhänge lassen sich hier nicht kopieren.",
       "actions": "Aktionen für den Entwurf aus {{name}}",
       "attachments_one": "{{count}} Anhang",
       "attachments_other": "{{count}} Anhänge",

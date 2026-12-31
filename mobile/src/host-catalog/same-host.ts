@@ -18,10 +18,11 @@ export type HostFacts = {
 
 const systemName = (host: StoredHostProfile) => host.lastKnownMachineName ?? host.name
 
-/** The one other host with this one's mark, or its name and system where one has no mark. */
+/** The one other host with this one's mark or, `byName`, its name and system where one has no mark. */
 function onlyAlike(
   host: StoredHostProfile,
-  hosts: readonly StoredHostProfile[]
+  hosts: readonly StoredHostProfile[],
+  byName: boolean
 ): StoredHostProfile | null {
   const others = hosts.filter((one) => one !== host && !areApart(one, host))
   const marked = others.filter((one) => one.installMark && one.installMark === host.installMark)
@@ -30,6 +31,7 @@ function onlyAlike(
       ? marked
       : others.filter(
           (one) =>
+            byName &&
             !(one.installMark && host.installMark) &&
             host.lastKnownHostPlatform !== undefined &&
             one.lastKnownHostPlatform === host.lastKnownHostPlatform &&
@@ -51,8 +53,10 @@ export function mayBeSame(
   const rows = new Map(listed.map((row) => [row.publicKey, row]))
   const hosts = stored.map((host) => asListed(host, rows.get(host.publicKeyB64)))
   const kept = hosts.find(({ id }) => id === keptId)
-  const old = kept && onlyAlike(kept, hosts)
-  if (!old || onlyAlike(old, hosts) !== kept || kept.merging || old.merging) {
+  // A name alone tells nothing unless the service would have seen both of them connected.
+  const byName = kept !== undefined && rows.get(kept.publicKeyB64)?.connected === true
+  const old = kept && onlyAlike(kept, hosts, byName)
+  if (!old || onlyAlike(old, hosts, byName) !== kept || kept.merging || old.merging) {
     return null
   }
   const isGone = isAway(old.id) && !isConnected(old.id) && !rows.get(old.publicKeyB64)?.online

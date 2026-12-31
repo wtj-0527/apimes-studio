@@ -25,6 +25,8 @@ import {
   updateAgentHookSettingsFromProfileState,
   updateAgentHookSettingsInProfileState
 } from './profile-state/offline-access/profile-state-offline-settings'
+import { letsSameAccountIn } from '../../shared/settings/apimes-global-settings'
+import { normalizeProfileProjectState } from '../orca-profiles/project-transfer/profile-project-state-file'
 import { initializeNewOrcaProfileState } from '../orca-profiles/storage/new-profile-state'
 import { getOrcaProfileDataFile } from '../orca-profiles/profile-storage-paths'
 import { Store } from './loading-store/store'
@@ -53,6 +55,28 @@ describe('existing-profile default cohorts', () => {
     ui: {},
     githubCache: { pr: {}, issue: {} },
     workspaceSession: {}
+  })
+
+  // Read as defaults, they would let the account's other computers in after their person had said no.
+  it.each([[null], [[]], ['text']])(
+    'lets no other computer in while the settings as a whole are %j',
+    async (settings) => {
+      writeDataFile({ ...legacyProfile({}), settings })
+      const store = createStore()
+      expect(letsSameAccountIn(store.getSettings())).toBe(false)
+      await store.flushAsync()
+      await closeTestStores()
+      expect(letsSameAccountIn(createStore().getSettings())).toBe(false)
+      const moved = normalizeProfileProjectState(JSON.parse(JSON.stringify({ settings })))
+      expect(letsSameAccountIn(moved.settings)).toBe(false)
+    }
+  )
+
+  it('lets them in on a fresh profile and on an older one that never chose', async () => {
+    expect(letsSameAccountIn(createStore().getSettings())).toBe(true)
+    await closeTestStores()
+    writeDataFile(legacyProfile({ theme: 'dark' }))
+    expect(letsSameAccountIn(createStore().getSettings())).toBe(true)
   })
 
   it('keeps a status bar selection saved on a fresh profile when the profile is reopened', async () => {

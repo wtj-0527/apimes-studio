@@ -31,7 +31,7 @@ export function SameComputerContent({
         t('account.open.sameKept', 'Entry to keep: {{name}} (connected)', { name: kept }),
         t(
           'account.open.sameMoves',
-          'If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. Drafts and pins move over. If this computer’s data was cleared, those from its old workspaces may not show by themselves.'
+          'If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. The old entry’s drafts go to a drafts list on Home, where you can copy or delete them. Unfinished file edits and comments may not be listed. Drafts in the entry to keep stay as they are. Pinned bots move over.'
         )
       ]}
       confirmLabel={t('account.open.sameMerge', 'Yes, merge')}

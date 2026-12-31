@@ -916,9 +916,10 @@
 18 src/main/persistence/profile-state/offline-access/profile-state-offline-settings.ts
 16 src/main/persistence/profile-state/profile-state-sqlite-authority.ts
 1 src/main/persistence/profile-state/profile-state-worker-authority.ts
+2 src/main/persistence/profile-state/recovery/cut-off-json-restore.ts # one-shot recovery command: tells once whether an earlier try was cut off
 5 src/main/persistence/profile-state/recovery/profile-state-database-quarantine.ts
 16 src/main/persistence/profile-state/recovery/profile-state-database-recovery.ts
-37 src/main/persistence/profile-state/recovery/profile-state-recovery-command.ts # one-shot recovery command: reads the damaged settings once before restoring
+38 src/main/persistence/profile-state/recovery/profile-state-recovery-command.ts # one-shot recovery command: reads the damaged settings, and what a try that was cut off left, once before restoring
 2 src/main/persistence/profile-state/recovery/profile-state-recovery-copy.ts
 7 src/main/persistence/profile-state/recovery/profile-state-recovery-required.ts
 16 src/main/persistence/profile-state/recovery/profile-state-section-repair.ts

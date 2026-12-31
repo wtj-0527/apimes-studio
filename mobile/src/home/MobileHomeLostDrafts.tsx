@@ -16,50 +16,27 @@ import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { SettingsNote, SettingsSection } from '../settings/settings-screen-frame'
 import { layout, spacing } from '../theme/mobile-theme'
 import type { ConnectionState } from '../transport/connection/connection-state'
-import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
 
 type Props = {
   hosts: readonly HostCatalogEntry[]
   states: Readonly<Record<string, ConnectionState>>
-  worktreeInfo: Readonly<Record<string, HostWorktreeInfo>>
 }
 
-/** Every workspace a connected host lists now; null until it has. */
-function listedWorkspaces(info: HostWorktreeInfo | undefined): Set<string> | null {
-  if (!info?.rows || info.catalogUnavailable || info.staleCounts) {
-    return null
-  }
-  const rows = [...info.rows, ...(info.wslWorkspaces ?? []).flatMap((server) => server.rows)]
-  return new Set([...rows.map((row) => row.worktreeId), ...(info.botHomeWorktreeIds ?? [])])
-}
-
-function useLostDrafts({ hosts, states, worktreeInfo }: Props) {
+function useLostDrafts({ hosts, states }: Props) {
   const [found, setFound] = useState<Readonly<Record<string, readonly LostDraft[]>>>({})
   const [round, setRound] = useState(0)
-  // By value: the catalog changes far more often than what is missing from it.
+  // By value: the catalog changes far more often than what was merged. A new state reads again.
   const wanted = JSON.stringify(
-    hosts.flatMap(({ id, formerWorkspaces = [] }) => {
-      const listed =
-        formerWorkspaces.length > 0 && states[id] === 'connected'
-          ? listedWorkspaces(worktreeInfo[id])
-          : null
-      return listed
-        ? [
-            {
-              id,
-              formerWorkspaces,
-              known: formerWorkspaces.flatMap((one) => (listed.has(one.id) ? [one.id] : []))
-            }
-          ]
-        : []
-    })
+    hosts.flatMap(({ id, mergedFrom, formerWorkspaces, merging }) =>
+      mergedFrom ? [{ id, mergedFrom, formerWorkspaces, merging, state: states[id] }] : []
+    )
   )
   useEffect(() => {
     let isStale = false
-    const asked: { id: string; formerWorkspaces: { id: string }[]; known: string[] }[] =
+    const asked: Pick<HostCatalogEntry, 'id' | 'mergedFrom' | 'formerWorkspaces'>[] =
       JSON.parse(wanted)
-    for (const { known, ...host } of asked) {
-      findLostDrafts(processDeviceStore(), host, new Set(known))
+    for (const host of asked) {
+      findLostDrafts(processDeviceStore(), host)
         .then((drafts) => {
           if (!isStale) {
             setFound((all) => ({ ...all, [host.id]: drafts }))
@@ -73,6 +50,26 @@ function useLostDrafts({ hosts, states, worktreeInfo }: Props) {
   }, [wanted, round])
   const drafts = useMemo(() => hosts.flatMap(({ id }) => found[id] ?? []), [found, hosts])
   return { drafts, reload: () => setRound((before) => before + 1) }
+}
+
+function attachmentsText(count: number, t: ReturnType<typeof useMobileTranslation>): string {
+  if (count === 0) {
+    return ''
+  }
+  return count === 1
+    ? t('home.lostDrafts.attachments_one', '{{count}} attachment', { count })
+    : t('home.lostDrafts.attachments_other', '{{count}} attachments', { count })
+}
+
+const SHOWN_CHARACTERS = 120
+
+/** How a text begins, on one line. */
+function shortened(text: string): string {
+  const line = text.trim().replace(/\s+/g, ' ')
+  const start = Array.from(line.slice(0, SHOWN_CHARACTERS * 2))
+    .slice(0, SHOWN_CHARACTERS)
+    .join('')
+  return start.length < line.length ? `${start}…` : line
 }
 
 function LostDraftRow({
@@ -89,16 +86,7 @@ function LostDraftRow({
   const [menu, setMenu] = useState(false)
   const [open, setOpen] = useState(false)
   const { title, attachments } = draft
-  const text = [
-    draft.text,
-    attachments === 0
-      ? ''
-      : attachments === 1
-        ? t('home.lostDrafts.attachments_one', '{{count}} attachment', { count: attachments })
-        : t('home.lostDrafts.attachments_other', '{{count}} attachments', { count: attachments })
-  ]
-    .filter(Boolean)
-    .join('\n')
+  const text = [draft.text, attachmentsText(attachments, t)].filter(Boolean).join('\n')
   return (
     <>
       <ListRow
@@ -164,7 +152,11 @@ export function LostDraftsContent({
     return (
       <ConfirmContent
         title={t('home.lostDrafts.deleteTitle', 'Delete this draft?')}
-        message={t('home.lostDrafts.deleteMessage', 'It can’t be brought back.')}
+        message={[
+          deleting.title,
+          deleting.text ? shortened(deleting.text) : attachmentsText(deleting.attachments, t),
+          t('home.lostDrafts.deleteMessage', 'It can’t be brought back.')
+        ]}
         confirmLabel={t('common.delete', 'Delete')}
         destructive
         onCancel={() => setDeleting(null)}
@@ -213,7 +205,7 @@ export function LostDraftsContent({
         <SettingsNote>
           {t(
             'home.lostDrafts.note',
-            'Their workspaces are no longer on this computer. Closing this list doesn’t delete drafts. Before you remove the computer, copy the text you need. Attachments can’t be copied here.'
+            'These are from an old entry you merged into this computer. Closing this list doesn’t delete them. Before you remove the computer, copy the text you need. Attachments can’t be copied here.'
           )}
         </SettingsNote>
       </ScrollView>
@@ -230,10 +222,8 @@ export function LostDraftsNotice({ count, onOpen }: { count: number; onOpen: () 
         <ListRow
           title={
             count === 1
-              ? t('home.lostDrafts.notice_one', '{{count}} draft has no matching workspace', {
-                  count
-                })
-              : t('home.lostDrafts.notice_other', '{{count}} drafts have no matching workspace', {
+              ? t('home.lostDrafts.notice_one', '{{count}} draft from a merged computer', { count })
+              : t('home.lostDrafts.notice_other', '{{count}} drafts from a merged computer', {
                   count
                 })
           }
@@ -246,15 +236,19 @@ export function LostDraftsNotice({ count, onOpen }: { count: number; onOpen: () 
   )
 }
 
-/** Drafts a merged computer has no workspace for, until their person has dealt with them. */
+/** The drafts of merged entries, until their person has dealt with them. */
 export function MobileHomeLostDrafts(props: Props) {
   const { drafts, reload } = useLostDrafts(props)
   const [open, setOpen] = useState(false)
   const count = drafts.length
   const isShown = open && count > 0
+  const show = () => {
+    reload()
+    setOpen(true)
+  }
   return (
     <>
-      {count > 0 ? <LostDraftsNotice count={count} onOpen={() => setOpen(true)} /> : null}
+      {count > 0 ? <LostDraftsNotice count={count} onOpen={show} /> : null}
       <BottomDrawer visible={isShown} onClose={() => setOpen(false)}>
         <LostDraftsContent drafts={drafts} onChanged={reload} onClose={() => setOpen(false)} />
       </BottomDrawer>
