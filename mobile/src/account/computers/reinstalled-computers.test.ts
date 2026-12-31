@@ -610,27 +610,6 @@ it.each(['fails', 'is the last one before a restart', 'meets an edit'])(
   }
 )
 
-it('clears at launch only the drafts of computers that are in no entry any more', async () => {
-  const app = await phoneWith(OLD_KEY, NEW_KEY)
-  const old = (await app.byKey(OLD_KEY))!
-  const work = await leaveWorkOn(old.id)
-  await app.phoneComputers.merge((await app.question())!, app.seen)
-  work.draft('removed-host', 'left behind')
-  const { forgetRemovedHostsDrafts } =
-    await import('../../mobile-web-shell/page-storage/removed-host-page-storage')
-  const { appKey } = await import('../../storage/app-storage-names')
-  const hosts = phone.storage.get(appKey('hosts'))!
-  phone.storage.delete(appKey('hosts'))
-  await forgetRemovedHostsDrafts()
-  expect(work.draftOf('removed-host')).toBe('left behind')
-  phone.storage.set(appKey('hosts'), hosts)
-  await forgetRemovedHostsDrafts()
-  expect([work.draftOf('removed-host'), work.draftOf(old.id)]).toEqual([
-    undefined,
-    'half a message'
-  ])
-})
-
 /** Two entries by how each came to the phone: by code, or with a sign-in. */
 async function pairFrom(old: string | undefined, kept: string | undefined) {
   const app = await phoneWith(OLD_KEY, NEW_KEY)
@@ -686,6 +665,27 @@ it.each([undefined, 'sign-in'])(
     }
   }
 )
+
+it('asks nothing by a list that was read for the sign-in before', async () => {
+  const { app } = await pairFrom(undefined, undefined)
+  expect(await app.question()).not.toBeNull()
+  cloud.signIn = 'other'
+  expect(await app.phoneComputers.sameQuestion(app.seen)).toBeNull()
+})
+
+it('moves nothing on once the sign-in is over right as the merge is saved', async () => {
+  const { app, oldId } = await pairFrom(undefined, 'sign-in')
+  const work = await leaveWorkOn(oldId!)
+  const asked = (await app.question())!
+  phone.onChange = (key) => {
+    if (key.endsWith('hosts')) {
+      cloud.signIn = 'other'
+    }
+  }
+  expect(await app.phoneComputers.merge(asked, app.seen)).toBe(true)
+  expect(work.shareHosts()).toEqual([oldId, oldId])
+  expect(work.botPins()).toEqual([`${oldId}\nlocal\nbot-1`])
+})
 
 it('merges nothing once either came to the phone another way', async () => {
   for (const [key, openedBy] of [

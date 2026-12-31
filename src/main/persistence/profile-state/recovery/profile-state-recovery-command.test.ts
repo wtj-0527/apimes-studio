@@ -284,3 +284,36 @@ it.each([
   goOn()
   expect(existsSync(RECORD())).toBe(false)
 })
+
+it('forgets it as soon as another recovery begins, even one that is cut off too', () => {
+  restoredButForItsRecord()
+  disk.onChange = () => {
+    if (!existsSync(RECORD())) {
+      throw new Error('power loss')
+    }
+  }
+  expect(() => rollbackProfileState(root, { kind: 'current-json' }, maintenance)).toThrow(
+    'power loss'
+  )
+  disk.onChange = () => {}
+  const before = files()
+  expect(latest).toThrow('does not exist')
+  expect(files()).toEqual(before)
+})
+
+it('restores what the database holds now while it is still there, whatever the record says', () => {
+  restoredButForItsRecord()
+  const json = readFileSync(profile.dataFile, 'utf8')
+  save({ settings: { theme: 'light' }, ui: {} })
+  save({ settings: OFF, ui: {} })
+  writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, json)
+  latest()
+  expect(JSON.parse(readFileSync(profile.dataFile, 'utf8')).settings).toEqual(OFF)
+})
+
+it('opens a profile that has a folder where the record would be', () => {
+  mkdirSync(join(RECORD(), 'kept'), { recursive: true })
+  ensureProfileStateAuthorityMarker(profile.databaseFile)
+  expect(existsSync(`${profile.databaseFile}.authority`)).toBe(true)
+  expect(existsSync(join(RECORD(), 'kept'))).toBe(true)
+})

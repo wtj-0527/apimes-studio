@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ScrollView, View, type HostInstance } from 'react-native'
+import { MobileBotTextButton } from '../bots/core/MobileBotTextButton'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { TransientToast, useTransientToast } from '../components/feedback/TransientToast'
 import { Copy, Ellipsis, Trash2 } from '../components/icons/app-icons'
@@ -32,6 +33,8 @@ export type ComputerDrafts = { id: string; name: string; drafts: readonly LostDr
 
 function useLostDrafts({ hosts, states }: Props) {
   const [found, setFound] = useState<Readonly<Record<string, readonly LostDraft[]>>>({})
+  // The computers whose last read failed.
+  const [failed, setFailed] = useState<readonly string[]>([])
   const [round, setRound] = useState(0)
   const queryClient = useQueryClient()
   // By value: the catalog changes far more often than what was merged. A new state or workspace reads again.
@@ -59,13 +62,26 @@ function useLostDrafts({ hosts, states }: Props) {
     let isStale = false
     const asked: Asked[] = JSON.parse(wanted)
     for (const host of asked) {
-      findLostDrafts(processDeviceStore(), host, host.seen)
-        .then((drafts) => {
-          if (!isStale) {
-            setFound((all) => ({ ...all, [host.id]: drafts }))
+      const store = processDeviceStore()
+      const settle = (hasFailed: boolean) =>
+        setFailed((all) => [...all.filter((id) => id !== host.id), ...(hasFailed ? [host.id] : [])])
+      // Opened again first, as a store that was locked stays so until it is.
+      void store
+        .open()
+        .then(() => findLostDrafts(store, host, host.seen))
+        .then(
+          (drafts) => {
+            if (!isStale) {
+              setFound((all) => ({ ...all, [host.id]: drafts }))
+              settle(false)
+            }
+          },
+          () => {
+            if (!isStale) {
+              settle(true)
+            }
           }
-        })
-        .catch(() => {})
+        )
     }
     return () => {
       isStale = true
@@ -78,7 +94,11 @@ function useLostDrafts({ hosts, states }: Props) {
       ),
     [found, hosts]
   )
-  return { computers, reload: () => setRound((before) => before + 1) }
+  return {
+    computers,
+    hasFailed: hosts.some(({ id, mergedFrom }) => mergedFrom && failed.includes(id)),
+    reload: () => setRound((before) => before + 1)
+  }
 }
 
 function attachmentsText(count: number, t: ReturnType<typeof useMobileTranslation>): string {
@@ -274,9 +294,24 @@ export function LostDraftsNotice({ count, onOpen }: { count: number; onOpen: () 
   )
 }
 
+export function LostDraftsReadFailure({ onRetry }: { onRetry: () => void }) {
+  const t = useMobileTranslation()
+  return (
+    <View style={{ marginBottom: spacing.sm }}>
+      <ListGroup>
+        <ListRow
+          title={t('home.lostDrafts.readFailed', 'Couldn’t read the drafts of an old entry')}
+          wrapTitle
+          accessory={<MobileBotTextButton label={t('common.retry', 'Retry')} onPress={onRetry} />}
+        />
+      </ListGroup>
+    </View>
+  )
+}
+
 /** The drafts of merged entries, until their person has dealt with them. */
 export function MobileHomeLostDrafts(props: Props) {
-  const { computers, reload } = useLostDrafts(props)
+  const { computers, hasFailed, reload } = useLostDrafts(props)
   const [open, setOpen] = useState(false)
   const count = computers.reduce((sum, { drafts }) => sum + drafts.length, 0)
   const isShown = open && count > 0
@@ -286,6 +321,7 @@ export function MobileHomeLostDrafts(props: Props) {
   }
   return (
     <>
+      {hasFailed ? <LostDraftsReadFailure onRetry={reload} /> : null}
       {count > 0 ? <LostDraftsNotice count={count} onOpen={show} /> : null}
       <BottomDrawer visible={isShown} onClose={() => setOpen(false)}>
         <LostDraftsContent

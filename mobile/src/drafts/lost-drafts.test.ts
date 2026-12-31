@@ -1,7 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createDeviceStore } from '../device-store/device-store'
 import type { DeviceStore } from '../device-store/device-store-contract'
-import { DRAFT_KEY_INDEX, deviceStoreRows } from '../device-store/device-store-files'
+import { deviceStoreRows } from '../device-store/device-store-files'
+import { loadDeviceStoreKey } from '../device-store/device-store-key'
+import { sealDeviceStoreValue } from '../device-store/device-store-seal'
 import { encodeDeviceStoreValue } from '../device-store/device-store-value-codec'
 import { createFakeGenerationFileSystem } from '../mobile-web-shell/generations/generation-file-system-fake'
 import type { GenerationFileSystem } from '../mobile-web-shell/generations/generation-store-file-system'
@@ -181,7 +183,6 @@ const COMMIT_ROW: [string, unknown] = [
 ]
 /** Nothing on the phone names the old host's workspaces but the drafts themselves. */
 const unnamed = { id: 'new', mergedFrom: ['old'], formerWorkspaces: [] }
-const indexFile = deviceStoreRows(ROOTS, 'old', 'draft', [DRAFT_KEY_INDEX])[0]!.uri
 
 it('finds drafts in workspaces the phone knows nothing of, also after a restart', async () => {
   const disk = createFakeGenerationFileSystem()
@@ -231,56 +232,143 @@ it('finds file edits, pull request texts and comments too', async () => {
   ])
 })
 
-it.each(['missing', 'damaged'])('keeps every draft when the list of them is %s', async (state) => {
+const FILE_ROW: [string, unknown] = [
+  workspaceDraftRowKey('fileEdit', appScope, 'src/a.ts'),
+  { content: 'edited', baseHash: 'x', savedAt: 1 }
+]
+const NOTE_ROW: [string, unknown] = [
+  workspaceDraftRowKey('fileNote', appScope, 'b.ts'),
+  { note: 'a note' }
+]
+
+// One failed write at each place, then the app is quit at once or goes on saving others.
+it.each(['quits', 'goes on'])(
+  'finds a file edit whatever single write failed beside it, when the app %s',
+  async (next) => {
+    let saved = 0
+    for (let at = 0, isReached = true; isReached; at += 1) {
+      const disk = createFakeGenerationFileSystem()
+      const store = storeOn(disk)
+      const { writeBytes } = disk
+      let step = -1
+      disk.writeBytes = async (...args) => {
+        step += 1
+        if (step === at) {
+          throw new Error('disk full')
+        }
+        return writeBytes(...args)
+      }
+      const { written } = await sealIn(store, 'old', [FILE_ROW])
+      isReached = step >= at
+      if (next === 'goes on') {
+        await sealIn(store, 'old', [COMMIT_ROW])
+        await sealIn(store, 'old', [[COMMIT_ROW[0], { message: 'the whole commit' }]])
+      }
+      disk.writeBytes = writeBytes
+      const again = storeOn(disk)
+      await again.runLaunchMaintenance()
+      const drafts = await findLostDrafts(again, unnamed)
+      const edit = drafts.find(({ text }) => text === 'edited')
+      expect([at, edit?.title]).toEqual([at, written ? 'app · a.ts' : undefined])
+      saved += Number(written)
+      if (edit) {
+        expect(await edit.remove()).toBe('removed')
+        expect(shown(await findLostDrafts(storeOn(disk), unnamed))).toEqual(
+          next === 'goes on' ? [['app', 'the whole commit']] : []
+        )
+      }
+    }
+    expect(saved).toBeGreaterThan(0)
+  }
+)
+
+/** Saves a draft the way versions up to 0.0.7 do, which name its key nowhere. */
+async function sealUnnamed(disk: GenerationFileSystem, [key, value]: [string, unknown]) {
+  const row = deviceStoreRows(ROOTS, 'old', 'draft', [key])[0]!
+  const cryptoKey = await loadDeviceStoreKey({
+    keychain: { read: async () => 'ab'.repeat(32), write: async () => {} },
+    hasStoredValues: async () => true,
+    wipeAllValues: async () => {}
+  })
+  const sealed = await sealDeviceStoreValue(cryptoKey!, row, encodeDeviceStoreValue(value))
+  await disk.writeBytes(row.unkeyedUri!, sealed)
+}
+
+it('names the drafts of an older version once their workspace is known', async () => {
   const disk = createFakeGenerationFileSystem()
-  await sealIn(storeOn(disk), 'old', [CHAT_ROW, COMMIT_ROW])
-  await (state === 'missing'
-    ? disk.delete(indexFile)
-    : disk.writeBytes(indexFile, new Uint8Array(40)))
+  await sealUnnamed(disk, CHAT_ROW)
+  await sealUnnamed(disk, FILE_ROW)
   const store = storeOn(disk)
   await store.runLaunchMaintenance()
   expect(shown(await findLostDrafts(store, unnamed))).toEqual([])
-  // The new host has found the workspace again, and from then on it needs no naming.
-  const both = [
-    ['Checkout', 'half a commit'],
-    ['Checkout', 'unsent']
-  ]
-  expect(shown(await findLostDrafts(store, unnamed, [{ id: APP, name: 'Checkout' }]))).toEqual(both)
-  expect(shown(await findLostDrafts(storeOn(disk), unnamed))).toEqual([
-    ['app', 'half a commit'],
-    ['app', 'unsent']
-  ])
+  const known = [{ id: APP, name: 'Checkout' }]
+  expect(shown(await findLostDrafts(store, unnamed, known))).toEqual([['Checkout', 'unsent']])
+  expect(shown(await findLostDrafts(storeOn(disk), unnamed))).toEqual([['app', 'unsent']])
+  const edit = await storeOn(disk).read('old', 'draft', [FILE_ROW[0]])
+  expect(edit).toEqual({ status: 'ok', values: [encodeDeviceStoreValue(FILE_ROW[1])] })
+  expect(shown(await findLostDrafts(storeOn(disk), unnamed))).toHaveLength(2)
 })
 
-it('lists a draft that outlives the day its list was last written', async () => {
-  vi.useFakeTimers({ now: 0 })
-  const disk = createFakeGenerationFileSystem()
-  const day = 24 * 60 * 60 * 1000
-  await sealIn(storeOn(disk), 'old', [CHAT_ROW, COMMIT_ROW])
-  vi.setSystemTime(20 * day)
-  await sealIn(storeOn(disk), 'old', [CHAT_ROW])
-  vi.setSystemTime(35 * day)
-  vi.useRealTimers()
-  vi.spyOn(Date, 'now').mockReturnValue(35 * day)
-  const store = storeOn(disk)
-  await store.runLaunchMaintenance()
-  expect(shown(await findLostDrafts(store, unnamed))).toEqual([['app', 'unsent']])
-  vi.restoreAllMocks()
+it('loses no draft of an older version when a change to its file is cut off', async () => {
+  let steps = 0
+  for (let isReached = true; isReached; steps += 1) {
+    const disk = createFakeGenerationFileSystem()
+    await sealUnnamed(disk, FILE_ROW)
+    const { writeBytes, moveFile, delete: remove } = disk
+    let left = steps
+    const step = () => {
+      left -= 1
+      if (left < 0) {
+        throw new Error('power loss')
+      }
+    }
+    disk.writeBytes = async (...args) => (step(), writeBytes(...args))
+    disk.moveFile = async (...args) => (step(), moveFile(...args))
+    disk.delete = async (...args) => (step(), remove(...args))
+    const value = encodeDeviceStoreValue(FILE_ROW[1])
+    expect(await storeOn(disk).read('old', 'draft', [FILE_ROW[0]])).toEqual({
+      status: 'ok',
+      values: [value]
+    })
+    isReached = left < 0
+    Object.assign(disk, { writeBytes, moveFile, delete: remove })
+    const again = storeOn(disk)
+    await again.runLaunchMaintenance()
+    expect(await again.read('old', 'draft', [FILE_ROW[0]])).toEqual({
+      status: 'ok',
+      values: [value]
+    })
+    expect([steps, shown(await findLostDrafts(storeOn(disk), unnamed))]).toEqual([
+      steps,
+      [['app · a.ts', 'edited']]
+    ])
+    // Cleared for good, with no older file left to come back.
+    await again.write('old', 'draft', [{ key: FILE_ROW[0], value: null }])
+    expect(await again.read('old', 'draft', [FILE_ROW[0]])).toEqual({
+      status: 'ok',
+      values: [null]
+    })
+  }
+  expect(steps).toBeGreaterThan(3)
 })
 
-it('says so while the list of the drafts can not be read, and never writes a shorter one', async () => {
+it('says so while a draft can not be read, and lists the others next to a damaged one', async () => {
   const disk = createFakeGenerationFileSystem()
-  await sealIn(storeOn(disk), 'old', [CHAT_ROW])
+  await sealIn(storeOn(disk), 'old', [CHAT_ROW, NOTE_ROW, FILE_ROW])
+  const [note, edit] = deviceStoreRows(ROOTS, 'old', 'draft', [NOTE_ROW[0], FILE_ROW[0]])
+  await disk.writeBytes(note!.uri, new Uint8Array(40))
   const { readBytes } = disk
   disk.readBytes = async (uri) => {
-    if (uri === indexFile) {
+    if (uri === edit!.uri) {
       throw new Error('unreadable')
     }
     return readBytes(uri)
   }
   const store = storeOn(disk)
   await expect(findLostDrafts(store, unnamed)).rejects.toThrow('can not be read')
-  expect(await sealIn(store, 'old', [COMMIT_ROW])).toEqual({ written: true })
   disk.readBytes = readBytes
-  expect(shown(await findLostDrafts(storeOn(disk), unnamed))).toEqual([['app', 'unsent']])
+  expect(shown(await findLostDrafts(store, unnamed))).toEqual([
+    ['app · a.ts', 'edited'],
+    ['app', 'unsent']
+  ])
 })

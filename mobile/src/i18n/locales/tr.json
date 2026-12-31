@@ -29,8 +29,8 @@
       "sameNot": "Hayır",
       "sameOld": "Eski kayıt: {{name}} (çevrimdışı)",
       "sameKept": "Kalacak kayıt: {{name}} (bağlı)",
-      "sameMoves": "Kalacak kayda bir ad verdiyseniz o ad korunur, yoksa eski kaydınki kullanılır. Eski kaydın taslakları Ana sayfa’da listelenir; oradan kopyalayabilir veya silebilirsiniz. Uygulama güncellenmeden önce kaydedilen bazıları (dosya düzenlemeleri, PR başlıkları ve açıklamaları, yorumlar gibi) listelenmeyebilir ve çalışma alanları artık yoksa kaybolabilir. Sabitlenen botlar taşınır.",
-      "sameSignIn": "Kalacak kayıt APIMes oturumunuzla geldi. Oturumu kapattığınızda bu bilgisayar ve eski kaydın taslakları bu telefondan kaldırılır."
+      "sameMoves": "Eski kaydın taslakları Ana sayfa’da listelenir; oradan kopyalayabilir veya silebilirsiniz. Güncellemeden önce kaydedilen bazı taslaklar kaybolabilir.",
+      "sameSignIn": "Oturumu kapattığınızda bu bilgisayar ve bu taslaklar bu telefondan kaldırılır."
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",
@@ -3383,7 +3383,8 @@
       "deleteFailed": "Taslak silinemedi",
       "changed": "Bu taslak değiştiği için saklandı. Silmeden önce kontrol edin.",
       "copyFailed": "Taslak kopyalanamadı",
-      "untitled": "Taslak"
+      "untitled": "Taslak",
+      "readFailed": "Eski bir kaydın taslakları okunamadı"
     }
   },
   "hooks": {

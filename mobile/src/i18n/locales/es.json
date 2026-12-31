@@ -33,8 +33,8 @@
       "sameNot": "No",
       "sameOld": "Entrada antigua: {{name}} (sin conexión)",
       "sameKept": "Entrada que se conserva: {{name}} (conectada)",
-      "sameMoves": "Si pusiste un nombre a la entrada que se conserva, se mantiene; si no, se usa el de la antigua. Los borradores de la entrada antigua aparecen en Inicio, donde puedes copiarlos o eliminarlos. Algunos guardados antes de actualizar la app, como ediciones de archivos, títulos y descripciones de PR y comentarios, pueden no aparecer y perderse si su espacio de trabajo ya no existe. Los bots fijados se trasladan.",
-      "sameSignIn": "La entrada que se conserva llegó con tu sesión de APIMes. Cuando cierres sesión, este equipo y los borradores de la entrada antigua se quitarán de este teléfono."
+      "sameMoves": "Los borradores de la entrada antigua aparecen en Inicio, donde puedes copiarlos o eliminarlos. Es posible que algunos guardados antes de la actualización se pierdan.",
+      "sameSignIn": "Cuando cierres sesión, este equipo y estos borradores se quitarán de este teléfono."
     },
     "delete": {
       "confirmEmail": "Escribe tu correo electrónico para confirmar",
@@ -3632,7 +3632,8 @@
       "deleteFailed": "No se pudo eliminar el borrador",
       "changed": "Este borrador ha cambiado, así que se conservó. Revísalo antes de eliminarlo.",
       "copyFailed": "No se pudo copiar el borrador",
-      "untitled": "Borrador"
+      "untitled": "Borrador",
+      "readFailed": "No se pudieron leer los borradores de una entrada antigua"
     }
   },
   "hooks": {

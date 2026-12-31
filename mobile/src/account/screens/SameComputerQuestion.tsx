@@ -34,12 +34,12 @@ export function SameComputerContent({
         t('account.open.sameKept', 'Entry to keep: {{name}} (connected)', { name: kept }),
         t(
           'account.open.sameMoves',
-          'If you gave the entry to keep a name, that name stays. Otherwise the old entry’s is used. The old entry’s drafts are listed on Home, where you can copy or delete them. Some saved before the app was updated, such as file edits, pull request titles and descriptions, and comments, may not be listed, and may be lost if their workspace is gone. Pinned bots move over.'
+          'The old entry’s drafts are listed on Home, where you can copy or delete them. Some drafts saved before the update may be lost.'
         ),
         joinsSignIn
           ? t(
               'account.open.sameSignIn',
-              'The entry to keep came with your APIMes sign-in. When you sign out, this computer and the old entry’s drafts are removed from this phone.'
+              'When you sign out, this computer and these drafts are removed from this phone.'
             )
           : ''
       ]}

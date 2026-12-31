@@ -23,8 +23,17 @@ export function jsonRestoreRecordPath(databaseFile: string): string {
   return `${databaseFile}.restoring`
 }
 
+const FOLDER_CODES: readonly unknown[] = ['ERR_FS_EISDIR', 'EISDIR']
+
 export function clearJsonRestoreRecord(databaseFile: string): void {
-  rmSync(jsonRestoreRecordPath(databaseFile), { force: true })
+  try {
+    rmSync(jsonRestoreRecordPath(databaseFile), { force: true })
+  } catch (error) {
+    // A folder there is no record, and must not keep the profile from opening.
+    if (!(error instanceof Error && 'code' in error && FOLDER_CODES.includes(error.code))) {
+      throw error
+    }
+  }
 }
 
 /** Establish once before admitting SQLite writes; the marker carries no mutable state. */

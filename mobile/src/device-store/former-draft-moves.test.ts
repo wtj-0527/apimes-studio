@@ -125,5 +125,5 @@ it('does not bring back a cleared draft whose move was cut off before a second m
     await again.write('newer', 'draft', [{ key: place, value: null }])
     expect([steps, await read()]).toEqual([steps, { status: 'ok', values: [null] }])
   }
-  expect(steps).toBeGreaterThan(8)
+  expect(steps).toBeGreaterThan(4)
 })

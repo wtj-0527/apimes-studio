@@ -33,8 +33,8 @@
       "sameNot": "Non",
       "sameOld": "Ancienne entrée : {{name}} (hors ligne)",
       "sameKept": "Entrée conservée : {{name}} (connectée)",
-      "sameMoves": "Si vous avez donné un nom à l’entrée conservée, il est gardé ; sinon, celui de l’ancienne est utilisé. Les brouillons de l’ancienne entrée figurent sur l’accueil, où vous pouvez les copier ou les supprimer. Certains, enregistrés avant la mise à jour de l’app, comme les modifications de fichiers, les titres et descriptions de PR et les commentaires, peuvent ne pas y figurer et être perdus si leur espace de travail n’existe plus. Les bots épinglés sont déplacés.",
-      "sameSignIn": "L’entrée conservée vient de votre connexion à APIMes. Quand vous vous déconnecterez, cet ordinateur et les brouillons de l’ancienne entrée seront retirés de ce téléphone."
+      "sameMoves": "Les brouillons de l’ancienne entrée figurent sur l’accueil, où vous pouvez les copier ou les supprimer. Certains brouillons enregistrés avant la mise à jour peuvent être perdus.",
+      "sameSignIn": "Quand vous vous déconnecterez, cet ordinateur et ces brouillons seront retirés de ce téléphone."
     },
     "delete": {
       "confirmEmail": "Saisissez votre e-mail pour confirmer",
@@ -3632,7 +3632,8 @@
       "deleteFailed": "Impossible de supprimer le brouillon",
       "changed": "Ce brouillon a changé, il a donc été conservé. Vérifiez-le avant de le supprimer.",
       "copyFailed": "Impossible de copier le brouillon",
-      "untitled": "Brouillon"
+      "untitled": "Brouillon",
+      "readFailed": "Impossible de lire les brouillons d’une ancienne entrée"
     }
   },
   "hooks": {

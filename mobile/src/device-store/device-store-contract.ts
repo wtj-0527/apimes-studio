@@ -28,8 +28,8 @@ export type DeviceStore = {
     table: DeviceStoreTable,
     ops: readonly DeviceStoreWriteOp[]
   ): Promise<DeviceStoreWriteResult>
-  // Where this host's drafts are kept, as far as known: one saved by an older version is listed once it has
-  // been read again, and one listed may be gone. Null while that can't be read.
+  // The keys of this host's drafts. One saved by an older version is named once it has been read again.
+  // Null while they can't be read.
   draftKeys(hostId: string): Promise<readonly string[] | null>
   // Every table by default; a revoked host loses only its cached screens and keeps drafts until removal.
   wipeHost(hostId: string, tables?: readonly DeviceStoreTable[]): Promise<void>

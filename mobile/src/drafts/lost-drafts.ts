@@ -148,7 +148,7 @@ function scopesOf(hostId: string, { id, executionHost }: FormerWorkspace): Works
 }
 
 /** The drafts still kept under the hosts merged into this one, where nothing else writes. Only `remove`
- *  changes any. Rejects while they can't be read. Those saved by versions that kept no list of them are
+ *  changes any. Rejects while they can't be read. Those saved by versions that didn't name them are
  *  looked for in the workspaces that are known, `seen` being the ones the host has now. */
 export async function findLostDrafts(
   store: Store,

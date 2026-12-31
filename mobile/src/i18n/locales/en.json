@@ -1169,7 +1169,8 @@
       "note": "These are from old entries you merged. Some saved before the app was updated may be missing. Before you remove a computer, copy the text you need. Attachments can’t be copied here.",
       "notice_one": "{{count}} draft from a merged computer",
       "notice_other": "{{count}} drafts from a merged computer",
-      "untitled": "Draft"
+      "untitled": "Draft",
+      "readFailed": "Couldn’t read the drafts of an old entry"
     }
   },
   "hooks": {
@@ -11071,8 +11072,8 @@
       "sameNot": "No",
       "sameOld": "Old entry: {{name}} (offline)",
       "sameKept": "Entry to keep: {{name}} (connected)",
-      "sameMoves": "If you gave the entry to keep a name, that name stays. Otherwise the old entry’s is used. The old entry’s drafts are listed on Home, where you can copy or delete them. Some saved before the app was updated, such as file edits, pull request titles and descriptions, and comments, may not be listed, and may be lost if their workspace is gone. Pinned bots move over.",
-      "sameSignIn": "The entry to keep came with your APIMes sign-in. When you sign out, this computer and the old entry’s drafts are removed from this phone."
+      "sameMoves": "The old entry’s drafts are listed on Home, where you can copy or delete them. Some drafts saved before the update may be lost.",
+      "sameSignIn": "When you sign out, this computer and these drafts are removed from this phone."
     },
     "delete": {
       "confirmEmail": "Type your email to confirm",
