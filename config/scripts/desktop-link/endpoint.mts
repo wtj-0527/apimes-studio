@@ -91,7 +91,10 @@ const path = new DesktopPath(side, 'isolated', readFileSync(`${dir}/seed`, 'utf8
   live: () => auth.live,
   online: () => auth.online,
   expire: fail,
-  lost: () => {
+  lost: (reason, silentMs) => {
+    console.error(
+      JSON.stringify({ side, scenario, route, reason, silentMs, issued, completed, writes })
+    )
     counters.disconnects++
     counters.reason = 'path_lost'
     if (soak) {
@@ -196,6 +199,22 @@ if (!host) {
 await started.promise
 writeFileSync(`${dir}/${side}-ready`, '')
 const begin = performance.now()
+if (weak) {
+  setInterval(() => {
+    const snapshot = browser.lastDiagnostics().snapshot
+    console.log(
+      JSON.stringify({
+        side,
+        elapsedMs: Math.round(performance.now() - begin),
+        silentMs: path.heartbeat.silentMs,
+        suspected: path.heartbeat.suspected,
+        confirmed: delivery.confirmed,
+        state: snapshot?.connectionState,
+        traffic: snapshot?.traffic
+      })
+    )
+  }, 1000).unref()
+}
 if (soak) {
   sample()
   setInterval(record, 5000).unref()

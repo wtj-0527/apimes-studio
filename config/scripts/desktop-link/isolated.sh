@@ -91,6 +91,7 @@ case "$scenario" in
    ;;
  tcp|udp)
    for loss in 1 5 100 0; do
+     echo "scenario=$scenario loss=$loss%"
      for side in host device; do
        inside "$side" tc qdisc replace dev "$iface" root netem delay 75ms 75ms loss "$loss%"
      done

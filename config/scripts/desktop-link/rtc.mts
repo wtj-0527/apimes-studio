@@ -65,6 +65,7 @@ export async function rtc(stun: string[], receive: (frame: string) => void, clos
         connectionState: string
         iceConnectionState: string
         iceGatheringState: string
+        traffic: { type: string; sent: number; received: number }[]
         candidates: unknown[]
       }
     | undefined
@@ -74,7 +75,11 @@ export async function rtc(stun: string[], receive: (frame: string) => void, clos
     return page.evaluate(async () => {
       const report = await window.pc.getStats()
       const candidates = []
+      const traffic = []
       for (const row of report.values()) {
+        if (row.type === 'transport' || row.type === 'data-channel') {
+          traffic.push({ type: row.type, sent: row.bytesSent, received: row.bytesReceived })
+        }
         if (['local-candidate', 'remote-candidate', 'candidate-pair'].includes(row.type)) {
           candidates.push({
             id: row.id,
@@ -98,6 +103,7 @@ export async function rtc(stun: string[], receive: (frame: string) => void, clos
         connectionState: window.pc.connectionState,
         iceConnectionState: window.pc.iceConnectionState,
         iceGatheringState: window.pc.iceGatheringState,
+        traffic,
         candidates
       }
     })
