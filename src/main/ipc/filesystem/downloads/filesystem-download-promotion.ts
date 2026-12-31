@@ -76,6 +76,17 @@ export class OtherAppChangedFileError extends Error {
   }
 }
 
+type FileId = { dev: number | bigint; ino: number | bigint }
+
+/**
+ * False only when the IDs prove two files differ: Windows and some network shares report 0 for an
+ * ID they don't know. Enough to accept a copy, never to delete a file.
+ */
+export function mayBeSameFile(a: FileId, b: FileId): boolean {
+  const matches = (x: number | bigint, y: number | bigint): boolean => !x || !y || x === y
+  return matches(a.ino, b.ino) && matches(a.dev, b.dev)
+}
+
 /**
  * The version of the file just written, or null unless `filePath` still is the open file and holds
  * as many bytes as were written. Ask before closing: exFAT and FAT can change a file's ID on close.
@@ -86,10 +97,13 @@ export async function confirmWrittenFile(
   bytesWritten: number
 ): Promise<DownloadDestinationVersion | null> {
   const written = await handle.stat({ bigint: true })
-  const version = fileVersionOf(written)
-  const atPath = await inspectDownloadDestination(filePath).catch(() => null)
-  return written.size === BigInt(bytesWritten) && atPath?.fileIds === version.fileIds
-    ? version
+  const atPath = await lstatBigInt(filePath).catch(() => null)
+  const size = BigInt(bytesWritten)
+  return written.size === size &&
+    atPath?.isFile() &&
+    atPath.size === size &&
+    mayBeSameFile(written, atPath)
+    ? fileVersionOf(written)
     : null
 }
 
@@ -99,12 +113,15 @@ async function assertStagedFileKept(
   stagedVersion: DownloadDestinationVersion | undefined
 ): Promise<BigIntStats> {
   const staged = await lstat(tempPath, { bigint: true })
-  if (
-    stagedVersion &&
-    (fileVersionOf(staged).fileIds !== stagedVersion.fileIds ||
-      !stagedVersion.content.startsWith(`${staged.size}:`))
-  ) {
-    throw new OtherAppChangedFileError(tempPath)
+  if (stagedVersion) {
+    const [dev = 0n, ino = 0n] = stagedVersion.fileIds.split(':').map(BigInt)
+    const isKept =
+      staged.isFile() &&
+      stagedVersion.content.startsWith(`${staged.size}:`) &&
+      mayBeSameFile(staged, { dev, ino })
+    if (!isKept) {
+      throw new OtherAppChangedFileError(tempPath)
+    }
   }
   return staged
 }

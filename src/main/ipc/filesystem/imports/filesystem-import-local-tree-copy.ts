@@ -13,6 +13,7 @@ import { settleAllOrThrowFirst } from '../../../../shared/concurrency/map-with-c
 import { assertNotCopyIntoSelf } from '../../../../shared/copy-path'
 import {
   confirmWrittenFile,
+  mayBeSameFile,
   OtherAppChangedFileError,
   removeFileIfUnchanged,
   type DownloadDestinationVersion
@@ -151,14 +152,7 @@ export async function copyLocalFileNoFollow(
     if (
       !openedStat.isFile() ||
       (typeof beforeOpenStat.size === 'number' && openedStat.size !== beforeOpenStat.size) ||
-      (typeof beforeOpenStat.ino === 'number' &&
-        beforeOpenStat.ino !== 0 &&
-        openedStat.ino !== 0 &&
-        openedStat.ino !== beforeOpenStat.ino) ||
-      (typeof beforeOpenStat.dev === 'number' &&
-        beforeOpenStat.dev !== 0 &&
-        openedStat.dev !== 0 &&
-        openedStat.dev !== beforeOpenStat.dev)
+      !mayBeSameFile(openedStat, beforeOpenStat)
     ) {
       throw new Error(`File changed during import: '${basename(srcPath)}'`)
     }

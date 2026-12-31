@@ -1,4 +1,5 @@
 import { MessageChannel, type MessagePort } from 'node:worker_threads'
+import type { BigIntStats } from 'node:fs'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -17,12 +18,19 @@ vi.mock('../filesystem/watcher-process/parcel-watcher-process', () => ({
 const importFault = vi.hoisted(() => {
   const fault: { duringRead: (() => Promise<void>) | null; lastChunk: string; hardLinks: boolean } =
     { duringRead: null, lastChunk: '', hardLinks: true }
-  return fault
+  // Whether looking a file up by its path reports no ID, as some volumes do.
+  return Object.assign(fault, { noPathIds: false })
 })
+const withoutId = (stats: BigIntStats): BigIntStats =>
+  importFault.noPathIds ? Object.assign(stats, { dev: 0n, ino: 0n }) : stats
 vi.mock('node:fs/promises', async (importOriginal) => {
   const original = await importOriginal<typeof fs>()
   return {
     ...original,
+    lstat: async (path: string, options?: { bigint: true }) =>
+      options?.bigint
+        ? withoutId(await original.lstat(path, { bigint: true }))
+        : original.lstat(path),
     link: async (...args: Parameters<typeof original.link>) => {
       if (!importFault.hardLinks) {
         throw Object.assign(new Error('no hard links here'), { code: 'ENOTSUP' })
@@ -36,6 +44,7 @@ vi.mock('../filesystem/asar-transparent-fs', async (importOriginal) => {
   const original = await importOriginal<typeof AsarTransparentFs>()
   return {
     ...original,
+    lstatBigInt: async (path: string) => withoutId(await original.lstatBigInt(path)),
     open: async (...args: Parameters<typeof original.open>) => {
       const handle = await original.open(...args)
       const { duringRead } = importFault
@@ -507,3 +516,36 @@ it.each([
   expect(left).toEqual([expect.stringMatching(leftName)])
   expect(await fs.readFile(join(f.repoDir, left[0]!), 'utf8')).toBe('unrelated')
 })
+
+it.each([
+  ['with hard links', true],
+  ['without hard links', false]
+])(
+  'imports, and deletes nothing on failure, when paths report no file ID, %s',
+  async (_volume, hardLinks) => {
+    const f = await openBackend('orca-import-no-id-')
+    const source = join(f.dir, 'source')
+    await fs.mkdir(join(source, 'album'), { recursive: true })
+    await fs.writeFile(join(source, 'a.png'), 'picture')
+    await fs.writeFile(join(source, 'album', 'slow.txt'), 'half')
+    const run = (name: string) =>
+      f.invoke('fs:importExternalPaths', 11, [
+        { sourcePaths: [join(source, name)], destDir: f.repoDir }
+      ])
+    try {
+      Object.assign(importFault, { noPathIds: true, hardLinks })
+      expect(await run('a.png')).toMatchObject({
+        results: [{ status: 'imported', destPath: join(f.repoDir, 'a.png') }]
+      })
+      expect(await fs.readFile(join(f.repoDir, 'a.png'), 'utf8')).toBe('picture')
+
+      importFault.duringRead = async () => {
+        throw new Error('source went away')
+      }
+      expect(await run('album')).toMatchObject({ results: [{ status: 'failed' }] })
+      expect(await fs.readFile(join(f.repoDir, 'album', 'slow.txt'), 'utf8')).toBe('half')
+    } finally {
+      Object.assign(importFault, { duringRead: null, noPathIds: false, hardLinks: true })
+    }
+  }
+)

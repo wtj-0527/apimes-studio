@@ -86,7 +86,7 @@ vi.mock('../../../filesystem/asar-transparent-fs', () => ({
     if (!sourceTree.has(path) && !destEntries.has(path)) {
       throw enoent(path)
     }
-    return fakeStat(Array.isArray(sourceTree.get(path)))
+    return { ...fakeStat(Array.isArray(sourceTree.get(path))), size: 0n }
   }),
   rmdir: vi.fn(async (path: string) => {
     if ([...destEntries].some((entry) => entry.startsWith(`${path}\\`))) {
