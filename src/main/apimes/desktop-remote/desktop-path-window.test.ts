@@ -110,3 +110,25 @@ it.each([
   expect(ms).toBeLessThan(limit)
   expect(largest).toBeLessThan(1000)
 })
+
+it('bounds peer data ahead of a heartbeat even after sustained fast acknowledgements', () => {
+  let now = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  const window = new DesktopPathWindow(() => {}, true)
+  window.wrote(100)
+  window.note('small')
+  now = 300
+  window.pong('small')
+  let queued = 0
+  while (now < 1500) {
+    queued = 0
+    while (!window.full()) {
+      window.wrote(11000)
+      queued += 11000
+    }
+    window.note('heartbeat')
+    now += 5
+    window.pong('heartbeat')
+  }
+  expect(queued).toBeLessThanOrEqual(128 * 1024)
+})

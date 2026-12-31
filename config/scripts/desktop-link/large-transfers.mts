@@ -36,6 +36,7 @@ export function largeTransfers({ brief = false, limit = 30000, most = 4000000, p
     started() {
       begun = performance.now()
     },
+    upload: (id: number) => ({ data: content(id, 1000000) }),
     request(id: number) {
       const now = performance.now()
       if (now < due) {

@@ -97,6 +97,21 @@ case "$scenario" in
      done
      if [[ $loss == 100 ]]; then sleep 2; else sleep 5; fi
    done
+   if [[ $scenario == udp ]]; then
+     for side in host device; do
+       inside "$side" tc qdisc del dev "$iface" root
+     done
+     touch "$dir/upload"
+     wait_file "$dir/upload-started"
+     sleep 3
+     echo "scenario=udp upload=500kbit"
+     inside device tc qdisc add dev "$iface" root netem rate 500kbit
+     sleep 12
+     rm "$dir/upload"
+     for side in host device; do
+       inside "$side" tc qdisc replace dev "$iface" root netem delay 75ms 75ms
+     done
+   fi
    ;;
 esac
 wait "$device_pid"

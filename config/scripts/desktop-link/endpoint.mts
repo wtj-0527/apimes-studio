@@ -221,6 +221,7 @@ if (soak) {
   small.start()
 }
 const samples = []
+let uploading = false
 let next = begin
 const cycle = ['direct', 'relay', 'peer', 'relay', 'direct', 'peer']
 let switched = 0
@@ -244,11 +245,16 @@ if (host) {
       assert(auth.live && path.active)
       const verify = !checkpoint && performance.now() - begin >= 86400000
       const id = String(++issued)
-      const load = loaded ? large.request(issued) : {}
+      const upload = weak && existsSync(`${dir}/upload`)
+      if (upload && !uploading) {
+        writeFileSync(`${dir}/upload-started`, '')
+      }
+      uploading = upload
+      const load = upload ? large.upload(issued) : loaded ? large.request(issued) : {}
       large.started()
       assert(delivery.send(JSON.stringify({ id, method: 'write', verify, ...load })))
       peak = Math.max(peak, delivery.bytes)
-      next = performance.now() + (scenario === 'switch' ? 0 : 250)
+      next = performance.now() + (upload || scenario === 'switch' ? 0 : 250)
     }
     if (((scenario === 'switch' && switched < 600) || change) && issued === completed) {
       nextChange = performance.now() + rebind()
