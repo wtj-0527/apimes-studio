@@ -243,26 +243,15 @@ const NO_HARD_LINK_CODES = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 
 export async function canHardLinkBeside(destinationPath: string): Promise<boolean> {
   const probePath = createSiblingTransferPath(destinationPath, 'probe')
   const linkPath = createSiblingTransferPath(destinationPath, 'probe')
-  const probe = await open(probePath, 'wx').catch(() => null)
-  if (!probe) {
-    return false
-  }
   try {
-    // Not empty: exFAT and FAT change an empty file's ID when it is renamed.
-    await probe.writeFile('1')
-    const version = fileVersionOf(await probe.stat({ bigint: true }))
-    const linked = await link(probePath, linkPath).then(
-      () => true,
-      () => false
-    )
-    // Before closing, which can change the file's time or ID.
-    await removeFileIfUnchanged(linkPath, version)
-    await removeFileIfUnchanged(probePath, version)
-    return linked
+    await (await open(probePath, 'wx')).close()
+    await link(probePath, linkPath)
+    return true
   } catch {
     return false
   } finally {
-    await probe.close().catch(() => {})
+    // By name, unlike other clean-up: these empty files have random names only this call knows.
+    await Promise.all([probePath, linkPath].map(cleanupLocalTransferPath))
   }
 }
 

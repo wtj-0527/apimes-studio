@@ -538,12 +538,14 @@ it.each([
         results: [{ status: 'imported', destPath: join(f.repoDir, 'a.png') }]
       })
       expect(await fs.readFile(join(f.repoDir, 'a.png'), 'utf8')).toBe('picture')
+      expect(await fs.readdir(f.repoDir)).toEqual(['a.png'])
 
       importFault.duringRead = async () => {
         throw new Error('source went away')
       }
       expect(await run('album')).toMatchObject({ results: [{ status: 'failed' }] })
       expect(await fs.readFile(join(f.repoDir, 'album', 'slow.txt'), 'utf8')).toBe('half')
+      expect((await fs.readdir(f.repoDir)).sort()).toEqual(['a.png', 'album'])
     } finally {
       Object.assign(importFault, { duringRead: null, noPathIds: false, hardLinks: true })
     }
