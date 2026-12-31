@@ -25,15 +25,15 @@ vi.mock('@/lib/workspace/ownership/connection-context', () => ({
   getConnectionId: () => null
 }))
 
-const chatHost = vi.hoisted(() => ({
-  save: vi.fn(),
+const chatHost = vi.hoisted(() => {
   /** Set for a chat on a paired computer that can't take edits yet. */
-  olderHost: null as string | null
-}))
+  const older: { host: string | null } = { host: null }
+  return { save: vi.fn(), older }
+})
 
 vi.mock('@/app-shell/platform/paired-web-client-host', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  getPairedWebClientEnvironmentId: () => chatHost.olderHost
+  getPairedWebClientEnvironmentId: () => chatHost.older.host
 }))
 vi.mock('@/runtime/rpc/compatibility/runtime-capability-proof', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -352,7 +352,7 @@ describe('editor save queue: a chat file whose chat takes no edits here', () => 
   })
 
   it('sends an older computer no edit it doesn’t know, and saves a copy instead', async () => {
-    chatHost.olderHost = 'older'
+    chatHost.older.host = 'older'
     chatHost.save.mockReset()
     try {
       disk.files.set(CHAT_FILE, 'as sent')
@@ -367,7 +367,7 @@ describe('editor save queue: a chat file whose chat takes no edits here', () => 
       expect(disk.files.get(CHAT_FILE)).toBe('as sent')
       expect(chatHost.save).not.toHaveBeenCalled()
     } finally {
-      chatHost.olderHost = null
+      chatHost.older.host = null
     }
   })
 

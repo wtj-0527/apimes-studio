@@ -11,6 +11,7 @@ import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibilit
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import { navigateBrowserPageToUrl } from '@/components/browser-pane/navigate/navigate-browser-page-url'
 import { useSourceControlNoteOpening } from '@/components/right-sidebar/source-control/notes/use-note-opening'
+import { CHAT_FILE_EDIT_CAPABILITY } from '#shared/chat-files/chat-file-capabilities'
 import { openQuickOpenFile } from '../quick-open/quick-open-file-navigation'
 
 vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) => ({
@@ -56,7 +57,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it("opens another computer's chat file from Quick Open read-only, and its other files as before", async () => {
+it.each([
+  ['read-only while its computer takes no edits', false],
+  ['to edit once its computer takes edits', true]
+])("opens another computer's chat file from Quick Open %s", async (_how, takesEdits) => {
+  vi.mocked(runtimeEnvironmentSupportsCapability).mockImplementation(
+    async (_environmentId, capability) => takesEdits || capability !== CHAT_FILE_EDIT_CAPABILITY
+  )
   worktree('runtime:env')
   const chatFile = '/data/agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/notes.md'
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, _method, params) => {
@@ -74,7 +81,7 @@ it("opens another computer's chat file from Quick Open read-only, and its other 
   }
   const files = useAppStore.getState().openFiles
   expect(files.map(({ filePath, readOnly }) => [filePath, readOnly === true])).toEqual([
-    [chatFile, true],
+    [chatFile, !takesEdits],
     ['/data/notes.md', false]
   ])
   expect(runtimeEnvironmentSupportsCapability).toHaveBeenCalled()

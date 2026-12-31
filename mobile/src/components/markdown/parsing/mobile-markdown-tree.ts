@@ -1,6 +1,7 @@
 import MarkdownIt from 'markdown-it'
 import cjkFriendly from 'markdown-it-cjk-friendly'
 import footnote from 'markdown-it-footnote'
+import type { Position } from 'unist'
 import type { AlignType, Image, Parent, PhrasingContent, Root, RootContent, Table } from 'mdast'
 import { forEachGitHubCallout } from '../../../../../src/shared/github/markdown/github-callouts'
 import {
@@ -137,8 +138,19 @@ function summaryPhrasing(html: string, env: MathEnv): PhrasingContent[] {
   return phrasing(markdown.parseInline(text, env)[0]?.children ?? [], 0).nodes
 }
 
+const linesPosition = ([start, end]: [number, number]): Position => ({
+  start: { line: start + 1, column: 1 },
+  end: { line: end + 1, column: 1 }
+})
+
 /** markdown-it's flat token stream as the mdast tree the renderer draws. */
-function toTree(tokens: readonly Token[], source: string, env: MathEnv): Root {
+function toTree(
+  tokens: readonly Token[],
+  source: string,
+  env: MathEnv,
+  // Markdown inside an HTML block is cleaned first, so its lines are not the document's.
+  ownLines = true
+): Root {
   const root: Root = { type: 'root', children: [] }
   const lines = source.split('\n')
   const stack: Parent[] = [root]
@@ -173,7 +185,12 @@ function toTree(tokens: readonly Token[], source: string, env: MathEnv): Root {
         })
         break
       case 'list_item_open':
-        open({ type: 'listItem', checked: null, children: [] })
+        open({
+          type: 'listItem',
+          checked: null,
+          children: [],
+          ...(ownLines && token.map ? { position: linesPosition(token.map) } : {})
+        })
         numberChatListItem(parent, token, env)
         break
       case 'table_open':
@@ -271,7 +288,7 @@ function withoutHtml(parent: Parent, nested: boolean, env: MathEnv, images: Imag
       if (nested) {
         return [{ type: 'paragraph', children: [{ type: 'text', value: showTags(text, env) }] }]
       }
-      const blocks = toTree(markdown.parse(text, env), text, env)
+      const blocks = toTree(markdown.parse(text, env), text, env, false)
       withoutHtml(blocks, true, env, images)
       return blocks.children
     })

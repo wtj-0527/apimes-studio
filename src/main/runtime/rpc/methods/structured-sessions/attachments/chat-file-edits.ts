@@ -1,7 +1,7 @@
 import { basename } from 'node:path'
-import { SHARE_BY_ATTACHMENT } from '../../../../../../shared/bots/sharing/bot-share-rpc-methods'
-import { AGENT_SESSION_ATTACHMENT_CHUNK_BYTES } from '../../../../../../shared/agent-session/agent-session-attachments'
-import type { ChatFileWriter } from '../../../../../../shared/chat-files/chat-file-edit'
+import { SHARE_BY_ATTACHMENT } from '#shared/bots/sharing/bot-share-rpc-methods'
+import { AGENT_SESSION_ATTACHMENT_CHUNK_BYTES } from '#shared/agent-session/agent-session-attachments'
+import type { ChatFileWriter } from '#shared/chat-files/chat-file-edit'
 import {
   AttachmentReadParams,
   ChatFileCoverParams,
@@ -9,7 +9,7 @@ import {
   ChatFileSaveParams,
   ChatFileSaveStartParams,
   ChatFileVersionReadParams
-} from '../../../../../../shared/rpc-contract/structured-agent-session/agent-session-attachment-params'
+} from '#shared/rpc-contract/structured-agent-session/agent-session-attachment-params'
 import { readChatFileCover } from '../../../../../native-chat/agent-session-attachments/covers/chat-file-cover'
 import { getRuntimeDesktopSurface } from '../../../../construction/runtime-desktop-surface'
 import { defineMethod, type RpcContext } from '../../../core'

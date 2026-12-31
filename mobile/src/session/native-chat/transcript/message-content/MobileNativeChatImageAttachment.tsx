@@ -68,40 +68,13 @@ type HostRead = {
   connectedAt: number | null
 }
 
-// Host paths cannot load on the phone; the chat's host reads them. A device preview that no longer
-// decodes falls back to that read, and a failed read stays retryable.
-export function ImageAttachmentContent({
-  block,
-  fontScale,
-  onLongPress,
-  tile = false,
-  unavailable: fallback,
-  note
-}: {
-  block: NativeChatViewedImage
-  fontScale: number
-  onLongPress?: () => void
-  /** Small and square, to stand beside others. */
-  tile?: boolean
-  unavailable?: React.ReactNode
-  /** Goes under the picture, not under what stands in for it. */
-  note?: React.ReactNode
-}): React.JSX.Element {
-  const styles = useThemedStyles(stylesSheet)
-  const t = useMobileTranslation()
-  const { openImage, registerImage, failImage, imageSource } = useContext(
-    MobileNativeChatRowOverlaysContext
-  )
-  const thumb = useRef<HostInstance>(null)
-  const direct = block.url ?? block.path
-  const [failedDirect, setFailedDirect] = useState<string | null>(null)
+/** The chat's own picture at `hostPath`, read again once it is edited or its host is back. */
+function useHostPicture(
+  imageSource: MobileNativeChatImageSource | null | undefined,
+  hostPath: string | null,
+  fallbackPath: string | undefined
+): { read: HostRead | null; round: number; retryRead: () => void } {
   const [round, setRound] = useState(0)
-  const renderable = isRenderableImageUri(direct) && direct !== failedDirect ? direct : null
-  const hostPath =
-    !renderable && imageSource && block.path && !isRenderableImageUri(block.path)
-      ? block.path
-      : null
-  const { fallbackPath } = block
   const revision = useMobileChatFileEdit(hostPath ?? '')?.revision ?? 0
   const [hostRead, setHostRead] = useState<HostRead | null>(null)
   useEffect(() => {
@@ -139,7 +112,6 @@ export function ImageAttachmentContent({
     (hostRead.round === round || hostRead.picture !== null)
       ? hostRead
       : null
-  const hostReadFailed = read !== null && read.picture === null
   const failedOn = read?.fileFailed && read.round === round ? read.connectedAt : undefined
   useEffect(() => {
     if (failedOn === undefined || !imageSource) {
@@ -159,6 +131,43 @@ export function ImageAttachmentContent({
       }
     })
   }, [failedOn, imageSource])
+  return { read, round, retryRead: () => setRound((value) => value + 1) }
+}
+
+// Host paths cannot load on the phone; the chat's host reads them. A device preview that no longer
+// decodes falls back to that read, and a failed read stays retryable.
+export function ImageAttachmentContent({
+  block,
+  fontScale,
+  onLongPress,
+  tile = false,
+  unavailable: fallback,
+  note
+}: {
+  block: NativeChatViewedImage
+  fontScale: number
+  onLongPress?: () => void
+  /** Small and square, to stand beside others. */
+  tile?: boolean
+  unavailable?: React.ReactNode
+  /** Goes under the picture, not under what stands in for it. */
+  note?: React.ReactNode
+}): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  const { openImage, registerImage, failImage, imageSource } = useContext(
+    MobileNativeChatRowOverlaysContext
+  )
+  const thumb = useRef<HostInstance>(null)
+  const direct = block.url ?? block.path
+  const [failedDirect, setFailedDirect] = useState<string | null>(null)
+  const renderable = isRenderableImageUri(direct) && direct !== failedDirect ? direct : null
+  const hostPath =
+    !renderable && imageSource && block.path && !isRenderableImageUri(block.path)
+      ? block.path
+      : null
+  const { read, round, retryRead } = useHostPicture(imageSource, hostPath, block.fallbackPath)
+  const hostReadFailed = read !== null && read.picture === null
   const uri = renderable ?? read?.picture?.uri ?? null
   const readOriginal = renderable ? undefined : read?.picture?.readOriginal
   const label = block.alt?.trim() || t('chat.nativeChatProse.attachedImage', 'Attached image')
@@ -202,11 +211,7 @@ export function ImageAttachmentContent({
     )
   }
   if (!viewed || !uri) {
-    const retry = hostPath
-      ? () => setRound((value) => value + 1)
-      : failedDirect
-        ? () => setFailedDirect(null)
-        : null
+    const retry = hostPath ? retryRead : failedDirect ? () => setFailedDirect(null) : null
     if (fallback) {
       return <>{fallback}</>
     }

@@ -1,10 +1,10 @@
 // A small picture of a chat's video or image, so a client elsewhere shows it without reading the file.
 import { open, type FileHandle } from 'node:fs/promises'
 import { extname } from 'node:path'
-import type { ChatFileCover } from '../../../../shared/chat-files/chat-file-cover'
-import { openAuthorizedDocPreviewTarget } from '../../../../shared/document-preview/doc-preview-file-access'
-import { IMAGE_FILE_MIME_TYPES } from '../../../../shared/file-preview/image-mime-types'
-import { mediaFileKind } from '../../../../shared/file-preview/media-mime-types'
+import type { ChatFileCover } from '#shared/chat-files/chat-file-cover'
+import { openAuthorizedDocPreviewTarget } from '#shared/document-preview/doc-preview-file-access'
+import { IMAGE_FILE_MIME_TYPES } from '#shared/file-preview/image-mime-types'
+import { mediaFileKind } from '#shared/file-preview/media-mime-types'
 import type { RuntimeDesktopSurface } from '../../../runtime/construction/runtime-desktop-surface'
 import { parseAgentSessionAttachmentStorePath } from '../agent-session-attachment-references'
 

@@ -2841,6 +2841,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Heure de réinitialisation inconnue."
+      },
+      "botFile": {
+        "agent": "L’agent",
+        "yesterday": "Hier, {{time}}",
+        "edited": "Modifié · {{time}}",
+        "editedByYou": "Modifié par vous · {{time}}",
+        "editedBy": "Modifié par {{name}} · {{time}}",
+        "lineUnknown": "« {{file}} » a été modifié · {{time}}",
+        "lineYou": "Vous avez modifié « {{file}} » · {{time}}",
+        "lineOther": "{{name}} a modifié « {{file}} » · {{time}}",
+        "unknownWriter": "Modifié ailleurs",
+        "you": "Vous",
+        "sentBy": "Envoyé par {{name}} · {{time}}",
+        "sentAt": "Envoyé · {{time}}",
+        "original": "Original",
+        "current": "Version actuelle"
       }
     },
     "hostOfflineBanner": {
@@ -3450,6 +3466,29 @@
       "desktop": "Ordinateur {{version}}",
       "desktopUnknown": "Version de l’ordinateur inconnue",
       "pageBuild": "Page {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "Comparer les versions",
+      "compareLegend": "− dernière du chat · + la vôtre",
+      "saving": "Enregistrement…",
+      "notSaved": "Non enregistré",
+      "merged": "Fusionné avec les modifications de {{name}}",
+      "saved": "Enregistré",
+      "useLatest": "Garder la dernière",
+      "useMine": "Garder la mienne",
+      "retry": "Réessayer",
+      "compare": "Comparer",
+      "restoreFile": "Restaurer le fichier",
+      "notKept": "Votre version n’a pas pu être conservée, rien n’a donc changé. Réessayez.",
+      "offline": "Connexion perdue. Vos modifications restent sur ce téléphone et seront enregistrées à la reconnexion.",
+      "deleted": "Le fichier de ce chat a été supprimé. Vos modifications sont toujours là.",
+      "conflict": "{{name}} a aussi modifié ce fichier, et certaines modifications chevauchent les vôtres.",
+      "conflictUnknown": "Ce fichier a été modifié ailleurs, et certaines modifications chevauchent les vôtres.",
+      "failedDisk": "Enregistrement impossible : le disque est plein.",
+      "failedAccess": "Enregistrement impossible : pas d’autorisation d’écriture.",
+      "failed": "Enregistrement impossible.",
+      "updateHost": "Mettez à jour APIMes Studio sur « {{computer}} » pour modifier ici.",
+      "thatComputer": "l’ordinateur du chat"
     }
   },
   "home": {

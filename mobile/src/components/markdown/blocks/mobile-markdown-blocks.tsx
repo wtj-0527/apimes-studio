@@ -72,9 +72,13 @@ export type MarkdownBlockContext = MarkdownInlineContext & {
   documentImages: boolean
   renderVisual?: (directive: NativeChatVisualDirective, index: number) => ReactNode
   mermaidOccurrences: Map<string, number>
+  /** What a tap on the task at a 1-based source line does; undefined leaves its box read-only. */
+  taskToggle?: MarkdownTaskToggle
   /** Keeps a drawn heading's view, so an in-page link can scroll to it. */
   headingRef?: (node: Heading) => RefCallback<HostInstance>
 }
+
+export type MarkdownTaskToggle = (line: number) => (() => void) | undefined
 
 /** How a document draws an image: `inline` beside others in a row (its own width, no caption),
  *  `centered` as its HTML placed it, and `onPress` for a linked image, which opens the link. */
@@ -128,13 +132,16 @@ function renderList(node: List, key: number, ctx: MarkdownBlockContext, depth: n
     <View key={key} style={styles.list}>
       {node.children.map((item, itemIndex) => {
         const rtl = listItemReadsRtl(nested[itemIndex]!, ctx.renderImage)
+        const line = item.checked == null ? undefined : item.position?.start.line
+        const toggle = line === undefined ? undefined : ctx.taskToggle?.(line)
         return (
           <View
             key={itemIndex}
             style={[
               styles.listItem,
               !node.ordered && item.checked == null && styles.listItemBullet,
-              rtl && styles.listItemRtl
+              rtl && styles.listItemRtl,
+              toggle && styles.listItemToggle
             ]}
           >
             <MobileMarkdownListMarker
@@ -145,6 +152,7 @@ function renderList(node: List, key: number, ctx: MarkdownBlockContext, depth: n
               level={level}
               rtl={rtl}
               ctx={ctx}
+              onToggle={toggle}
             />
             <View style={styles.listItemBody}>
               {renderBlocks(nested[itemIndex]!.nodes, itemCtx, itemText, nested[itemIndex]!.depth)}

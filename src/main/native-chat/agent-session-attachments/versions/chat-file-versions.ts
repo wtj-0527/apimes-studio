@@ -8,17 +8,17 @@ import { isUtf8 } from 'node:buffer'
 import {
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
   AGENT_SESSION_ATTACHMENTS_DIR_NAME
-} from '../../../../shared/agent-session/agent-session-attachments'
+} from '#shared/agent-session/agent-session-attachments'
 import type {
   ChatFileBase,
   ChatFileSaveResult,
   ChatFileVersion,
   ChatFileWriter
-} from '../../../../shared/chat-files/chat-file-edit'
-import { runKeyedSerializedOperation } from '../../../../shared/concurrency/keyed-serialized-operations'
-import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
-import { isBinaryBuffer } from '../../../../shared/file-preview/binary-buffer'
-import { renameFileWithWindowsRetryAsync } from '../../../../shared/file-write/windows-retry-file-operations'
+} from '#shared/chat-files/chat-file-edit'
+import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { isBinaryBuffer } from '#shared/file-preview/binary-buffer'
+import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
 import { diskSignatureOfUtf16Text } from '../../../filesystem/local-file-io/utf16-disk-signature'
 import { diskSignatureOfUtf8 } from '../../../filesystem/local-file-io/utf8-disk-signature'
 import { attachmentContentUploadId } from '../agent-session-attachment-content-id'

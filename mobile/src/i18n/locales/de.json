@@ -2767,6 +2767,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Zeitpunkt des Zurücksetzens unbekannt."
+      },
+      "botFile": {
+        "agent": "Der Agent",
+        "yesterday": "Gestern, {{time}}",
+        "edited": "Bearbeitet · {{time}}",
+        "editedByYou": "Von dir bearbeitet · {{time}}",
+        "editedBy": "Von {{name}} bearbeitet · {{time}}",
+        "lineUnknown": "„{{file}}“ wurde bearbeitet · {{time}}",
+        "lineYou": "Du hast „{{file}}“ bearbeitet · {{time}}",
+        "lineOther": "{{name}} hat „{{file}}“ bearbeitet · {{time}}",
+        "unknownWriter": "Anderswo geändert",
+        "you": "Du",
+        "sentBy": "Von {{name}} gesendet · {{time}}",
+        "sentAt": "Gesendet · {{time}}",
+        "original": "Original",
+        "current": "Aktuelle Version"
       }
     },
     "hostOfflineBanner": {
@@ -3370,6 +3386,29 @@
       "desktop": "Computer {{version}}",
       "desktopUnknown": "Computerversion unbekannt",
       "pageBuild": "Seite {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "Versionen vergleichen",
+      "compareLegend": "− neueste im Chat · + deine",
+      "saving": "Wird gespeichert…",
+      "notSaved": "Nicht gespeichert",
+      "merged": "Mit den Änderungen von {{name}} zusammengeführt",
+      "saved": "Gesichert",
+      "useLatest": "Neueste verwenden",
+      "useMine": "Meine verwenden",
+      "retry": "Erneut versuchen",
+      "compare": "Vergleichen",
+      "restoreFile": "Datei wiederherstellen",
+      "notKept": "Deine Version konnte nicht aufbewahrt werden, daher wurde nichts geändert. Versuche es noch einmal.",
+      "offline": "Keine Verbindung. Deine Änderungen bleiben auf diesem Telefon und werden gespeichert, sobald du wieder verbunden bist.",
+      "deleted": "Die Datei in diesem Chat wurde gelöscht. Deine Änderungen sind noch da.",
+      "conflict": "{{name}} hat diese Datei auch bearbeitet, und einige Änderungen überschneiden sich mit deinen.",
+      "conflictUnknown": "Diese Datei wurde anderswo geändert, und einige Änderungen überschneiden sich mit deinen.",
+      "failedDisk": "Speichern nicht möglich: Der Datenträger ist voll.",
+      "failedAccess": "Speichern nicht möglich: keine Schreibberechtigung.",
+      "failed": "Speichern nicht möglich.",
+      "updateHost": "Aktualisiere APIMes Studio auf „{{computer}}“, um hier zu bearbeiten.",
+      "thatComputer": "der Computer des Chats"
     }
   },
   "home": {

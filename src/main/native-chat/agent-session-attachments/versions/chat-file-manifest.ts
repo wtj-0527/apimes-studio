@@ -2,13 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { open, readFile, readdir, rename, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
-import { lazyZodSchema } from '../../../../shared/schema/lazy-zod-schema'
-import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
-import { renameFileWithWindowsRetryAsync } from '../../../../shared/file-write/windows-retry-file-operations'
-import {
-  parseChatFileWriter,
-  type ChatFileWriter
-} from '../../../../shared/chat-files/chat-file-edit'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
+import { parseChatFileWriter, type ChatFileWriter } from '#shared/chat-files/chat-file-edit'
 import { AGENT_SESSION_ATTACHMENT_PART_FILE } from '../agent-session-attachment-references'
 
 const MANIFEST = 'manifest.json'
@@ -44,14 +41,16 @@ export type ChatFileManifest = {
   pending?: KeptVersion | undefined
 }
 
-const writerSchema = z.unknown().transform((value, ctx): ChatFileWriter => {
-  const by = parseChatFileWriter(value)
-  if (!by) {
-    ctx.addIssue({ code: 'custom', message: 'Unknown writer' })
-    return z.NEVER
-  }
-  return by
-})
+const writerSchema = lazyZodSchema(() =>
+  z.unknown().transform((value, ctx): ChatFileWriter => {
+    const by = parseChatFileWriter(value)
+    if (!by) {
+      ctx.addIssue({ code: 'custom', message: 'Unknown writer' })
+      return z.NEVER
+    }
+    return by
+  })
+)
 const ManifestSchema = lazyZodSchema(() => {
   const version = z.object({
     revision: z.number().int().nonnegative(),

@@ -2841,6 +2841,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Hora de restablecimiento desconocida."
+      },
+      "botFile": {
+        "agent": "El agente",
+        "yesterday": "Ayer, {{time}}",
+        "edited": "Editado · {{time}}",
+        "editedByYou": "Editado por ti · {{time}}",
+        "editedBy": "Editado por {{name}} · {{time}}",
+        "lineUnknown": "Se editó «{{file}}» · {{time}}",
+        "lineYou": "Editaste «{{file}}» · {{time}}",
+        "lineOther": "{{name}} editó «{{file}}» · {{time}}",
+        "unknownWriter": "Cambiado en otro lugar",
+        "you": "Tú",
+        "sentBy": "Enviado por {{name}} · {{time}}",
+        "sentAt": "Enviado · {{time}}",
+        "original": "Original",
+        "current": "Versión actual"
       }
     },
     "hostOfflineBanner": {
@@ -3450,6 +3466,29 @@
       "desktop": "Equipo {{version}}",
       "desktopUnknown": "Versión del equipo desconocida",
       "pageBuild": "Página {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "Comparar versiones",
+      "compareLegend": "− la última del chat · + la tuya",
+      "saving": "Guardando…",
+      "notSaved": "Sin guardar",
+      "merged": "Combinado con los cambios de {{name}}",
+      "saved": "Guardado",
+      "useLatest": "Usar la última",
+      "useMine": "Usar la mía",
+      "retry": "Reintentar",
+      "compare": "Comparar",
+      "restoreFile": "Restaurar archivo",
+      "notKept": "No se pudo conservar tu versión, así que no se cambió nada. Inténtalo de nuevo.",
+      "offline": "Sin conexión. Tus cambios se guardan en este teléfono y se enviarán al volver a conectarte.",
+      "deleted": "Se eliminó el archivo de este chat. Tus cambios siguen aquí.",
+      "conflict": "{{name}} también editó este archivo y algunos cambios coinciden con los tuyos.",
+      "conflictUnknown": "Este archivo se cambió en otro lugar y algunos cambios coinciden con los tuyos.",
+      "failedDisk": "No se pudo guardar: el disco está lleno.",
+      "failedAccess": "No se pudo guardar: no hay permiso de escritura.",
+      "failed": "No se pudo guardar.",
+      "updateHost": "Actualiza APIMes Studio en «{{computer}}» para editar aquí.",
+      "thatComputer": "el ordenador del chat"
     }
   },
   "home": {

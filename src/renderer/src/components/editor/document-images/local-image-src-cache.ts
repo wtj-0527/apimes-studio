@@ -192,7 +192,7 @@ export function subscribeToLocalImageCacheInvalidation(listener: () => void): ()
   return () => cacheListeners.delete(listener)
 }
 
-/** Committed chat attachments never change, so a re-read on focus would only download them again. */
+/** A chat says when its attachment changes (`rereadEditedChatImage`), so a re-read on focus would only download them again. */
 export function isImmutableLocalImageCacheKey(key: string): boolean {
   return isCommittedAgentSessionAttachmentPath(localImageCacheKeyPath(key))
 }
@@ -262,6 +262,19 @@ function rereadChangedImages(keys: Set<string>): void {
       }
     }
   }
+}
+
+/** A chat's own image is never watched; its chat says when it has a new version. */
+export function rereadEditedChatImage(path: string): void {
+  rereadChangedImages(
+    new Set(
+      [
+        ...blobUrlCache.keys(),
+        ...inFlightBlobUrlLoads.keys(),
+        ...listLocalImageCacheKeysWithListeners()
+      ].filter((key) => localImageCacheKeyPath(key) === path)
+    )
+  )
 }
 
 /** Rereads only the matching images: a build writing one image must not wake every other one. */

@@ -2291,6 +2291,22 @@
         "all": "All",
         "count_one": "{{count}} run",
         "count_other": "{{count}} runs"
+      },
+      "botFile": {
+        "agent": "The agent",
+        "yesterday": "Yesterday {{time}}",
+        "edited": "Edited · {{time}}",
+        "editedByYou": "Edited by you · {{time}}",
+        "editedBy": "Edited by {{name}} · {{time}}",
+        "lineUnknown": "“{{file}}” was edited · {{time}}",
+        "lineYou": "You edited “{{file}}” · {{time}}",
+        "lineOther": "{{name}} edited “{{file}}” · {{time}}",
+        "unknownWriter": "Changed elsewhere",
+        "you": "You",
+        "sentBy": "Sent by {{name}} · {{time}}",
+        "sentAt": "Sent · {{time}}",
+        "original": "Original",
+        "current": "Current version"
       }
     },
     "hostOfflineBanner": {
@@ -3092,6 +3108,29 @@
       "desktop": "Computer {{version}}",
       "desktopUnknown": "Computer version unknown",
       "pageBuild": "Page {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "Compare versions",
+      "compareLegend": "− latest in the chat · + yours",
+      "saving": "Saving…",
+      "notSaved": "Not saved",
+      "merged": "Merged with {{name}}’s changes",
+      "saved": "Saved",
+      "useLatest": "Use latest",
+      "useMine": "Use mine",
+      "retry": "Try again",
+      "compare": "Compare",
+      "restoreFile": "Restore file",
+      "notKept": "Your version couldn’t be kept, so nothing changed. Try again.",
+      "offline": "You’re offline. Your changes are kept on this phone and will save when you reconnect.",
+      "deleted": "The file in this chat was deleted. Your changes are still here.",
+      "conflict": "{{name}} also edited this file, and some changes overlap with yours.",
+      "conflictUnknown": "This file was changed elsewhere, and some changes overlap with yours.",
+      "failedDisk": "Couldn’t save: the disk is full.",
+      "failedAccess": "Couldn’t save: no permission to write.",
+      "failed": "Couldn’t save.",
+      "updateHost": "Update APIMes Studio on “{{computer}}” to edit here.",
+      "thatComputer": "the chat’s computer"
     }
   },
   "session": {

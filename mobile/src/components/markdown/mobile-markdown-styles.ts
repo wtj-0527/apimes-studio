@@ -228,6 +228,8 @@ export const stylesSheet = themedStyleSheet((colors) => ({
   },
   // A bullet's column holds its own space before the words.
   listItemBullet: { gap: 0 },
+  // With one line of words, a task that can be tapped fills a 44 pt row.
+  listItemToggle: { minHeight: 44, paddingVertical: 8 },
   listItemRtl: { flexDirection: 'row-reverse' },
   // An ordered item's number, right-aligned in its column (listNumberColumn).
   listMarker: {
@@ -247,6 +249,7 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     gap: spacing.xs
   },
   taskMarker: { minWidth: 22, justifyContent: 'center' },
+  taskToggle: { alignItems: 'center', justifyContent: 'center' },
   listText: {
     fontSize: 13,
     lineHeight: 21,

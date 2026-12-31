@@ -2760,6 +2760,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "リセット時刻は不明です。"
+      },
+      "botFile": {
+        "agent": "Agent",
+        "yesterday": "昨日 {{time}}",
+        "edited": "編集済み · {{time}}",
+        "editedByYou": "自分が編集 · {{time}}",
+        "editedBy": "{{name}} が編集 · {{time}}",
+        "lineUnknown": "「{{file}}」が編集されました · {{time}}",
+        "lineYou": "「{{file}}」を編集しました · {{time}}",
+        "lineOther": "{{name}} が「{{file}}」を編集しました · {{time}}",
+        "unknownWriter": "別の場所で変更",
+        "you": "自分",
+        "sentBy": "{{name}} が送信 · {{time}}",
+        "sentAt": "送信 · {{time}}",
+        "original": "元のバージョン",
+        "current": "現在のバージョン"
       }
     },
     "hostOfflineBanner": {
@@ -3363,6 +3379,29 @@
       "desktop": "コンピューター {{version}}",
       "desktopUnknown": "コンピューターのバージョン不明",
       "pageBuild": "ページ {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "バージョンを比較",
+      "compareLegend": "− チャットの最新版 · + あなたの版",
+      "saving": "保存中…",
+      "notSaved": "未保存",
+      "merged": "{{name}} の変更を統合しました",
+      "saved": "保存済み",
+      "useLatest": "最新版を使う",
+      "useMine": "自分の版を使う",
+      "retry": "再試行",
+      "compare": "比較",
+      "restoreFile": "ファイルを復元",
+      "notKept": "あなたの版を保管できなかったため、何も変更していません。もう一度お試しください。",
+      "offline": "接続が切れました。変更はこのスマートフォンに残っており、再接続後に保存されます。",
+      "deleted": "このチャットのファイルは削除されました。あなたの変更は残っています。",
+      "conflict": "{{name}} もこのファイルを編集し、一部の変更が重なっています。",
+      "conflictUnknown": "このファイルは別の場所で変更され、一部があなたの変更と重なっています。",
+      "failedDisk": "保存できませんでした。ディスクの空き容量が不足しています。",
+      "failedAccess": "保存できませんでした。書き込み権限がありません。",
+      "failed": "保存できませんでした。",
+      "updateHost": "ここで編集するには、「{{computer}}」の APIMes Studio を更新してください。",
+      "thatComputer": "チャットのあるパソコン"
     }
   },
   "home": {

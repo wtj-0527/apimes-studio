@@ -67,7 +67,7 @@ export function MobileFilePreviewConflictBar(props: {
 }
 
 /** The computer whose disk moved on: a server workspace's server, else the paired host; null when unnamed. */
-function useConflictComputerName(hostId: string): string | null {
+export function useConflictComputerName(hostId: string): string | null {
   const serverName = useContext(WorkspaceServerContext)?.name?.trim()
   const profile = useHostProfile(hostId)
   const display = useHostDisplay(profile)

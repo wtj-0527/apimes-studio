@@ -24,10 +24,7 @@ import {
   recordSelfWrite,
   SELF_WRITE_REMOTE_TTL_MS
 } from '@/lib/editor/external-changes/editor-self-write-registry'
-import {
-  getDiskBaselineSignature,
-  getWrittenContentDiskSignature
-} from '../../../../../../shared/file-write/disk-baseline-signature'
+import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
 import {
   settleEditorRecordAfterWrite,
   setModelExternalMutation,
@@ -49,9 +46,13 @@ import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slo
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
-import { isChatStoreFileNow, savesIntoChatNow } from '@/lib/files/access/chat-store-file'
-import { noteChatFileSaveError } from '@/lib/files/access/chat-file-save-status'
-import { writeToChatFile } from '../chat-files/chat-file-save'
+import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
+import {
+  editsGoIntoChat,
+  showMergedChatText,
+  writeTextToChatFile,
+  writeToChatFile
+} from '../chat-files/chat-file-save'
 import { canClientOsOpenWorkspaceFile } from '@/runtime/files/workspace-file-host-routing'
 import { saveChatOriginalCopy } from '../originals/chat-original-copy'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
@@ -139,12 +140,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       liveFile,
       canClientOsOpenWorkspaceFile(fileContext)
     )
-    const intoChat =
-      inChatStore &&
-      (await savesIntoChatNow(liveFile).catch((error: unknown) => {
-        noteChatFileSaveError(liveFile, error)
-        throw error
-      }))
+    const intoChat = inChatStore && (await editsGoIntoChat(liveFile))
     const keepsOriginal = inChatStore && !intoChat
     if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
       return 'failed'
@@ -167,15 +163,15 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         trigger,
         discarded,
         assertWriterCurrent,
-        keepsOriginal
-          ? async (bytes) => {
+        inChatStore
+          ? async (bytes, sha256) => {
+              if (intoChat) {
+                return writeToChatFile(liveFile, bytes, { sha256 }, trigger, assertStillWanted)
+              }
               await saveChatOriginalCopy(liveFile, fileContext, bytes)
               return { ok: true }
             }
-          : intoChat
-            ? (bytes, sha256) =>
-                writeToChatFile(liveFile, bytes, { sha256 }, trigger, assertStillWanted)
-            : undefined
+          : undefined
       )
     }
     // A copy replaces nothing of the original's, and the chat's host checks its own file.
@@ -216,11 +212,9 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         await saveChatOriginalCopy(liveFile, fileContext, contentToSave)
         writeResult = { ok: true }
       } else if (intoChat) {
-        const signature = liveFile.lastKnownDiskSignature
-        const written = await writeToChatFile(
+        const written = await writeTextToChatFile(
           liveFile,
-          new TextEncoder().encode(contentToSave),
-          signature === undefined ? undefined : { signature },
+          contentToSave,
           trigger,
           assertStillWanted
         )
@@ -256,24 +250,11 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       )
     }
 
-    if (merged !== undefined && merged !== contentToSave) {
-      const now = store.getState()
-      const typedOn =
-        (now.editorDrafts[fileId] ?? contentToSave) !== contentToSave ||
-        hasPendingEditorBufferChange(now, fileId)
-      if (typedOn) {
-        // The newer text never saw the merge; the chat's host merges it in turn from what was sent.
-        now.setLastKnownDiskSignature(fileId, getWrittenContentDiskSignature(contentToSave))
+    if (merged !== undefined) {
+      if (!showMergedChatText(store.getState(), liveFile, contentToSave, merged)) {
         return 'written'
       }
       contentToSave = merged
-      recordSelfWrite(
-        liveFile.filePath,
-        merged,
-        liveFile.runtimeEnvironmentId,
-        SELF_WRITE_REMOTE_TTL_MS
-      )
-      now.setEditorDraft(fileId, merged)
     }
     if (writeResult.unchanged) {
       clearSelfWrite(liveFile.filePath, liveFile.runtimeEnvironmentId)

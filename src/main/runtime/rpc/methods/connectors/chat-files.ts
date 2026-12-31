@@ -1,6 +1,6 @@
 import { stat } from 'node:fs/promises'
-import { mediaFileKind } from '../../../../../shared/file-preview/media-mime-types'
-import { isAgentInlineImagePath } from '../../../../../shared/native-chat/input/composer/agent-inline-image-types'
+import { mediaFileKind } from '#shared/file-preview/media-mime-types'
+import { isAgentInlineImagePath } from '#shared/native-chat/input/composer/agent-inline-image-types'
 import type { AgentSessionAttachmentStore } from '../../../../native-chat/agent-session-attachments/agent-session-attachment-store'
 import { startBotFile } from '../../../../bots/start-bot-file'
 import { defineMethod } from '../../core'

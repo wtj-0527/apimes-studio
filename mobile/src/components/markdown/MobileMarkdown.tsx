@@ -11,7 +11,8 @@ import { chatStylesSheet, type MarkdownRamp } from './mobile-markdown-chat-ramp'
 import {
   renderBlocks,
   type MarkdownBlockContext,
-  type MarkdownImageRender
+  type MarkdownImageRender,
+  type MarkdownTaskToggle
 } from './blocks/mobile-markdown-blocks'
 import { MarkdownText } from './mobile-markdown-text'
 import { MobileMarkdownRemoteImage } from './blocks/MobileMarkdownRemoteImage'
@@ -74,6 +75,8 @@ type Props = {
   slackMentions?: boolean
   /** The scroll view the text is drawn in: in-page links (`#install`) scroll it to their heading. */
   scrollView?: RefObject<ScrollViewInstance | null>
+  /** A document that can be edited: what a tap on the task at a line of `content` does. */
+  taskToggle?: MarkdownTaskToggle | undefined
 }
 
 /** Opt-in auto-loading for GitHub PR/issue text surfaces. */
@@ -119,7 +122,8 @@ function MobileMarkdownContent({
   chatMath = false,
   tone: toneName = 'default',
   slackMentions = false,
-  scrollView
+  scrollView,
+  taskToggle
 }: Props) {
   const styles = useThemedStyles(ramp === 'chat' ? chatStylesSheet : stylesSheet)
   const tones = useThemedStyles(markdownTonesSheet)
@@ -199,6 +203,7 @@ function MobileMarkdownContent({
     renderVisual,
     renderImage: renderImage ?? (autoLoadRemoteImages ? renderRemoteImage : renderGatedRemoteImage),
     documentImages,
+    ...(taskToggle ? { taskToggle } : {}),
     mermaidOccurrences: new Map(),
     ...anchors
   }

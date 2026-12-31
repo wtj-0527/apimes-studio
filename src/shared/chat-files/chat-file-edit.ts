@@ -34,23 +34,23 @@ export type ChatFileSaveResult =
   | { status: 'missing' }
   | { status: 'not-utf8' }
 
-const text = z.string().max(512)
+const text = () => z.string().max(512)
 const WriterSchema = lazyZodSchema(() =>
   z.union([
     z.object({ by: z.enum(['host', 'sent', 'outside']), owner: ownerSchema() }),
     z.object({
       by: z.literal('device'),
-      deviceId: text,
-      account: text.optional(),
-      accountId: text.optional(),
+      deviceId: text(),
+      account: text().optional(),
+      accountId: text().optional(),
       own: z.boolean().optional(),
-      computer: text.optional(),
-      phone: text.optional(),
+      computer: text().optional(),
+      phone: text().optional(),
       owner: ownerSchema()
     }),
     z.object({
       by: z.literal('agent'),
-      deviceId: text.optional(),
+      deviceId: text().optional(),
       own: z.boolean().optional()
     })
   ])
@@ -59,10 +59,10 @@ const WriterSchema = lazyZodSchema(() =>
 function ownerSchema() {
   return z
     .object({
-      accountId: text,
-      name: text.optional(),
-      computer: text.optional(),
-      phone: text.optional()
+      accountId: text(),
+      name: text().optional(),
+      computer: text().optional(),
+      phone: text().optional()
     })
     .optional()
 }

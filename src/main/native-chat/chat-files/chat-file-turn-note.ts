@@ -2,11 +2,11 @@
 import { createPatch } from 'diff'
 import { isUtf8 } from 'node:buffer'
 import { basename } from 'node:path'
-import type { ChatFileVersion, ChatFileWriter } from '../../../shared/chat-files/chat-file-edit'
-import type { BotAgent } from '../../../shared/bot-types'
-import { isBinaryBuffer } from '../../../shared/file-preview/binary-buffer'
-import { fenceQuotedText, inlineUntrusted, quotedFor } from '../../../shared/quoted-text-fence'
-import { sliceAtCodeUnitLimit } from '../../../shared/text/surrogate-safe-text-slice'
+import type { ChatFileVersion, ChatFileWriter } from '#shared/chat-files/chat-file-edit'
+import type { BotAgent } from '#shared/bot-types'
+import { isBinaryBuffer } from '#shared/file-preview/binary-buffer'
+import { fenceQuotedText, inlineUntrusted, quotedFor } from '#shared/quoted-text-fence'
+import { sliceAtCodeUnitLimit } from '#shared/text/surrogate-safe-text-slice'
 import type { AgentSessionAttachmentStore } from '../agent-session-attachments/agent-session-attachment-store'
 import type { StructuredAgentSessionTurnContext } from '../agent-session-wire/structured-agent-session-turn-context'
 
@@ -107,12 +107,12 @@ export function withChatFileTurnNotes(
       void editedIn(sessionId)
         .then((paths) =>
           Promise.all(
-            paths.map((path) =>
-              sources
+            paths.map(async (path) => {
+              await sources
                 .store()
                 ?.versions.observe(path)
                 .catch(() => {})
-            )
+            })
           )
         )
         .catch(() => {})

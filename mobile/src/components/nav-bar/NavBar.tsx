@@ -287,10 +287,21 @@ export function NavBarTitleButton({
 }
 
 /** Subtitle text for a custom subtitle row, e.g. beside a connection dot. */
-export function NavBarSubtitleText({ children }: { children: ReactNode }) {
+export function NavBarSubtitleText({
+  children,
+  live = false
+}: {
+  children: ReactNode
+  /** Screen readers say each change. */
+  live?: boolean
+}) {
   const styles = useThemedStyles(stylesSheet)
   return (
-    <Text style={styles.subtitle} numberOfLines={1}>
+    <Text
+      style={styles.subtitle}
+      numberOfLines={1}
+      accessibilityLiveRegion={live ? 'polite' : undefined}
+    >
       {children}
     </Text>
   )
@@ -402,7 +413,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    minWidth: 0
+    minWidth: 0,
+    maxWidth: '100%'
   },
   // A blank subtitle (a host name still loading) keeps its line, so the title never jumps when it arrives.
   subtitle: {

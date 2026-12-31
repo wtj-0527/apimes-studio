@@ -79,7 +79,7 @@ function ChatFileMoreMenu({
             <Button
               variant={variant}
               size="icon-toolbar"
-              className="shrink-0 aria-expanded:text-foreground"
+              className="shrink-0"
               aria-label={`${more}: ${name}`}
             >
               <Ellipsis className="size-4" />

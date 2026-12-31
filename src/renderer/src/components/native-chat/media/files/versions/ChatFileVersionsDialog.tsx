@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -29,8 +30,7 @@ type Listed =
   | { status: 'ready'; versions: ChatFileVersion[] }
   | { status: 'failed'; reason: string }
 
-const reasonOf = (error: unknown): string =>
-  formatAttachmentPreviewError(error instanceof Error ? error.message : String(error))
+const reasonOf = (error: unknown): string => formatAttachmentPreviewError(errorMessage(error))
 
 /** Every text the chat's file has held, to look at or put back. */
 export function ChatFileVersionsDialog({

@@ -110,8 +110,8 @@ export function NativeChatInlineAudio({
       />
       <div className="flex min-w-0 items-center gap-2.5">
         <Button
-          size="icon-sm"
-          className="shrink-0 rounded-full"
+          size="icon-round"
+          className="shrink-0"
           disabled={waiting}
           aria-label={`${label}: ${name}`}
           onClick={toggle}

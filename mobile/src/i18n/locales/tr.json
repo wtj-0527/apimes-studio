@@ -2581,6 +2581,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Sınırın ne zaman sıfırlanacağı bilinmiyor."
+      },
+      "botFile": {
+        "agent": "Ajan",
+        "yesterday": "Dün {{time}}",
+        "edited": "Düzenlendi · {{time}}",
+        "editedByYou": "Siz düzenlediniz · {{time}}",
+        "editedBy": "{{name}} düzenledi · {{time}}",
+        "lineUnknown": "“{{file}}” düzenlendi · {{time}}",
+        "lineYou": "“{{file}}” dosyasını düzenlediniz · {{time}}",
+        "lineOther": "{{name}}, “{{file}}” dosyasını düzenledi · {{time}}",
+        "unknownWriter": "Başka yerde değiştirildi",
+        "you": "Siz",
+        "sentBy": "{{name}} gönderdi · {{time}}",
+        "sentAt": "Gönderildi · {{time}}",
+        "original": "Özgün sürüm",
+        "current": "Geçerli sürüm"
       }
     },
     "pullDownMenu": {
@@ -3208,6 +3224,29 @@
       "desktop": "Bilgisayar {{version}}",
       "desktopUnknown": "Bilgisayar sürümü bilinmiyor",
       "pageBuild": "Sayfa {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "Sürümleri karşılaştır",
+      "compareLegend": "− sohbetteki en son · + sizinki",
+      "saving": "Kaydediliyor…",
+      "notSaved": "Kaydedilmedi",
+      "merged": "{{name}} tarafından yapılan değişikliklerle birleştirildi",
+      "saved": "Kaydedildi",
+      "useLatest": "En yenisini kullan",
+      "useMine": "Benimkini kullan",
+      "retry": "Yeniden dene",
+      "compare": "Karşılaştır",
+      "restoreFile": "Dosyayı geri yükle",
+      "notKept": "Sürümünüz saklanamadığı için hiçbir şey değişmedi. Yeniden deneyin.",
+      "offline": "Bağlantı kesildi. Değişiklikleriniz bu telefonda duruyor ve yeniden bağlanınca kaydedilecek.",
+      "deleted": "Bu sohbetteki dosya silindi. Değişiklikleriniz hâlâ burada.",
+      "conflict": "{{name}} de bu dosyayı düzenledi ve bazı değişiklikler sizinkilerle çakışıyor.",
+      "conflictUnknown": "Bu dosya başka bir yerde değiştirildi ve bazı değişiklikler sizinkilerle çakışıyor.",
+      "failedDisk": "Kaydedilemedi: Disk dolu.",
+      "failedAccess": "Kaydedilemedi: Yazma izni yok.",
+      "failed": "Kaydedilemedi.",
+      "updateHost": "Burada düzenlemek için “{{computer}}” üzerindeki APIMes Studio’yu güncelleyin.",
+      "thatComputer": "sohbetin bilgisayarı"
     }
   },
   "home": {

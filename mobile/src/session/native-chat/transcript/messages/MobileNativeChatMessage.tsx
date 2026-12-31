@@ -348,7 +348,7 @@ function MobileNativeChatMessageImpl({
                       return pictures
                         ? pictures.length > 0 && (
                             <MobileBotImages
-                              key={index}
+                              key={pictures.join('\n')}
                               paths={pictures}
                               {...{ fontScale, onLongPress }}
                             />

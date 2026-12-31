@@ -2755,6 +2755,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "초기화 시각을 알 수 없습니다."
+      },
+      "botFile": {
+        "agent": "에이전트",
+        "yesterday": "어제 {{time}}",
+        "edited": "편집됨 · {{time}}",
+        "editedByYou": "내가 편집함 · {{time}}",
+        "editedBy": "{{name}} 님이 편집함 · {{time}}",
+        "lineUnknown": "“{{file}}” 파일이 편집되었습니다 · {{time}}",
+        "lineYou": "“{{file}}” 파일을 편집했습니다 · {{time}}",
+        "lineOther": "{{name}} 님이 “{{file}}” 파일을 편집했습니다 · {{time}}",
+        "unknownWriter": "다른 곳에서 변경됨",
+        "you": "나",
+        "sentBy": "{{name}} 님이 보냄 · {{time}}",
+        "sentAt": "보냄 · {{time}}",
+        "original": "원본",
+        "current": "현재 버전"
       }
     },
     "hostOfflineBanner": {
@@ -3363,6 +3379,29 @@
       "desktop": "컴퓨터 {{version}}",
       "desktopUnknown": "컴퓨터 버전 알 수 없음",
       "pageBuild": "페이지 {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "버전 비교",
+      "compareLegend": "− 채팅의 최신 버전 · + 내 버전",
+      "saving": "저장 중…",
+      "notSaved": "저장되지 않음",
+      "merged": "{{name}} 님의 변경 사항과 병합됨",
+      "saved": "저장됨",
+      "useLatest": "최신 버전 사용",
+      "useMine": "내 버전 사용",
+      "retry": "다시 시도",
+      "compare": "비교",
+      "restoreFile": "파일 복원",
+      "notKept": "내 버전을 보관할 수 없어 아무것도 변경하지 않았습니다. 다시 시도하세요.",
+      "offline": "연결이 끊겼습니다. 변경 사항은 이 휴대폰에 보관되며 다시 연결되면 저장됩니다.",
+      "deleted": "이 채팅의 파일이 삭제되었습니다. 내 변경 사항은 남아 있습니다.",
+      "conflict": "{{name}} 님도 이 파일을 편집했으며 일부 변경 사항이 내 변경 사항과 겹칩니다.",
+      "conflictUnknown": "이 파일이 다른 곳에서 변경되었으며 일부 변경 사항이 내 변경 사항과 겹칩니다.",
+      "failedDisk": "저장할 수 없습니다. 디스크가 가득 찼습니다.",
+      "failedAccess": "저장할 수 없습니다. 쓰기 권한이 없습니다.",
+      "failed": "저장할 수 없습니다.",
+      "updateHost": "여기에서 편집하려면 “{{computer}}”의 APIMes Studio를 업데이트하세요.",
+      "thatComputer": "채팅이 있는 컴퓨터"
     }
   },
   "home": {

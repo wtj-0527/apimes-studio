@@ -1,12 +1,16 @@
 import type { List, ListItem } from 'mdast'
 import { Square, SquareCheck } from '../../icons/app-icons'
-import { Text, useWindowDimensions, View } from 'react-native'
+import { Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import type { MarkdownStyles } from '../mobile-markdown-styles'
 import type { MarkdownBlockContext } from './mobile-markdown-blocks'
 import { listNumberColumn } from './mobile-markdown-list-item-direction'
+import { plainText } from '../parsing/mobile-markdown-plain-text'
+import { pressedStyle } from '../../../theme/mobile-theme'
 import { fadeInRef } from '../parsing/mobile-markdown-fade-in'
 import { mobileMarkdownStartsInFade } from '../parsing/mobile-markdown-word-fade'
+
+const TOGGLE_TARGET = 44
 
 /** What leads a list item: its typed number, a drawn bullet, or a GitHub task's read-only box. */
 export function MobileMarkdownListMarker({
@@ -16,7 +20,8 @@ export function MobileMarkdownListMarker({
   numberDigits,
   level,
   rtl,
-  ctx
+  ctx,
+  onToggle
 }: {
   list: List
   item: ListItem
@@ -28,6 +33,8 @@ export function MobileMarkdownListMarker({
   rtl: boolean
   /** The list's ramp, tone and scale. */
   ctx: MarkdownBlockContext
+  /** Ticks or unticks a task; without it the box only shows. */
+  onToggle?: (() => void) | undefined
 }): React.JSX.Element {
   const colors = useMobileColors()
   // A new item's marker fades in with its first words, so it never shows on its own.
@@ -38,6 +45,36 @@ export function MobileMarkdownListMarker({
   const lineHeight = styles.listText.lineHeight * textScale * lineSpacing * systemScale
   if (item.checked != null) {
     const markerSize = styles.markerIcon.width * textScale * systemScale
+    const box = item.checked ? (
+      <SquareCheck size={markerSize} color={colors.accentBlue} strokeWidth={2} />
+    ) : (
+      <Square size={markerSize} color={colors.textSecondary} strokeWidth={2} />
+    )
+    if (onToggle) {
+      // Negative margins give a 44 pt target without moving the words.
+      const reachX = (TOGGLE_TARGET - 22) / 2
+      const reachY = (TOGGLE_TARGET - lineHeight) / 2
+      return (
+        <Pressable
+          role="checkbox"
+          aria-checked={Boolean(item.checked)}
+          aria-label={plainText(item).trim().split('\n')[0]}
+          onPress={onToggle}
+          style={({ pressed }) => [
+            styles.taskToggle,
+            {
+              width: TOGGLE_TARGET,
+              height: TOGGLE_TARGET,
+              marginHorizontal: -reachX,
+              marginVertical: -reachY
+            },
+            pressed && pressedStyle
+          ]}
+        >
+          {box}
+        </Pressable>
+      )
+    }
     return (
       // A GitHub task's read-only box, centred on the item's first line.
       <View
@@ -50,11 +87,7 @@ export function MobileMarkdownListMarker({
         aria-disabled
         style={[styles.taskMarker, { height: lineHeight }]}
       >
-        {item.checked ? (
-          <SquareCheck size={markerSize} color={colors.accentBlue} strokeWidth={2} />
-        ) : (
-          <Square size={markerSize} color={colors.textSecondary} strokeWidth={2} />
-        )}
+        {box}
       </View>
     )
   }

@@ -1,5 +1,6 @@
 // Who last changed each of a chat's files, for its cards, and the tabs showing one to read it again.
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
+import { rereadEditedChatImage } from '@/components/editor/document-images/local-image-src-cache'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
 import { useAppStore } from '@/store/index'
@@ -70,6 +71,7 @@ function showNewVersions(
       continue
     }
     shown.set(key, revision)
+    rereadEditedChatImage(path)
     for (const file of useAppStore.getState().openFiles) {
       if (
         file.filePath === path &&

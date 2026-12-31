@@ -21,6 +21,7 @@ const history = (language: 'en' | 'zh'): ComponentFixture =>
   defineFixture({
     width: 560,
     setup: () => {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the dialog here only lists versions.
       window.api.runtime.call = (async () => ({
         id: 'versions',
         ok: true,

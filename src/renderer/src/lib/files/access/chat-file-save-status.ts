@@ -1,4 +1,5 @@
 // Where each open chat file's edits stand, for its header, its notice bar and autosave.
+import { errorMessage } from '#shared/errors/error-message'
 import { useSyncExternalStore } from 'react'
 import type { ChatFileWriter } from '#shared/chat-files/chat-file-edit'
 import { createListenerSet } from '#shared/collections/listener-set'
@@ -45,7 +46,7 @@ export function setChatFileSaveStatus(file: StatusFile, status: ChatFileSaveStat
 
 /** Notes why a save threw; answers when autosave may try again. */
 export function noteChatFileSaveError(file: StatusFile, error: unknown): void {
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   const offline =
     /offline|disconnect|not connected|timed? ?out|connection (closed|lost|changed)|unavailable|unreachable|ECONN|closed before/i.test(
       message

@@ -4,9 +4,9 @@ import {
   CHAT_FILE_EDIT_FRAME_KIND,
   type ChatFileEdit,
   type ChatFileWriter
-} from '../../../shared/chat-files/chat-file-edit'
-import type { AgentJournalPlainStatusItem } from '../../../shared/agent-session/journal/agent-session-journal-types'
-import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '../../../shared/agent-session/journal/agent-session-turn-notice'
+} from '#shared/chat-files/chat-file-edit'
+import type { AgentJournalPlainStatusItem } from '#shared/agent-session/journal/agent-session-journal-types'
+import { AGENT_SESSION_TURN_NOTICE_PRESENTATION } from '#shared/agent-session/journal/agent-session-turn-notice'
 import type { AgentSessionAttachmentStore } from '../agent-session-attachments/agent-session-attachment-store'
 import type { ChatFileChange } from '../agent-session-attachments/versions/chat-file-versions'
 import { journalPayload } from '../agent-session-journal/item-lifecycle/journal-payload-bounds'

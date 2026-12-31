@@ -21,7 +21,7 @@ import {
   createChatFileCleanup,
   type ChatFileCleanup
 } from '../../../native-chat/chat-files/chat-file-cleanup'
-import { isBotAgent } from '../../../../shared/bot-types'
+import { isBotAgent } from '#shared/bot-types'
 import { withChatFileTurnNotes } from '../../../native-chat/chat-files/chat-file-turn-note'
 import { writeChatFileEditRows } from '../../../native-chat/chat-files/chat-file-edit-rows'
 import { getAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
@@ -47,7 +47,7 @@ import { createStructuredAgentSessionLifecycleDelivery } from '../lifecycle/stru
 import { createStructuredAgentSessionDispatchFollowUps } from '../lifecycle/structured-agent-session-dispatch-followups'
 import type { CatalogOwner } from '../model-catalog/structured-agent-model-catalog-wiring'
 import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
-import type { AgentJournalPlainStatusItem } from '../../../../shared/agent-session/journal/agent-session-journal-types'
+import type { AgentJournalPlainStatusItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { observePRWatchCommittedRows } from '../lifecycle/pr-watch-runtime'
 import { wslMovedChatCheckpointFolder } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'

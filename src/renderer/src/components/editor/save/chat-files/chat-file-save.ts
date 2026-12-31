@@ -1,6 +1,13 @@
 // Writes an editor tab's edits into the chat's own file, never over a version the tab hasn't seen.
 import { saveChatFile } from '@/runtime/files/chat-files/chat-file-client'
-import { chatFileTarget } from '@/lib/files/access/chat-store-file'
+import { chatFileTarget, savesIntoChatNow } from '@/lib/files/access/chat-store-file'
+import {
+  recordSelfWrite,
+  SELF_WRITE_REMOTE_TTL_MS
+} from '@/lib/editor/external-changes/editor-self-write-registry'
+import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
+import { hasPendingEditorBufferChange } from '@/store/slices/editor/buffers/editor-pending-flush'
+import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { ChatFileBase } from '#shared/chat-files/chat-file-edit'
 import type { FileWriteResult } from '#shared/file-write/file-write-disk-precondition'
@@ -60,4 +67,49 @@ export async function writeToChatFile(
     noteChatFileSaveError(file, error)
     throw error
   }
+}
+
+/** Whether its computer takes this tab's edits; one that can't be reached is said on the tab. */
+export const editsGoIntoChat = (file: OpenFile): Promise<boolean> =>
+  savesIntoChatNow(file).catch((error: unknown) => {
+    noteChatFileSaveError(file, error)
+    throw error
+  })
+
+/** `merged` only where it is not `text` itself. */
+export async function writeTextToChatFile(
+  file: OpenFile,
+  text: string,
+  trigger: EditorSaveTrigger,
+  beforeSend: () => void
+): Promise<ChatFileWrite> {
+  const signature = file.lastKnownDiskSignature
+  const { merged, ...written } = await writeToChatFile(
+    file,
+    new TextEncoder().encode(text),
+    signature === undefined ? undefined : { signature },
+    trigger,
+    beforeSend
+  )
+  return merged === undefined || merged === text ? written : { ...written, merged }
+}
+
+/** Puts the merged text in the tab; false when its person has typed on since `sent`. */
+export function showMergedChatText(
+  state: AppState,
+  file: OpenFile,
+  sent: string,
+  merged: string
+): boolean {
+  if (
+    (state.editorDrafts[file.id] ?? sent) !== sent ||
+    hasPendingEditorBufferChange(state, file.id)
+  ) {
+    // The newer text never saw the merge; the chat's host merges it in turn from what was sent.
+    state.setLastKnownDiskSignature(file.id, getWrittenContentDiskSignature(sent))
+    return false
+  }
+  recordSelfWrite(file.filePath, merged, file.runtimeEnvironmentId, SELF_WRITE_REMOTE_TTL_MS)
+  state.setEditorDraft(file.id, merged)
+  return true
 }

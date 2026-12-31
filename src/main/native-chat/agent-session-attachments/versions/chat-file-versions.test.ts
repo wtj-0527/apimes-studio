@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import type * as FsPromises from 'node:fs/promises'
-import { getDiskBaselineSignature } from '../../../../shared/file-write/disk-baseline-signature'
+import { getDiskBaselineSignature } from '#shared/file-write/disk-baseline-signature'
 import { attachmentContentUploadId } from '../agent-session-attachment-content-id'
 
 // The nth change to the disk fails, as a crash or a full disk there would.
@@ -105,7 +105,7 @@ it('keeps the file as it was sent through every edit, and restores it byte for b
   expect(listed).toHaveLength(12)
   expect(listed.at(-1)).toMatchObject({ revision: 0, original: true, by: { by: 'sent' } })
   await versions.restore({ path, revision: 0, base: { revision }, by: ME })
-  expect(await readFile(path)).toEqual(sent)
+  expect((await readFile(path)).equals(sent)).toBe(true)
   expect((await versions.read(path, revision)).toString()).toBe('edit 15')
 })
 
@@ -217,7 +217,7 @@ it('refuses paths outside the store, links out of it and pictures stored by thei
     ).rejects.toThrow('This chat file can’t be edited')
   }
   expect(await readFile(outside, 'utf8')).toBe('secret')
-  expect(await readFile(shared)).toEqual(bytes)
+  expect((await readFile(shared)).equals(bytes)).toBe(true)
 })
 
 it('rebuilds a damaged list of versions from the kept files', async () => {

@@ -1881,7 +1881,7 @@
       "needsUpdate": "更新 App 後才能儲存檔案",
       "open": "開啟",
       "openFolder": "開啟所在資料夾",
-      "openWith": "用其他應用程式開啟",
+      "openWith": "開啟方式…",
       "viewLocation": "查看儲存位置",
       "saveLocation": "儲存位置",
       "saveTo": "另存到⋯",
@@ -2678,6 +2678,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "重設時間未知。"
+      },
+      "botFile": {
+        "agent": "智慧代理",
+        "yesterday": "昨天 {{time}}",
+        "edited": "改過 · {{time}}",
+        "editedByYou": "你改過 · {{time}}",
+        "editedBy": "{{name}} 改過 · {{time}}",
+        "lineUnknown": "「{{file}}」被改過 · {{time}}",
+        "lineYou": "你改了「{{file}}」 · {{time}}",
+        "lineOther": "{{name}} 改了「{{file}}」 · {{time}}",
+        "unknownWriter": "在別處改動",
+        "you": "你",
+        "sentBy": "{{name}} 傳送 · {{time}}",
+        "sentAt": "傳送 · {{time}}",
+        "original": "原始版本",
+        "current": "目前版本"
       }
     },
     "hostOfflineBanner": {
@@ -3273,6 +3289,29 @@
       "desktop": "電腦端 {{version}}",
       "desktopUnknown": "電腦端版本不明",
       "pageBuild": "頁面 {{version}}"
+    },
+    "chatFile": {
+      "compareTitle": "比較版本",
+      "compareLegend": "− 聊天裡的最新版 · + 你的版本",
+      "saving": "正在儲存…",
+      "notSaved": "未儲存",
+      "merged": "已合併 {{name}} 的更動",
+      "saved": "已儲存",
+      "useLatest": "使用最新版本",
+      "useMine": "使用我的版本",
+      "retry": "重試",
+      "compare": "比較",
+      "restoreFile": "還原檔案",
+      "notKept": "無法保留你的版本，所以什麼都沒改。請重試。",
+      "offline": "連線中斷了。更動已保留在這支手機上，連線後會自動儲存。",
+      "deleted": "聊天裡的檔案被刪除了。你的更動還在。",
+      "conflict": "{{name}} 也改了這個檔案，有幾處和你的更動重疊。",
+      "conflictUnknown": "這個檔案在別處被改過，有幾處和你的更動重疊。",
+      "failedDisk": "無法儲存：磁碟空間不足。",
+      "failedAccess": "無法儲存：沒有寫入權限。",
+      "failed": "無法儲存。",
+      "updateHost": "更新「{{computer}}」上的 APIMes Studio 後，才能在這裡編輯。",
+      "thatComputer": "聊天所在的電腦"
     }
   },
   "home": {

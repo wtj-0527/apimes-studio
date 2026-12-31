@@ -1,4 +1,5 @@
 // What a person can choose when their edits can't go into the chat's file by themselves.
+import { errorMessage } from '#shared/errors/error-message'
 import { toast } from 'sonner'
 import { startBotFileDownload } from '@/components/native-chat/media/files/bot-file-download-store'
 import { translate } from '@/i18n/i18n'
@@ -87,6 +88,6 @@ export async function saveTabAs(file: OpenFile): Promise<void> {
   try {
     await saveChatFileAs(file, edits.content)
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : String(error))
+    toast.error(errorMessage(error))
   }
 }

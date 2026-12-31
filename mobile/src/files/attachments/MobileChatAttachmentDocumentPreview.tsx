@@ -1,15 +1,18 @@
+import { fileEditDraftKey } from '../../drafts/document-edit-draft-rows'
+import { intlLocaleFor } from '../../i18n/ui-intl-locale'
+import { useKeyboardOcclusion } from '../../platform/keyboard/keyboard-occlusion'
+import { MobileChatFileNotice, mobileChatFileSaveLabel } from '../chat-files/MobileChatFileNotice'
+import { useMobileChatFileEditor } from '../chat-files/use-mobile-chat-file-editor'
+import { useMarkdownTaskToggle } from '../markdown/use-markdown-task-toggle'
+import { useConflictComputerName } from '../preview/MobileFilePreviewConflictBar'
 import { SaveAttachment } from './SaveAttachment'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
-import { ScrollView, Text, View } from 'react-native'
+import { View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, ChevronLeft, Copy, FileText } from '../../components/icons/app-icons'
-import { NavBar } from '../../components/nav-bar/NavBar'
+import { Check, ChevronLeft, Copy, Pencil } from '../../components/icons/app-icons'
+import { NavBar, NavBarSubtitleText } from '../../components/nav-bar/NavBar'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
-import { withFrontMatterAsCode } from '../markdown/mobile-markdown-front-matter'
-import { MermaidDiagram } from '../../components/mermaid/MermaidDiagram'
 import { detectMobileFileLanguage } from '../session-documents/mobile-file-language'
-import { MobileMarkdown } from '../../components/markdown/MobileMarkdown'
-import { MOBILE_MARKDOWN_DOCUMENT_SCALE } from '../../components/markdown/mobile-markdown-styles'
 import {
   MobileLoadErrorState,
   MobileOfflineState,
@@ -27,81 +30,36 @@ import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileCopyFeedback } from '../../platform/clipboard/use-mobile-copy-feedback'
 import { triggerError } from '../../platform/haptics/haptics'
 import { chatTextAttachmentName } from '../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
-import { createAttachmentTextPreviewHook } from '../../../../src/shared/attachment-text/use-attachment-text-preview'
-import type { AttachmentTextRead } from '../../../../src/shared/attachment-text/attachment-text-source'
 import { useMobileMarkdownFileLinkOpener } from '../markdown/use-mobile-markdown-file-link-opener'
 import { useMobileMarkdownPreviewLinks } from '../markdown/mobile-markdown-preview-file-links'
-import { MobileMarkdownLinksContext } from '../../components/markdown/links/mobile-markdown-links-context'
 import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
-import { MobileFilePreviewSourceText } from '../preview/MobileFilePreviewSourceText'
-import { MobileSvgPreview } from '../preview/documents/MobileSvgPreview'
-import { MobileHtmlPreview } from '../preview/documents/MobileHtmlPreview'
 import {
   MobilePreviewSourceTabs,
   previewSourceSwitchLabels,
   type MobilePreviewMode
 } from '../preview/documents/MobilePreviewSourceTabs'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
-import { spacing } from '../../theme/mobile-theme'
 import type { MobileFilePreviewRouteParams } from '../preview/mobile-file-preview-route'
-import { AttachmentTextScrollView } from './AttachmentTextScrollView'
-import { exceedsAttachmentClipboardFrame } from './MobileChatAttachmentPreview'
+import {
+  exceedsAttachmentClipboardFrame,
+  MobileChatAttachmentPreview
+} from './MobileChatAttachmentPreview'
 import { formatAttachmentPreviewError } from './attachment-preview-error'
-import { useRetryOnReadyResource } from '../preview/use-mobile-file-preview-load'
 import {
   TEXT_ATTACHMENT_HOST_UPDATE_ERROR,
-  useMobileChatAttachmentReader,
-  useStableMobileChatAttachmentReader
+  useMobileChatAttachmentReader
 } from './mobile-chat-attachment-read'
 import {
   readMobileChatAttachmentDocument,
   type MobileChatAttachmentDocumentContent
 } from './mobile-chat-attachment-document-read'
-
-const useAttachmentTextPreview = createAttachmentTextPreviewHook({
-  useState,
-  useEffect,
-  useCallback
-})
+import { MobileChatAttachmentDocumentBody } from './MobileChatAttachmentDocumentBody'
 
 type State =
   | { status: 'loading' }
   | { status: 'waiting' }
   | ({ status: 'ready' } & MobileChatAttachmentDocumentContent)
   | { status: 'error'; message: string }
-
-function ChatAttachmentPagedSource({
-  path,
-  read,
-  ready,
-  hostId
-}: {
-  path: string
-  read: AttachmentTextRead
-  ready: boolean
-  hostId: string
-}) {
-  const t = useMobileTranslation()
-  const stableRead = useStableMobileChatAttachmentReader(read)
-  const { source, revision, error, demand, retry } = useAttachmentTextPreview(path, stableRead)
-  useRetryOnReadyResource(ready ? read : null, revision > 0 && error === '', retry)
-  if (error === TEXT_ATTACHMENT_HOST_UPDATE_ERROR) {
-    return (
-      <HostUpdateNotice
-        variant="screen"
-        hostId={hostId}
-        feature={t(
-          'chat.textAttachmentPreview.hostUpdateFeature',
-          'Text attachments need a newer version.'
-        )}
-      />
-    )
-  }
-  if (error) {
-    return <MobileLoadErrorState error={formatAttachmentPreviewError(error, t)} onRetry={retry} />
-  }
-  return <AttachmentTextScrollView source={source} revision={revision} demand={demand} />
-}
 
 export function MobileChatAttachmentDocumentPreview({
   params,
@@ -145,20 +103,58 @@ export function MobileChatAttachmentDocumentPreview({
     }
     loadedKeyRef.current = loadKey
     const controller = new AbortController()
-    setState({ status: 'loading' })
+    // A newer version replaces the one on screen without a blank page between.
+    setState((shown) => (shown.status === 'ready' ? shown : { status: 'loading' }))
     void readMobileChatAttachmentDocument(read, path, controller.signal).then(
       (result) => !controller.signal.aborted && setState({ status: 'ready', ...result }),
       (error: unknown) =>
         !controller.signal.aborted &&
-        setState({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'Unable to open attachment. Try again.'
-        })
+        setState((shown) =>
+          shown.status === 'ready'
+            ? shown
+            : {
+                status: 'error',
+                message:
+                  error instanceof Error ? error.message : 'Unable to open attachment. Try again.'
+              }
+        )
     )
     return () => {
       controller.abort()
     }
   }, [attempt, client, clientState, path, read])
+
+  const retry = useCallback(() => setAttempt((count) => count + 1), [])
+  const {
+    offered,
+    editing,
+    shown: edited,
+    leave
+  } = useMobileChatFileEditor({
+    client,
+    connected: clientState === 'connected',
+    path,
+    draftKey: fileEditDraftKey(
+      { hostId: params.hostId, executionHost, worktreeId: params.worktreeId },
+      path
+    ),
+    hostText: state.status === 'ready' && !state.truncated ? state.content : null,
+    readOf: state,
+    reload: retry
+  })
+  const [writing, setWriting] = useState(false)
+  const computer = useConflictComputerName(params.hostId)
+  const keyboardHeight = useKeyboardOcclusion()
+  const words = useMemo(() => ({ t, locale: intlLocaleFor(locale) }), [locale, t])
+  const content = edited?.text ?? (state.status === 'ready' ? state.content : '')
+  const taskToggle = useMarkdownTaskToggle(kind === 'markdown' ? editing : null, content)
+  const readLatest = useCallback(async (): Promise<string> => {
+    const latest = await readMobileChatAttachmentDocument(read, path)
+    if (latest.truncated) {
+      throw new Error('Too long to show here')
+    }
+    return latest.content
+  }, [path, read])
 
   const linkParams = useMemo<MobileFilePreviewRouteParams>(
     () => ({ ...params, ...(executionHost ? { executionHost } : {}) }),
@@ -174,9 +170,8 @@ export function MobileChatAttachmentDocumentPreview({
     client,
     linkParams,
     clientState === 'connected',
-    state.status === 'ready' ? state.content : ''
+    content
   )
-  const retry = useCallback(() => setAttempt((count) => count + 1), [])
   const forceReconnect = useForceReconnect()
   const reconnect = useMemo(
     () =>
@@ -188,18 +183,17 @@ export function MobileChatAttachmentDocumentPreview({
       }),
     [clientState, forceReconnect, params.hostId, retry, state.status]
   )
-  const hasContent = state.status === 'ready' && state.content.length > 0
-  const labels =
-    state.status === 'ready' && hasContent
-      ? previewSourceSwitchLabels({ ...state, kind }, false, t)
-      : null
-  const canCopy = state.status === 'ready' && !state.truncated && state.content.length > 0
-  const copied = state.status === 'ready' && copiedText === state.content
+  const hasContent = state.status === 'ready' && content.length > 0
+  const labels = hasContent
+    ? previewSourceSwitchLabels({ ...state, content, kind }, false, t)
+    : null
+  const canCopy = hasContent && !state.truncated
+  const copied = state.status === 'ready' && copiedText === content
   const copy = () => {
-    if (state.status !== 'ready' || state.truncated || state.content.length === 0) {
+    if (state.status !== 'ready' || state.truncated || content.length === 0) {
       return
     }
-    if (exceedsAttachmentClipboardFrame(state.content)) {
+    if (exceedsAttachmentClipboardFrame(content)) {
       triggerError()
       showToast(
         t(
@@ -209,10 +203,34 @@ export function MobileChatAttachmentDocumentPreview({
       )
       return
     }
-    void copyText(state.content, () => {
+    void copyText(content, () => {
       triggerError()
       showToast(t('components.sourceCopyButton.couldNotCopy', "Couldn't copy"))
     })
+  }
+
+  const write = (): void => {
+    if (!editing) {
+      showToast(
+        t('files.chatFile.updateHost', 'Update APIMes Studio on “{{computer}}” to edit here.', {
+          computer: computer ?? t('files.chatFile.thatComputer', 'the chat’s computer')
+        })
+      )
+      return
+    }
+    if (writing) {
+      void editing.flush()
+    }
+    setWriting(!writing)
+  }
+  // The paged reader copies and scrolls a text of any length.
+  if (
+    kind === 'text' &&
+    state.status === 'ready' &&
+    state.truncated &&
+    detectMobileFileLanguage(name) === 'plaintext'
+  ) {
+    return <MobileChatAttachmentPreview params={params} />
   }
 
   let body: React.ReactNode
@@ -239,77 +257,26 @@ export function MobileChatAttachmentDocumentPreview({
           onRetry={retry}
         />
       )
-  } else if (!hasContent) {
-    body = (
-      <MobileStateView icon={FileText} title={t('files.filePreviewBody.emptyFile', 'Empty file')} />
-    )
-  } else if (state.truncated && (kind !== 'markdown' || mode === 'source')) {
-    body = (
-      <ChatAttachmentPagedSource
-        path={path}
-        read={read}
-        ready={client !== null && clientState === 'connected'}
-        hostId={params.hostId}
-      />
-    )
-  } else if (kind === 'text' && detectMobileFileLanguage(name) === 'mermaid') {
-    body = (
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.markdownContent}>
-        <MermaidDiagram source={state.content} base={13} />
-      </ScrollView>
-    )
-  } else if (kind !== 'markdown' || mode === 'source') {
-    const renderSource = () => (
-      <MobileFilePreviewSourceText
-        relativePath={name}
-        content={state.content}
-        truncated={false}
-        byteLength={state.byteLength}
-      />
-    )
-    body =
-      kind === 'svg' ? (
-        <MobileSvgPreview
-          markup={state.content}
-          title={name}
-          mode={mode}
-          renderSource={renderSource}
-        />
-      ) : kind === 'html' ? (
-        <MobileHtmlPreview html={state.content} mode={mode} renderSource={renderSource} />
-      ) : (
-        renderSource()
-      )
   } else {
     body = (
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.markdownContent,
-          { paddingBottom: insets.bottom + spacing.xl }
-        ]}
-      >
-        {state.truncated ? (
-          <Text style={styles.truncatedNote}>
-            {t(
-              'chat.attachmentPreview.markdownTruncated',
-              'Showing first {{loaded}} of {{total}}. Tap Source for the rest.',
-              {
-                loaded: formatPreviewByteLength(state.loadedBytes, t, locale),
-                total: formatPreviewByteLength(state.byteLength, t, locale)
-              }
-            )}
-          </Text>
-        ) : null}
-        <MobileMarkdownLinksContext value={markdownLinks}>
-          <MobileMarkdown
-            content={withFrontMatterAsCode(state.content)}
-            textScale={MOBILE_MARKDOWN_DOCUMENT_SCALE}
-            onOpenFile={openFile}
-            authoredFileLinksOnly={params.confined === '1'}
-          />
-        </MobileMarkdownLinksContext>
-      </ScrollView>
+      <MobileChatAttachmentDocumentBody
+        document={state}
+        content={content}
+        name={name}
+        kind={kind}
+        mode={mode}
+        editing={writing ? editing : null}
+        taskToggle={taskToggle}
+        links={markdownLinks}
+        onOpenFile={openFile}
+        confined={params.confined === '1'}
+        paged={{
+          path,
+          read,
+          ready: client !== null && clientState === 'connected',
+          hostId: params.hostId
+        }}
+      />
     )
   }
 
@@ -322,36 +289,60 @@ export function MobileChatAttachmentDocumentPreview({
             <NavBarButton
               icon={ChevronLeft}
               accessibilityLabel={t('common.back', 'Back')}
-              onPress={() => router.back()}
+              onPress={() => void leave().then(() => router.back())}
             />
           }
           title={name}
           fileTitle
           subtitle={
-            state.status === 'ready'
-              ? formatPreviewByteLength(state.byteLength, t, locale)
-              : undefined
+            state.status === 'ready' ? (
+              <NavBarSubtitleText live>
+                {mobileChatFileSaveLabel(edited, words) ??
+                  formatPreviewByteLength(state.byteLength, t, locale)}
+              </NavBarSubtitleText>
+            ) : undefined
           }
           trailing={
-            canCopy ? (
-              <NavBarButton
-                icon={copied ? Check : Copy}
-                accessibilityLabel={copied ? copiedLabel : t('common.copy', 'Copy')}
-                onPress={copy}
-              />
-            ) : null
+            <>
+              {canCopy && !writing ? (
+                <NavBarButton
+                  icon={copied ? Check : Copy}
+                  accessibilityLabel={copied ? copiedLabel : t('common.copy', 'Copy')}
+                  onPress={copy}
+                />
+              ) : null}
+              {writing || editing || (offered === false && canCopy) ? (
+                <NavBarButton
+                  icon={writing ? Check : Pencil}
+                  accessibilityLabel={writing ? t('common.done', 'Done') : t('common.edit', 'Edit')}
+                  onPress={write}
+                />
+              ) : null}
+            </>
           }
           accessory={
-            labels ? (
+            labels && !writing ? (
               <MobilePreviewSourceTabs mode={mode} onModeChange={setMode} {...labels} />
             ) : null
           }
         />
       </SafeAreaView>
       {body}
-      <SafeAreaView edges={['bottom']}>
-        <SaveAttachment key={path} path={path} />
-      </SafeAreaView>
+      {editing && edited ? (
+        <View style={writing ? { paddingBottom: keyboardHeight } : undefined}>
+          <MobileChatFileNotice
+            editing={editing}
+            shown={edited}
+            words={words}
+            readLatest={readLatest}
+          />
+        </View>
+      ) : null}
+      {writing ? null : (
+        <SafeAreaView edges={['bottom']}>
+          <SaveAttachment key={path} path={path} />
+        </SafeAreaView>
+      )}
       <TransientToast message={toast} bottomInset={insets.bottom} />
     </View>
   )

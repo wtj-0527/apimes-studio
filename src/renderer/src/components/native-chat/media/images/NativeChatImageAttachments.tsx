@@ -30,7 +30,7 @@ import {
   useNativeChatStagedScopePaths
 } from '@/store/native-chat/drafts/native-chat-draft-attachment-staging'
 import { useNativeChatImagePreviews } from './native-chat-image-original'
-import { isChatAttachmentStorePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { isChatAttachmentStorePath } from '#shared/native-chat/attachments/native-chat-text-attachment-references'
 import { ChatImageFileMenu } from './ChatImageFileMenu'
 import { NativeChatImageTile } from './NativeChatImageTile'
 import { useMovedChatImageFiles } from './use-moved-chat-image-files'
