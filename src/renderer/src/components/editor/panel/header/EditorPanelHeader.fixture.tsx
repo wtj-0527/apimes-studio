@@ -205,7 +205,8 @@ const chatFileStates: { name: string; dirty: boolean; status: ChatFileSaveStatus
   { name: LONG, dirty: true, status: { state: 'conflict', revision: 3, by: { by: 'outside' } } },
   { name: LONG, dirty: true, status: { state: 'failed', reason: 'disk', retryAt: later } },
   { name: LONG, dirty: true, status: { state: 'failed', reason: 'access', retryAt: later } },
-  { name: LONG, dirty: true, status: { state: 'deleted' } }
+  { name: LONG, dirty: true, status: { state: 'deleted' } },
+  { name: LONG, dirty: true, status: { state: 'deleted', unrestorable: true } }
 ]
 
 const chatTabs = chatFileStates.map(({ name, dirty, status }, index) => {

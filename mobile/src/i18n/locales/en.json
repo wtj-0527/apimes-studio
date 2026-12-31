@@ -3128,6 +3128,7 @@
       "notKept": "Your version couldn’t be kept, so nothing changed. Try again.",
       "offline": "You’re offline. Your changes are kept on this phone and will save when you reconnect.",
       "deleted": "The file in this chat was deleted. Your changes are still here.",
+      "unrestorable": "The file in this chat was deleted, and the disk of the chat’s computer can’t put it back safely. A downloaded copy includes your changes.",
       "conflict": "{{name}} also edited this file, and some changes overlap with yours.",
       "conflictUnknown": "This file was changed elsewhere, and some changes overlap with yours.",
       "failedDisk": "Couldn’t save: the disk is full.",
@@ -3140,7 +3141,8 @@
       "downloadUnsaved": "Download with my edits",
       "copyDiskFull": "The disk of the chat’s computer is full, so the copy can’t be made. Free up space there and try again.",
       "copyOffline": "Can’t reach the chat’s computer, which has to make the copy. Try again when connected.",
-      "copyNotOnPhone": "The copy couldn’t be saved to this phone. Try again."
+      "copyNotOnPhone": "The copy couldn’t be saved to this phone. Try again.",
+      "copyFailed": "The copy couldn’t be downloaded. Try again."
     }
   },
   "session": {
@@ -5671,6 +5673,7 @@
       "restored": "Restored. You can undo this in version history.",
       "changedMeanwhile": "Someone just changed this file. Check the new version first.",
       "restoreFailed": "Couldn’t restore it. Try again when connected.",
+      "unrestorable": "The disk of the chat’s computer can’t put a deleted file back safely, so nothing changed. Its versions are still here.",
       "restore": "Restore",
       "versions": "Version history",
       "versionsFailed": "Couldn’t load the versions.",

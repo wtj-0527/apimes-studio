@@ -7,6 +7,7 @@ import {
 } from '../../../../src/shared/chat-files/chat-file-attempt'
 import {
   isChatFileNoOriginalError,
+  isChatFileNotRestorableError,
   type ChatFileSettledResult,
   type ChatFileVersion
 } from '../../../../src/shared/chat-files/chat-file-edit'
@@ -141,7 +142,14 @@ function Versions({
         setViewed(null)
         setRound((value) => value + 1)
       } else {
-        setNote(t('chat.botFile.restoreFailed', 'Couldn’t restore it. Try again when connected.'))
+        setNote(
+          isChatFileNotRestorableError(errorMessage(error))
+            ? t(
+                'chat.botFile.unrestorable',
+                'The disk of the chat’s computer can’t put a deleted file back safely, so nothing changed. Its versions are still here.'
+              )
+            : t('chat.botFile.restoreFailed', 'Couldn’t restore it. Try again when connected.')
+        )
       }
     } finally {
       setBusy(false)

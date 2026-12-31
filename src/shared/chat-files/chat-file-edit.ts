@@ -11,6 +11,11 @@ export const CHAT_FILE_NO_ORIGINAL_ERROR = 'This chat has no safe copy of the fi
 export const isChatFileNoOriginalError = (message: string): boolean =>
   message.includes(CHAT_FILE_NO_ORIGINAL_ERROR)
 
+/** How a host refuses to put a deleted file back where it might write over one, or leave half of one. */
+export const CHAT_FILE_NOT_RESTORABLE_ERROR = 'This disk can’t put a deleted file back safely'
+export const isChatFileNotRestorableError = (message: string): boolean =>
+  message.includes(CHAT_FILE_NOT_RESTORABLE_ERROR)
+
 /** Who wrote a version: a person as their messages are stamped, `sent` for the file as it arrived,
  *  `outside` for a program that changed it without asking. */
 export type ChatFileWriter = AgentJournalTypedByWithOwner | { by: 'sent' } | { by: 'outside' }

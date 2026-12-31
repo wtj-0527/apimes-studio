@@ -37,6 +37,7 @@ export function ChatFileNotice({
   if (!status || status.state === 'saving' || status.state === 'saved' || !file.isDirty) {
     return null
   }
+  const unrestorable = status.state === 'deleted' && status.unrestorable === true
   const run = (work: () => Promise<void>) => (): void => {
     setBusy(true)
     void work().finally(() => setBusy(false))
@@ -71,7 +72,14 @@ export function ChatFileNotice({
       { label: mineLabel, onClick: useMine }
     ],
     deleted: [
-      { label: t('components.editor.chatOriginal.restoreFile', 'Restore file'), onClick: useMine },
+      ...(unrestorable
+        ? []
+        : [
+            {
+              label: t('components.editor.chatOriginal.restoreFile', 'Restore file'),
+              onClick: useMine
+            }
+          ]),
       saveAs
     ]
   }[status.state]
@@ -115,10 +123,15 @@ function noticeWords(status: StuckStatus, t: Translate, words: ChatFileWords): s
         'You’re offline. Your changes are kept on this computer and will save when you reconnect.'
       )
     case 'deleted':
-      return t(
-        'components.editor.chatOriginal.deleted',
-        'The file in this chat was deleted. Your changes are still here.'
-      )
+      return status.unrestorable
+        ? t(
+            'components.editor.chatOriginal.unrestorable',
+            'The file in this chat was deleted, and the disk it was on can’t put it back safely. Your changes are still here. Save them as a copy.'
+          )
+        : t(
+            'components.editor.chatOriginal.deleted',
+            'The file in this chat was deleted. Your changes are still here.'
+          )
     case 'conflict': {
       const who = chatFileWriterName(status.by, words)
       return who && 'name' in who

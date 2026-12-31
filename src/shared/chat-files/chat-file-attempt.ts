@@ -4,7 +4,7 @@ import * as z from 'zod'
 import { errorMessage } from '../errors/error-message'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
-import { isChatFileNoOriginalError } from './chat-file-edit'
+import { isChatFileNoOriginalError, isChatFileNotRestorableError } from './chat-file-edit'
 
 /** One try at changing a chat's file. */
 export type ChatFileAttempt = {
@@ -74,6 +74,7 @@ export function chatFileUntouchedBy(error: unknown): boolean {
   const message = errorMessage(error)
   return (
     isChatFileNoOriginalError(message) ||
+    isChatFileNotRestorableError(message) ||
     /file_too_large|unknown method|method_not_found|unauthorized|forbidden/i.test(message)
   )
 }
@@ -92,12 +93,17 @@ export async function sendChatFileAttempt<T extends { status: string }>(
     untouched: (error: unknown) => boolean
     /** Never becomes the file's text, so its answer tells nothing of the saves before it. */
     aside?: boolean
-    /** The era seen when the file was opened. */
+    /** The newest era the host gave for this file. */
     era?: string | undefined
+    /** A refused save is tried again from the same base, so those before it stay unanswered. */
+    keepsBase?: boolean
   }
 ): Promise<T> {
   if (!chatFileAttemptUnanswered(attempts)) {
-    attempts.era ??= options.era
+    attempts.era = options.era ?? attempts.era
+  } else if (attempts.era === undefined && options.era !== undefined) {
+    attempts.era = options.era
+    attempts.lost = true
   }
   for (let ask = 0; ask < ASKS_MAX; ask += 1) {
     const unanswered = chatFileAttemptUnanswered(attempts)
@@ -133,7 +139,7 @@ export async function sendChatFileAttempt<T extends { status: string }>(
         attempts.known = n
       }
     } else {
-      if (!options.aside) {
+      if (!options.aside && (result.status === 'saved' || !unanswered || !options.keepsBase)) {
         settleChatFileAttempts(attempts)
       }
       return result

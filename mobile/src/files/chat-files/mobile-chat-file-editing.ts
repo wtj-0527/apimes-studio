@@ -1,9 +1,10 @@
 // One open chat file's edits on the phone: each save names the text it started from, and nothing typed is
 // given up before the chat's computer has it.
-import type {
-  ChatFileSaveResult,
-  ChatFileSettledResult,
-  ChatFileWriter
+import {
+  isChatFileNotRestorableError,
+  type ChatFileSaveResult,
+  type ChatFileSettledResult,
+  type ChatFileWriter
 } from '../../../../src/shared/chat-files/chat-file-edit'
 import {
   chatFileAttemptUnanswered,
@@ -14,6 +15,7 @@ import {
   type ChatFileAttempt,
   type ChatFileAttempts
 } from '../../../../src/shared/chat-files/chat-file-attempt'
+import { errorMessage } from '../../../../src/shared/errors/error-message'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import { getWrittenContentDiskSignature } from '../../../../src/shared/file-write/disk-baseline-signature'
 import { mobileChatFileFailure, type MobileChatFileFailure } from './mobile-chat-file-failure'
@@ -23,7 +25,8 @@ export type MobileChatFileSaveStatus =
   | { state: 'saved'; merged?: ChatFileWriter }
   | MobileChatFileFailure
   | { state: 'conflict'; by: ChatFileWriter }
-  | { state: 'deleted' }
+  /** `unrestorable`: its disk can't put it back safely, so only a copy keeps the edits. */
+  | { state: 'deleted'; unrestorable?: true }
 
 export type MobileChatFileDraft = {
   content: string
@@ -167,6 +170,10 @@ export function createMobileChatFileEditing({
         ...(say === 'mine' ? { overwrite: true } : say ? { revive: true } : {})
       })
     } catch (error) {
+      if (isChatFileNotRestorableError(errorMessage(error))) {
+        refused({ state: 'deleted', unrestorable: true })
+        return
+      }
       const said = mobileChatFileFailure(error)
       const failure =
         connected() && said.state !== 'offline' ? said : (lost ?? ({ state: 'offline' } as const))
@@ -201,7 +208,7 @@ export function createMobileChatFileEditing({
         refused({ state: 'conflict', by: result.by })
         return
       case 'missing':
-        refused({ state: 'deleted' })
+        refused(unresolved?.state === 'deleted' ? unresolved : { state: 'deleted' })
         return
       case 'not-utf8':
         // Said only while the chat still holds the text the save started from.

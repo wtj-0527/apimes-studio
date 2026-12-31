@@ -5,8 +5,9 @@ import { startMobileBotFileDownload } from '../attachments/mobile-bot-file-downl
 import { storeMobileChatFileCopy } from './mobile-chat-file-client'
 import { mobileChatFileFailure } from './mobile-chat-file-failure'
 
-/** Why no copy reached the phone: its computer is full or away, or the phone couldn't save it. */
-export type MobileChatFileCopyFailure = 'disk' | 'offline' | 'phone'
+/** Why no copy reached the phone: its computer is full or away, the phone couldn't save it, or
+ *  something that doesn't say where it went wrong. */
+export type MobileChatFileCopyFailure = 'disk' | 'offline' | 'phone' | 'other'
 
 type CopyState =
   | { state: 'idle' }
@@ -36,7 +37,7 @@ export function useMobileChatFileCopy(client: RpcClient | null, path: string) {
       const failure = mobileChatFileFailure(error)
       const away = !connected() || failure.state === 'offline'
       const full = failure.state === 'failed' && failure.reason === 'disk'
-      setCopy({ state: 'failed', reason: away ? 'offline' : full ? 'disk' : 'phone' })
+      setCopy({ state: 'failed', reason: away ? 'offline' : full ? 'disk' : 'other' })
     }
   }
   return { copy, sharer, download }

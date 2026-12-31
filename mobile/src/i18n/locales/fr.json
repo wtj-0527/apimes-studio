@@ -2042,6 +2042,7 @@
       "restored": "Version restaurée. Vous pouvez annuler depuis l’historique des versions.",
       "changedMeanwhile": "Ce fichier vient d’être modifié. Consultez d’abord la nouvelle version.",
       "restoreFailed": "Restauration impossible. Réessayez une fois connecté.",
+      "unrestorable": "Le disque de l’ordinateur de la discussion ne peut pas restaurer sans risque un fichier supprimé, donc rien n’a changé. Ses versions sont toujours là.",
       "restore": "Restaurer",
       "versions": "Historique des versions",
       "versionsFailed": "Impossible de charger les versions.",
@@ -3486,6 +3487,7 @@
       "notKept": "Votre version n’a pas pu être conservée, rien n’a donc changé. Réessayez.",
       "offline": "Connexion perdue. Vos modifications restent sur ce téléphone et seront enregistrées à la reconnexion.",
       "deleted": "Le fichier de ce chat a été supprimé. Vos modifications sont toujours là.",
+      "unrestorable": "Le fichier de cette discussion a été supprimé, et le disque de l’ordinateur de la discussion ne peut pas le restaurer sans risque. Une copie téléchargée inclut vos modifications.",
       "conflict": "{{name}} a aussi modifié ce fichier, et certaines modifications chevauchent les vôtres.",
       "conflictUnknown": "Ce fichier a été modifié ailleurs, et certaines modifications chevauchent les vôtres.",
       "failedDisk": "Enregistrement impossible : le disque est plein.",
@@ -3498,7 +3500,8 @@
       "downloadUnsaved": "Télécharger, modifs incluses",
       "copyDiskFull": "Le disque de l’ordinateur du chat est plein, la copie ne peut pas être créée. Libérez de l’espace, puis réessayez.",
       "copyOffline": "L’ordinateur du chat, qui doit créer la copie, est injoignable. Réessayez une fois la connexion rétablie.",
-      "copyNotOnPhone": "La copie n’a pas pu être enregistrée sur ce téléphone. Réessayez."
+      "copyNotOnPhone": "La copie n’a pas pu être enregistrée sur ce téléphone. Réessayez.",
+      "copyFailed": "Impossible de télécharger la copie. Réessayez."
     }
   },
   "home": {

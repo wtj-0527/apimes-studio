@@ -1986,6 +1986,7 @@
       "restored": "Wiederhergestellt. Im Versionsverlauf kannst du das rückgängig machen.",
       "changedMeanwhile": "Diese Datei wurde gerade geändert. Sieh dir zuerst die neue Version an.",
       "restoreFailed": "Wiederherstellen fehlgeschlagen. Versuche es erneut, wenn du verbunden bist.",
+      "unrestorable": "Der Datenträger des Chat-Computers kann eine gelöschte Datei nicht sicher wiederherstellen, daher wurde nichts geändert. Die Versionen sind noch da.",
       "restore": "Wiederherstellen",
       "versions": "Versionsverlauf",
       "versionsFailed": "Die Versionen konnten nicht geladen werden.",
@@ -3406,6 +3407,7 @@
       "notKept": "Deine Version konnte nicht aufbewahrt werden, daher wurde nichts geändert. Versuche es noch einmal.",
       "offline": "Keine Verbindung. Deine Änderungen bleiben auf diesem Telefon und werden gespeichert, sobald du wieder verbunden bist.",
       "deleted": "Die Datei in diesem Chat wurde gelöscht. Deine Änderungen sind noch da.",
+      "unrestorable": "Die Datei in diesem Chat wurde gelöscht, und der Datenträger des Chat-Computers kann sie nicht sicher wiederherstellen. Eine heruntergeladene Kopie enthält deine Änderungen.",
       "conflict": "{{name}} hat diese Datei auch bearbeitet, und einige Änderungen überschneiden sich mit deinen.",
       "conflictUnknown": "Diese Datei wurde anderswo geändert, und einige Änderungen überschneiden sich mit deinen.",
       "failedDisk": "Speichern nicht möglich: Der Datenträger ist voll.",
@@ -3418,7 +3420,8 @@
       "downloadUnsaved": "Mit Änderungen laden",
       "copyDiskFull": "Die Festplatte des Computers mit diesem Chat ist voll, daher kann keine Kopie erstellt werden. Gib dort Speicherplatz frei und versuche es erneut.",
       "copyOffline": "Der Computer mit diesem Chat, der die Kopie erstellen muss, ist nicht erreichbar. Versuche es erneut, sobald er verbunden ist.",
-      "copyNotOnPhone": "Die Kopie konnte nicht auf diesem Telefon gespeichert werden. Versuche es erneut."
+      "copyNotOnPhone": "Die Kopie konnte nicht auf diesem Telefon gespeichert werden. Versuche es erneut.",
+      "copyFailed": "Die Kopie konnte nicht heruntergeladen werden. Versuche es erneut."
     }
   },
   "home": {

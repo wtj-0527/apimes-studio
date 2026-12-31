@@ -2042,6 +2042,7 @@
       "restored": "Restaurado. Puedes deshacerlo en el historial de versiones.",
       "changedMeanwhile": "Alguien acaba de cambiar este archivo. Revisa primero la nueva versión.",
       "restoreFailed": "No se pudo restaurar. Inténtalo de nuevo cuando haya conexión.",
+      "unrestorable": "El disco del equipo del chat no puede restaurar de forma segura un archivo eliminado, así que no cambió nada. Sus versiones siguen aquí.",
       "restore": "Restaurar",
       "versions": "Historial de versiones",
       "versionsFailed": "No se pudieron cargar las versiones.",
@@ -3486,6 +3487,7 @@
       "notKept": "No se pudo conservar tu versión, así que no se cambió nada. Inténtalo de nuevo.",
       "offline": "Sin conexión. Tus cambios se guardan en este teléfono y se enviarán al volver a conectarte.",
       "deleted": "Se eliminó el archivo de este chat. Tus cambios siguen aquí.",
+      "unrestorable": "El archivo de este chat se eliminó y el disco del equipo del chat no puede restaurarlo de forma segura. Una copia descargada incluye tus cambios.",
       "conflict": "{{name}} también editó este archivo y algunos cambios coinciden con los tuyos.",
       "conflictUnknown": "Este archivo se cambió en otro lugar y algunos cambios coinciden con los tuyos.",
       "failedDisk": "No se pudo guardar: el disco está lleno.",
@@ -3498,7 +3500,8 @@
       "downloadUnsaved": "Descargar con mis cambios",
       "copyDiskFull": "El disco del ordenador del chat está lleno y no se puede crear la copia. Libera espacio e inténtalo de nuevo.",
       "copyOffline": "No se puede acceder al ordenador del chat, que debe crear la copia. Inténtalo de nuevo cuando haya conexión.",
-      "copyNotOnPhone": "No se pudo guardar la copia en este teléfono. Inténtalo de nuevo."
+      "copyNotOnPhone": "No se pudo guardar la copia en este teléfono. Inténtalo de nuevo.",
+      "copyFailed": "No se pudo descargar la copia. Inténtalo de nuevo."
     }
   },
   "home": {

@@ -1825,6 +1825,7 @@
       "restored": "Geri yüklendi. Bunu sürüm geçmişinden geri alabilirsiniz.",
       "changedMeanwhile": "Bu dosya az önce değiştirildi. Önce yeni sürüme bakın.",
       "restoreFailed": "Geri yüklenemedi. Bağlandığınızda yeniden deneyin.",
+      "unrestorable": "Sohbetin bilgisayarındaki disk silinen bir dosyayı güvenle geri yükleyemiyor, bu yüzden hiçbir şey değişmedi. Sürümler hâlâ burada.",
       "restore": "Geri yükle",
       "versions": "Sürüm geçmişi",
       "versionsFailed": "Sürümler yüklenemedi.",
@@ -3244,6 +3245,7 @@
       "notKept": "Sürümünüz saklanamadığı için hiçbir şey değişmedi. Yeniden deneyin.",
       "offline": "Bağlantı kesildi. Değişiklikleriniz bu telefonda duruyor ve yeniden bağlanınca kaydedilecek.",
       "deleted": "Bu sohbetteki dosya silindi. Değişiklikleriniz hâlâ burada.",
+      "unrestorable": "Bu sohbetteki dosya silindi ve sohbetin bilgisayarındaki disk onu güvenle geri yükleyemiyor. İndirilen kopya değişikliklerinizi içerir.",
       "conflict": "{{name}} de bu dosyayı düzenledi ve bazı değişiklikler sizinkilerle çakışıyor.",
       "conflictUnknown": "Bu dosya başka bir yerde değiştirildi ve bazı değişiklikler sizinkilerle çakışıyor.",
       "failedDisk": "Kaydedilemedi: Disk dolu.",
@@ -3256,7 +3258,8 @@
       "downloadUnsaved": "Değişikliklerimle indir",
       "copyDiskFull": "Sohbetin bulunduğu bilgisayarın diski dolu olduğu için kopya oluşturulamıyor. Yer açıp yeniden deneyin.",
       "copyOffline": "Kopyayı oluşturacak olan, sohbetin bulunduğu bilgisayara ulaşılamıyor. Bağlanınca yeniden deneyin.",
-      "copyNotOnPhone": "Kopya bu telefona kaydedilemedi. Yeniden deneyin."
+      "copyNotOnPhone": "Kopya bu telefona kaydedilemedi. Yeniden deneyin.",
+      "copyFailed": "Kopya indirilemedi. Yeniden deneyin."
     }
   },
   "home": {

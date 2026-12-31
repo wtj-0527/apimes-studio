@@ -2,7 +2,12 @@
 import type { ChatFileAttempt } from '#shared/chat-files/chat-file-attempt'
 import type { ChatFileBase, ChatFileWriter } from '#shared/chat-files/chat-file-edit'
 import { baseVersionOf } from './chat-file-kept-text'
-import type { ChatFileManifest, KeptVersion, WriterAttempts } from './chat-file-manifest'
+import {
+  type ChatFileManifest,
+  type KeptVersion,
+  sha256,
+  type WriterAttempts
+} from './chat-file-manifest'
 
 /** Editors remembered per writer, and writers per file. */
 const EDITORS_MAX = 50
@@ -18,9 +23,12 @@ const attemptsOf = (manifest: ChatFileManifest, by: ChatFileWriter): WriterAttem
   manifest.attempts?.find(({ writer }) => writer === attemptWriterOf(by))
 
 /** What a writer's attempts must name. It changes whenever an attempt of theirs may be missing from the
- *  list, so within one a missing attempt was never here. */
-export const attemptEraOf = (manifest: ChatFileManifest, by: ChatFileWriter): string =>
-  `${manifest.era ?? ''}.${attemptsOf(manifest, by)?.cleared ?? 0}`
+ *  list, so within one a missing attempt was never here; no two writers share one. */
+export const attemptEraOf = (manifest: ChatFileManifest, by: ChatFileWriter): string => {
+  const era = manifest.era ?? ''
+  const writer = sha256(Buffer.from(`${era} ${attemptWriterOf(by)}`)).slice(0, 16)
+  return `${era}.${writer}.${attemptsOf(manifest, by)?.cleared ?? 0}`
+}
 
 /** The attempt as noted: any up to `n` that comes later is refused. `mine` is the version holding
  *  its text, which is not the newest one when it was merged. */

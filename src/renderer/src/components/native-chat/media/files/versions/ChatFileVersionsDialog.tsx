@@ -26,6 +26,7 @@ import {
 } from '#shared/chat-files/chat-file-attempt'
 import {
   isChatFileNoOriginalError,
+  isChatFileNotRestorableError,
   type ChatFileSettledResult,
   type ChatFileVersion
 } from '#shared/chat-files/chat-file-edit'
@@ -79,7 +80,14 @@ export function ChatFileVersionsDialog({
           // The empty list then says why.
           await load()
         } else {
-          toast.error(reasonOf(error))
+          toast.error(
+            isChatFileNotRestorableError(errorMessage(error))
+              ? t(
+                  'components.native-chat.botFile.unrestorable',
+                  'The disk this chat’s files are on can’t put a deleted file back safely, so nothing changed. Its versions are still here.'
+                )
+              : reasonOf(error)
+          )
         }
       })
       .finally(() => setBusy(false))

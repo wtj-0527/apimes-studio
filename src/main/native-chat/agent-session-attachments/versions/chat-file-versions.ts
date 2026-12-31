@@ -9,7 +9,10 @@ import {
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
   AGENT_SESSION_ATTACHMENTS_DIR_NAME
 } from '#shared/agent-session/agent-session-attachments'
-import { CHAT_FILE_NO_ORIGINAL_ERROR } from '#shared/chat-files/chat-file-edit'
+import {
+  CHAT_FILE_NO_ORIGINAL_ERROR,
+  isChatFileNotRestorableError
+} from '#shared/chat-files/chat-file-edit'
 import type {
   ChatFileBase,
   ChatFileSaveResult,
@@ -19,6 +22,7 @@ import type {
 import type { ChatFileAttempt } from '#shared/chat-files/chat-file-attempt'
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { errorMessage } from '#shared/errors/error-message'
 import { hasErrorCode } from '#shared/errors/errno-code'
 import { isBinaryBuffer } from '#shared/file-preview/binary-buffer'
 import { isAgentSessionAttachmentUploadId } from '../agent-session-attachment-references'
@@ -490,7 +494,12 @@ export class ChatFileVersions {
         }
       })
     } catch (error) {
-      if (options.revives && hasErrorCode(error, 'EEXIST')) {
+      // A disk without links may refuse before it looks whether the name is taken.
+      const isThere =
+        hasErrorCode(error, 'EEXIST') ||
+        (isChatFileNotRestorableError(errorMessage(error)) &&
+          (await readLatestChatFile(this.storeRoot, target)) !== null)
+      if (options.revives && isThere) {
         return this.alreadyThere(target, request)
       }
       throw error

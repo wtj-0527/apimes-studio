@@ -1,5 +1,6 @@
 // Which numbered saves each editor of a chat file has sent. A lost answer's record outlives a restart, and
-// only the editor that gets the same draft back takes it up: another window's edits are other edits.
+// only the editor that gets the same draft back takes it up: another window's edits are other edits. Where
+// it can't be sure to be the only one, it counts for itself and says that an earlier save is unaccounted for.
 import * as z from 'zod'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import {
@@ -41,8 +42,11 @@ const KEPT_MS = 30 * 24 * 60 * 60 * 1000
 
 /** Each editor's own record here, by the buffer its tabs share. */
 const records = new Map<string, AttemptsRecord>()
-/** Records an earlier run left for the draft an editor here was given back; none once it was looked for. */
-const leftBehind = new Map<string, AttemptsRecord | null>()
+/** A save an earlier run left unanswered for the version a restored draft started from; `same` when that
+ *  run held this very draft. */
+type LeftBehind = { record: AttemptsRecord; same: boolean }
+/** By editor; none once it was looked for. */
+const leftBehind = new Map<string, LeftBehind | null>()
 
 const editorOf = (file: OpenFile): string => editorBufferIdOfView(useAppStore.getState(), file.id)
 const storagePrefix = (file: OpenFile): string => `chat-file-save-attempts:${chatFileKeyOf(file)}:`
@@ -80,23 +84,22 @@ function noteDraft(record: AttemptsRecord, text: string): void {
   }
 }
 
-function findLeftBehind(file: OpenFile, draft: string): AttemptsRecord | null {
+function findLeftBehind(file: OpenFile, draft: string): LeftBehind | null {
   const prefix = storagePrefix(file)
   const base = baseOf(file)
   const signature = getWrittenContentDiskSignature(draft)
-  let found: AttemptsRecord | null = null
+  let found: LeftBehind | null = null
   try {
     const keys = Array.from({ length: localStorage.length }, (_, at) => localStorage.key(at))
     for (const key of keys) {
       const record = key?.startsWith(prefix) ? storedRecord(key) : null
       if (key && record && Date.now() - record.at > KEPT_MS) {
         localStorage.removeItem(key)
-      } else if (
-        record?.base === base &&
-        record.drafts.includes(signature) &&
-        record.at > (found?.at ?? 0)
-      ) {
-        found = record
+      } else if (record?.base === base) {
+        const same = record.drafts.includes(signature)
+        if (!found || (same === found.same ? record.at > found.record.at : same)) {
+          found = { record, same }
+        }
       }
     }
   } catch {
@@ -115,7 +118,7 @@ function recordFor(file: OpenFile, draft: string | undefined): AttemptsRecord | 
   if (!leftBehind.has(editor) && draft !== undefined) {
     leftBehind.set(editor, findLeftBehind(file, draft))
   }
-  return leftBehind.get(editor) ?? null
+  return leftBehind.get(editor)?.record ?? null
 }
 
 /** One window at a time numbers under a key, until it closes. False where that can't be told. */
@@ -136,8 +139,9 @@ async function holdKey(key: string): Promise<boolean> {
 
 async function ownRecord(file: OpenFile, base: string, sent: string): Promise<AttemptsRecord> {
   const editor = editorOf(file)
-  const left = records.has(editor) ? null : recordFor(file, sent)
-  const taken = left !== null && (await holdKey(left.key))
+  recordFor(file, sent)
+  const left = leftBehind.get(editor)
+  const taken = left?.same === true && (await holdKey(left.record.key))
   const own = records.get(editor)
   if (own) {
     return own
@@ -145,8 +149,15 @@ async function ownRecord(file: OpenFile, base: string, sent: string): Promise<At
   const record: AttemptsRecord =
     left && taken
       ? // Its window may have noted more before it closed.
-        (storedRecord(storagePrefix(file) + left.key) ?? left)
-      : { ...newChatFileAttempts(), base, drafts: [], at: Date.now() }
+        (storedRecord(storagePrefix(file) + left.record.key) ?? left.record)
+      : {
+          ...newChatFileAttempts(),
+          // Only the chat holding this very text, or the person, settles what became of the other's save.
+          ...(left ? { n: 1, lost: true as const } : {}),
+          base,
+          drafts: [],
+          at: Date.now()
+        }
   records.set(editor, record)
   leftBehind.set(editor, null)
   if (!taken) {
@@ -175,6 +186,17 @@ export function noteChatFileTyping(file: OpenFile, before: string | undefined, t
     noteDraft(record, text)
     keepRecord(file, record)
   }
+}
+
+/** The tab shows the chat's own text now, with whatever landed before in it. */
+export function forgetOpenChatFileSaves(file: OpenFile): void {
+  const editor = editorOf(file)
+  const record = records.get(editor)
+  if (record) {
+    settleChatFileAttempts(record)
+    keepRecord(file, record)
+  }
+  leftBehind.set(editor, null)
 }
 
 /** Whether the chat may hold a text of this tab it hasn't said it took. */
@@ -215,6 +237,7 @@ export async function saveOpenChatFile(
         keep: () => keepRecord(file, record),
         untouched: (error) => !sent || chatFileUntouchedBy(error),
         aside: request.aside === true,
+        keepsBase: true,
         era: chatFileEraOf(target, file.filePath)
       }
     )

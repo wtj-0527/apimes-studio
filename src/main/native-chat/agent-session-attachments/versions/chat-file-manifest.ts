@@ -1,23 +1,16 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { constants } from 'node:fs'
-import {
-  copyFile,
-  link,
-  open,
-  readFile,
-  readdir,
-  rename,
-  rm,
-  stat,
-  type FileHandle
-} from 'node:fs/promises'
+import { link, open, readFile, readdir, rename, rm, stat, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { hasErrorCode } from '#shared/errors/errno-code'
 import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
-import { parseChatFileWriter, type ChatFileWriter } from '#shared/chat-files/chat-file-edit'
+import {
+  CHAT_FILE_NOT_RESTORABLE_ERROR,
+  parseChatFileWriter,
+  type ChatFileWriter
+} from '#shared/chat-files/chat-file-edit'
 import {
   AGENT_SESSION_ATTACHMENT_PART_FILE,
   isAgentSessionAttachmentPartFile
@@ -301,20 +294,19 @@ type DurableWrite = {
   onlyIfAbsent?: boolean
 }
 
-async function placeWhereAbsent(part: string, path: string, mark: DiskMark): Promise<DiskMark> {
+/** Trouble that passes, or says itself what it is; anything else means a disk without hard links. */
+const LINK_TROUBLE = ['EEXIST', 'ENOENT', 'ENOSPC', 'EDQUOT', 'EACCES', 'EIO', 'EROFS'] as const
+
+/** In one step or not at all: a copy could be cut short, and half a file pass for the newest one. */
+async function placeWhereAbsent(part: string, path: string): Promise<void> {
   try {
     await link(part, path)
-    await rm(part, { force: true }).catch(() => {})
-    return mark
   } catch (error) {
-    if (hasErrorCode(error, 'EEXIST')) {
-      throw error
-    }
+    throw LINK_TROUBLE.some((code) => hasErrorCode(error, code))
+      ? error
+      : new Error(CHAT_FILE_NOT_RESTORABLE_ERROR, { cause: error })
   }
-  // Not every disk has links; a copy that must be new is as exclusive, only not in one step.
-  await copyFile(part, path, constants.COPYFILE_EXCL)
   await rm(part, { force: true }).catch(() => {})
-  return diskMarkOf(await stat(path))
 }
 
 /** On the disk before it takes the name, so a power cut leaves the old file or the whole new one. */
@@ -337,7 +329,8 @@ export async function writeDurably(
     }
     await beforeRename?.()
     if (onlyIfAbsent) {
-      return await placeWhereAbsent(part, join(folder, name), mark)
+      await placeWhereAbsent(part, join(folder, name))
+      return mark
     }
     await renameFileWithWindowsRetryAsync(part, join(folder, name))
     return mark

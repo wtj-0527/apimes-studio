@@ -370,7 +370,8 @@ describe('editor save queue: a chat file saved into its chat', () => {
     expect(attempts.slice(1)).toEqual([
       { key: expect.any(String), n: 1 },
       { key: expect.any(String), n: 2 },
-      { key: expect.any(String), n: 1 }
+      // It can't tell what became of that window's save, and says so.
+      { key: expect.any(String), n: 2, since: 0, lost: true }
     ])
     expect(new Set(attempts.map((attempt) => Reflect.get(attempt, 'key'))).size).toBe(3)
     expect([...kept]).toEqual(left)

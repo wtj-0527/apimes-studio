@@ -5,7 +5,10 @@ import { startBotFileDownload } from '@/components/native-chat/media/files/bot-f
 import { translate } from '@/i18n/i18n'
 import { chatFileTarget } from '@/lib/files/access/chat-store-file'
 import { setChatFileSaveStatus } from '@/lib/files/access/chat-file-save-status'
-import { saveOpenChatFile } from '@/lib/files/access/chat-file-save-attempts'
+import {
+  forgetOpenChatFileSaves,
+  saveOpenChatFile
+} from '@/lib/files/access/chat-file-save-attempts'
 import { useAppStore } from '@/store/index'
 import { flushPendingEditorBuffer } from '@/store/slices/editor/buffers/editor-pending-flush'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
@@ -63,6 +66,7 @@ export async function takeLatestFromChat(
     }
   }
   setChatFileSaveStatus(file, null)
+  forgetOpenChatFileSaves(file)
   // Its own versions hold the person's text, and the chat says who changed the file.
   reloadTabContentFromDisk(file, reloadContent, true)
 }

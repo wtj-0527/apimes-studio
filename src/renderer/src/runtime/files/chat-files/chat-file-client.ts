@@ -89,13 +89,18 @@ export const chatFileEraOf = (target: RuntimeClientTarget, path: string): string
 const originalKey = (target: RuntimeClientTarget, path: string): string =>
   JSON.stringify([chatFileEnvironmentId(target), path])
 
-async function whileOriginalKept<T>(
+/** One request that writes: its answer says whether what saves must name has changed. */
+async function writeWhileOriginalKept(
   target: RuntimeClientTarget,
   path: string,
-  write: () => Promise<T>
-): Promise<T> {
+  write: () => Promise<unknown>
+): Promise<ChatFileSaveResult> {
   try {
-    return await write()
+    const result = ChatFileSaveResultSchema.parse(await write())
+    if (result.status === 'resync') {
+      eras.set(originalKey(target, path), result.era)
+    }
+    return result
   } catch (error) {
     if (isChatFileNoOriginalError(errorMessage(error))) {
       keptOriginals.delete(originalKey(target, path))
@@ -145,23 +150,21 @@ export async function saveChatFile(
     sent = { uploadId }
   }
   beforeSend?.()
-  return ChatFileSaveResultSchema.parse(
-    await whileOriginalKept(target, path, () =>
-      callRuntimeRpc(
-        target,
-        'agentSessionAttachment.saveVersion',
-        {
-          path,
-          ...sent,
-          ...(base ? { base } : {}),
-          attempt,
-          ...(overwrite ? { overwrite: true } : {}),
-          ...(revive ? { revive: true } : {}),
-          ...(aside ? { aside: true } : {}),
-          ...(convert ? { convert: true } : {})
-        },
-        options
-      )
+  return writeWhileOriginalKept(target, path, () =>
+    callRuntimeRpc(
+      target,
+      'agentSessionAttachment.saveVersion',
+      {
+        path,
+        ...sent,
+        ...(base ? { base } : {}),
+        attempt,
+        ...(overwrite ? { overwrite: true } : {}),
+        ...(revive ? { revive: true } : {}),
+        ...(aside ? { aside: true } : {}),
+        ...(convert ? { convert: true } : {})
+      },
+      options
     )
   )
 }
@@ -213,14 +216,12 @@ export async function restoreChatFileVersion(
   attempt: ChatFileAttempt,
   base?: ChatFileBase
 ): Promise<ChatFileSaveResult> {
-  return ChatFileSaveResultSchema.parse(
-    await whileOriginalKept(target, path, () =>
-      callRuntimeRpc(
-        target,
-        'agentSessionAttachment.restoreVersion',
-        { path, revision, attempt, ...(base ? { base } : {}) },
-        callOptions(target)
-      )
+  return writeWhileOriginalKept(target, path, () =>
+    callRuntimeRpc(
+      target,
+      'agentSessionAttachment.restoreVersion',
+      { path, revision, attempt, ...(base ? { base } : {}) },
+      callOptions(target)
     )
   )
 }

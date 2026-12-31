@@ -151,6 +151,17 @@ export async function storeMobileChatFileCopy(
   return copyCommit.interpret(await copyCommit.request(client, { uploadId }, OPTIONS)).path
 }
 
+/** What saves of each listed file must name, as its chat last said. */
+const eras = new Map<string, string>()
+export const mobileChatFileEraOf = (path: string): string | undefined => eras.get(path)
+
+function notingEra(path: string, result: ChatFileSaveResult): ChatFileSaveResult {
+  if (result.status === 'resync') {
+    eras.set(path, result.era)
+  }
+  return result
+}
+
 /** Saves a chat's file as its next version. Large content goes up in parts first. */
 export async function saveMobileChatFile(
   client: RpcClient,
@@ -169,26 +180,21 @@ export async function saveMobileChatFile(
     content.length > AGENT_SESSION_ATTACHMENT_CHUNK_BYTES
       ? { uploadId: await uploadContent(client, path, content) }
       : { contentBase64: encodeBase64Bytes(content) }
-  return saveVersion.interpret(
-    await saveVersion.request(
-      client,
-      {
-        path,
-        ...sent,
-        ...(base ? { base } : {}),
-        attempt,
-        ...(overwrite ? { overwrite: true as const } : {}),
-        ...(revive ? { revive: true as const } : {}),
-        ...(aside ? { aside: true as const } : {})
-      },
-      OPTIONS
-    )
+  const answer = await saveVersion.request(
+    client,
+    {
+      path,
+      ...sent,
+      ...(base ? { base } : {}),
+      attempt,
+      ...(overwrite ? { overwrite: true as const } : {}),
+      ...(revive ? { revive: true as const } : {}),
+      ...(aside ? { aside: true as const } : {})
+    },
+    OPTIONS
   )
+  return notingEra(path, saveVersion.interpret(answer))
 }
-
-/** What saves of each listed file must name, as its chat last said. */
-const eras = new Map<string, string>()
-export const mobileChatFileEraOf = (path: string): string | undefined => eras.get(path)
 
 export async function listMobileChatFileVersions(
   client: RpcClient,
@@ -236,13 +242,12 @@ export async function restoreMobileChatFileVersion(
   attempt: ChatFileAttempt,
   base?: ChatFileBase
 ): Promise<ChatFileSaveResult> {
-  return versionRestore.interpret(
-    await versionRestore.request(
-      client,
-      { path, revision, attempt, ...(base ? { base } : {}) },
-      OPTIONS
-    )
+  const answer = await versionRestore.request(
+    client,
+    { path, revision, attempt, ...(base ? { base } : {}) },
+    OPTIONS
   )
+  return notingEra(path, versionRestore.interpret(answer))
 }
 
 export async function readMobileChatFileCover(

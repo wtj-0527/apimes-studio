@@ -12,7 +12,8 @@ export type ChatFileSaveStatus =
   | { state: 'offline'; retryAt: number }
   | { state: 'failed'; reason: ChatFileSaveFailure; retryAt: number }
   | { state: 'conflict'; revision: number; by: ChatFileWriter }
-  | { state: 'deleted' }
+  /** `unrestorable`: its disk can't put it back safely, so only a copy keeps the edits. */
+  | { state: 'deleted'; unrestorable?: true }
 
 type StatusFile = { filePath: string; runtimeEnvironmentId?: string | null }
 

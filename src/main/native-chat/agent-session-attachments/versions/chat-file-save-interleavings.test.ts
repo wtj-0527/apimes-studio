@@ -148,13 +148,14 @@ async function phone(
   let line: Line = 'ok'
   let run = 0
   let draft: MobileChatFileDraft | null = null
+  let device: string = PHONE.deviceId
   /** What the chat held as each version when it said so. */
   const confirmed = new Map<number, string>()
   const open = async (): Promise<MobileChatFileEditing> => {
     const hostText = await file.read()
     const listed = await file
       .host()
-      .listFor(file.path, PHONE)
+      .listFor(file.path, { by: 'device', deviceId: device })
       .catch(() => null)
     run += 1
     const mine = run
@@ -171,12 +172,13 @@ async function phone(
       save: async ({ content, base, ...rest }) => {
         sent.push(content)
         const fate = options.line?.() ?? line
+        const by = { by: 'device', deviceId: device } as const
         const request = async () => {
           const before = await file.read()
           const result = await file.host().save({
             path: file.path,
             content: Buffer.from(content),
-            by: PHONE,
+            by,
             ...(base ? { base: { signature: base } } : {}),
             ...rest
           })
@@ -234,6 +236,13 @@ async function phone(
     restart: async () => {
       editing.dispose()
       editing = await open()
+    },
+    /** The same draft on a phone the computer knows as another; the old one's connection is gone. */
+    moveTo: async (next: string) => {
+      device = next
+      late.length = 0
+      editing.dispose()
+      editing = await open()
     }
   }
 }
@@ -269,6 +278,28 @@ it('keeps an undone edit undone when its save landed unheard, over two restarts'
   mine.line = 'ok'
   await mine.editing.flush()
   expect(await file.read()).toBe('a\n2\n3\n4\nX\n')
+  expect(mine.draft).toBeNull()
+})
+
+it('compares when a draft comes back on another device after a save it never heard of', async () => {
+  const file = await chat('a\n')
+  const mine = await phone(file)
+  mine.line = 'answer lost'
+  mine.editing.edit('b\n')
+  await mine.editing.flush()
+  mine.editing.edit('a\n')
+  mine.line = 'ok'
+  await mine.moveTo('new phone')
+  await mine.editing.flush()
+  expect(mine.editing.read()).toMatchObject({
+    text: 'a\n',
+    unsaved: true,
+    status: { state: 'conflict' }
+  })
+  expect(mine.draft?.content).toBe('a\n')
+  expect(await file.read()).toBe('b\n')
+  await mine.editing.saveMine()
+  expect(await file.read()).toBe('a\n')
   expect(mine.draft).toBeNull()
 })
 
@@ -385,12 +416,36 @@ it.each([
     const restored = await file.host().restore({ path: file.path, revision, by: TEAMMATE })
     expect(restored).toMatchObject({ status: 'saved', unchanged: true })
     await file.remove()
+    disk.links = true
     await mine.editing.restoreFile()
     await mine.editing.restoreFile()
     expect(await file.read()).toBe('mine\n')
     expect(mine.draft).toBeNull()
   }
 )
+
+it('leaves a deleted file deleted, and every text kept, on a disk that can’t put it back at once', async () => {
+  const file = await chat('one\n')
+  const mine = await phone(file)
+  disk.links = false
+  await file.remove()
+  mine.editing.edit('mine\n')
+  await mine.editing.flush()
+  await mine.editing.restoreFile()
+  const refused = { text: 'mine\n', status: { state: 'deleted', unrestorable: true } }
+  expect(mine.editing.read()).toMatchObject(refused)
+  await mine.editing.flush()
+  expect(mine.editing.read()).toMatchObject(refused)
+  const restored = file.host().restore({ path: file.path, revision: 0, by: TEAMMATE })
+  await expect(restored).rejects.toThrow('can’t put a deleted file back safely')
+
+  file.restartHost()
+  expect(await file.host().list(file.path)).toContainEqual(expect.objectContaining({ revision: 0 }))
+  expect(await readdir(dirname(file.path))).toEqual([])
+  expect(await file.holds('one\n')).toBe(true)
+  expect(await file.holds('mine\n')).toBe(true)
+  expect(mine.draft?.content).toBe('mine\n')
+})
 
 /** Repeatable, so a failing seed stays failing. */
 function dice(seed: number) {
@@ -574,6 +629,10 @@ async function play(seed: number, steps: number): Promise<void> {
       disk.writes = Infinity
     },
     restart: (who) => who.page.restart(),
+    'another device': (who) => who.page.moveTo(`phone ${roll(3)}`),
+    'other disk': async () => {
+      disk.links = roll(3) > 0
+    },
     'host restart': async () => file.restartHost(),
     'many editors': async () => (roll(8) === 0 ? file.crowd() : undefined),
     'damaged list': async () => (roll(3) === 0 ? file.damageList() : undefined),
@@ -588,7 +647,8 @@ async function play(seed: number, steps: number): Promise<void> {
   }
   try {
     for (let step = 0; step < steps; step += 1) {
-      const move = pick([...Object.keys(moves), 'edit', 'undo', 'save', 'save', 'teammate'])
+      const often = ['edit', 'undo', 'save', 'save', 'teammate', 'another device']
+      const move = pick([...Object.keys(moves), ...often])
       const who = pick([mine, mine, other])
       log.push(`${who === mine ? 'phone' : 'window'}: ${move}`)
       await moves[move]!(who)
@@ -597,6 +657,7 @@ async function play(seed: number, steps: number): Promise<void> {
     log.push('all well again')
     world.troubled = false
     disk.writes = Infinity
+    disk.links = true
     for (const who of people) {
       await who.page.arrive()
     }

@@ -61,7 +61,8 @@ export function MobileChatFileNotice({
     onPress: run(editing.saveMine)
   }
   const retry = t('files.chatFile.retry', 'Try again')
-  const downloads = isOriginalLost(status) && copy.sharer !== null
+  const unrestorable = status?.state === 'deleted' && status.unrestorable === true
+  const downloads = (isOriginalLost(status) || unrestorable) && copy.sharer !== null
   const choices = {
     saved: [],
     saving: [],
@@ -73,10 +74,15 @@ export function MobileChatFileNotice({
       useLatest,
       useMine
     ],
-    deleted: [
-      { label: t('files.chatFile.restoreFile', 'Restore file'), onPress: run(editing.restoreFile) },
-      copyText
-    ]
+    deleted: unrestorable
+      ? [copyText]
+      : [
+          {
+            label: t('files.chatFile.restoreFile', 'Restore file'),
+            onPress: run(editing.restoreFile)
+          },
+          copyText
+        ]
   }
   const actions =
     quiet || !status
@@ -141,10 +147,15 @@ function noticeWords(status: MobileChatFileSaveStatus, words: ChatFileWords): st
         'You’re offline. Your changes are kept on this phone and will save when you reconnect.'
       )
     case 'deleted':
-      return t(
-        'files.chatFile.deleted',
-        'The file in this chat was deleted. Your changes are still here.'
-      )
+      return status.unrestorable
+        ? t(
+            'files.chatFile.unrestorable',
+            'The file in this chat was deleted, and the disk of the chat’s computer can’t put it back safely. A downloaded copy includes your changes.'
+          )
+        : t(
+            'files.chatFile.deleted',
+            'The file in this chat was deleted. Your changes are still here.'
+          )
     case 'conflict': {
       const who = chatFileWriterName(status.by, words)
       return who && 'name' in who
