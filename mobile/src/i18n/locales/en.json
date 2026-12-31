@@ -1136,7 +1136,7 @@
       "saveFailed": "Could not save tab order. Previous order restored.",
       "resetOrder": "Reset",
       "alwaysFirst": "Always first",
-      "reorderExplainerWithHome": "Drag to reorder. {{home}} and the top {{slots}} show in your tab bar.",
+      "reorderExplainerHomeFixed": "{{home}} stays in your tab bar. Drag to reorder: the first {{slots}} after {{home}} show there too.",
       "inMore": "In More",
       "artifactsNeedsComputer": "Connect a computer with Artifacts to see them",
       "hostsChanged": "Connected computers changed. Try again.",

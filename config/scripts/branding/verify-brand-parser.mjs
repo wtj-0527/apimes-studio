@@ -7,7 +7,7 @@ import {
   missingAppSentences
 } from './app-sentences.mjs'
 import { outputs, stale, translation } from './audit-brand.mjs'
-import { upstreamNames, upstreamPackageFindings } from './upstream-names.mjs'
+import { upstreamNameFindings, upstreamNames, upstreamPackageFindings } from './upstream-names.mjs'
 import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 
 function findings(source, file = 'page.tsx') {
@@ -37,6 +37,19 @@ assert.deepEqual(
   [['file', '.orca-task.json']]
 )
 assert.deepEqual(upstream("read('orca.yaml') // https://orca.dev"), [])
+// Assembled, so this file doesn't hold the names it checks for.
+const header = (name) => `${'x-'}orca-${name}`
+assert.deepEqual(
+  upstream(`post({ '${header('version')}': v }); get(orcaHeaderName('${header('pane-key')}'))`),
+  [['header', header('version')]]
+)
+// An exception covers the uses it was written for, not a new one of the same name beside them.
+const slackFiles = 'src/cli/slack/slack-action-files.ts'
+const slackUses = (count) =>
+  upstreamNameFindings([[slackFiles, `headers.get('${header('file-size')}')\n`.repeat(count)]])
+    .filter(([file]) => file === slackFiles)
+    .map(([, line]) => line)
+assert.deepEqual([slackUses(1), slackUses(2)], [[], [2]])
 
 assert.equal(findings('const header = <GeneralSupportStarAction />').length, 1)
 assert.equal(findings('const card = <GitHubStarBanner />').length, 1)
@@ -373,7 +386,8 @@ for (const [file, source] of [
   [webShellModule, 'eval("--orca-live-kb-inset")'],
   // The crash module's exception stops at its own folder.
   [`${phoneModules}/orca-crash-capture-next/ios/Crash.swift`, 'import UIKit'],
-  [webShellModule, 'OrcaCrashCaptureModule.self']
+  [webShellModule, 'OrcaCrashCaptureModule.self'],
+  [`${phoneModules}/orca-crash-capture/ios/Crash.swift`, 'let title = "Orca stopped"']
 ]) {
   assert.equal(mobileNativeNameFindings(file, source).length, 1, `${file}: ${source}`)
 }

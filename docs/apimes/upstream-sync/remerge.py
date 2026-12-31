@@ -15,26 +15,37 @@ HUNK = re.compile(r'<<<<<<< ours\n(.*?)\|\|\|\|\|\|\| base\n(.*?)=======\n(.*?)>
 CODE = re.compile(r'\.(?:[cm]?[jt]sx?)$')
 LOCALE = re.compile(r'(?:^|/)(?:i18n/locales|locales)/[\w-]+\.json$')
 
-def show(rev, f):
-    p = subprocess.run(['git', 'show', f'{rev}{f}'], capture_output=True)
-    return p.stdout if p.returncode == 0 else None
+def git(*args):
+    p = subprocess.run(['git', *args], capture_output=True)
+    if p.returncode: raise RuntimeError(f"git {' '.join(args[:3])}: {p.stderr.decode('utf-8', 'replace').strip()}")
+    return p.stdout
+
+def paths(raw): return [p.decode('utf-8', 'surrogateescape') for p in raw.split(b'\0') if p]
+
+def present(rev):
+    """Every path at a commit (`abc:`) or merge stage (`:1:`), so a failed read is never taken for a missing file."""
+    if rev.startswith(':'):
+        rows = (row.split('\t', 1) for row in paths(git('ls-files', '-u', '-z')))
+        return {f for meta, f in rows if meta.split()[2] == rev[1]}
+    return set(paths(git('ls-tree', '-r', '-z', '--name-only', rev[:-1])))
+
+def show(rev, f, there): return git('show', f'{rev}{f}') if f in there else None
 
 def merge_file(o, b, t):
     with tempfile.TemporaryDirectory() as d:
-        paths = [os.path.join(d, n) for n in 'obt']
-        for p, s in zip(paths, (o, b, t)):
+        names = [os.path.join(d, n) for n in 'obt']
+        for p, s in zip(names, (o, b, t)):
             with open(p, 'w', encoding='utf-8', errors='surrogateescape', newline='') as h: h.write(s)
-        r = subprocess.run(['git', 'merge-file', '-p', '--diff3', '-L', 'ours', '-L', 'base', '-L', 'upstream', *paths], capture_output=True)
+        r = subprocess.run(['git', 'merge-file', '-p', '--diff3', '-L', 'ours', '-L', 'base', '-L', 'upstream', *names], capture_output=True)
+    # 0-127 is the number of conflicts; above that git failed and its output is not a merge.
+    if not 0 <= r.returncode <= 127: raise RuntimeError(f"git merge-file: {r.stderr.decode('utf-8', 'replace').strip()}")
     return r.stdout.decode('utf-8', 'surrogateescape')
 
 def words(s): return ''.join(w.replace('\\', '\\\\').replace('\n', '\\n') + '\n' for w in re.findall(r'\w+|[^\S\n]+|\n|[^\w\s]', s))
 def unwords(s): return re.sub(r'\\(.)', lambda m: '\n' if m[1] == 'n' else m[1], s.replace('\n', ''))
-def plain(s): return re.sub(r'[\s,;()]', '', s)
 
 def settle(m, f, log):
     o, b, t = m.groups()
-    if plain(o) == plain(b): return t
-    if plain(t) == plain(b) or plain(t) == plain(o): return o
     if b.strip():
         merged = merge_file(words(o), words(b), words(t))
         if '<<<<<<< ours\n' not in merged:
@@ -85,8 +96,8 @@ def merge_text(f, o, b, t, log):
         merged = merged.replace(import_merge.MARK, head)
     return merged
 
-def one(f, revs):
-    raw = [show(r, f) for r in revs]
+def one(f, revs, there):
+    raw = [show(r, f, there[r]) for r in revs]
     if any(x and b'\0' in x for x in raw): return f, 'binary', None, []
     b, o, t = (x.decode('utf-8', 'surrogateescape') if x is not None else None for x in raw)
     if o is None and t is None: return f, 'both-deleted', None, []
@@ -99,17 +110,18 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     again = open(sys.argv[1]).read().split('\n') if len(sys.argv) > 1 else None
     if again is None:
-        files = subprocess.run(['git', 'diff', '--name-only', '--diff-filter=U'], capture_output=True, text=True).stdout.split('\n')
+        files = paths(git('diff', '--name-only', '--diff-filter=U', '-z'))
         revs = (':1:', ':2:', ':3:')
     else:
         # After the merge commit: MERGE=<commit> names it, its parents are ours and upstream.
         merge = os.environ['MERGE']
-        ours, up = (subprocess.run(['git', 'rev-parse', f'{merge}^{n}'], capture_output=True, text=True).stdout.strip() for n in (1, 2))
-        base = subprocess.run(['git', 'merge-base', ours, up], capture_output=True, text=True).stdout.strip()
+        ours, up = (git('rev-parse', f'{merge}^{n}').decode().strip() for n in (1, 2))
+        base = git('merge-base', ours, up).decode().strip()
         files, revs = again, (f'{base}:', f'{ours}:', f'{up}:')
     conflict, special, logs, clean = [], [], [], []
-    with ThreadPoolExecutor(6) as pool:
-        for f, kind, text, log in pool.map(lambda f: one(f, revs), [f for f in files if f]):
+    there = {r: present(r) for r in revs}
+    with ThreadPoolExecutor(2) as pool:
+        for f, kind, text, log in pool.map(lambda f: one(f, revs, there), [f for f in files if f]):
             logs += log
             if kind in ('merged', 'added'):
                 hunks = text.count('<<<<<<< ours\n')
@@ -117,10 +129,10 @@ if __name__ == '__main__':
                 os.makedirs(os.path.dirname(target) or '.', exist_ok=True)
                 with open(target, 'w', encoding='utf-8', errors='surrogateescape', newline='') as h: h.write(text)
                 (conflict.append((f, hunks)) if hunks else clean.append(f))
-            elif kind == 'drop': clean.append(f); again or subprocess.run(['git', 'rm', '-q', '--', f])
+            elif kind == 'drop': clean.append(f); again or git('rm', '-q', '--', f)
             else: special.append((f, kind))
     if again is None:
-        for i in range(0, len(clean), 200): subprocess.run(['git', 'add', '--', *[f for f in clean[i:i + 200] if os.path.exists(f)]])
+        for i in range(0, len(clean), 200): git('add', '--', *[f for f in clean[i:i + 200] if os.path.exists(f)])
     for name, rows in (('conflict.txt', [f'{f}\t{n}' for f, n in conflict]), ('special.txt', [f'{f}\t{k}' for f, k in special]), ('words.txt', logs)):
         with open(os.path.join(OUT, name), 'w', encoding='utf-8', errors='surrogateescape') as h: h.write('\n'.join(rows))
     print('clean', len(clean), 'conflict', len(conflict), 'hunks', sum(n for _, n in conflict), 'special', len(special), 'word-settled', len(logs))

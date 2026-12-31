@@ -218,8 +218,8 @@ const DestinationList = memo(function DestinationList({
     >
       <Text style={styles.explainer}>
         {t(
-          'home.more.reorderExplainerWithHome',
-          'Drag to reorder. {{home}} and the top {{slots}} show in your tab bar.',
+          'home.more.reorderExplainerHomeFixed',
+          '{{home}} stays in your tab bar. Drag to reorder: the first {{slots}} after {{home}} show there too.',
           { home: labels.feed, slots: HOME_BAR_SLOTS }
         )}
       </Text>

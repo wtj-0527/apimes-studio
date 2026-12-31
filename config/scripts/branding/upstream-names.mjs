@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
 
-// Upstream's sites, storage names and dot files in product code. A merge brings new ones in silently:
+// Upstream's sites, storage names, dot files and header names in product code. A merge brings new ones in silently:
 // a link to Orca's servers, or a file one side writes as ours and the other still reads as `.orca-…`.
 const RULES = {
   // Orca's sites, repositories and mailbox.
@@ -12,16 +12,20 @@ const RULES = {
   storage:
     /^orca[:.](?!(?:yaml|exe|cmd|d\.ts|dev)\b|(?:chat|hooks|panels)[.\s])[\w-]+(?:[.:][\w-]+)*/,
   // `.orca` folders and `.orca-…` / `.orcad-…` files.
-  file: /(?:^|[/\\])\.orcad?(?![A-Za-z])[\w.-]*/
+  file: /(?:^|[/\\])\.orcad?(?![A-Za-z])[\w.-]*/,
+  // `X-Orca-…` request and response headers.
+  header: /^x-orca-[\w-]+/i
 }
 // These rename what they are given.
 const RENAMING_CALLS =
-  /^(?:applyApimes(?:Agent)?Brand|appKey|eitherAppName(?:End)?|orca(?:FileName|PartitionName|MarkerText|HeaderName)|t|translate|withOrcaHomeDir)$/
+  /^(?:applyApimes(?:Agent)?Brand|appKey|eitherAppName(?:End)?|orca(?:FileName|PartitionName|MarkerText|HeaderName)|readHook(?:Metadata)?Header|t|translate|withOrcaHomeDir)$/
 const SKIPPED =
   /\.(?:test|test-fixtures?|fixture|spec)\.|-(?:test-)?fixtures?(?:-[\w-]+)?\.|fixture-|test-(?:fakes|support)|\/testing\/|\/component-fixtures\/|-eval\/|bundled-skill-guides/
 // The files that define what the names become.
 const DEFINITIONS =
   /^src\/shared\/branding\/apimes-(?:brand|cloud|legacy-machine|links|machine-names)\.ts$/
+
+const EXCEPTIONS = 'config/scripts/branding/upstream-name-exceptions.json'
 
 export function upstreamNameExceptions() {
   const path = fileURLToPath(new URL('./upstream-name-exceptions.json', import.meta.url))
@@ -96,32 +100,36 @@ function packageNameLines() {
 
 /** Names without a written reason, and reasons whose name is gone. */
 export function upstreamNameFindings(sources) {
+  // Each entry excuses the uses it was written for, one unless it ends in ` xN`: a later use of the
+  // same name in the same file needs its own look. A `/*` entry covers a whole folder of example text.
   const allowed = new Map()
   for (const [rule, reasons] of Object.entries(upstreamNameExceptions())) {
     for (const uses of Object.values(reasons)) {
       for (const use of uses) {
-        allowed.set(`${rule} ${use}`, false)
+        const [, name, count] = /^(.*?)(?: x(\d+))?$/.exec(use)
+        allowed.set(`${rule} ${name}`, { use, left: Number(count ?? 1) })
       }
     }
   }
   const findings = []
   for (const [file, source] of sources) {
     for (const [rule, line, name] of upstreamNames(file, source)) {
-      // A folder entry covers a whole folder of example text.
       const key = [
         `${rule} ${file} ${name}`,
         `${rule} ${file.replace(/[^/]+$/, '*')} ${name}`
       ].find((candidate) => allowed.has(candidate))
-      if (key) {
-        allowed.set(key, true)
+      const entry = allowed.get(key)
+      if (entry && (entry.left > 0 || key.includes('/* '))) {
+        entry.left -= 1
       } else {
         findings.push([file, line, `upstream ${rule} name: ${name}`])
       }
     }
   }
-  for (const [key, used] of allowed) {
-    if (!used) {
-      findings.push(['config/scripts/branding/upstream-name-exceptions.json', 1, `unused: ${key}`])
+  for (const [key, { use, left }] of allowed) {
+    if (left > 0) {
+      const rule = key.slice(0, key.indexOf(' '))
+      findings.push([EXCEPTIONS, 1, `unused: ${rule} ${use}${left > 1 ? ` (${left} left)` : ''}`])
     }
   }
   return findings
