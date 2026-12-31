@@ -92,6 +92,9 @@ export function structuredAgentSessionSendTurn(
       if (joined) {
         return { kind: 'shared', turn: joined }
       }
+      if (submission.notAnswered === 'stop' || submission.notAnswered === 'close') {
+        return { kind: 'shared' }
+      }
       const laterEnd = journal.items.some((item, index) => {
         const turn = index > sent ? rootTurn(item) : null
         return turn !== null && turn.state !== 'running'
