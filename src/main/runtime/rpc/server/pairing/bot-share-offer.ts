@@ -2,13 +2,13 @@
 // and account (and, for a phone, the computer that asked for it), with a fresh Relay invite on it. An
 // invite lives ten minutes, so a repeat ask after it lapsed mints another on the same row, never a
 // second row.
-import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
-import type { BotTeamShareOffer } from '../../../../../shared/bots/sharing/bot-team-share-seal'
-import { isDevicePublicKeyB64 } from '../../../../../shared/remote-runtime/pairing/device-key-proof'
+import type { BotTeamShareOffer } from '#shared/bots/sharing/bot-team-share-seal'
+import { isDevicePublicKeyB64 } from '#shared/remote-runtime/pairing/device-key-proof'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { MobileRelayPairingProvider } from '../runtime-rpc-pairing-types'
 import type { AccountPhone } from './device-entry'
 import type { BotShareDevice, BotShareDeviceStore, BotShareGrant } from './bot-share-device-store'
+import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
 
 /** `devicePublicKey`: the device's Ed25519 key, which it signs in to Relay and this host with.
  *  `accountPhone`: a phone's own sign-in accepted, as its pass proves it, with no computer behind it.

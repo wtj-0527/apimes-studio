@@ -6,7 +6,7 @@ import { dispatchCodexTurn } from '../../../../codex/structured/turns/codex-stru
 import { createCodexDispatchEchoes } from '../../../../codex/structured/turns/codex-structured-dispatch-echo'
 import { createCodexTurnOpenWaits } from '../../../../codex/structured/turns/codex-structured-turn-open-wait'
 import { CodexAppServerRequestError } from '../../../../codex/app-server/codex-app-server-request-error'
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, expect, it, vi, onTestFinished } from 'vitest'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { queueBatchAttempt } from '../../../../../shared/agent-session/view/structured-agent-session-queue-batch'
 import { batchRequest, openBatchTurn } from './structured-agent-session-queue-batch.test-fixture'
@@ -19,12 +19,6 @@ import {
   type AgentSessionQueueBatch
 } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
 import {
-  personTypistOf,
-  type AgentJournalTypedBy
-} from '#shared/agent-session/journal/agent-journal-typed-by'
-import { installOrcaServerSignIn } from '../../../../orca-profiles/orca-server-sign-in-slot'
-import { ownerTypistNaming } from '../../../../runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-owner-typist'
-import {
   HOST_TEST_SESSION as SESSION,
   hostTestMessage,
   hostTestOperationId
@@ -36,6 +30,12 @@ import {
 import { eventually } from './structured-agent-session-queued-message-rig-provider.test-fixture'
 import { admitOutcomeFormat1 } from '../../../agent-session-journal/outcomes/journal-outcome-format-1'
 import { leaveUnfinishedWork } from './structured-agent-session-leftover-settlement.test-fixture'
+import {
+  personTypistOf,
+  type AgentJournalTypedBy
+} from '#shared/agent-session/journal/agent-journal-typed-by'
+import { installOrcaServerSignIn } from '../../../../orca-profiles/orca-server-sign-in-slot'
+import { ownerTypistNaming } from '../../../../runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-owner-typist'
 
 let rig: QueuedMessageTestRig | undefined
 afterEach(async () => {
@@ -136,14 +136,16 @@ it('admits all 51 published cards once and preserves byte-for-byte text order', 
 
 it.each(['idle', 'live'])('%s restores rejected cards in order for retry', async (mode) => {
   const image = { type: 'image-ref' as const, path: '/fixture/picture.png' }
+  const secondImage = { type: 'image-ref' as const, path: '/fixture/second.png' }
   const skill = { name: 'review', path: '/fixture/review/SKILL.md' }
   const finish = await seedQueue([
     { ...hostTestMessage(''), blocks: [image] },
     {
       ...hostTestMessage(''),
       blocks: [
-        { type: 'text', text: 'check' },
-        { type: 'text', text: 'this with $review' }
+        { type: 'text', text: 'check [Image #1]' },
+        { type: 'text', text: 'this with $review' },
+        secondImage
       ],
       typedBy: {
         by: 'device',
@@ -179,8 +181,9 @@ it.each(['idle', 'live'])('%s restores rejected cards in order for retry', async
       image,
       {
         type: 'text',
-        text: '\n\n---\n\nQueued 2 (from teammate "Jamie")\n\ncheck\nthis with $review'
-      }
+        text: '\n\n---\n\nQueued 2 (from teammate "Jamie")\n\ncheck [Image #2]\nthis with $review'
+      },
+      secondImage
     ],
     skills: [skill]
   })
@@ -246,8 +249,12 @@ it('never reads a teammate’s words in a mixed batch as the owner’s, whatever
   const naming = ownerTypistNaming({
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: naming reads only these two of the runtime.
     runtime: {
-      readMachineName: () => 'Studio Mac',
-      botShareDevices: { ownerPhoneName: (id: string) => (isOwnerPhone(id) ? 'Phone' : null) }
+      parts: {
+        host: {
+          readMachineName: () => 'Studio Mac',
+          botShareDevices: { ownerPhoneName: (id: string) => (isOwnerPhone(id) ? 'Phone' : null) }
+        }
+      }
     } as never,
     callerScope: { kind: 'bot-share', botId: 'bot', accountId: 'usr_alice' }
   })!

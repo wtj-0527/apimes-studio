@@ -6,6 +6,7 @@ import {
   type BackendPortRpcCallOptions
 } from './backend-port-rpc-limits'
 import type { BackendParsedResponse, BackendPort } from './backend-port-rpc-validator'
+import { BACKEND_PORT_DISCONNECTED_MESSAGE } from './backend-service-constants'
 
 type PendingCall = {
   resolve(value: unknown): void
@@ -40,8 +41,7 @@ type OutgoingHooks = {
 
 const cancelled = (): Error =>
   Object.assign(new Error('The request was cancelled.'), { name: 'AbortError' })
-const disconnected = (): Error =>
-  new Error('APIMes Studio disconnected. Try again after it reconnects.')
+const disconnected = (): Error => new Error(BACKEND_PORT_DISCONNECTED_MESSAGE)
 const tooManyRequests = (channel: string): Error =>
   new Error(
     channel === DEFAULT_CHANNEL_BUCKET

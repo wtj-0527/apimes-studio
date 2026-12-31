@@ -1,5 +1,5 @@
-import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
-import { isRuntimeRelayEndpoint } from '../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
+import type { PairedRuntimeConnection } from '#shared/remote-runtime/pairing/paired-runtime-connection'
+import { isRuntimeRelayEndpoint } from '#shared/remote-runtime/pairing/runtime-relay-endpoint'
 import { ensureRemoteRuntimeSharedControlConnection } from './runtime-environment-request-connections'
 import { desktopEndpoint } from '../../../apimes/desktop-remote/desktop-links'
 

@@ -3,6 +3,7 @@ export type WorkerThreadRole =
   | 'orca-agent-identity'
   | 'orca-imessage'
   | 'orca-bots-db'
+  | 'orca-browser-extension-manifest'
   | 'orca-child-process-spawner'
   | 'orca-claude-profile-setup'
   | 'orca-claude-rewind-transcript'
@@ -41,3 +42,16 @@ export type WorkerThreadRole =
   | 'orca-worktree-catalog'
   | 'orca-worktree-stat'
   | 'orcad-event-loop-watchdog'
+
+// Linux comm cuts both journal SQL roles to one name after 15 bytes.
+export function workerThreadName(role: WorkerThreadRole): string {
+  if (process.platform === 'linux') {
+    if (role === 'orca-journal-sql-reader') {
+      return 'apimes-jrnl-rd'
+    }
+    if (role === 'orca-journal-sql-writer') {
+      return 'apimes-jrnl-wr'
+    }
+  }
+  return role.replace(/^orca-/, 'apimes-studio-')
+}

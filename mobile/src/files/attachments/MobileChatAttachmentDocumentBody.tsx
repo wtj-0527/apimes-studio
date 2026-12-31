@@ -4,7 +4,7 @@ import {
   editorTextOfFileText,
   fileTextOfEditorText
 } from '../preview/mobile-file-preview-line-endings'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ScrollView, Text } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FileText } from '../../components/icons/app-icons'
@@ -13,7 +13,11 @@ import { MermaidDiagram } from '../../components/mermaid/MermaidDiagram'
 import { detectMobileFileLanguage } from '../session-documents/mobile-file-language'
 import { MobileMarkdown } from '../../components/markdown/MobileMarkdown'
 import { MOBILE_MARKDOWN_DOCUMENT_SCALE } from '../../components/markdown/mobile-markdown-styles'
-import { MobileLoadErrorState, MobileStateView } from '../../components/feedback/MobileStateView'
+import {
+  MobileLoadErrorState,
+  MobileOfflineState,
+  MobileStateView
+} from '../../components/feedback/MobileStateView'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -29,7 +33,8 @@ import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { spacing } from '../../theme/mobile-theme'
 import { AttachmentTextScrollView } from './AttachmentTextScrollView'
 import { formatAttachmentPreviewError } from './attachment-preview-error'
-import { useRetryOnReadyResource } from '../preview/use-mobile-file-preview-load'
+import { useRouteShown } from '../../navigation/route-shown'
+import type { AttachmentDocumentKind } from './use-mobile-chat-attachment-document'
 import {
   TEXT_ATTACHMENT_HOST_UPDATE_ERROR,
   useStableMobileChatAttachmentReader
@@ -41,21 +46,36 @@ import type { MobileMarkdownLinks } from '../../components/markdown/links/mobile
 const useAttachmentTextPreview = createAttachmentTextPreviewHook({
   useState,
   useEffect,
-  useCallback
+  useCallback,
+  startPaused: true
 })
 
 type PagedSource = {
   path: string
   read: AttachmentTextRead
   ready: boolean
+  visible: boolean
+  reconnect: (() => void) | null
   hostId: string
 }
 
-function ChatAttachmentPagedSource({ path, read, ready, hostId }: PagedSource) {
+function ChatAttachmentPagedSource({ path, read, ready, visible, reconnect, hostId }: PagedSource) {
   const t = useMobileTranslation()
   const stableRead = useStableMobileChatAttachmentReader(read)
+  const shown = useRouteShown()
   const { source, revision, error, demand, retry } = useAttachmentTextPreview(path, stableRead)
-  useRetryOnReadyResource(ready ? read : null, revision > 0 && error === '', retry)
+  const lastReader = useRef(read)
+  useLayoutEffect(() => {
+    if (visible && ready && lastReader.current !== read) {
+      lastReader.current = read
+      source.setViewportPaused(true)
+      if (error) {
+        retry()
+        return
+      }
+    }
+    source.setViewportPaused(!visible || !ready)
+  }, [error, read, ready, retry, source, visible])
   if (error === TEXT_ATTACHMENT_HOST_UPDATE_ERROR) {
     return (
       <HostUpdateNotice
@@ -71,14 +91,22 @@ function ChatAttachmentPagedSource({ path, read, ready, hostId }: PagedSource) {
   if (error) {
     return <MobileLoadErrorState error={formatAttachmentPreviewError(error, t)} onRetry={retry} />
   }
-  return <AttachmentTextScrollView source={source} revision={revision} demand={demand} />
+  return (
+    <AttachmentTextScrollView
+      source={source}
+      revision={revision}
+      demand={demand}
+      visible={shown}
+      offline={ready ? null : <MobileOfflineState onReconnect={reconnect} />}
+    />
+  )
 }
 
 type Props = {
   document: MobileChatAttachmentDocumentContent
   content: string
   name: string
-  kind: 'markdown' | 'html' | 'svg' | 'text'
+  kind: AttachmentDocumentKind
   mode: MobilePreviewMode
   /** Set while the text itself is being written. */
   editing: MobileChatFileEditing | null

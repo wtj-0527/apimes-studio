@@ -1,10 +1,10 @@
 import { extname } from 'node:path'
-import type { RuntimeFilePreviewResult } from '../../../shared/file-content/runtime-file-read'
+import type { RuntimeFilePreviewResult } from '#shared/file-content/runtime-file-read'
 import {
   NodeFileReadTooLargeError,
   readNodeFileHandleWithinLimit
-} from '../../../shared/file-content/node-bounded-file-reader'
-import { IMAGE_FILE_MIME_TYPES } from '../../../shared/file-preview/image-mime-types'
+} from '#shared/file-content/node-bounded-file-reader'
+import { IMAGE_FILE_MIME_TYPES } from '#shared/file-preview/image-mime-types'
 import {
   LOCAL_PREVIEWABLE_BINARY_MAX_BYTES,
   assertPreviewWithinTransportBudget,

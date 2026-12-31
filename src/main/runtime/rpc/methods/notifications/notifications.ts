@@ -1,7 +1,13 @@
-import { androidDeliveries } from '../../../push/android-delivery'
 import type { z } from 'zod'
 import { createNotificationStreamFilter } from './notification-stream-policy'
-import { defineStreamingMethod, defineMethod, type RpcContext } from '../../core'
+import {
+  defineStreamingMethod,
+  defineMethod,
+  InvalidArgumentError,
+  type RpcContext
+} from '../../core'
+import { isPersonCaller } from '../orchestration/access/worker-approval-access'
+import { setThreadNotificationSnooze } from '../../../push/notifications/thread-notification-snoozes'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import {
   NotificationGetMissedSinceParams,
@@ -9,15 +15,17 @@ import {
   type PushCoverageResult,
   NotificationRegisterPushParams,
   NotificationReportDesktopPresenceParams,
+  NotificationSetThreadSnoozeParams,
   NotificationUnsubscribeParams,
   NotificationsSubscribeParams
 } from '../../../../../shared/rpc-contract/notifications/notifications-params'
+import { androidDeliveries } from '../../../push/android-delivery'
 
 // Use a per-process counter so same-millisecond subscriptions cannot collide.
 let notificationsSubscriptionSeq = 0
 
 type DesktopPresenceReportContext = Pick<RpcContext, 'clientKind' | 'connectionId' | 'signal'> & {
-  runtime: Pick<OrcaRuntimeService, 'reportDesktopClientPresence' | 'registerSubscriptionCleanup'>
+  runtime: Pick<OrcaRuntimeService, 'parts'>
 }
 
 /** Only a paired desktop's or browser's own socket speaks for its user; the report lives as long as it. */
@@ -29,14 +37,21 @@ export function reportDesktopPresence(
   if (clientKind !== 'runtime' || !connectionId || signal?.aborted) {
     return { recorded: false }
   }
-  runtime.reportDesktopClientPresence(connectionId, params.away, (forget) =>
-    runtime.registerSubscriptionCleanup(`desktop-presence-${connectionId}`, forget, connectionId)
+  runtime.parts.events.mobileNotifications.reportDesktopClientPresence(
+    connectionId,
+    params.away,
+    (forget) =>
+      runtime.parts.events.subscriptions.register(
+        `desktop-presence-${connectionId}`,
+        forget,
+        connectionId
+      )
   )
   return { recorded: true }
 }
 
 type PushCoverageContext = Pick<RpcContext, 'clientKind'> & {
-  runtime: Pick<OrcaRuntimeService, 'coveredMobilePushTokenDigests'>
+  runtime: Pick<OrcaRuntimeService, 'parts'>
 }
 
 /** A mirroring desktop skips the phones this host already pushed; a phone of its own still gets the alert. */
@@ -45,7 +60,7 @@ export async function pushCoverage(
   { runtime, clientKind }: PushCoverageContext
 ): Promise<PushCoverageResult> {
   return clientKind === 'runtime'
-    ? runtime.coveredMobilePushTokenDigests(params)
+    ? runtime.parts.events.mobileNotifications.coveredPushTokenDigests(params)
     : { coveredTokenDigests: [] }
 }
 
@@ -64,7 +79,7 @@ export const NOTIFICATION_METHODS = [
           params?.androidDelivery && clientKind === 'mobile' && pairedDeviceId
             ? androidDeliveries.get(runtime)?.subscribe(pairedDeviceId, emit)
             : undefined
-        const unsubscribe = runtime.onNotificationDispatched((event) => {
+        const unsubscribe = runtime.parts.events.mobileNotifications.onDispatched((event) => {
           if (shouldEmit(event)) {
             emit(event)
           }
@@ -73,7 +88,7 @@ export const NOTIFICATION_METHODS = [
         // Key cleanup by socket plus sequence so concurrent subscriptions cannot evict each other.
         const seq = ++notificationsSubscriptionSeq
         const subscriptionId = `notifications-${connectionId ?? 'inproc'}-${seq}`
-        runtime.registerSubscriptionCleanup(
+        runtime.parts.events.subscriptions.register(
           subscriptionId,
           () => {
             stopDelivery?.()
@@ -85,7 +100,11 @@ export const NOTIFICATION_METHODS = [
         )
 
         // Send epoch before the reconnect watermark so getMissedSince knows the counter lifetime (#8591).
-        emit({ type: 'ready', subscriptionId, epoch: runtime.getMobileNotificationEpoch() })
+        emit({
+          type: 'ready',
+          subscriptionId,
+          epoch: runtime.parts.events.mobileNotifications.getEpoch()
+        })
       })
     }
   }),
@@ -96,7 +115,7 @@ export const NOTIFICATION_METHODS = [
     callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: NotificationUnsubscribeParams,
     handler: async (params, { runtime }) => {
-      runtime.cleanupSubscription(params.subscriptionId)
+      runtime.parts.events.subscriptions.cleanup(params.subscriptionId)
       return { unsubscribed: true }
     }
   }),
@@ -113,16 +132,43 @@ export const NOTIFICATION_METHODS = [
           .get(runtime)
           ?.ack(pairedDeviceId, params.androidReceipt.receipt, params.androidReceipt.state)
       }
-      const missed = runtime.getMissedNotificationsSince(params.lastSeenSeq, params.epoch)
+      const missed = runtime.parts.events.mobileNotifications.getMissedSince(
+        params.lastSeenSeq,
+        params.epoch
+      )
       return {
         notifications: missed.filter(
           createNotificationStreamFilter(params.includeDesktopSuppressed)
         ),
-        epoch: runtime.getMobileNotificationEpoch(),
+        epoch: runtime.parts.events.mobileNotifications.getEpoch(),
         ...(params.deliveredPushes
-          ? { dismissedPushes: runtime.reconcileDismissedPushes(params.deliveredPushes) }
+          ? {
+              dismissedPushes: runtime.parts.events.mobileNotifications.reconcileDismissedPushes(
+                params.deliveredPushes
+              )
+            }
           : {})
       }
+    }
+  }),
+  defineMethod({
+    name: 'notifications.setThreadSnooze',
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
+    params: NotificationSetThreadSnoozeParams,
+    handler: (params, context) => {
+      if (context.plugin || !isPersonCaller(context)) {
+        throw new InvalidArgumentError('Only a person can snooze thread notifications.')
+      }
+      const { host, threads } = context.runtime.parts
+      const result = setThreadNotificationSnooze(host.requireStore(), params, {
+        standing: threads.standingRequests(params.paneKey)
+      })
+      if (result.applied && params.snooze) {
+        threads.keepLook(params.paneKey)
+      }
+      return result
     }
   }),
   defineMethod({
@@ -153,7 +199,10 @@ export const NOTIFICATION_METHODS = [
         return { registered: false, reason: 'not_mobile' }
       }
       // The paired identity is spread last so no parameter can ever override it.
-      return await runtime.registerMobilePushDevice({ ...params, deviceId: pairedDeviceId })
+      return await runtime.parts.events.mobileNotifications.registerPushDevice({
+        ...params,
+        deviceId: pairedDeviceId
+      })
     }
   }),
   defineMethod({
@@ -166,7 +215,7 @@ export const NOTIFICATION_METHODS = [
       if (clientKind !== 'mobile' || !pairedDeviceId) {
         return { accepted: false, reason: 'not_registered' }
       }
-      return await runtime.testMobilePushDevice(pairedDeviceId)
+      return await runtime.parts.events.mobileNotifications.testPushDevice(pairedDeviceId)
     }
   }),
   defineMethod({
@@ -180,7 +229,7 @@ export const NOTIFICATION_METHODS = [
       if (clientKind !== 'mobile' || !pairedDeviceId) {
         return { unregistered: false }
       }
-      return await runtime.unregisterMobilePushDevice(pairedDeviceId)
+      return await runtime.parts.events.mobileNotifications.unregisterPushDevice(pairedDeviceId)
     }
   })
 ]

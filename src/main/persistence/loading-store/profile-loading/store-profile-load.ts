@@ -110,7 +110,7 @@ export function loadStoreProfile(
   )
   const movedReadMarks = moveChatReadMarksAtLoad(normalized.state)
   let initialState = movedReadMarks
-  // Only a missing desktop profile document receives initial data; empty saved profiles stay empty.
+  // APIMes: new users start on the classic sidebar, which needs a project to open in.
   if (options.initialHomeProject && !documentExisted) {
     initialState = createInitialHomeWorkspaceState(initialState, options.initialHomeProject)
     runtime.load.requestSave()

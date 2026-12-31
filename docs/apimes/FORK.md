@@ -355,14 +355,15 @@ The fork renames Orca's environment variables (`ORCA_*` → `APIMES_STUDIO_*`, `
 ```bash
 git fetch upstream
 git merge --no-commit --no-ff upstream/main
-python3 docs/apimes/upstream-sync/remerge.py    # merge-file(ours, R(base), R(upstream)) per conflict
-python3 docs/apimes/upstream-sync/autohunk.py   # take the changed side where the other only reformatted
+SYNC_DIR=/tmp/apimes-sync python3 docs/apimes/upstream-sync/remerge.py   # merge-file(ours, R(base), R(upstream)) per conflict
+# it merges imports by binding (import_merge.py), locale catalogs by key and small hunks word by word;
+# read $SYNC_DIR/words.txt (settled word by word), special.txt (binary, deleted/modified) and conflict.txt (left for you).
 # resolve what is left by hand, then rename what upstream added:
 git diff --name-only --diff-filter=AMR "$(git merge-base HEAD MERGE_HEAD)" MERGE_HEAD \
   | grep -v -e '^cloud/' -e '^src/cli/skills/bundled-skill-guides.ts$' \
   | xargs -d '\n' python3 docs/apimes/upstream-sync/apimes_rename.py
-# skills: rename new upstream skill folders (skill-stubs/, skill-guides/, skills/ orca-* -> apimes-studio-*), then
-node config/scripts/skills/bundle-generation/apimes-skill-text.mjs text $(find skill-stubs skill-guides -name '*.md')
+# skills: rename new upstream skill folders (src/cli/skills/stubs/, src/cli/skills/guides/, skills/ orca-* -> apimes-studio-*), then
+node config/scripts/skills/bundle-generation/apimes-skill-text.mjs text $(find src/cli/skills/stubs src/cli/skills/guides -name '*.md')
 pnpm run generate:plugin-authoring-skill-references && pnpm run generate:skill-bundle-manifest
 ```
 
@@ -382,7 +383,7 @@ Stage the sync changes and run `pnpm audit:branding` from the repository root wi
 Last, record the upstream commit the merge brought in. The APIMes admin page reads this file to show how far Studio is behind Orca; Orca's `package.json` version on `main` never changes, because releases are cut on their own commits:
 
 ```bash
-git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "main",%n  "commit": "%H",%n  "date": "%cI"%n}' MERGE_HEAD > docs/apimes/upstream-sync/upstream.json
+git log -1 --format='{%n  "repo": "stablyai/orca",%n  "branch": "v<release>",%n  "commit": "%H",%n  "date": "%cI"%n}' MERGE_HEAD > docs/apimes/upstream-sync/upstream.json
 ```
 
 Then set `APIMES_UPSTREAM_BASELINE_VERSION` (`src/shared/apimes/apimes-upstream-baseline.ts`) to the newest Orca release published before that commit's date, which plugins are gated against:
@@ -400,7 +401,17 @@ The daemon Studio installs on SSH, WSL and local hosts is `apimes-studiod` where
 
 Hosts set up by an earlier build still have `orcad-<version>/` slots and a daemon that only knows the old names. `deployOrcad` first runs `removeLegacyOrcadInstalls` (`src/main/managed-server/install/legacy-orcad-install-cleanup.ts`): it stops that daemon by the PID in `.orcad-pid` (`.orcad-process.json` on Windows), only when the process's command line names that slot, then deletes the old slots and the old root files. Terminals that daemon was serving end. Files marked `apimes-rename: keep legacy orcad names` are skipped by R.
 
-R is mechanical. Names that go through `src/shared/branding/apimes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code: grep the merge diff for `.orca`, `'orca:` and `orca://`.
+R is mechanical. Names that go through `src/shared/branding/apimes-machine-names.ts` (home folder, files in shared folders, event and storage prefixes, the URL scheme) need a look at the new upstream code. `config/scripts/branding/upstream-names.mjs` (part of `pnpm audit:branding`) lists every literal in product code that names one of Orca's sites or repositories, an `orca:` / `orca.` storage or event name, or an `.orca` / `.orcad` file. Use this app's own name for it, or add it to `upstream-name-exceptions.json` under its reason; an entry whose use is gone fails too. In v1.4.328 it found files we write under our name and upstream's code still read as `.orca-…`.
+
+### Kept different from upstream (v1.4.328, 王总 12-31)
+
+Check these again after every merge; upstream turns each of them on.
+
+- The unified sidebar is off for new people and can be turned on in Settings (`new-profile-cohort-seeds.ts`, `unified-sidebar-intro.ts`). Its model picker shows APIMes models and accounts (`components/agent/apimes/`).
+- Slack, Discord, Linear and Teams have no connector service here, so every way in is hidden (`src/shared/bots/connectors/unhosted-connectors.ts`).
+- The phone keeps its five tabs (Feed, Bots, Agents, Automations, Computers) with upstream's own reordering and More (`mobile/src/home/tabs/`). Feed always stays in the bar. The Home page served by the computer is off unless built with `EXPO_PUBLIC_APIMES_HOME_PAGE=1`.
+- Live updates of agent state rules and the WSL switch read this repository, not Orca's (`server-release-identity.ts`). The plugin catalog, blocked-plugin list and install counts stay Orca's.
+- `cloud/` stays ours; no change here may need a server deployed first.
 
 ## CI runners
 

@@ -1,4 +1,3 @@
-import { ACCOUNT_INVITE_TOKEN } from './apimes/account-email'
 import { ACCESS_REQUEST_TOKEN_PATTERN } from './connector-bot-access-contract'
 import {
   parseConnectorLinkUrl,
@@ -6,6 +5,7 @@ import {
   type ConnectorLinkSource
 } from './connectors/connector-return-link-url'
 import { CONNECTOR_SOURCES, type ConnectorSource } from './connectors/external-conversation-link'
+import { ACCOUNT_INVITE_TOKEN } from './apimes/account-email'
 import { isOrcaUrlProtocol, orcaUrlScheme } from './branding/apimes-machine-names'
 
 /** `orca://bot/<botId>?conversation=<source>:<externalId>`, the "Open in Orca" link on bot thread posts; bare `orca://bot/<botId>` opens the bot's Home. `&botItem=<n>` opens that item instead. */
@@ -27,6 +27,9 @@ export type BotAccessRequestDeepLink = { token: string }
 /** `orca://bot/invite?t=<token>`, the button on an invite email's page. Never log the token. */
 export type BotInviteDeepLink = { token: string }
 
+/** `orca://<slack|teams>/connect?p=<sealed>`, "Link Orca account" there: whom it was made for, which only the cloud reads. */
+export type AccountLinkDeepLink = { source: 'slack' | 'teams'; pressed: string }
+
 /** A pulled bot link: main focused its terminal, the renderer opens its chat, or it is gone. */
 export type BotDeepLinkOutcome =
   | { kind: 'chat'; workspaceId: string; sessionId: string; itemId?: string }
@@ -36,6 +39,7 @@ export type BotDeepLinkOutcome =
   | ({ kind: 'connector-link' } & ConnectorLinkDeepLink)
   | ({ kind: 'access-request' } & BotAccessRequestDeepLink)
   | ({ kind: 'invite' } & BotInviteDeepLink)
+  | ({ kind: 'account-link' } & AccountLinkDeepLink)
   | { kind: 'bot-share'; shareId: string }
   | { kind: 'bot-item'; botId: string; botItem: number }
 
@@ -153,4 +157,24 @@ export function formatBotInviteDeepLink({ token }: BotInviteDeepLink): string {
 
 export function formatBotAccessRequestDeepLink({ token }: BotAccessRequestDeepLink): string {
   return `${orcaUrlScheme()}://bot/${ACCESS_REQUEST_PATH}?t=${encodeURIComponent(token)}`
+}
+
+const PRESSED_PATTERN = /^[A-Za-z0-9_-]{1,1024}$/
+
+export function parseAccountLinkDeepLink(value: string): AccountLinkDeepLink | null {
+  const url = URL.parse(value.trim())
+  const source = url?.host
+  const pressed = url?.searchParams.get('p')
+  return url &&
+    isOrcaUrlProtocol(url.protocol) &&
+    (source === 'slack' || source === 'teams') &&
+    /^\/connect\/?$/.test(url.pathname) &&
+    pressed &&
+    PRESSED_PATTERN.test(pressed)
+    ? { source, pressed }
+    : null
+}
+
+export function formatAccountLinkDeepLink({ source, pressed }: AccountLinkDeepLink): string {
+  return `${orcaUrlScheme()}://${source}/connect?p=${pressed}`
 }

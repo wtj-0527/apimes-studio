@@ -1,10 +1,10 @@
 // Orca's own words on a card in every language: Lark shows a reader theirs.
-import { applyApimesBrand } from '../../shared/branding/apimes-brand'
-import type { PendingPromptOption } from '../../shared/agent-status/contracts/agent-pending-prompt'
-import type { ConnectorOwnActivity } from '../../shared/connectors/connector-turn-activity-contract'
-import { englishTranslate } from '../../shared/i18n/english-translate'
-import { formatNativeChatDuration } from '../../shared/native-chat/transcript/turns/native-chat-duration'
+import type { PendingPromptOption } from '#shared/agent-status/contracts/agent-pending-prompt'
+import type { ConnectorOwnActivity } from '#shared/connectors/connector-turn-activity-contract'
+import { englishTranslate } from '#shared/i18n/english-translate'
+import { formatNativeChatDuration } from '#shared/native-chat/transcript/turns/native-chat-duration'
 import table from './lark-card-word-table.json'
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 
 type LarkCardWords = (typeof table)['en_us']
 

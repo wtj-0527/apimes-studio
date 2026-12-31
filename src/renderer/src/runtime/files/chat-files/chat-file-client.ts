@@ -133,7 +133,7 @@ export async function saveChatFile(
   if (content.length <= AGENT_SESSION_ATTACHMENT_CHUNK_BYTES) {
     sent = { contentBase64: chunk(0) }
   } else {
-    const { uploadId } = await callRuntimeRpc<{ uploadId: string }>(
+    const { uploadId } = await callRuntimeRpc(
       target,
       'agentSessionAttachment.saveStart',
       { path, byteLength: content.length },
@@ -194,7 +194,7 @@ export async function readChatFileVersion(
   const options = callOptions(target)
   const parts: Uint8Array<ArrayBuffer>[] = []
   for (let offset = 0; ;) {
-    const read = await callRuntimeRpc<{ contentBase64: string; eof: boolean }>(
+    const read = await callRuntimeRpc(
       target,
       'agentSessionAttachment.readVersion',
       { path, revision, offset },
@@ -253,7 +253,7 @@ export async function readChatFileBytes(
   try {
     for await (const range of attachmentBase64Ranges(
       async (request) => {
-        const read = await callRuntimeRpc<{ size: number }>(
+        const read = await callRuntimeRpc(
           target,
           'agentSessionAttachment.readTextChunk',
           request,

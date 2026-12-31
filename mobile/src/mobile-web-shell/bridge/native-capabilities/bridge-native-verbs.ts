@@ -1,4 +1,3 @@
-import { shareVerb } from '../../../incoming-share/model'
 import * as z from 'zod'
 import { isChatAttachmentStorePath } from '../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import {
@@ -21,6 +20,7 @@ import {
   mediaSkippedParamsSchema,
   mediaSkippedResultSchema
 } from './bridge-media-verbs'
+import { APP_PAGE_VERBS, APP_PAGE_VERB_NAMES } from './app-page-verbs'
 import { imageParamsSchema, imageResultSchema } from './bridge-image-verbs'
 import {
   isSafeBridgeRelativePath,
@@ -38,10 +38,6 @@ import {
   BRIDGE_DIRECT_PAIRINGS_VERB,
   DIRECT_PAIRINGS_VERB_ROW
 } from './bridge-direct-pairings-verb'
-import {
-  BRIDGE_CHOOSE_COMPUTER_VERB,
-  CHOOSE_COMPUTER_VERB_ROW
-} from './bridge-choose-computer-verb'
 import { PAGE_STORAGE_MAX_KEY_CHARS } from '../../page-storage/page-storage-keys'
 import {
   isOfficeDocumentMime,
@@ -49,6 +45,11 @@ import {
   PDF_MIME_TYPE
 } from '../../../files/media/mobile-file-media'
 import { BRIDGE_MAX_EXTERNAL_LINK_CHARS } from '../protocol/bridge-caps'
+import { shareVerb } from '../../../incoming-share/model'
+import {
+  BRIDGE_CHOOSE_COMPUTER_VERB,
+  CHOOSE_COMPUTER_VERB_ROW
+} from './bridge-choose-computer-verb'
 import { fileShareParamsSchema, fileShareResultSchema } from './bridge-file-share-verb'
 
 // Fence native-prefixed requests on-device; desktop allowlist refusal alone would hide leaked forwarding and depend on desktop version.
@@ -79,7 +80,8 @@ export const BRIDGE_NATIVE_VERB_NAMES = [
   'native.link.open',
   BRIDGE_SHARED_AGENTS_VERB,
   BRIDGE_DIRECT_PAIRINGS_VERB,
-  BRIDGE_CHOOSE_COMPUTER_VERB
+  BRIDGE_CHOOSE_COMPUTER_VERB,
+  ...APP_PAGE_VERB_NAMES
 ] as const
 
 export type BridgeNativeVerb = (typeof BRIDGE_NATIVE_VERB_NAMES)[number]
@@ -296,7 +298,8 @@ export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNative
     result: sharedAgentsResultSchema
   },
   [BRIDGE_DIRECT_PAIRINGS_VERB]: DIRECT_PAIRINGS_VERB_ROW,
-  [BRIDGE_CHOOSE_COMPUTER_VERB]: CHOOSE_COMPUTER_VERB_ROW
+  [BRIDGE_CHOOSE_COMPUTER_VERB]: CHOOSE_COMPUTER_VERB_ROW,
+  ...APP_PAGE_VERBS
 }
 
 export function isBridgeNativeMethod(method: string): boolean {

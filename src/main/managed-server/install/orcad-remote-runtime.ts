@@ -7,10 +7,10 @@ import {
   APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE,
   APIMES_DAEMON_RUNTIMES_DIRNAME,
   orcadBunRuntimeFilename
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+} from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { assertPosixOrcadHost } from './orcad-remote-host-support'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 // Assign the long slot path once to reduce command size on the wire.

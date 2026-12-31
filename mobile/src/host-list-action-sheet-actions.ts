@@ -18,7 +18,7 @@ export function getHostListActionSheetActions(args: {
   onRemove: (host: HostProfile) => void
   t: Translate
 }): ActionSheetAction[] {
-  const { host, t } = args
+  const { host, onRemove, t } = args
   if (!host) {
     return []
   }
@@ -37,6 +37,8 @@ export function getHostListActionSheetActions(args: {
           ? t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')
           : t('hostScreen.hostListActionSheetActions.connect', 'Connect'),
       icon: RefreshCw,
+      // Pairing anew opens a sheet or page of its own.
+      closeBeforePress: args.needsPairing,
       onPress: () => {
         args.onDismiss()
         args.onReconnect(host.id)
@@ -65,9 +67,7 @@ export function getHostListActionSheetActions(args: {
       label: t('common.remove', 'Remove'),
       destructive: true,
       closeBeforePress: true,
-      onPress: () => {
-        args.onRemove(host)
-      }
+      onPress: () => onRemove(host)
     }
   ]
 }

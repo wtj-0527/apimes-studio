@@ -31,8 +31,7 @@ import {
   MobileConnectorSourceIcon,
   MobileGoogleMark
 } from '../../bots/connectors/MobileConnectorSourceIcon'
-import { phoneSharedAgents } from '../../bots/shared-agents/phone-shared-agents'
-import { watchPhoneSharedAgents } from '../../bots/shared-agents/phone-shared-agent-watch'
+import { answerShareRequest, watchShareRequests } from './home-shared-agents'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { feedback, radii, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -41,48 +40,28 @@ import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-perso
 
 type HostRequest = { pairedHostId: string; request: SharedBotPhoneRequest }
 
-type PhoneAgents = ReturnType<typeof phoneSharedAgents>
-
-/** What `read` says of each paired computer, followed as their lists change. */
-function useOfEachHost<T>(
-  hostIds: readonly string[],
-  read: (agents: PhoneAgents, hostId: string) => T
-): readonly (readonly [hostId: string, value: T])[] {
-  const [byHost, setByHost] = useState<ReadonlyMap<string, T>>(new Map())
+/** Every paired computer's requests, followed as their lists change. */
+export function useSharedAgentRequests(hostIds: readonly string[]): readonly HostRequest[] {
+  const [byHost, setByHost] = useState<ReadonlyMap<string, readonly SharedBotPhoneRequest[]>>(
+    new Map()
+  )
   const key = hostIds.join('\n')
   useEffect(() => {
-    const agents = phoneSharedAgents()
     const stops = key
       .split('\n')
       .filter(Boolean)
       .map((hostId) =>
-        watchPhoneSharedAgents(
-          agents,
-          () => read(agents, hostId),
-          (next) => setByHost((shown) => new Map(shown).set(hostId, next))
-        )
+        watchShareRequests(hostId, (next) => setByHost((shown) => new Map(shown).set(hostId, next)))
       )
     return () => stops.forEach((stop) => stop())
-  }, [key, read])
+  }, [key])
   // A computer unpaired since keeps no rows: its requests could no longer be answered.
   return useMemo(() => {
     const paired = new Set(key.split('\n'))
-    return [...byHost].filter(([pairedHostId]) => paired.has(pairedHostId))
+    return [...byHost]
+      .filter(([pairedHostId]) => paired.has(pairedHostId))
+      .flatMap(([pairedHostId, requests]) => requests.map((request) => ({ pairedHostId, request })))
   }, [byHost, key])
-}
-
-const readRequests = (agents: PhoneAgents, hostId: string) => agents.requests(hostId)
-
-/** Every paired computer's requests. */
-export function useSharedAgentRequests(hostIds: readonly string[]): readonly HostRequest[] {
-  const byHost = useOfEachHost(hostIds, readRequests)
-  return useMemo(
-    () =>
-      byHost.flatMap(([pairedHostId, requests]) =>
-        requests.map((request) => ({ pairedHostId, request }))
-      ),
-    [byHost]
-  )
 }
 
 const FACT_ICONS: readonly AppIcon[] = [Laptop, Eye, Moon]
@@ -209,7 +188,7 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
   const answer = async (accept: boolean): Promise<void> => {
     setOpen(false)
     setSent(true)
-    const done = await phoneSharedAgents().answerRequest(pairedHostId, request.shareId, accept)
+    const done = await answerShareRequest(pairedHostId, request.shareId, accept)
     if (!done) {
       setSent(false)
       Alert.alert(t('bots.share.requestFailed', 'Couldn’t answer the request. Try again.'))

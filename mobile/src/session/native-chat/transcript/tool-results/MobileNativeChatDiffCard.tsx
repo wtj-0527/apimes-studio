@@ -2,9 +2,9 @@ import { useContext, useMemo, useState } from 'react'
 import { chatMetaType } from '../messages/mobile-native-chat-message-styles'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { MobileNativeChatOwnedScrollView } from '../viewport/MobileNativeChatOwnedScrollView'
-import { FileMinus2, FilePen, FilePlus2 } from '../../../../components/icons/app-icons'
-import { MobileNativeChatBotIdentityContext } from '../../mobile-native-chat-bot-identity'
+import { MobileNativeChatChangedFilesCardContext } from './mobile-native-chat-changed-files-card-context'
 import { MobileNativeChatToolLineSheet } from './MobileNativeChatToolLineSheet'
+import { FileMinus2, FilePen, FilePlus2 } from '../../../../components/icons/app-icons'
 import { nativeChatEditFilePatchText } from '../../../../../../src/shared/native-chat/tools/native-chat-edit-cards'
 import {
   nativeChatEditFileBaseName,
@@ -220,7 +220,7 @@ export function MobileNativeChatDiffCard({
   const t = useMobileTranslation()
   const copy = nativeChatDiffCardCopy(t)
   const verbs = nativeChatToolRowVerbCopy(t)
-  const bot = useContext(MobileNativeChatBotIdentityContext)
+  const drawsChangedFilesCard = useContext(MobileNativeChatChangedFilesCardContext)
   const [sheet, setSheet] = useState<'closed' | 'open' | 'closing'>('closed')
   const hasBody = file.lines.length > 0
   const copyText = useMemo(() => nativeChatEditFilePatchText(file.lines), [file.lines])
@@ -271,8 +271,8 @@ export function MobileNativeChatDiffCard({
         <Text style={[styles.lineTarget, rowType.row]} numberOfLines={1}>
           {sentence}
         </Text>
-        {/* A bot's chat or room draws no changed-files card (showsTurnDiffs), so its edits keep their counts. */}
-        {bot && counts ? (
+        {/* Without a changed-files card, each edit keeps its own counts. */}
+        {!drawsChangedFilesCard && counts ? (
           <View style={styles.lineTrailing}>
             <Text style={[styles.lineMeta, chatMetaType(fontScale)]}>
               {file.added > 0 ? <Text style={styles.countAdded}>{`+${file.added}`}</Text> : null}

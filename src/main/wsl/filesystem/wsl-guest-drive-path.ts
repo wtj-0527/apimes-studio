@@ -4,8 +4,8 @@ import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
  * (`/mnt/` by default) and applies `wsl.conf` changes on its next start, so the guest resolves the
  * drive's mount directory itself at the moment of use; the host keeps no copy that can go stale.
  */
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import { fromWindowsWslNameChars, parseWslUncPath } from '../../../shared/file-access/wsl-paths'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
+import { fromWindowsWslNameChars, parseWslUncPath } from '#shared/file-access/wsl-paths'
 import { runWslProcess } from '../execution/wsl-runner'
 
 const DRIVE_PATH = /^([A-Za-z]):[/\\](.*)$/

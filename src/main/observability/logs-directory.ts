@@ -1,7 +1,7 @@
-import { orcaXdgDataDirName } from '../../shared/branding/apimes-machine-names'
-import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { getAppEnvironment, hasAppEnvironment } from '#shared/app-lifecycle/app-environment'
 import { homedir, platform } from 'node:os'
 import { join } from 'node:path'
+import { orcaXdgDataDirName } from '../../shared/branding/apimes-machine-names'
 
 // Use the environment port for plain Node hosts. Keep userData/logs on macOS
 // because Electron’s logs path would strand existing bundles.

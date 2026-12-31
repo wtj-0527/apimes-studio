@@ -1,5 +1,5 @@
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { isAppImageCacheKey } from '../../../shared/desktop-distribution/appimage/appimage-cache-identity'
+import { isAppImageCacheKey } from '#shared/desktop-distribution/appimage/appimage-cache-identity'
 import { linuxCliCommandName } from '../packaged-assets/bundled-cli-launcher-path'
 
 export function resolveCachedAppImagePayloadRoot(

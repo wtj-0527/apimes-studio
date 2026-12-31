@@ -32,6 +32,7 @@ registerUpdaterService({
   isQuittingForUpdate: () => updater.isQuittingForUpdate(),
   isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
   applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
+  recordInstallOnQuit: () => updater.recordInstallOnQuit(),
   applyAutomaticUpdatesSetting: () => updater.applyAutomaticUpdatesSetting()
 })
 

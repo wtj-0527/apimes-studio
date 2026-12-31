@@ -8,6 +8,7 @@ import type {
   StructuredSessionOpenSource,
   StructuredSessionOpenTarget
 } from './structured-session-open-types'
+import { HOSTS_BEFORE, isMethodMissing } from '../../older-versions/hosts-before'
 import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 
 export type { StructuredSessionWorkspaceRemovedDetails } from './structured-session-open-failure-detail'
@@ -192,7 +193,8 @@ export async function openStructuredAgentSession(
     if (
       source.kind === 'sender' &&
       resolved.kind === 'failed' &&
-      (resolved.failure.code === 'method_not_found' || resolved.failure.code === 'forbidden')
+      (isMethodMissing(resolved.failure, HOSTS_BEFORE.v1_4_246) ||
+        resolved.failure.code === 'forbidden')
     ) {
       const root = source.party.orcaSessionId
       if (root) {
@@ -298,7 +300,8 @@ function openingOrLocating(
     } catch (error) {
       opened = structuredSessionOpenFailure(error)
     }
-    return 'reason' in opened && (opened.code === 'method_not_found' || opened.code === 'forbidden')
+    return 'reason' in opened &&
+      (isMethodMissing(opened, HOSTS_BEFORE.v1_4_248) || opened.code === 'forbidden')
       ? locate(address, messageIds)
       : opened
   }

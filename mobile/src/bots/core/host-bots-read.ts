@@ -1,6 +1,5 @@
 import type { ExpectedRuntimeSource } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-envelope'
 import * as z from 'zod'
-import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { isRecord } from '../../../../src/shared/validation/record'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import type { ConnectorCloudStatus } from '../../../../src/shared/bots/connectors/connector-cloud-status'
@@ -39,6 +38,7 @@ import type { BotFolderMirror } from '../../../../src/shared/bots/folders/bot-fo
 import type { BotSidebarView } from '../../../../src/shared/bots/sidebar/bot-sidebar-view'
 import type { BotListWaits } from '../../../../src/shared/bots/automations/bot-list-waits'
 import { translate } from '../../i18n/mobile-i18n'
+import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 
 /** What a link or count needs of a bot; every reader gets the full `PhoneBot`. */
 export type HostBot = Pick<PhoneBot, 'id' | 'name' | 'folderWorkspaceId'>
@@ -77,6 +77,8 @@ export type HostBotsRead =
       threadReplies?: boolean
       /** APIMes: what the host's account may use of GitHub and webhooks; absent from an older host. */
       connectorAccess?: ConnectorAccess
+      /** Whether its Orca account has Microsoft Teams, where the host knows. */
+      teams?: boolean
     }
   | { kind: 'no-capability' }
   | { kind: 'unreadable' }
@@ -291,6 +293,8 @@ export async function readHostBots(
       read.listedRuntimeId = status?.runtimeId
       read.listedInstallationId = verifiedInstall
       read.listedEpoch = listedEpoch
+    }
+    if (options?.signal || relay?.bindPeer) {
       read.listedPeer = typeof peer === 'string' ? peer : undefined
     }
     publishHostBots(key, read, source, verifiedInstall, listedEpoch)

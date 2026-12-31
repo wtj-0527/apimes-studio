@@ -28,7 +28,8 @@ if ($ExecutionContext.SessionState.LanguageMode -eq "FullLanguage" -and
 ${getPowerShellOmpShellWrapper()}
 ${getPowerShellAgentWrappers()}
 
-    $Global:__Apimes133=@{
+    & {
+    $__os = $Global:__Apimes133=@{
         Prompt=$function:prompt
         ReadLine=$function:PSConsoleHostReadLine
         Seen=$false
@@ -39,58 +40,60 @@ ${getPowerShellAgentWrappers()}
 
     function Global:prompt {
         # Capture FIRST; any other expression can clobber PowerShell's success bit.
-        $status=[int](!$global:?)
+        $__oe = [int](!$global:?)
         Set-StrictMode -Off
-        $osc=$Global:__Apimes133
-        $result=""
+        # Windows wrappers end in a successful assignment even when the agent crashed.
+        $__od = if ($Global:__ox -and $env:OS -eq 'Windows_NT') { $__ox } else { $__oe }
+        $Global:__ox = 0
+        $__oo = $Global:__Apimes133
+        $__or = ""
 
         if ($PWD.Provider.Name -eq 'FileSystem') {
-            $cwd=$PWD.ProviderPath
+            $__op = $PWD.ProviderPath
             if ([IO.Path]::DirectorySeparatorChar -eq [char]92) {
-                $cwd=$cwd.Replace([char]92, [char]47)
-                $cwd=$cwd -replace '^//[?.]/UNC/', '//' -replace '^//[?.]/(?=[A-Za-z]:/)', ''
+                $__op = $__op.Replace([char]92, [char]47)
+                $__op = $__op -replace '^//[?.]/UNC/', '//' -replace '^//[?.]/(?=[A-Za-z]:/)', ''
             }
-            if ($cwd -match '^[A-Za-z]:/') { $cwd='/' + $cwd }
-            $cwd=($cwd.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
-            $result+="$($osc.Esc)]7;file://localhost$cwd$($osc.Bel)"
+            if ($__op -match '^[A-Za-z]:/') { $__op = '/' + $__op }
+            $__op = ($__op.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
+            $__or += "$($__oo.Esc)]7;file://localhost$__op$($__oo.Bel)"
         }
 
         # Emit D from prompt, not readline state. Some profile setups bypass
         # PSConsoleHostReadLine; the consumer only needs completion.
-        if ($osc.Seen) {
-            $result+="$($osc.Esc)]133;D;$status$($osc.Bel)"
+        if ($__oo.Seen) {
+            $__or += "$($__oo.Esc)]133;D;$__od$($__oo.Bel)"
         }
-        $osc.Seen=$true
+        $__oo.Seen = $true
 
-        $result+="$($osc.Esc)]133;A$($osc.Bel)"
+        $__or += "$($__oo.Esc)]133;A$($__oo.Bel)"
         # Preserve the previous success/failure value for prompts that inspect it.
-        if ($status -ne 0) { Write-Error "failure" -ea ignore }
-        $result+=$osc.Prompt.Invoke()
-        $result+="$($osc.Esc)]133;B$($osc.Bel)"
-        $result
+        if ($__oe -ne 0) { Write-Error "failure" -ea ignore }
+        $__or += $__oo.Prompt.Invoke()
+        $__or += "$($__oo.Esc)]133;B$($__oo.Bel)"
+        $__or
     }
 
     # Local ConPTY delivers real Alt+Left/Right (#29177) and maps Shift+Enter's ESC+CR to Alt+Enter; mirror missing chords.
-    if ($Global:__Apimes133.HasReadLine) {
-        & {
-            $bound=Get-PSReadLineKeyHandler -Bound -ea 0
-            foreach ($pair in ('Alt+LeftArrow', 'Alt+b'), ('Alt+RightArrow', 'Alt+f'), ('Alt+Enter', 'Shift+Enter')) {
-                $source=$bound | Where-Object Key -ceq $pair[1] | Select-Object -First 1
-                if ($source -and -not ($bound | Where-Object Key -eq $pair[0])) {
-                    try { Set-PSReadLineKeyHandler -Chord $pair[0] -Function $source.Function } catch {}
-                }
+    if ($__os.HasReadLine) {
+        $bound = Get-PSReadLineKeyHandler -Bound -ea 0
+        foreach ($pair in ('Alt+LeftArrow', 'Alt+b'), ('Alt+RightArrow', 'Alt+f'), ('Alt+Enter', 'Shift+Enter')) {
+            $source = $bound | Where-Object Key -ceq $pair[1] | Select-Object -First 1
+            if ($source -and -not ($bound | Where-Object Key -eq $pair[0])) {
+                try { Set-PSReadLineKeyHandler -Chord $pair[0] -Function $source.Function } catch {}
             }
         }
     }
 
-    if ($Global:__Apimes133.HasReadLine -and
-        $null -ne $Global:__Apimes133.ReadLine) {
+    if ($__os.HasReadLine -and $null -ne $__os.ReadLine) {
         function Global:PSConsoleHostReadLine {
             # Invoke FIRST; an assignment before it resets the $? that PSReadLine reports to predictors.
-            $line=$Global:__Apimes133.ReadLine.Invoke()
-            [Console]::Write("$($Global:__Apimes133.Esc)]133;C$($Global:__Apimes133.Bel)")
-            return $line
+            $__oc = $Global:__Apimes133.ReadLine.Invoke()
+            $__oo = $Global:__Apimes133
+            [Console]::Write("$($__oo.Esc)]133;C$($__oo.Bel)")
+            return $__oc
         }
+    }
     }
 }
 `
@@ -101,6 +104,7 @@ const POWERSHELL_OSC133_BOOTSTRAP_PAYLOAD = POWERSHELL_OSC133_BOOTSTRAP.replace(
   ''
 )
   .replace(/^[ \t]+/gm, '')
+  .replace(/^(\$[\w:]+) = /gm, '$1=')
   .replace(/(?<=\{)\n|\n(?=\})/g, '')
 
 export function getPowerShellOsc133Bootstrap(): string {

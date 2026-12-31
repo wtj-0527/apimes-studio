@@ -1,6 +1,6 @@
 // Stop waking a managed orcad that keeps dying; an explicit Connect re-arms automatic starts.
-import { OrcadUnexpectedExitSchema } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-unexpected-exit'
-import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
+import { OrcadUnexpectedExitSchema } from '#shared/remote-runtime/orcad-lifecycle/orcad-unexpected-exit'
+import { RemoteRuntimeClientError } from '#shared/remote-runtime/remote-runtime-client-error'
 import type { OrcadHealth } from '../../orcad/diagnostics/orcad-health'
 import * as launchFailure from '../activation/orcad-launch-failure'
 import type { OrcadSlotOptions } from '../activation/orcad-recovery-slot'
@@ -10,6 +10,7 @@ import { wakeLeavingFailedBun } from './orcad-managed-bun-wake'
 import { readMachineBoot, type MachineBoot } from './orcad-machine-boot'
 import { ManagedOrcadEventWindow } from './orcad-managed-event-window'
 import { onForgetManagedOrcadAutomaticFailures } from './orcad-managed-loaded-state'
+import { trackManagedOrcadStart } from './orcad-managed-start-tracking'
 import type { wakeStoppedManagedOrcad } from './orcad-managed-wake'
 
 export const MAX_FAILED_RUNS_PER_WINDOW = 3
@@ -181,6 +182,10 @@ export function wakeManagedOrcadUnlessCrashLooping(
     return wakeUnlessEngaged(environmentId, epoch, hostLabel, slot, onStarting)
   })()
   wakes.set(environmentId, wake)
+  trackManagedOrcadStart(
+    environmentId,
+    wake.then(({ outcome }) => outcome === 'started' || outcome === 'not-activated')
+  )
   void wake
     .catch(() => {})
     .finally(() => {

@@ -35,29 +35,22 @@ const PAIRED_READ_TIMEOUT_MS = 4_000
 const PAIRED_WORKSPACES_MAX = 10_000
 
 export function runtimeBotOwnPullRequestDeps(
-  runtime: Pick<
-    OrcaRuntimeService,
-    | 'requireStore'
-    | 'showManagedTerminalWorkspace'
-    | 'getRepoSlug'
-    | 'listOrchestrationWorkerServers'
-    | 'callOrchestrationWorkerServer'
-  >
+  runtime: Pick<OrcaRuntimeService, 'parts' | 'getRepoSlug'>
 ): BotOwnPullRequestDeps {
   const ask = async <T>(environmentId: string, method: string, params: unknown): Promise<T> =>
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each call names a paired Orca method whose reply is that shape, as readRemoteWorkspace trusts it.
-    (await runtime.callOrchestrationWorkerServer(
+    (await runtime.parts.orchestration.callOrchestrationWorkerServer(
       environmentId,
       method,
       params,
       PAIRED_READ_TIMEOUT_MS
     )) as T
   return {
-    workspaces: () => runtime.requireStore().getAllWorktreeMeta(),
+    workspaces: () => runtime.parts.host.requireStore().getAllWorktreeMeta(),
     checkout: (worktreeId, reads) =>
-      runtime.showManagedTerminalWorkspace(`id:${worktreeId}`, undefined, reads),
+      runtime.parts.catalog.showManagedTerminalWorkspace(`id:${worktreeId}`, undefined, reads),
     repository: (repoId) => runtime.getRepoSlug(`id:${repoId}`),
-    pairedComputers: () => runtime.listOrchestrationWorkerServers(),
+    pairedComputers: () => runtime.parts.orchestration.listOrchestrationWorkerServers(),
     pairedWorkspaces: async (environmentId) =>
       (
         await ask<{ worktrees?: PairedWorkspace[] }>(environmentId, 'worktree.ps', {

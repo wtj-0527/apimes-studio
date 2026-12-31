@@ -11,6 +11,7 @@ export type MobileNativeChatPickerPresentation = { page: string | null; refocus:
 export type MobileNativeChatSessionOptionPickersProps = {
   client?: RpcClient | null
   controller: MobileNativeChatSessionOptionsController
+  scopeKey?: string | null
   // Mid-turn terminal model commands would interleave with agent output.
   isWorking: boolean
   // Block applies during composer send: the host’s body/Enter delay could submit the setting as prompt text.

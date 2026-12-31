@@ -9,6 +9,8 @@ vi.mock('../quiescence/wsl-move-preflight', () => ({
   wslMoveHostReadiness: () => 'ready'
 }))
 vi.mock('../manifest-scope/wsl-move-manifest-budget', () => ({
+  WslMoveManifestTooLargeError: class extends Error {},
+  wslMovePauseGrowthBytes: () => 0,
   assertWslMoveManifestFits: () => {}
 }))
 vi.mock('./wsl-move-driver-source-drives', () => ({

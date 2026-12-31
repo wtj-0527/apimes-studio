@@ -1,5 +1,3 @@
-import { RelayWallClockTimer } from './session-lifecycle/relay-wall-clock-timer'
-import { serverNow } from '../../network/server-clock'
 import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { MobilePairingConnectionContext } from '../rpc/server/runtime-rpc-pairing-types'
 import type { OrcaRuntimeRpcServer } from '../rpc/server/runtime-rpc'
@@ -28,6 +26,8 @@ import { deriveRelayHostId } from './director/relay-http-client'
 import { RelayDemandLedger } from './demand/relay-demand-ledger'
 import { createRelayRegionPreferenceReader } from './region-selection/relay-region-preference-reader'
 import { createRelayNetworkRoutes } from './relay-network-routes'
+import { RelayWallClockTimer } from './session-lifecycle/relay-wall-clock-timer'
+import { serverNow } from '../../network/server-clock'
 
 type DesktopRelayServiceOptions = {
   authConfig: OrcaCloudAuthConfig
@@ -68,7 +68,8 @@ export class DesktopRelayService {
     })
     const regionPreference = createRelayRegionPreferenceReader(options)
     this.coordinator = new RelayAuthCoordinator({
-      readContext: () => readRelayAuthContext(options.authConfig, options.userDataPath),
+      readContext: (rejectedAccessToken) =>
+        readRelayAuthContext(options.authConfig, options.userDataPath, rejectedAccessToken),
       hasDemand: ({ identity }) => this.demandLedger.hasDemand(relayIdentityKey(identity)),
       openBroker: async ({ context, isCurrent, refreshAccessToken }) => {
         const broker = await RelaySessionBroker.connect({
@@ -119,17 +120,19 @@ export class DesktopRelayService {
   async createPairingRelay(
     relayDeviceId: string,
     kind?: { shareDevice?: boolean }
-  ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding }> {
+  ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding; now: () => number }> {
     return await this.withTransientDemand(`pairing:${relayDeviceId}`, async () => {
       const broker = await this.requireActiveBroker(PAIRING_MINT_READINESS_WAIT_MS)
-      const relay = await broker.createPairingRelay(relayDeviceId, kind)
+      const { relay, now } = await broker.createPairingRelay(relayDeviceId, kind)
       return {
         relay,
+        now,
         binding: {
           relayHostId: broker.hostId,
           relayDeviceId,
           ownerIdentityKey: broker.ownerIdentityKey,
-          inviteExpiresAt: relay.inviteExpiresAt
+          // On the local clock, which demand is judged by; the relay may have had to correct it.
+          inviteExpiresAt: relay.inviteExpiresAt - now() + Date.now()
         }
       }
     })

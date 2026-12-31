@@ -14,10 +14,11 @@ import { readChatFileCover } from '../../../../../native-chat/agent-session-atta
 import { getRuntimeDesktopSurface } from '../../../../construction/runtime-desktop-surface'
 import { defineMethod, type RpcContext } from '../../../core'
 import { typedByOf } from '../../../callers/rpc-caller-typed-by'
+import { MEMBER_SCOPED } from '../../../callers/rpc-method-callers'
 import { ownerWriterNaming } from '../subscriptions/structured-agent-session-owner-typist'
 import { requireAttachmentStore } from './require-attachment-store'
 
-/** Whoever may send in the chat may edit its files, under the name their messages carry. */
+/** Whoever may send in the chat, a team Member too, may edit its files, under the name their messages carry. */
 function writerOf(ctx: RpcContext): ChatFileWriter {
   const by = typedByOf(ctx)
   if (!by) {
@@ -26,10 +27,7 @@ function writerOf(ctx: RpcContext): ChatFileWriter {
   return by
 }
 
-const callers = {
-  phone: 'execution-host',
-  teammate: { class: 'scoped', hostWindow: 'none' }
-} as const
+const callers = { phone: 'execution-host', teammate: MEMBER_SCOPED } as const
 
 export const CHAT_FILE_EDIT_METHODS = [
   defineMethod({

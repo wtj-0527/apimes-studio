@@ -9,7 +9,7 @@ import { resolveOrcadExitCode } from '../serve-startup/orcad-exit-code'
 import {
   APIMES_STUDIO_SERVE_SUPERVISED_ENV,
   APIMES_DAEMON_EXIT_TERMINALS_NOT_DURABLE
-} from '../../../shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
+} from '#shared/remote-runtime/serve-supervisor/serve-supervised-terminal-durability'
 
 afterEach(() => {
   vi.restoreAllMocks()

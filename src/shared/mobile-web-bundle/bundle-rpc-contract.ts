@@ -4,6 +4,7 @@ import { hostUnionArms } from '../validation/zod-salvage'
 import {
   MobileWebBundleAssetPathSchema,
   MobileWebBundleManifestSchema,
+  MOBILE_WEB_BUNDLE_MAX_ASSETS,
   MOBILE_WEB_BUNDLE_MAX_ASSET_BYTES,
   SHA256_PATTERN
 } from './manifest-contract'
@@ -15,6 +16,9 @@ export const MOBILE_WEB_BUNDLE_CHUNK_BYTES = 48 * 1024
  * Gzip cannot enlarge the reply: hosts send identity when compression does not shrink it. */
 export const MOBILE_WEB_BUNDLE_RANGE_BYTES = 384 * 1024
 
+/** Binary pack stream frame payload size: well under the 1 MiB Relay cap and 512 KiB bulk backpressure threshold. */
+export const MOBILE_WEB_BUNDLE_PACK_FRAME_BYTES = 128 * 1024
+
 /** No params schema: dispatch substitutes {} for absent params, which cannot satisfy z.null(); host declares params: null. */
 export const MOBILE_WEB_BUNDLE_MANIFEST_METHOD = 'mobileWeb.bundle.manifest'
 export const MOBILE_WEB_BUNDLE_CHUNK_METHOD = 'mobileWeb.bundle.chunk'
@@ -22,6 +26,9 @@ export const MOBILE_WEB_BUNDLE_CHUNK_METHOD = 'mobileWeb.bundle.chunk'
 export const MOBILE_WEB_BUNDLE_RANGE_METHOD = 'mobileWeb.bundle.range'
 /** Windows of an asset's whole-file brotli copy; phones call it only for assets whose manifest entry has `brotliByteLength`. */
 export const MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD = 'mobileWeb.bundle.brotliRange'
+/** Single binary-lane stream of packed assets (existing .br copies or raw/gzip); falls back to range/chunk on older hosts. */
+export const MOBILE_WEB_BUNDLE_PACK_STREAM_METHOD = 'mobileWeb.bundle.packStream'
+export const MOBILE_WEB_BUNDLE_PACK_STREAM_CANCEL_METHOD = 'mobileWeb.bundle.packStream.cancel'
 
 /** Several range windows, usually whole small files, in one reply; phones call it only when the manifest reply has `packBytes`. */
 export const MOBILE_WEB_BUNDLE_PACK_METHOD = 'mobileWeb.bundle.pack'
@@ -69,7 +76,9 @@ export const MobileWebBundleManifestResultSchema = lazyZodSchema(() =>
       /** Absent on hosts without range support; loose phone readers must fall back to chunks. */
       rangeBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_RANGE_BYTES).optional(),
       /** Most window bytes one pack may ask for; absent on hosts without packs. */
-      packBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_RANGE_BYTES).optional()
+      packBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_RANGE_BYTES).optional(),
+      /** Absent on hosts without binary pack stream support; loose phone readers fall back to ranges/chunks. */
+      packFrameBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_PACK_FRAME_BYTES).optional()
     })
     .strict()
 )
@@ -158,6 +167,29 @@ export const MobileWebBundlePackResultSchema = lazyZodSchema(() =>
     .strict()
 )
 
+export const MobileWebBundlePackStreamParamsSchema = lazyZodSchema(() =>
+  z
+    .object({
+      buildId: z.string().regex(SHA256_PATTERN),
+      paths: z
+        .array(MobileWebBundleAssetPathSchema)
+        .min(1)
+        .max(MOBILE_WEB_BUNDLE_MAX_ASSETS)
+        .refine((paths) => new Set(paths).size === paths.length, 'paths must be unique'),
+      allowBrotli: z.boolean(),
+      streamId: z.number().int().min(1).max(0xffffffff)
+    })
+    .strict()
+)
+
+export const MobileWebBundlePackStreamCancelParamsSchema = lazyZodSchema(() =>
+  z
+    .object({
+      streamId: z.number().int().min(1).max(0xffffffff)
+    })
+    .strict()
+)
+
 export type MobileWebBundleManifestResult = z.infer<typeof MobileWebBundleManifestResultSchema>
 export type MobileWebBundleChunkParams = z.infer<typeof MobileWebBundleChunkParamsSchema>
 export type MobileWebBundleChunkResult = z.infer<typeof MobileWebBundleChunkResultSchema>
@@ -167,3 +199,4 @@ export type MobileWebBundlePackResult = z.infer<typeof MobileWebBundlePackResult
 export type MobileWebBundleBrotliRangeResult = z.infer<
   typeof MobileWebBundleBrotliRangeResultSchema
 >
+export type MobileWebBundlePackStreamParams = z.infer<typeof MobileWebBundlePackStreamParamsSchema>

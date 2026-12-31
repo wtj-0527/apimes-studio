@@ -1,9 +1,9 @@
-import { SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
 import { dispatchReportMailbox } from '../../runtime/orchestration/workers/reports/dispatch-report-mailbox'
 import { restoredMailNeedsRunningAgent } from '../../runtime/orchestration/mailbox/structured-pointer/restored-mail-admission'
 import { structuredSessionOwnedMailboxes } from '../../runtime/orchestration/mailbox/routing/structured-session-mail-target'
 import type { BotGroupRuntime } from './bot-group-runtime'
 import { retryBotGroupWrite } from './bot-group-write-retry'
+import { SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
 
 export async function recordGroupWorker(
   groups: BotGroupRuntime,
@@ -38,11 +38,14 @@ export async function recordGroupWorker(
     groups.changed()
     for (const handle of bound.mailboxes) {
       if (restoredMailNeedsRunningAgent(handle)) {
-        groups.runtime.redriveVerifiedGroupMail(bound.session, new Set([handle]))
+        groups.runtime.parts.bots.redriveVerifiedGroupMail(bound.session, new Set([handle]))
       } else {
-        groups.runtime.deliverPendingMessagesForHandle(handle)
+        groups.runtime.parts.mail.deliverPendingMessagesForHandle(handle)
       }
     }
-    groups.runtime.notifyMessageArrived(`${SESSION_ADDRESS_PREFIX}${bound.session}`, 'message')
+    groups.runtime.parts.mail.notifyMessageArrived(
+      `${SESSION_ADDRESS_PREFIX}${bound.session}`,
+      'message'
+    )
   }
 }

@@ -1,3 +1,4 @@
+import { orcaFileName } from '#shared/branding/apimes-machine-names'
 import { lstat, realpath, readdir } from 'node:fs/promises'
 import { dirname, join, relative, sep } from 'node:path'
 import {
@@ -18,7 +19,7 @@ async function allowedLooseLinks(
   project: string,
   paths: string[]
 ): Promise<boolean> {
-  const file = join(task, '.orca-task-folder.json')
+  const file = join(task, orcaFileName('.orca-task-folder.json'))
   if (!(await lstat(file)).isFile()) {
     return false
   }
@@ -46,7 +47,13 @@ async function allowedLooseLinks(
     const segments = filePath.split(sep)
     if (
       segments.some((name) =>
-        ['.orca', '.git', '.orca-task-folder.json'].includes(name.toLowerCase())
+        [
+          '.git',
+          '.apimes-studio',
+          '.apimes-studio-task-folder.json',
+          '.orca',
+          '.orca-task-folder.json'
+        ].includes(name.toLowerCase())
       )
     ) {
       return false

@@ -1,8 +1,8 @@
-import type { ConnectCurrentOrcaProfileResult } from '../../../shared/orca-profiles/orca-profiles'
-// APIMes fork layer: these pages are written here, not through i18n, so they rebrand themselves.
-import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
-import { englishTranslate } from '../../../shared/i18n/english-translate'
+import type { ConnectCurrentOrcaProfileResult } from '#shared/orca-profiles/orca-profiles'
+import { englishTranslate } from '#shared/i18n/english-translate'
 import { getRuntimeDesktopSurface } from '../../runtime/construction/runtime-desktop-surface'
+import { applyApimesBrand } from '../../../shared/branding/apimes-brand'
+// APIMes fork layer: these pages are written here, not through i18n, so they rebrand themselves.
 
 const callbackTranslate = () => getRuntimeDesktopSurface().translateNotification ?? englishTranslate
 

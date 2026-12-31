@@ -4,12 +4,13 @@ import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { z } from 'zod'
 import {
-  APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME,
   APIMES_DAEMON_MOBILE_WEB_MANIFEST,
   APIMES_DAEMON_SERVER_TARGET_FILENAME,
   APIMES_DAEMON_VERSION,
   orcadArtifactFilenames,
-  orcadMobileWebAssetFilenames
+  orcadIdentityFilenames,
+  orcadMobileWebAssetFilenames,
+  APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { orcadStandaloneArtifactFilenames } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
 import {
@@ -108,5 +109,5 @@ export async function listOrcadArtifactFilenames(directory: string): Promise<str
   if (await pathExists(browser)) {
     filenames.push(browser)
   }
-  return installedLauncher(filenames)
+  return installedLauncher(orcadIdentityFilenames(filenames))
 }

@@ -1,0 +1,267 @@
+{
+  "url": {
+    "Recognises something Orca made or Orca's own page, never opens it": [
+      "mobile/src/pairing/pairing-scan-error-message.ts onorca.dev",
+      "mobile/src/pairing/pairing-scan-error-message.ts orca.dev",
+      "mobile/src/pairing/pairing-scan-error-message.ts www.onorca.dev",
+      "src/main/claude/agent-view/agent-view-binding-plan.ts stablyai/orca",
+      "src/main/skills/bundled-skill-install/bundled-skill-updater-lock.ts stablyai/orca"
+    ],
+    "Example address in a preview or a note for plugin authors": [
+      "src/cli/plugins/authoring/plugin-template-files.ts stablyai/orca",
+      "src/renderer/src/components/link-actions/link-routing-preference-dialog.tsx stablyai/orca",
+      "src/shared/plugins/manifest/plugin-schema-policy-notes.ts orca.dev"
+    ],
+    "Example project in CLI help": ["src/cli/specs/* stablyai/orca"],
+    "Upstream mode only; the fork takes its own address from apimes-cloud.ts": [
+      "src/main/artifacts/artifact-cloud-config.ts onorca.dev",
+      "src/main/artifacts/artifact-cloud-config.ts orca.dev",
+      "src/main/connector-cloud/connector-origin.ts orca.dev",
+      "src/main/github/client/fetch/orca-star.ts stablyai/orca",
+      "src/shared/orca-account-server-sign-in.ts login.onorca.dev",
+      "src/shared/project/cloud/project-cloud-oidc-contract.ts orca.dev",
+      "src/shared/skills/sharing/skill-share-link.ts orca.dev",
+      "src/shared/skills/sharing/skill-share-link.ts share.onorca.dev"
+    ],
+    "Orca's plugin catalog, blocked-plugin list and install counts, which APIMes Studio keeps using": [
+      "src/main/plugins/catalog/plugin-install-stats-service.ts orca.dev",
+      "src/main/plugins/catalog/plugin-kill-list-service.ts orca.dev",
+      "src/renderer/src/components/plugins/presentation/plugin-source-links.ts orca.dev",
+      "src/shared/plugins/catalog/plugin-install-link.ts stablyai/orca-community-plugins",
+      "src/shared/plugins/catalog/plugin-marketplace.ts stablyai/orca-plugins",
+      "src/shared/plugins/manifest/plugin-json-schema.ts stablyai/orca"
+    ],
+    "Update feeds upstream mode reads; the fork reads download.apimes.com (apimes-update-feed.ts)": [
+      "src/main/updater/linux-package/linux-repo-detection.ts orca.dev",
+      "src/main/updater/releases/updater-changelog.ts orca.dev",
+      "src/main/updater/releases/updater-latest-stable-release.ts stablyai/orca",
+      "src/main/updater/releases/updater-release-feed-fetch.ts stablyai/orca",
+      "src/main/updater/releases/updater-release-readiness.ts stablyai/orca",
+      "src/shared/updater/release-channel.ts stablyai/orca",
+      "src/shared/updater/release-channel.ts stablyai/orca-adhoc",
+      "src/shared/updater/release-channel.ts stablyai/orca-hourly"
+    ],
+    "Support address: the text is rewritten when shown, and apimes-links.ts opens no mail to it": [
+      "src/main/window/security/privileged-window-navigation.ts stably.ai",
+      "src/renderer/src/components/settings/advanced/account-deletion/DeleteAccountErrorNotices.tsx stably.ai"
+    ],
+    "Pages on Orca's own site: apimes-links.ts never opens them, and hides what only leads there": [
+      "src/renderer/src/components/macos-update-requirement/MacosUpdateRequirementDialog.tsx stablyai/orca",
+      "src/renderer/src/components/onboarding/ThemeLookCarousel.tsx orca.dev",
+      "src/renderer/src/components/onboarding/landing/Landing.tsx stablyai/orca",
+      "src/renderer/src/components/settings/appearance/language-dropdown-groups.tsx orca.dev",
+      "src/renderer/src/components/settings/general/GeneralSupportSection.tsx stablyai/orca",
+      "src/renderer/src/components/settings/repository/project/ProjectSecretsSection.tsx orca.dev",
+      "src/renderer/src/components/settings/terminal/platform/TerminalWindowsAdministratorSection.tsx orca.dev",
+      "src/renderer/src/components/sidebar/chrome/HelpMenuItems.tsx orca.dev",
+      "src/renderer/src/components/sidebar/chrome/HelpMenuItems.tsx stablyai/orca",
+      "src/renderer/src/components/sidebar/sidebar-feedback/feedback-contact-links.tsx stablyai/orca",
+      "src/renderer/src/components/star-nag/StarNagCard.tsx stablyai/orca",
+      "src/renderer/src/diagnostics/telemetry/telemetry.ts orca.dev",
+      "src/shared/feature-education/explore/feature-wall-tiles.ts orca.dev",
+      "src/shared/feature-education/explore/feature-wall-workflows.ts orca.dev"
+    ],
+    "Links typed into the person's own Google project, which only checks that a page exists": [
+      "src/shared/google/google-console-setup.ts onorca.dev",
+      "src/shared/google/google-console-setup.ts www.onorca.dev"
+    ],
+    "Renamed by applyApimesBrand where it is shown": [
+      "src/shared/remote-runtime/protocol/protocol-compat.ts orca.dev"
+    ]
+  },
+  "storage": {
+    "Kept in this app's own browser profile, so Orca never sees it; renaming would drop what people saved": [
+      "mobile/src/diagnostics/js-stall-watch.ts orca.mobile.js-alive.v1",
+      "mobile/src/host-credentials/reported-device-label-store.ts orca.reported-device-label",
+      "src/renderer/src/app-shell/appearance/document-theme.ts orca.pluginAppTheme.lastApplied",
+      "src/renderer/src/components/agent-cli-update/agent-cli-update-card-offer.ts orca.agentCliUpdateCard.v1",
+      "src/renderer/src/components/bots/create/BotImportNudge.tsx orca.bots.import-nudge-dismissed",
+      "src/renderer/src/components/bots/folders/bot-folder-preference.ts orca.botSidebarFolders.v1",
+      "src/renderer/src/components/bots/items/opening/bot-item-open-storage.ts orca.bots.openItem.v1",
+      "src/renderer/src/components/bots/panel/use-bot-panel-memory.ts orca.bots.panelClosed",
+      "src/renderer/src/components/bots/sidebar/SidebarBotsSectionGate.tsx orca.bots.sidebarListed.v1",
+      "src/renderer/src/components/bots/sidebar/ordering/bot-order-save.ts orca.botOrder",
+      "src/renderer/src/components/bots/teams/use-teams-name.ts orca.bots.teamsOldName.v1",
+      "src/renderer/src/components/browser-pane/annotate/markup-tools/use-markup-draw-hint.ts orca.browser.markup-draw-hint-seen",
+      "src/renderer/src/components/browser-pane/annotate/palette/annotate-palette-position-store.ts orca.browser.annotate-palette-position",
+      "src/renderer/src/components/browser-pane/annotate/palette/annotate-palette-position-store.ts orca.browser.annotate-palette-position-v2",
+      "src/renderer/src/components/browser-pane/import/browser-cookie-import-site-scope.ts orca.browser.cookieImport.onlyPageSite",
+      "src/renderer/src/components/editor/commands/editor-navigation-shortcuts.ts orca.goToSymbolInWorkspace",
+      "src/renderer/src/components/editor/contextual-copy/setup-contextual-copy.ts orca.copy-context-hint",
+      "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts orca.mermaid.diagramSizes",
+      "src/renderer/src/components/editor/diagrams/mermaid-diagram-size-cache.ts orca.mermaid.peleDiagramSizes",
+      "src/renderer/src/components/editor/monaco/monaco-editor-input-bindings.ts orca.addSelectionToChat",
+      "src/renderer/src/components/editor/monaco/monaco-editor-input-bindings.ts orca.searchInFiles",
+      "src/renderer/src/components/emulator-pane/devices/emulator-recent-urls.ts orca.emulator.recent-urls",
+      "src/renderer/src/components/emulator-pane/frame/emulator-frame-choice.ts orca.emulator.frames",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.completedAgentSteps.v1",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.completedReviewSteps.v1",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.completedWorkbenchSteps.v1",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.completedWorkflows.v1",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.visitedAgentSteps.v1",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.visitedReviewSteps.v1",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.visitedWorkbenchSteps.v1",
+      "src/renderer/src/components/feature-wall/completion/feature-wall-completion-persistence.ts orca.featureWall.visitedWorkflows.v1",
+      "src/renderer/src/components/feature-wall/setup/agent-capabilities/use-computer-use-permission-status.ts orca:refresh-computer-use-permissions",
+      "src/renderer/src/components/github-project/roadmap/roadmap-zoom-preference.ts orca.githubProject.roadmapZoom",
+      "src/renderer/src/components/github-project/table/column-widths.ts orca.githubProject.columnWidths",
+      "src/renderer/src/components/github-project/table/columns.ts orca.githubProject.hiddenColumns",
+      "src/renderer/src/components/link-actions/link-routing-preference-dialog.tsx orca.previewLinkRoutingPreferenceDialog",
+      "src/renderer/src/components/maintenance/terminal-daemon/SeveredTerminalDaemonBanner.tsx orca.severedTerminalDaemonBanner.dismissed",
+      "src/renderer/src/components/native-chat/native-chat-recent-mentions.ts orca.nativeChat.recentMentions",
+      "src/renderer/src/components/onboarding/landing/landing-preflight-dismissal.ts orca.preflightBanner.dismissed",
+      "src/renderer/src/components/perf-notices/perf-notice-ledger.ts orca.perfNotices.v1",
+      "src/renderer/src/components/right-sidebar/ai-vault/scope/ai-vault-view-options-persistence.ts orca.aiVault.viewOptions.v1",
+      "src/renderer/src/components/right-sidebar/file-explorer/tree/use-compact-folders.ts orca.explorer.compactFolders",
+      "src/renderer/src/components/right-sidebar/source-control/commit/save-editors-in-other-windows.ts orca:save-editors-before-stage",
+      "src/renderer/src/components/right-sidebar/source-control/panel/use-task-folder-status.ts orca:worktree-file-change",
+      "src/renderer/src/components/settings/developer-permissions/local-network-connection-history.ts orca.developer-permissions.local-network-last-success.v1",
+      "src/renderer/src/components/sidebar/project-admission/create/clone-parent-memory.ts orca.add-repo.clone-parent-folder",
+      "src/renderer/src/components/sidebar/sidebar-feedback/feedback-update-prompt.ts orca.feedbackDraftAcrossUpdate",
+      "src/renderer/src/components/sidebar/threads/snooze/pending-thread-wakes.ts orca.pendingThreadWake.v1",
+      "src/renderer/src/components/sidebar/threads/snooze/shared-snoozes.ts orca.endedThreadSnoozes.v1",
+      "src/renderer/src/components/sidebar/threads/snooze/shared-snoozes.ts orca.sharedThreadSnoozes.v1",
+      "src/renderer/src/components/sidebar/worktree-list/listing/WorktreeListGate.tsx orca.sidebar.projectsListed.v1",
+      "src/renderer/src/components/skills/setup/linear-agent-skill-runtime.ts orca.linearTicketsSkill.setupDismissed",
+      "src/renderer/src/components/start-page/last-start-page-contact.ts orca:startPageLastContact:v1",
+      "src/renderer/src/components/start-page/start-page-claims.ts orca:start-page",
+      "src/renderer/src/components/task-page/jira/boards/task-page-jira-board-column-order.ts orca.jira.board-column-order.v1",
+      "src/renderer/src/components/task-page/jira/creation/jira-prompt-templates.ts orca.jira.copy-prompt-template.v1",
+      "src/renderer/src/components/task-page/jira/listing/jira-linked-view-storage.ts orca.jira.has-workspace.v1",
+      "src/renderer/src/components/task-page/jira/listing/jira-list-columns.ts orca.jira.list-columns.v1",
+      "src/renderer/src/components/task-page/jira/listing/jira-view-mode-storage.ts orca.jira.view-mode.v1",
+      "src/renderer/src/components/task-page/linear/filters/linear-issue-view-storage.ts orca.linear.issue-view.v1",
+      "src/renderer/src/components/terminal-pane/pty-connection/spawn/main-pane-resume-banner.ts orca.mainPaneResumeBannersShown",
+      "src/renderer/src/diagnostics/telemetry/feature-education-telemetry.ts orca.setupGuideTelemetryCompletedSteps.v1",
+      "src/renderer/src/diagnostics/telemetry/feature-education-telemetry.ts orca.terminalPaneSplitTelemetry.v1",
+      "src/renderer/src/lib/agent-session/history/session-names/terminal-session-names.ts orca.aiVault.terminalSessionNames.v1",
+      "src/renderer/src/lib/agent-session/senders/native-chat-agent-message-sender-label.ts orca:automations",
+      "src/renderer/src/lib/agent-session/senders/native-chat-agent-message-sender-label.ts orca:background-tasks",
+      "src/renderer/src/lib/agent-session/senders/native-chat-agent-message-sender-label.ts orca:items",
+      "src/renderer/src/lib/agent-session/senders/native-chat-agent-message-sender-label.ts orca:side-chat",
+      "src/renderer/src/lib/bot-github-install-presence.ts orca.bots.githubInstall.v1",
+      "src/renderer/src/lib/bot-host-kept-lists.ts orca.bots.pairedHostList.v2",
+      "src/renderer/src/lib/bots/panel/use-bot-panel-fold.ts orca.bots.panelFolds",
+      "src/renderer/src/lib/browser/browser-use-setup-state.ts orca.browserUse.enabled",
+      "src/renderer/src/lib/browser/browser-use-setup-state.ts orca.browserUse.enabled.migratedToSettings",
+      "src/renderer/src/lib/codex-history-size-changed-window-event.ts orca:codex-history-size-changed",
+      "src/renderer/src/lib/connector-return-host.ts orca.bots.connectorReturn.v1",
+      "src/renderer/src/lib/editor/csv/csv-column-width-preferences.ts orca.csv.column-widths.v1",
+      "src/renderer/src/lib/editor/file-operations/editor-path-move-in-other-windows.ts orca:editor-path-moves",
+      "src/renderer/src/lib/editor/notebook/ipynb-kernel-store.ts orca.notebookPythonEnvironments",
+      "src/renderer/src/lib/editor/unsaved-files/kept-worktree-text-copies.ts orca:kept-worktree-text-copies",
+      "src/renderer/src/lib/editor/view-state/pdf-scale-preference-storage.ts orca.pdf.scale-preferences.v1",
+      "src/renderer/src/lib/files/search/quick-open-file-history.ts orca.quick-open-history.v1",
+      "src/renderer/src/lib/notifications/terminal-shortcut-capture-notification.tsx orca.terminalShortcutCapturedNotice",
+      "src/renderer/src/lib/pane-manager/render-health/terminal-render-desync-flag.ts orca:render-desync-sentinel",
+      "src/renderer/src/lib/simulator/launch/content-creation-handlers.ts orca:emulator-auto-attach",
+      "src/renderer/src/lib/skills/orchestration-setup-state.ts orca.orchestration.enabled",
+      "src/renderer/src/lib/skills/orchestration-setup-state.ts orca.orchestration.setupDismissed",
+      "src/renderer/src/lib/workspace/ownership/review-bot-open.ts orca.bot-review",
+      "src/renderer/src/lib/workspace/persistence/wsl-drive-unc-renderer-store-rewrites.ts orca.wsl-drive-unc.renderer-rewrites.v1",
+      "src/renderer/src/lib/workspace/persistence/wsl-move-renderer-store-rewrites.ts orca.wsl-move.renderer-rewrites.v1",
+      "src/renderer/src/runtime/files/watching/worktree-file-change-event.ts orca:worktree-file-change",
+      "src/renderer/src/runtime/provider-accounts/observations/owner-accounts-stream.ts orca:observed-owner-pause-changed",
+      "src/renderer/src/runtime/workspace-cleanup/unsaved-editor-host-report.ts orca.workspaceCleanup.unsavedEditorReporterId",
+      "src/renderer/src/store/slices/browser/hosts/browser-host-state.ts orca.browserDefaultProfileSyncedHosts",
+      "src/renderer/src/store/slices/editor/opening/open-in-window-showing-file.ts orca:editor-opens-elsewhere",
+      "src/renderer/src/store/slices/ui/start-page-entries.ts orca:startPageDraft:v1",
+      "src/renderer/src/store/workspace-layout/frames/desktop-created-server-tabs.ts orca.desktop-created-server-tabs.v1",
+      "src/renderer/src/web/pairing/web-runtime-environment.ts orca.web.runtimeEnvironment.v1",
+      "src/renderer/src/web/preload-api/preferences/web-defaults-cohort.ts orca.web.appRailDefaultsCohort.v1",
+      "src/renderer/src/web/preload-api/preferences/web-defaults-cohort.ts orca.web.defaultsCohort.v1",
+      "src/renderer/src/web/preload-api/preferences/web-defaults-cohort.ts orca.web.newMessagesDefaultsCohort.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.githubCache.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.keybindings.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.nonMacSearchKeybindingSeed.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.onboarding.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.searchKeybindingSeed.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.settings.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.ui.v1",
+      "src/renderer/src/web/preload-api/web-storage.ts orca.web.workspaceSession.v1",
+      "src/renderer/src/web/preload-api/workspaces/web-explorer-root-sync.ts orca.web.pendingExplorerRoots.v1",
+      "src/renderer/src/web/runtime/security/web-e2ee-v2-host-latch.ts orca.web.e2eeV2Hosts.v1"
+    ],
+    "Name inside one running app: a global symbol, an event or a worker flag": [
+      "src/main/diagnostics/main-blocking-call-slot.ts orca.main-blocking-call.v1",
+      "src/main/gitlab/projects/glab-remote-host-login.ts orca.invalid",
+      "src/main/worker-threads/worker-send-ledger.ts orca.utility-worker-host-loaded.v1",
+      "src/main/worker-threads/worker-send-ledger.ts orca.worker-large-send-log.v1",
+      "src/main/worker-threads/worker-send-ledger.ts orca.worker-send-ledger.v1",
+      "src/main/worker-threads/worker-thread-spawn.ts orca:bun-aot-host",
+      "src/main/worker-threads/worker-thread-spawn.ts orca:bun-compiled-host",
+      "src/preload/browser-extension-worker-shim.ts orca.browserExtensionWorkerApi",
+      "src/preload/browser/workers/browser-guest-shared-worker-guard.ts orca.browserGuestSharedWorkerGuard",
+      "src/shared/app-lifecycle/app-environment.ts orca.host.appEnvironment",
+      "src/shared/browser/guest-lifecycle/browser-guest-events.ts orca:guest-copy",
+      "src/shared/remote-runtime/serve-supervisor/serve-update-handoff.ts orca:serve-ready",
+      "src/shared/secure-storage/secret-store.ts orca.host.secretStore"
+    ],
+    "Name inside the plugin runtime that upstream plugins share": [
+      "src/main/hermes/hermes-managed-plugin-session-env.ts orca.inline-visuals",
+      "src/shared/plugins/declarative/runtime/declarative-atoms.ts orca.declarative.atom",
+      "src/shared/plugins/declarative/runtime/declarative-elements.ts orca.declarative.element",
+      "src/shared/plugins/declarative/runtime/declarative-elements.ts orca.declarative.fragment",
+      "src/shared/plugins/frames/plugin-frame-source-map-prelude.ts orca.pluginSourceMap"
+    ],
+    "Id saved in records or sent between versions; older phones and computers match it": [
+      "src/main/linear/issues/mcp-issue-list-cursor.ts orca.linear.v1",
+      "src/main/runtime/terminal/identity/remote-runtime-terminal-create-identity.ts orca.remote-terminal-create.v2",
+      "src/main/ssh/legacy-relay/bridge/legacy-relay-client.ts orca.cli",
+      "src/main/ssh/legacy-relay/bridge/legacy-relay-client.ts orca.cli.postOutput",
+      "src/shared/agent-session/view/structured-agent-session-turn-timing.ts orca:stop",
+      "src/shared/folder-workspaces/thread-home.ts orca:thread-home",
+      "src/shared/orchestration/mailbox/background-wake-sender.ts orca:automations",
+      "src/shared/orchestration/mailbox/background-wake-sender.ts orca:side-chat",
+      "src/shared/orchestration/mailbox/system-mail-senders.ts orca:automations",
+      "src/shared/orchestration/mailbox/system-mail-senders.ts orca:side-chat"
+    ]
+  },
+  "file": {
+    "CSS class, not a file": [
+      "mobile/src/terminal/preferences/settings/TerminalFontPreview.web.tsx .orca-terminal-font-preview",
+      "src/renderer/src/components/diff-comments/note-edit-focus.ts .orca-diff-comment-inline"
+    ],
+    "A plugin project's own `.orca` folder, which upstream's plugin tools share": [
+      "src/cli/plugins/view/plugin-shot-default-dir.ts .orca",
+      "src/cli/plugins/view/plugin-shot-scenario.ts .orca",
+      "src/cli/specs/plugin-runtime.ts .orca"
+    ],
+    "Renamed by applyApimesBrand where it is shown": [
+      "src/cli/specs/bot-chats-close.ts .orca",
+      "src/main/orcad/instance-lock/orcad-lock-ended-pid-namespace.ts .orca",
+      "src/renderer/src/components/settings/repository/hooks/repository-git-hooks-search-entries.ts .orca"
+    ],
+    "Renamed by withOrcaHomeDir around the whole pattern": [
+      "src/main/agent-hooks/installation/commands/managed-hook-command-matching.ts .orca",
+      "src/main/agent-hooks/installation/commands/managed-hook-command-ownership.ts .orca"
+    ],
+    "Finds files an earlier version left under the old name": [
+      "src/main/git/worktrees/checkout/branch-switch.ts .orca",
+      "src/main/google/google-setup-saved-key.ts .orca",
+      "src/main/managed-server/install/legacy-orcad-install-cleanup.ts .orcad-activation-transaction",
+      "src/main/managed-server/install/legacy-orcad-install-cleanup.ts .orcad-launch-ssh-session",
+      "src/main/managed-server/install/legacy-orcad-install-cleanup.ts .orcad-pid",
+      "src/main/managed-server/install/legacy-orcad-install-cleanup.ts .orcad-process.json",
+      "src/main/managed-server/install/legacy-orcad-install-cleanup.ts .orcad-state-restore-stage"
+    ],
+    "Leaves Orca's own folders and files alone, beside ours": [
+      "src/main/plugins/artifacts/plugin-content-hash.ts .orca",
+      "src/main/runtime/files/task-folder-linked-document.ts .orca",
+      "src/main/runtime/files/task-folder-linked-document.ts .orca-task-folder.json",
+      "src/main/runtime/workspaces/source-control/nested-git-root-discovery.ts .orca",
+      "src/main/runtime/workspaces/task-folder/link-loose-files.ts .orca",
+      "src/main/runtime/workspaces/task-folder/link-loose-files.ts .orca-task-folder.json",
+      "src/shared/agent-hook-listener/configuration/orca-root-trace-read.ts .orca"
+    ],
+    "The home folder an upstream plugin expects, mapped to ours": [
+      "src/main/plugins/workers/child-runtime/apimes-plugin-files.ts .orca"
+    ],
+    "Host name of a local preview address, not a file": [
+      "src/main/ports/workspace-labels/localhost-worktree-label-proxy.ts .orca.localhost"
+    ],
+    "A repository's own template folder, which people already filled under this name": [
+      "src/renderer/src/lib/editor/markdown/documents/markdown-document-templates.ts .orca"
+    ]
+  }
+}

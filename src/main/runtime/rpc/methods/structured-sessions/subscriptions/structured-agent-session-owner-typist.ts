@@ -68,11 +68,11 @@ function typedFrom(
   }
   const phone =
     typedBy.by === 'device' && typedBy.accountId === undefined && typedBy.own === undefined
-      ? runtime.botShareDevices?.ownerPhoneName(typedBy.deviceId)
+      ? runtime.parts.host.botShareDevices?.ownerPhoneName(typedBy.deviceId)
       : undefined
   if (typedBy.by === 'device' && !phone) {
     return null
   }
-  const computer = sanitizeDeviceLabel(runtime.readMachineName(), '')
+  const computer = sanitizeDeviceLabel(runtime.parts.host.readMachineName(), '')
   return { ...(computer ? { computer } : {}), ...(phone ? { phone } : {}) }
 }

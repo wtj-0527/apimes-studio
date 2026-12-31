@@ -7,7 +7,10 @@ import {
   MessageCircleQuestion,
   X
 } from '../../../../components/icons/app-icons'
-import { WorkingRing } from '../../../../agents/presentation/AgentStateDot'
+import {
+  AgentWorkingSpinner,
+  WORKING_BADGE_SIZE
+} from '../../../../agents/presentation/AgentWorkingSpinner'
 import {
   workerActivityBadgeLabel,
   type WorkerActivityBadge
@@ -31,22 +34,17 @@ import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 /** A row's glyph, centred in the transcript's icon column. */
 export const EVENT_GLYPH_SIZE = 16
 const ICON = EVENT_GLYPH_SIZE
-const BADGE_SPINNER_SIZE = 7
+const IDLE_BADGE_SIZE = 7
 
 export type MobileNativeChatEventBadge = WorkerActivityBadge | 'running' | 'failed' | 'passed'
 
 /** The row's mark with its state in a badge at the bottom right: a spinner while it runs, a red ✕ when it failed, a green ✓ when it passed. */
 export function MobileNativeChatEventIcon({
   children,
-  badge,
-  staticWorkingBadge = false,
-  top = false
+  badge
 }: {
   children: ReactNode
   badge?: MobileNativeChatEventBadge | 'waiting' | null
-  staticWorkingBadge?: boolean
-  /** At the top right, where a count badge holds the bottom. */
-  top?: boolean
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
@@ -54,17 +52,9 @@ export function MobileNativeChatEventIcon({
     <View style={styles.mark}>
       {children}
       {badge ? (
-        <View
-          style={[styles.badge, top && styles.badgeTop]}
-          testID={`event-badge-${badge}`}
-          aria-hidden
-        >
+        <View style={styles.badge} testID={`event-badge-${badge}`} aria-hidden>
           {badge === 'running' || badge === 'working' ? (
-            staticWorkingBadge ? (
-              <View style={styles.workingDot} />
-            ) : (
-              <WorkingRing size={BADGE_SPINNER_SIZE} />
-            )
+            <AgentWorkingSpinner size={WORKING_BADGE_SIZE} />
           ) : badge === 'idle' ? (
             <View style={styles.idle} />
           ) : badge === 'coordinator' ? (
@@ -94,7 +84,6 @@ export function MobileNativeChatEventIcon({
 export function MobileNativeChatEventRow({
   icon,
   badge,
-  staticWorkingBadge = false,
   children,
   preview,
   label,
@@ -116,8 +105,6 @@ export function MobileNativeChatEventRow({
   icon?: ReactNode
   /** Its state on the mark; VoiceOver hears it with the row's words. */
   badge?: MobileNativeChatEventBadge | null
-  /** Render a static amber dot instead of a spinner for running/working badges. */
-  staticWorkingBadge?: boolean
   /** The row's words: the name, then the rest muted. */
   children: ReactNode | ((open: boolean) => ReactNode)
   /** Muted words after the name, cut first; large text moves them into the details; given whether the details are open. */
@@ -210,9 +197,7 @@ export function MobileNativeChatEventRow({
             accessibilityLabel={!toggles && state ? state : undefined}
             style={[styles.icon, styles.glyphSlot, line]}
           >
-            <MobileNativeChatEventIcon badge={badge} staticWorkingBadge={staticWorkingBadge}>
-              {icon}
-            </MobileNativeChatEventIcon>
+            <MobileNativeChatEventIcon badge={badge}>{icon}</MobileNativeChatEventIcon>
           </View>
         )}
         {/* box-none keeps a subtitle's own buttons tappable over the row's button. */}
@@ -321,7 +306,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   spacer: { flex: 1, minWidth: spacing.sm },
   time: { flexShrink: 0, color: colors.textMuted, fontVariant: ['tabular-nums'] },
   valueFailed: { color: colors.statusRed },
-  valueAttention: { color: colors.statusAmber },
+  valueAttention: { color: colors.statusAmberText },
   // A 20 pt avatar overflows the glyph's box evenly, so it fills the column.
   mark: { width: ICON, height: ICON, alignItems: 'center', justifyContent: 'center' },
   badge: {
@@ -335,19 +320,12 @@ const stylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.chatCanvas
   },
-  badgeTop: { bottom: undefined, top: -4 },
   idle: {
-    width: BADGE_SPINNER_SIZE,
-    height: BADGE_SPINNER_SIZE,
+    width: IDLE_BADGE_SIZE,
+    height: IDLE_BADGE_SIZE,
     borderRadius: radii.pill,
     borderWidth: 1.5,
     borderColor: colors.textMuted
-  },
-  workingDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.agentWorking
   },
   failed: {
     width: 8,

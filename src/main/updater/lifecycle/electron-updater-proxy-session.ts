@@ -1,8 +1,8 @@
-import { session, type AuthInfo, type ClientRequest, type Session } from 'electron'
-import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
+import { session, type AuthInfo, type Session, type ClientRequest } from 'electron'
+import type { NetworkProxySettings } from '#shared/network/network-proxy'
 import {
-  answerProxyLoginOnce,
-  getElectronProxyCredentialsForChallenge
+  getElectronProxyCredentialsForChallenge,
+  answerProxyLoginOnce
 } from '../../network/electron-proxy-credentials'
 import { installElectronProxyRequestGuard } from '../../network/electron-proxy-request-guard'
 import {

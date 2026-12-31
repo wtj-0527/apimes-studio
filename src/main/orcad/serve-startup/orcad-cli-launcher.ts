@@ -1,27 +1,27 @@
-import {
-  cliInstallCommandName,
-  cliCommandName
-} from '../../../shared/branding/apimes-machine-names'
-import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
-import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 import { randomUUID } from 'node:crypto'
-import { chmod, lstat, mkdir, readFile, readdir, rename, rm } from 'node:fs/promises'
+import { chmod, mkdir, readFile, readdir, rename, rm, lstat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   APIMES_DAEMON_CLI_ENTRY_FILENAME,
   APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { nodeFileContentsEqual } from '../../../shared/file-content/node-file-content-equality'
+} from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { nodeFileContentsEqual } from '#shared/file-content/node-file-content-equality'
 import { buildUnixCliLauncher } from '../../cli/launchers/cli-dev-launcher'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
-import { isBunAotExecutable } from '../../../shared/runtime/bun-compiled-executable'
+import { isBunAotExecutable } from '#shared/runtime/bun-compiled-executable'
 import {
   isBunCompiledExecutable,
   resolveOrcadInstallRoot,
   resolveUserDataPath
 } from '../host-runtime/orcad-app-paths'
 import { orcadCompileCacheEnv } from '../runtime-launch/orcad-compile-cache'
+import {
+  cliInstallCommandName,
+  cliCommandName
+} from '../../../shared/branding/apimes-machine-names'
+import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 
 const RETIRED_LAUNCHER_SUFFIX = '.retired'
 

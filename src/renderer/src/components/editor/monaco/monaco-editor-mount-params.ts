@@ -1,5 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import type { editor, IRange } from 'monaco-editor'
+import type { DiskMatch } from '@/store/slices/editor/types/pending-editor-reveal'
 import type { useContextualCopySetup } from '../contextual-copy/useContextualCopySetup'
 import type { MonacoContentSyncMode } from '../model-lifetime/buffer-text/monaco-content-sync'
 import type { MarkdownDocLinkDecorationController } from '../markdown-source-tools/monaco/monaco-markdown-doc-link-decorations'
@@ -35,11 +36,13 @@ export type MonacoEditorMountParams = {
   setAutoHeightContentHeight: Dispatch<SetStateAction<number | null>>
   setEditorCursorLine: (fileId: string, line: number) => void
   setupCopy: ReturnType<typeof useContextualCopySetup>['setupCopy']
+  // oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
   queueReveal: (
     editorInstance: editor.IStandaloneCodeEditor,
     line: number,
     column: number,
     matchLength: number,
+    diskMatch?: DiskMatch,
     onApplied?: () => void,
     canApply?: () => boolean,
     canFocus?: () => boolean

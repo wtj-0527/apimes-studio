@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
+import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import { useAppStore } from '@/store/index'
+import { isForgottenWebEnvironment } from '@/store/slices/runtime-status/runtime-status-hydration'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useRemoteServerUpdates } from '@/runtime/hosts/updates/use-remote-server-updates'
 import { useTranslate } from '@/i18n/use-translate'
@@ -74,7 +76,7 @@ export function RuntimeEnvironmentsPane({
     )
   }
   const {
-    connectingId,
+    connectingIds,
     switchingValue,
     disconnectingId,
     switchError,
@@ -141,14 +143,12 @@ export function RuntimeEnvironmentsPane({
     settings.activeRuntimeEnvironmentId ??
     (allowLocalRuntime ? LOCAL_RUNTIME_VALUE : NO_RUNTIME_VALUE)
   const isBusy =
-    isSaving ||
-    connectingId !== null ||
-    switchingValue !== null ||
-    removingId !== null ||
-    disconnectingId !== null
+    isSaving || switchingValue !== null || removingId !== null || disconnectingId !== null
   const searchEntry = canGeneratePairingUrl
     ? getRuntimeEnvironmentsSearchEntry()
     : getWebRuntimeEnvironmentsSearchEntry()
+  const canClearDefault = async (environment: PublicKnownRuntimeEnvironment): Promise<boolean> =>
+    !allowLocalRuntime && (await isForgottenWebEnvironment(useAppStore.getState, environment))
   const reloadAll = (): void => {
     void loadEnvironments()
     void managedCatalog.reload().catch(() => {})
@@ -197,7 +197,7 @@ export function RuntimeEnvironmentsPane({
           activeRuntimeEnvironmentId={settings.activeRuntimeEnvironmentId}
           remoteServerUpdates={remoteServerUpdates}
           remoteServerUpdatesRunning={remoteServerUpdatesRunning}
-          connectingId={connectingId}
+          connectingIds={connectingIds}
           switchingValue={switchingValue}
           disconnectingId={disconnectingId}
           removingId={removingId}
@@ -206,6 +206,7 @@ export function RuntimeEnvironmentsPane({
           onConnect={connectEnvironment}
           onDisconnect={(environment) => void disconnectEnvironment(environment)}
           onRemove={removeEnvironment}
+          canClearDefault={canClearDefault}
           onSwitchLocal={allowLocalRuntime ? () => switchToValue(LOCAL_RUNTIME_VALUE) : undefined}
           onMakeDefault={(environment, trigger) => requestSwitch(environment.id, trigger)}
           onCheckForUpdates={(options, trigger) =>

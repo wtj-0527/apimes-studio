@@ -3,6 +3,7 @@
 import * as z from 'zod'
 import { errorMessage } from '../errors/error-message'
 import { createNonSecureContextUuid } from '../identifiers/non-secure-context-uuid'
+import { isRefusedByHost } from '../older-versions/hosts-before'
 import { lazyZodSchema } from '../schema/lazy-zod-schema'
 import { isChatFileNoOriginalError, isChatFileNotRestorableError } from './chat-file-edit'
 
@@ -75,7 +76,8 @@ export function chatFileUntouchedBy(error: unknown): boolean {
   return (
     isChatFileNoOriginalError(message) ||
     isChatFileNotRestorableError(message) ||
-    /file_too_large|unknown method|method_not_found|unauthorized|forbidden/i.test(message)
+    isRefusedByHost(error) ||
+    /file_too_large|unknown method|unauthorized|forbidden/i.test(message)
   )
 }
 

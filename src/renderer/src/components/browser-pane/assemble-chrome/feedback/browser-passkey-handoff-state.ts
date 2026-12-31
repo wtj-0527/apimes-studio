@@ -38,6 +38,17 @@ export function setBrowserPasskeyHandoff(
   }
 }
 
+export function startBrowserPasskeyHandoff(
+  browserPageId: string,
+  handoff: Omit<BrowserPasskeyHandoff, 'openedAt' | 'phase'>
+): void {
+  setBrowserPasskeyHandoff(browserPageId, {
+    ...handoff,
+    openedAt: Date.now(),
+    phase: { kind: 'waiting' }
+  })
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   return () => listeners.delete(listener)

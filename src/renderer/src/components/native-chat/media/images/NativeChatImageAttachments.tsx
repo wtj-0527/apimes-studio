@@ -3,7 +3,6 @@ import { cn } from '../../../../lib/class-names'
 import { getRuntimeEnvironmentRegistration } from '../../../../runtime/rpc/environment-revisions/runtime-environment-revision'
 import { resolveImageAbsolutePath } from '../../../editor/markdown/link-routing/markdown-preview-links'
 import { isCommittedAgentSessionAttachmentPath } from '../../../../../../shared/agent-session/agent-session-attachments'
-import { NativeChatMarkdownImageOwnerContext } from './native-chat-markdown-image-owner'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { useTranslate } from '../../../../i18n/use-translate'
 import { basename } from '../../../../lib/path'
@@ -48,6 +47,7 @@ import {
   useTranscriptImageSrc,
   type ImageRef
 } from './transcript-image-source'
+import { NativeChatMarkdownImageOwnerContext } from './native-chat-markdown-image-owner'
 
 export { NativeChatImageTile }
 
@@ -274,6 +274,7 @@ export function NativeChatImageAttachments({
   runtimeContext,
   stagedScope,
   enablePreview: enablePreviewProp,
+  viewed,
   className,
   renderUnavailable
 }: {
@@ -282,9 +283,10 @@ export function NativeChatImageAttachments({
   stagedScope?: string | null
   /** Callers without an image owner get label-only chips. */
   enablePreview?: boolean
+  viewed?: boolean
   className?: string
   /** Stands in for an image that can't be shown, in place of its label chip. */
-  renderUnavailable?: (block: ImageRef) => React.ReactNode
+  renderUnavailable?: (block: ImageRef, sentPath: string | undefined) => React.ReactNode
 }): React.JSX.Element | null {
   const enablePreview = enablePreviewProp ?? runtimeContext !== undefined
   const t = useTranslate()
@@ -306,6 +308,11 @@ export function NativeChatImageAttachments({
   const { swapVersion } = readable
   const moved = useMovedChatImageFiles(readable.images, enablePreview && !stagedScope)
   const { images } = moved
+  // Same order as `images`, whose paths may be a saved copy's or a moved project's.
+  const sentPathAt = (index: number): string | undefined => {
+    const sent = readable.images[index]
+    return sent?.originalPath ?? sent?.path
+  }
   const storedContextOf = useStoredImageContexts(images, runtimeContext, stagedScope)
   const contextOf = (block: ImageRef | undefined): RuntimeFileOperationArgs | null | undefined =>
     block ? moved.contextOf(block, storedContextOf(block)) : storedContextOf(block)
@@ -385,7 +392,7 @@ export function NativeChatImageAttachments({
     <div
       ref={group}
       data-native-chat-gallery-item={gallery ? '' : undefined}
-      className={cn('mb-2 flex flex-wrap gap-1.5', className)}
+      className={cn('mb-2 flex flex-wrap gap-1.5', viewed && 'items-start gap-3', className)}
     >
       {tiles.map(({ block: image, key, eligible }, index) => {
         const open = (): void => {
@@ -396,13 +403,17 @@ export function NativeChatImageAttachments({
         const tile = (
           <NativeChatImageTile
             key={key}
+            viewed={viewed}
+            className={viewed ? 'mb-5 h-40 min-w-0 max-w-56 shrink grow basis-40' : undefined}
+            imageClassName="size-full object-contain"
             preview={{ key, register }}
             block={image}
-            unavailable={renderUnavailable?.(image)}
             runtimeContext={contextOf(image)}
+            unreachable={moved.unreachable}
             remoteLoaded={eligible}
             onRemoteImageLoaded={markRemoteLoaded}
             swapVersion={swapVersion}
+            unavailable={renderUnavailable?.(image, sentPathAt(index))}
             onOpen={open}
           />
         )

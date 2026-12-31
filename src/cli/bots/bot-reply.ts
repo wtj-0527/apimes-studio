@@ -1,4 +1,3 @@
-import { sendChatFiles } from './bot-chat-files'
 import { randomUUID } from 'node:crypto'
 import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { hasHtmlFenceCandidate } from '../../shared/markdown/html-document-fences'
@@ -31,6 +30,7 @@ import {
 import { readMessageText } from '../slack/slack-action-args'
 import type { ActionResult } from '../slack/slack-action-format'
 import { replyWithHtmlPages } from './bot-reply-html-pages'
+import { sendChatFiles } from './bot-chat-files'
 import * as replyFormat from './bot-reply-format'
 
 // The host retries an unavailable cloud itself, waiting out Retry-After, so the call can take a while.
@@ -94,7 +94,7 @@ async function replyWithFiles(
 > {
   try {
     const localFiles = files.map(({ path, name }) => ({ path, name }))
-    const posted = await client.call<replyFormat.ConnectorReply & { posts?: number }>(
+    const posted = await client.call(
       'connector.reply',
       { ...caller, replyId: randomUUID(), ...withText(text), files: localFiles },
       { timeoutMs: FILE_REPLY_TIMEOUT_MS }
@@ -216,11 +216,7 @@ export const BOT_REPLY_HANDLERS: Record<string, CommandHandler> = {
     const reacted =
       emoji && sessionId
         ? await client
-            .call<{ ok: true }>(
-              'connector.react',
-              { sessionId, emoji },
-              { timeoutMs: REPLY_TIMEOUT_MS }
-            )
+            .call('connector.react', { sessionId, emoji }, { timeoutMs: REPLY_TIMEOUT_MS })
             .catch(refusalOf)
         : undefined
     // With files, local connectors send during connector.reply; cloud chats redirect to direct upload.
@@ -238,7 +234,7 @@ export const BOT_REPLY_HANDLERS: Record<string, CommandHandler> = {
         ? await settledReply(client, sessionId, { card, postId: newPostId() })
         : undefined
     const reply = (pagesAsFiles: boolean) =>
-      client.call<replyFormat.ConnectorReply>(
+      client.call(
         'connector.reply',
         // Minted once here, so Orca Cloud posts it once however often the host retries.
         {

@@ -45,6 +45,8 @@ vi.mock('react-native', () => {
     }
   }
   return {
+    Keyboard: { addListener: () => ({ remove: () => {} }) },
+    useWindowDimensions: () => ({ width: 390, height: 844 }),
     Animated: {
       Value: AnimatedValue,
       View: 'AnimatedView',

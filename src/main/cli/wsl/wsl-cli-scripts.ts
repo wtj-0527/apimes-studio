@@ -1,23 +1,27 @@
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
+import { quotePowerShellLiteral } from '#shared/shell/launch/powershell-native-argument'
+import { windowsPowerShellPath } from '@orca/process-host/windows-system-binary'
 import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import {
   orcaMarkerText,
   orcaFileName,
   orcaShareDirName
 } from '../../../shared/branding/apimes-machine-names'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { quotePowerShellLiteral } from '../../../shared/shell/launch/powershell-native-argument'
 
 const MANAGED_MARKER = orcaMarkerText(legacyMachine.wsl)
 const BRIDGE_MANAGED_MARKER = orcaMarkerText(legacyMachine.bridge)
 
-const FIND_INTEROP_POWERSHELL = `if command -v powershell.exe >/dev/null 2>&1; then
+function findInteropPowerShell(powerShellPath: string): string {
+  const quotedPowerShellPath = quotePosixShellDoubleQuotedApostrophe(powerShellPath)
+  return `if command -v powershell.exe >/dev/null 2>&1; then
   APIMES_STUDIO_POWERSHELL=powershell.exe
-elif [ -x /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe ]; then
-  APIMES_STUDIO_POWERSHELL=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+elif APIMES_STUDIO_POWERSHELL=$(wslpath -u ${quotedPowerShellPath} 2>/dev/null) && [ -n "$APIMES_STUDIO_POWERSHELL" ] && [ -f "$APIMES_STUDIO_POWERSHELL" ] && [ -x "$APIMES_STUDIO_POWERSHELL" ]; then
+  :
 else
   echo "${orcaMarkerText('Orca')} WSL CLI requires Windows interop and could not find powershell.exe." >&2
   exit 1
 fi`
+}
 
 /** Restores a dropped WSL_INTEROP from this process's nearest ancestor session; roots are a test seam. */
 export function wslInteropRecoveryScript(procRoot = '/proc', runRoot = '/run/WSL'): string {
@@ -45,12 +49,13 @@ const WSL_INTEROP_RECOVERY = wslInteropRecoveryScript()
 
 export function buildWslLauncher(
   windowsLauncherPath: string,
-  bridgePath = orcaFileName('${XDG_DATA_HOME:-$HOME/.local/share}/orca/orca-wsl-bridge.ps1')
+  bridgePath = orcaFileName('${XDG_DATA_HOME:-$HOME/.local/share}/orca/orca-wsl-bridge.ps1'),
+  powerShellPath = windowsPowerShellPath()
 ): string {
   return buildLauncher(
     windowsLauncherPath,
     quotePosixShellDoubleQuotedApostrophe(bridgePath),
-    FIND_INTEROP_POWERSHELL
+    findInteropPowerShell(powerShellPath)
   )
 }
 

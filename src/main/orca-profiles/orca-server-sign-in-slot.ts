@@ -1,7 +1,7 @@
 import {
   APIMES_STUDIO_ACCOUNT_APPROVE_IN_BROWSER_RUNTIME_CAPABILITY,
   APIMES_STUDIO_ACCOUNT_SERVER_SIGN_IN_RUNTIME_CAPABILITY
-} from '../../shared/orca-account-runtime-capabilities'
+} from '#shared/orca-account-runtime-capabilities'
 import type { OrcaServerSignIn } from './orca-server-sign-in'
 
 export type OrcaServerSignInSource = OrcaServerSignIn | (() => Promise<OrcaServerSignIn>)

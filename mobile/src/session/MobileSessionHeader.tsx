@@ -4,11 +4,6 @@ import { StyleSheet, View, type HostInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { GestureDetector } from 'react-native-gesture-handler'
 import { ChevronLeft, MoreHorizontal, PanelLeftOpen } from '../components/icons/app-icons'
-import { RouteBadge } from '../components/host-connection/RouteBadge'
-import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
-import { useHostDisplay } from '../host-descriptors/use-host-display'
-import { useHostProfile } from '../host-catalog/use-host-profile'
-import { useHostClient } from '../transport/connection/host-client-hooks'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
@@ -19,8 +14,8 @@ import {
   type MobileSessionHeaderMoreMenuController
 } from './MobileSessionHeaderMoreMenu'
 import { mobileSessionHeaderMenuScopeKey } from './mobile-header-menu-target'
-import { MobileSessionTitleBlock } from './MobileSessionTitleBlock'
-import { MobileSessionTabMark } from './tabs/MobileSessionTabMark'
+import { mobileAgentViewSwitch } from './native-chat/conversation/mobile-native-chat-toggle-action'
+import { MobileSessionTitleBlock, sessionTitleTabMark } from './MobileSessionTitleBlock'
 import { MobileSessionTabsButton } from './tabs/MobileSessionTabsButton'
 import { isForkedChatTab } from './tabs/mobile-session-tab-rows'
 import { useMobileWorkerLabelPlace } from './tabs/mobile-worker-auto-close'
@@ -40,6 +35,11 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useHostSidebarReveal } from '../layout/host-sidebar-reveal'
 import { useTopChromeSpace } from '../layout/use-top-chrome-space'
 import { useKeyboardPersistingTaps } from '../platform/keyboard/keyboard-persisting-taps'
+import { RouteBadge } from '../components/host-connection/RouteBadge'
+import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
+import { useHostDisplay } from '../host-descriptors/use-host-display'
+import { useHostProfile } from '../host-catalog/use-host-profile'
+import { useHostClient } from '../transport/connection/host-client-hooks'
 
 export type MobileSessionHeaderController = Pick<
   MobileSessionGroups,
@@ -63,7 +63,71 @@ export type MobileSessionHeaderController = Pick<
   MobileSessionTabSummariesController &
   MobileSessionHeaderMoreMenuController
 
-/** One 52 pt bar: back, the open tab (the workspace under it), ⋯ (a bot's Items), and the tab count that opens the sidebar. */
+function AgentViewButton({
+  controller,
+  press
+}: {
+  controller: MobileSessionHeaderController
+  press: (action: () => void) => () => void
+}) {
+  const t = useMobileTranslation()
+  const { activeSessionTab, activeHandleRef } = controller.selection
+  const { activeSessionTabId, activeSessionTabIdRef, activeHandle, sessionTabsRef } =
+    controller.tabState
+  const { nativeChatController, nativeChatTranscriptIsLocalReadable } = controller.nativeChat
+  const { sessionViewReady, showNativeChat, setTabView } = nativeChatController
+  if (
+    !sessionViewReady ||
+    activeSessionTab?.type !== 'terminal' ||
+    activeSessionTab.id !== activeSessionTabId
+  ) {
+    return null
+  }
+  const view = {
+    terminalHandle: activeHandle,
+    isChat: showNativeChat,
+    nativeChatTranscriptIsLocalReadable,
+    t
+  }
+  const action = mobileAgentViewSwitch({ ...view, tab: activeSessionTab })
+  if (!action) {
+    return null
+  }
+  const switchView = () => {
+    controller.terminalWebview.stopTerminalScroll()
+    controller.terminalSend.openAfterKeyboardDismiss(() => {
+      if (
+        activeSessionTabIdRef.current !== activeSessionTabId ||
+        activeHandleRef.current !== activeHandle
+      ) {
+        return
+      }
+      // The same pane can retire or switch conversations while the keyboard closes.
+      if (!showNativeChat) {
+        const tab = sessionTabsRef.current.find((candidate) => candidate.id === activeSessionTabId)
+        const current = tab?.type === 'terminal' ? mobileAgentViewSwitch({ ...view, tab }) : null
+        if (
+          !current ||
+          current.chat.agent !== action.chat.agent ||
+          current.chat.sessionId !== action.chat.sessionId ||
+          current.chat.transcriptPath !== action.chat.transcriptPath
+        ) {
+          return
+        }
+      }
+      setTabView(activeSessionTabId, showNativeChat ? 'terminal' : 'chat')
+    })
+  }
+  return (
+    <NavBarButton
+      accessibilityLabel={action.label}
+      icon={action.icon}
+      onPress={press(switchView)}
+    />
+  )
+}
+
+/** The open tab and workspace share one bar with navigation and session actions. */
 export function MobileSessionHeader({
   controller,
   summaries,
@@ -82,7 +146,7 @@ export function MobileSessionHeader({
   const { forceReconnectHost, connState } = controller.connection
   const { worktreeName } = controller.workspace
   const { setHeaderMoreActionsTarget } = controller.sheets
-  const { canReturnToChat, itemReturn, handleBack } = controller.fileActions
+  const { canReturnToChat, handleBack } = controller.fileActions
   const { showConnectionRetry, needsPairing, terminalSummary, statusDot } = controller.presentation
   const { routeBot, botStatus, itemsOnPhone, openBotPanel } = controller.bot
   const { activePanel } = controller.screenLayout
@@ -100,6 +164,7 @@ export function MobileSessionHeader({
   // A bot's home trades ⋯ for its Items; the title still opens the menu, centred under it.
   const botItems = itemsOnPhone && routeBot ? routeBot : null
   const openMenu = () => {
+    controller.terminalWebview.stopTerminalScroll()
     const expectedTabId = activeSessionTab?.id ?? null
     const scopeKey = mobileSessionHeaderMenuScopeKey(hostId, worktreeId)
     openAfterKeyboardDismiss(() => {
@@ -163,13 +228,12 @@ export function MobileSessionHeader({
         accessibilityLabel={
           canReturnToChat
             ? t('session.header.backToChat', 'Back to chat')
-            : itemReturn.canReturnToItem
-              ? t('common.back', 'Back')
-              : t('session.header.backToWorktrees', 'Back to worktrees')
+            : t('common.back', 'Back')
         }
         icon={ChevronLeft}
         onPress={press(handleBack)}
       />
+      {!routeBot ? <AgentViewButton controller={controller} press={press} /> : null}
     </>
   )
   // The tab is the title; with none open, the workspace is.
@@ -178,7 +242,8 @@ export function MobileSessionHeader({
       ref={titleRef}
       title={active.title}
       forked={isForkedChatTab(active.tab)}
-      leading={<MobileSessionTabMark row={active} size={16} />}
+      leading={sessionTitleTabMark(active, routeBot?.avatar)}
+      swipeBotAvatar={routeBot?.avatar}
       subtitle={tabSubtitle}
       shared={active.shared}
       subtitleLeading={<RouteBadge status={route} iconOnly />}

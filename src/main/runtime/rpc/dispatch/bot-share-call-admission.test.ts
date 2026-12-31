@@ -152,7 +152,7 @@ beforeEach(() => {
         : {})
     })
   vi.spyOn(runtime.parts.chats, 'restoreStructuredAgentSessionTabs').mockResolvedValue(undefined)
-  vi.spyOn(runtime.bots, 'list').mockReturnValue([linkedBot(SHARED), linkedBot(OTHER)])
+  vi.spyOn(runtime.parts.bots.records, 'list').mockReturnValue([SHARED, OTHER].map(linkedBot))
   // The shared bot's home, a file outside it, and a symlink in the home that points out.
   homes = { shared: join(directory, 'home-shared'), other: join(directory, 'home-other') }
   mkdirSync(join(homes.shared, 'notes'), { recursive: true })
@@ -172,12 +172,12 @@ beforeEach(() => {
       }
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the guard reads only the folder's path and host.
       return { worktree: { path }, executionHostId: 'local' } as Awaited<
-        ReturnType<OrcaRuntimeService['resolveRuntimeFileTarget']>
+        ReturnType<OrcaRuntimeService['parts']['commands']['resolveRuntimeFileTarget']>
       >
     }
   )
   // What the owner's roster holds: where each bot is linked and what its SOUL.md says.
-  vi.spyOn(runtime.bots, 'roster').mockResolvedValue(
+  vi.spyOn(runtime.parts.bots.records, 'roster').mockResolvedValue(
     [SHARED, OTHER].map((bot) => ({
       id: bot.id,
       name: bot.id,
@@ -406,6 +406,17 @@ async function streamStatus(): Promise<string[]> {
   return streamed
 }
 
+const asPerson = (method: string, params: object) =>
+  dispatcher.dispatch(
+    { id: 'r1', authToken: '', method, params },
+    {
+      callerScope: SCOPE,
+      pairedDeviceId: 'share-device',
+      clientKind: 'runtime',
+      caller: { kind: 'paired-device', deviceId: 'share-device' },
+      clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
+    }
+  )
 const eraIn = (reply: object): string | undefined =>
   /"era":"([^"]+)"/.exec(JSON.stringify(reply))?.[1]
 const errorCode = (response: Awaited<ReturnType<typeof call>>) =>
@@ -572,17 +583,6 @@ describe('the share guard', () => {
         throw new Error('installed')
       }
     )
-    const asPerson = (method: string, params: object) =>
-      dispatcher.dispatch(
-        { id: 'r1', authToken: '', method, params },
-        {
-          callerScope: SCOPE,
-          pairedDeviceId: 'share-device',
-          clientKind: 'runtime',
-          caller: { kind: 'paired-device', deviceId: 'share-device' },
-          clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
-        }
-      )
     const save = (path: string, era?: string) =>
       asPerson('agentSessionAttachment.saveVersion', {
         path,
@@ -648,17 +648,6 @@ describe('the share guard', () => {
       ['agentSessionAttachment.saveVersion', { ...change, aside: true }],
       ['agentSessionAttachment.restoreVersion', { revision: 0, attempt }]
     ]
-    const send = (method: string, params: object) =>
-      dispatcher.dispatch(
-        { id: 'r1', authToken: '', method, params },
-        {
-          callerScope: SCOPE,
-          pairedDeviceId: 'share-device',
-          clientKind: 'runtime',
-          caller: { kind: 'paired-device', deviceId: 'share-device' },
-          clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
-        }
-      )
     const windowsRoot = 'C:\\Users\\me\\agent-session-attachments'
     for (const path of [
       secret,
@@ -675,7 +664,7 @@ describe('the share guard', () => {
       join(store.versions.rootDir, others, 'manifest.json')
     ]) {
       for (const [method, params] of calls) {
-        const reply = await send(method, { path, ...params })
+        const reply = await asPerson(method, { path, ...params })
         // A cover of a file that can't be read is an empty one.
         expect([path, method, reply.ok ? reply.result : null]).toEqual([
           path,
@@ -686,9 +675,9 @@ describe('the share guard', () => {
     }
     expect(readFileSync(secret, 'utf8')).toBe('old')
     expect(await store.versions.list(secret)).toHaveLength(1)
-    const era = eraIn(await send('agentSessionAttachment.versions', { path: own }))
+    const era = eraIn(await asPerson('agentSessionAttachment.versions', { path: own }))
     expect(
-      await send('agentSessionAttachment.saveVersion', {
+      await asPerson('agentSessionAttachment.saveVersion', {
         path: own,
         ...change,
         attempt: { ...attempt, era }
@@ -739,8 +728,8 @@ describe('the share guard', () => {
     const response = await call('status.get', undefined)
     const status: object | null = response.ok ? Object(response.result) : null
     expect(status).toMatchObject({
-      runtimeId: runtime.getRuntimeId(),
-      capabilities: runtime.getStatus().capabilities,
+      runtimeId: runtime.parts.host.getRuntimeId(),
+      capabilities: runtime.parts.host.getStatus().capabilities,
       authoritativeWindowId: null,
       liveTabCount: 0,
       liveLeafCount: 0
@@ -809,6 +798,7 @@ describe('the share guard', () => {
         'bots.chats',
         'bots.chats.own',
         'bots.chats.search',
+        'bots.connection.set',
         'bots.items.owner.comment',
         'bots.items.owner.list',
         'bots.items.owner.mark',
@@ -819,6 +809,7 @@ describe('the share guard', () => {
         'bots.items.owner.status',
         'bots.list',
         'bots.offer.answer',
+        'bots.plugin.state',
         'bots.roster',
         'bots.session.start',
         'botShare.provisionPhone',
@@ -830,7 +821,11 @@ describe('the share guard', () => {
         'bots.activity',
         'bots.discord.state',
         'bots.github.state',
+        'bots.lark.state',
         'bots.linear.state',
+        'bots.teams.disconnect',
+        'bots.teams.state',
+        'bots.telegram.state',
         'files.list',
         'files.read',
         'files.readChunk',
@@ -839,6 +834,14 @@ describe('the share guard', () => {
         'files.searchPaths',
         'files.stat',
         'files.watch',
+        'bots.teams.file',
+        'bots.teams.name',
+        'bots.teams.people',
+        'bots.teams.offered',
+        'bots.teams.setUp',
+        'bots.teams.redeem',
+        'bots.teams.cancel',
+        'bots.teams.wait',
         'bots.update'
       ].sort()
     )

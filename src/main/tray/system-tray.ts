@@ -10,6 +10,7 @@ import { composeTrayAttentionIcon } from './tray-attention-icon'
 import { createMacMenuBarImage, stampMacDevBadge } from './mac-menu-bar-image'
 import { macAttentionGlyph, macMenuBarIsTemplate } from './apimes-menu-bar-icon'
 import { MacMenuBarTray, waitForMacMenuBarRetirement } from './mac-menu-bar-tray'
+import { isWindowlessLaunch } from '../window/activation/foreground-activation-policy'
 
 import type { MenuBarQACommand } from './mac-menu-bar-protocol'
 import {
@@ -144,8 +145,20 @@ function stopWatchingMacAppearance(): void {
   nativeThemeUpdatedListener = null
 }
 
+/** A hidden launch on the user's own profile keeps its icon: Open there is a way back to its window (#31409). */
+function isHiddenAutomationLaunch(opts: SystemTrayOptions): boolean {
+  return (
+    isWindowlessLaunch() &&
+    (opts.isDevInstance || Boolean(process.env.APIMES_STUDIO_E2E_USER_DATA_DIR)) &&
+    process.env.APIMES_STUDIO_E2E_MENU_BAR !== '1'
+  )
+}
+
 /** Create at most one tray per desktop process. */
 export function createSystemTray(opts: SystemTrayOptions): SystemTray | null {
+  if (isHiddenAutomationLaunch(opts)) {
+    return null
+  }
   try {
     return createSystemTrayForPlatform(opts)
   } catch (error) {

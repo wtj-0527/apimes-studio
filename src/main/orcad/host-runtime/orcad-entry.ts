@@ -25,6 +25,7 @@ export async function startOrcad(options: OrcadOptions = {}): Promise<OrcadHandl
   return startBackendCore({
     userDataPath,
     supervised: process.env[APIMES_STUDIO_SERVE_SUPERVISED_ENV] === '1',
+    startedByOrcaServe: process.env[APIMES_STUDIO_SERVE_SUPERVISED_ENV] !== undefined,
     options,
     prepareCliLauncher: prepareOrcadCliLauncher,
     prepareSecrets: prepareOrcadSecretStoreAndMigrate,

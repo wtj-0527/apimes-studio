@@ -1,12 +1,8 @@
-import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
-import { getMainHttpClient } from '../../network/http-client'
-import { fetchQualifyingOrcadReleases } from '../../orcad/updates/orcad-release-age-policy'
 import { compareVersions, isPrereleaseVersion } from './updater-fallback'
 import { fetchReleaseFeedTags } from './updater-release-feed-fetch'
 import { getPlatformManifestStatus, type PlatformManifestStatus } from './updater-release-readiness'
 import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
 import { isHeldForDaemonProtocol } from './updater-daemon-protocol-hold'
-
 import type { UpdaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import {
   applyReleaseDelay,
@@ -16,11 +12,16 @@ import {
   type DatedReleaseTag,
   type ReleaseDelayResult
 } from './updater-release-delay'
+import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
+import { getMainHttpClient } from '../../network/http-client'
+import { fetchQualifyingOrcadReleases } from '../../orcad/updates/orcad-release-age-policy'
 
 const MAX_MANIFEST_PROBE_CANDIDATES = 6
 // Well above a release cut's build and publish time. Atom <updated> follows release activity,
 // so a tag that is still unpublished after this long was abandoned.
 const ABANDONED_RELEASE_AGE_MS = 24 * 60 * 60 * 1000
+// Remote-server checks answer a phone's relayed call, which times out at 30 s.
+export const REMOTE_SERVER_FEED_WAIT_MS = 15_000
 
 export function normalizeTagToVersion(tag: string): string {
   return tag.replace(/^v/i, '')
@@ -61,6 +62,8 @@ export type FetchNewerReleaseTagOptions = {
   skipDaemonProtocolHold?: boolean
   /** Surface REST history failures as unavailable instead of falling back to Atom-only results. */
   failOnHistoryError?: boolean
+  /** Stop waiting for the feed after this long; the shared download keeps running. */
+  feedWaitMs?: number
   signal?: AbortSignal
 }
 
@@ -98,13 +101,18 @@ export async function fetchNewerReleaseTagsWithReadiness(
   if (maxTags <= 0) {
     return { tags: [], state: 'no-newer' }
   }
+  const feedSignals = [
+    ...(signal ? [signal] : []),
+    ...(options.feedWaitMs ? [AbortSignal.timeout(options.feedWaitMs)] : [])
+  ]
+  const feedSignal = AbortSignal.any(feedSignals)
   const serverHistory = options.headlessServer && isApimesForkActive()
   const tags = serverHistory
     ? (
         await fetchQualifyingOrcadReleases(
           true,
           (url, init) => getMainHttpClient().fetch(url, init),
-          signal
+          feedSignal
         )
       )
         ?.map(({ version, publishedAtMs }) => ({
@@ -113,7 +121,7 @@ export async function fetchNewerReleaseTagsWithReadiness(
           releasedAt: publishedAtMs
         }))
         .sort((a, b) => compareVersions(b.version, a.version))
-    : await fetchReleaseFeedTags(signal)
+    : await fetchReleaseFeedTags(feedSignal)
   if (!tags || signal?.aborted) {
     return { tags: [], state: 'unavailable', unavailableReason: 'feed' }
   }

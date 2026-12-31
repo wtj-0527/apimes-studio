@@ -1,13 +1,14 @@
 import { join } from 'node:path'
-import { readFetchResponseTextWithinLimit } from '../../shared/network/fetch-response-body'
+import { readFetchResponseTextWithinLimit } from '#shared/network/fetch-response-body'
 import {
   readNodeFileSyncWithinLimit,
   readNodeFileWithinLimit
-} from '../../shared/file-content/node-bounded-file-reader'
-import { getVersionChannel, MAIN_RELEASE_REPO } from '../../shared/updater/release-channel'
-import { errorMessage } from '../../shared/errors/error-message'
+} from '#shared/file-content/node-bounded-file-reader'
+import { getVersionChannel } from '#shared/updater/release-channel'
+import { errorMessage } from '#shared/errors/error-message'
+import { serverReleaseRepo } from '../orcad/updates/server-release-identity'
 import { writePluginFileAtomically } from '../plugins/installation/plugin-atomic-file-write'
-import { isFileMissing } from '../../shared/errors/errno-code'
+import { isFileMissing } from '#shared/errors/errno-code'
 
 const REFRESH_INTERVAL_MS = 4 * 60 * 60 * 1000
 const FETCH_TIMEOUT_MS = 30_000
@@ -56,7 +57,7 @@ export function releaseAssetPolicyDownloadUrl<P extends { revision: number }>(
     return typeof spec.assetUrl === 'string' ? spec.assetUrl : spec.assetUrl(channel)
   }
   const tag = typeof spec.releaseTag === 'string' ? spec.releaseTag : spec.releaseTag(channel)
-  return `https://github.com/${MAIN_RELEASE_REPO}/releases/download/${tag}/${spec.assetName}`
+  return `https://github.com/${serverReleaseRepo()}/releases/download/${tag}/${spec.assetName}`
 }
 
 // Shared userData must not apply a prerelease-only switch to stable builds.

@@ -17,6 +17,11 @@ module.exports = function withAndroidDeviceTransferRules(config) {
           '<data-extraction-rules>',
           '  <device-transfer>',
           '    <exclude domain="file" path="mobile-web/"/>',
+          // What the last launch showed, which names chats and computers.
+          '    <exclude domain="file" path="apimes-studio-launch-page.json"/>',
+          '    <exclude domain="file" path="apimes-studio-launch-page.json.next"/>',
+          '    <exclude domain="file" path="apimes-studio-launch-picture.jpg"/>',
+          '    <exclude domain="file" path="apimes-studio-launch-picture.jpg.next"/>',
           '  </device-transfer>',
           '</data-extraction-rules>',
           ''

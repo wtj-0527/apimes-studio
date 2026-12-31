@@ -6,6 +6,7 @@ import { CONNECTOR_REPLY_MAX_FILES } from '../../shared/connector-action-contrac
 import { getOptionalStringFlag, getPresentNonBlankRepeatedStringFlag } from '../arguments/flags'
 import type { CommandHandler } from '../dispatch/dispatch'
 import { RuntimeClientError } from '../runtime/connection/types'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { printResult } from '../output/command-result-output'
 import { localFile } from '../slack/slack-action-files'
 import { readMessageText } from '../slack/slack-action-args'
@@ -45,7 +46,9 @@ export const sendChatFiles: CommandHandler = async ({ client, flags, cwd, json }
     for (const file of files) {
       const {
         result: { uploadId }
-      } = await client.call<{ uploadId: string }>('connector.chatFiles', {
+      } = await client.call<
+        Extract<RpcResultByMethod['connector.chatFiles'], { uploadId: string }>
+      >('connector.chatFiles', {
         sessionId,
         action: { kind: 'start', name: file.name, byteLength: file.size }
       })
@@ -64,10 +67,12 @@ export const sendChatFiles: CommandHandler = async ({ client, flags, cwd, json }
     }
     const [uploadId] = uploads
     if (update !== undefined && uploadId !== undefined) {
-      const updated = await client.call<{ path: string; version: number; merged: boolean }>(
-        'connector.chatFiles',
-        { sessionId, action: { kind: 'update', uploadId, path: update, base } }
-      )
+      const updated = await client.call<
+        Extract<RpcResultByMethod['connector.chatFiles'], { version: number }>
+      >('connector.chatFiles', {
+        sessionId,
+        action: { kind: 'update', uploadId, path: update, base }
+      })
       printResult(updated, json, ({ path, version, merged }) =>
         merged
           ? `Updated the chat file to version ${version}, merged with someone else's changes. Read ${path} again.`
@@ -75,7 +80,9 @@ export const sendChatFiles: CommandHandler = async ({ client, flags, cwd, json }
       )
       return
     }
-    const sent = await client.call<{ files: number; paths?: string[] }>('connector.chatFiles', {
+    const sent = await client.call<
+      Extract<RpcResultByMethod['connector.chatFiles'], { files: number }>
+    >('connector.chatFiles', {
       sessionId,
       action: { kind: 'send', uploads, text, replyId: randomUUID() }
     })

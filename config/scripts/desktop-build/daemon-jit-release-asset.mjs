@@ -1,20 +1,13 @@
-import { DAEMON_JIT_RUNTIME_NAME } from '../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { constants, zstdCompressSync } from 'node:zlib'
+import { DAEMON_JIT_RUNTIME_NAME } from '../../../src/shared/runtime/bun-aot-artifacts.ts'
 
 /** Writes the compressed file and the checksums daemon-jit-download.ts expects. */
 export function packDaemonJitAsset(unpackedPath, outDir) {
-  packReleaseAsset(
-    unpackedPath,
-    outDir,
-    `${DAEMON_JIT_RUNTIME_NAME}-${process.platform}-${process.arch}`
-  )
-}
-
-export function packReleaseAsset(unpackedPath, outDir, name) {
   const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+  const name = `${DAEMON_JIT_RUNTIME_NAME}-${process.platform}-${process.arch}`
   const unpacked = readFileSync(unpackedPath)
   const packed = zstdCompressSync(unpacked, {
     params: { [constants.ZSTD_c_compressionLevel]: 19, [constants.ZSTD_c_checksumFlag]: 1 }

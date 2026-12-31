@@ -112,7 +112,7 @@ export async function openRefusedComputer(
 ): Promise<OpenResult | { status: 'unlisted' }> {
   const computer = await computers.find(publicKeyB64)
   if (!computer) {
-    return { status: computers.getState().list === 'unreachable' ? 'unreachable' : 'unlisted' }
+    return { status: computers.getState().problem === 'unreachable' ? 'unreachable' : 'unlisted' }
   }
   return openListedComputer(computer, { ...rest, computers, refused: true })
 }

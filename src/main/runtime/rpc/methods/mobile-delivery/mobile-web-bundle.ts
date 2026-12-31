@@ -9,37 +9,52 @@ import {
   MOBILE_WEB_BUNDLE_CHUNK_BYTES,
   MOBILE_WEB_BUNDLE_CHUNK_METHOD,
   MOBILE_WEB_BUNDLE_MANIFEST_METHOD,
-  MOBILE_WEB_BUNDLE_PACK_BYTES,
-  MOBILE_WEB_BUNDLE_PACK_METHOD,
+  MOBILE_WEB_BUNDLE_PACK_FRAME_BYTES,
+  MOBILE_WEB_BUNDLE_PACK_STREAM_CANCEL_METHOD,
+  MOBILE_WEB_BUNDLE_PACK_STREAM_METHOD,
   MOBILE_WEB_BUNDLE_RANGE_METHOD,
   MobileWebBundleChunkParamsSchema,
-  MobileWebBundlePackParamsSchema,
+  MobileWebBundlePackStreamCancelParamsSchema,
+  MobileWebBundlePackStreamParamsSchema,
   MobileWebBundleRangeParamsSchema,
   type MobileWebBundleBrotliRangeResult,
   type MobileWebBundleChunkParams,
   type MobileWebBundleChunkResult,
   type MobileWebBundleErrorCode,
   type MobileWebBundleManifestResult,
+  type MobileWebBundleRangeResult,
+  MOBILE_WEB_BUNDLE_PACK_BYTES,
+  MOBILE_WEB_BUNDLE_PACK_METHOD,
+  MobileWebBundlePackParamsSchema,
   type MobileWebBundlePackParams,
-  type MobileWebBundlePackResult,
-  type MobileWebBundleRangeResult
-} from '../../../../../shared/mobile-web-bundle/bundle-rpc-contract'
+  type MobileWebBundlePackResult
+} from '#shared/mobile-web-bundle/bundle-rpc-contract'
 import {
+  mobileWebBundleAssets,
   mobileWebBundleBrotliPath,
   type MobileWebBundleAsset
-} from '../../../../../shared/mobile-web-bundle/manifest-contract'
+} from '#shared/mobile-web-bundle/manifest-contract'
 import {
   MOBILE_WEB_BUNDLE_LOCALE_CATALOG_METHOD,
   MobileWebBundleLocaleCatalogParamsSchema,
   type MobileWebBundleLocaleCatalogParams,
   type MobileWebBundleLocaleCatalogResult
-} from '../../../../../shared/mobile-web-bundle/locale-catalog-contract'
+} from '#shared/mobile-web-bundle/locale-catalog-contract'
 import {
   loadBundledMobileWebBundle,
   type BundledMobileWebBundle
 } from './bundled-mobile-web-bundle'
 import { isClientDisconnectedError } from '../../../client/runtime-client-disconnect'
-import { defineMethod, InvalidArgumentError, type RpcContext } from '../../core'
+import {
+  defineMethod,
+  defineStreamingMethod,
+  InvalidArgumentError,
+  type RpcContext
+} from '../../core'
+import {
+  cancelMobileWebBundlePackStream,
+  runMobileWebBundlePackStream
+} from './mobile-web-bundle-pack-stream'
 import {
   readMobileWebBundleAssetWindow,
   verifyMobileWebBundleAsset
@@ -116,7 +131,7 @@ function asContractError(error: unknown, path: string): unknown {
 
 /** Match exact manifest members only; never normalize, join or prefix-match client paths. */
 function findAsset(bundle: BundledMobileWebBundle, path: string): MobileWebBundleAsset {
-  const asset = bundle.manifest.assets.find((candidate) => candidate.path === path)
+  const asset = mobileWebBundleAssets(bundle.manifest).find((candidate) => candidate.path === path)
   if (!asset) {
     throw bundleError('mobile_web_bundle_asset_unknown')
   }
@@ -292,7 +307,8 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
       chunkBytes: MOBILE_WEB_BUNDLE_CHUNK_BYTES,
       // Complete replies must arrive within the phone's stall budget even on slow relays.
       rangeBytes: MOBILE_WEB_BUNDLE_CHUNK_BYTES,
-      packBytes: MOBILE_WEB_BUNDLE_PACK_BYTES
+      packBytes: MOBILE_WEB_BUNDLE_PACK_BYTES,
+      packFrameBytes: MOBILE_WEB_BUNDLE_PACK_FRAME_BYTES
     })
   }),
   defineMethod({
@@ -338,5 +354,24 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: MobileWebBundleLocaleCatalogParamsSchema,
     handler: readLocaleCatalog
+  }),
+  defineStreamingMethod({
+    name: MOBILE_WEB_BUNDLE_PACK_STREAM_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
+    params: MobileWebBundlePackStreamParamsSchema,
+    handler: (params, ctx, emit) =>
+      runMobileWebBundlePackStream({ loadBundle: requireBundle, params, ctx, emit })
+  }),
+  defineMethod({
+    name: MOBILE_WEB_BUNDLE_PACK_STREAM_CANCEL_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
+    params: MobileWebBundlePackStreamCancelParamsSchema,
+    handler: async (params, ctx) => ({
+      cancelled: cancelMobileWebBundlePackStream(ctx, params.streamId)
+    })
   })
 ]

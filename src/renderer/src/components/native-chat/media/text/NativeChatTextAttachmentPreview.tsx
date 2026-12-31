@@ -1,6 +1,6 @@
-import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
-import { lazy, Suspense, useMemo, useRef, useState, useEffect, useCallback } from 'react'
+import { useMemo, useRef, useState, useEffect, useCallback, lazy, Suspense } from 'react'
 import { Button } from '@/components/ui/button'
+import { ImagePreviewEscapeContext } from '@/components/ui/image-preview-escape-context'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { saveNativeChatAttachment } from '../files/native-chat-attachment-save'
 import { NativeChatAttachmentPreviewHeader } from '../files/NativeChatAttachmentPreviewHeader'
@@ -19,6 +19,7 @@ import { AttachmentTextScrollView } from './AttachmentTextScrollView'
 import { formatAttachmentPreviewError } from './native-chat-text-attachment-error'
 import { createChatAttachmentReader } from './native-chat-text-attachment-read'
 import { chatTextAttachmentName } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 
 const Markdown = lazy(() => import('@/components/comment-markdown/CommentMarkdown'))
 const Diagram = lazy(() => import('@/components/comment-markdown/CommentMermaidBlock'))
@@ -248,29 +249,31 @@ export function NativeChatTextAttachmentPreview({
           {copied &&
             t('components.native-chat.textAttachmentPreview.copiedContents', 'Copied contents')}
         </span>
-        <NativeChatAttachmentPreviewHeader
-          filePath={text !== undefined && !textName ? 'pasted.txt' : path}
-          title={name}
-          copy={{
-            onCopy: () => void run('copy'),
-            disabled: busy || source.size === null || copyTooLarge,
-            copied,
-            tooLarge: copyTooLarge
-          }}
-          save={{
-            streamFrom:
-              !stagedScope &&
-              text === undefined &&
-              target?.kind === 'environment' &&
-              error === 'This file is too large to preview.'
-                ? target
-                : undefined,
-            onSave: () => void run('save'),
-            disabled: busy || source.size === null,
-            saving: busy && busyAction === 'save'
-          }}
-          menu={menu}
-        />
+        <ImagePreviewEscapeContext value={busy ? null : close}>
+          <NativeChatAttachmentPreviewHeader
+            filePath={text !== undefined && !textName ? 'pasted.txt' : path}
+            title={name}
+            copy={{
+              onCopy: () => void run('copy'),
+              disabled: busy || source.size === null || copyTooLarge,
+              copied,
+              tooLarge: copyTooLarge
+            }}
+            save={{
+              streamFrom:
+                !stagedScope &&
+                text === undefined &&
+                target?.kind === 'environment' &&
+                error === 'This file is too large to preview.'
+                  ? target
+                  : undefined,
+              onSave: () => void run('save'),
+              disabled: busy || source.size === null,
+              saving: busy && busyAction === 'save'
+            }}
+            menu={menu}
+          />
+        </ImagePreviewEscapeContext>
         {error ? (
           <div
             role="alert"

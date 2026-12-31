@@ -13,14 +13,14 @@ import { orcaCloudTeamPolicySchema } from '../../../shared/orca-profiles/orca-cl
 import type { OrcaCloudAuthConfig } from './profile-cloud-auth-config'
 import type { OrcaCloudAuthorizationCode } from './profile-cloud-pkce'
 import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-store'
-import { readConnectorStudioPlan } from '../../../shared/bots/connector-access'
 import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-cloud-session-exchange'
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { OrcaCloudRequestError } from './profile-cloud-request-error'
-
+import { thisComputerKey } from '../../phone-account-access/this-computer-key'
+import { isPlainRecord } from '#shared/validation/plain-record'
+import { readConnectorStudioPlan } from '../../../shared/bots/connector-access'
 import { apimesDeviceLabel, knownApimesDeviceLabel } from '../../apimes/apimes/apimes-device-label'
 import { readCloudErrorCode } from './cloud-error-code'
-import { isPlainRecord } from '#shared/validation/plain-record'
 
 export {
   OrcaCloudRequestError,
@@ -216,22 +216,32 @@ async function postJson<T>(url: string, body: unknown, options?: PostJsonOptions
   return (await response.json()) as T
 }
 
+/** Each request for a session tells this computer's key, so the account's phones can check it. */
+async function requestSession(
+  url: string,
+  body: object,
+  options?: PostJsonOptions,
+  previous?: OrcaCloudCapabilities
+): Promise<OrcaCloudSessionExchangeResponse> {
+  const computerKey = thisComputerKey()
+  const response = await postJson(url, { ...body, computerKey }, options)
+  return { ...normalizeSessionResponse(response, previous), computerKey }
+}
+
 export async function exchangeOrcaCloudAuthCode(
   config: OrcaCloudAuthConfig,
   args: ExchangeCodeArgs
 ): Promise<OrcaCloudSessionExchangeResponse> {
-  return normalizeSessionResponse(
-    await postJson(config.sessionEndpoint, {
-      code: args.code,
-      codeVerifier: args.codeVerifier,
-      nonce: args.nonce,
-      redirectUri: args.redirectUri,
-      state: args.state,
-      localProfileId: args.localProfileId,
-      device: await apimesDeviceLabel(),
-      ...wakeTokenRequest(args.machineId)
-    })
-  )
+  return await requestSession(config.sessionEndpoint, {
+    code: args.code,
+    codeVerifier: args.codeVerifier,
+    nonce: args.nonce,
+    redirectUri: args.redirectUri,
+    state: args.state,
+    localProfileId: args.localProfileId,
+    device: await apimesDeviceLabel(),
+    ...wakeTokenRequest(args.machineId)
+  })
 }
 
 export async function refreshOrcaCloudCapabilities(
@@ -276,17 +286,15 @@ export async function refreshOrcaCloudSession(
   session: OrcaCloudSession,
   machineId?: string | null
 ): Promise<OrcaCloudSessionExchangeResponse> {
-  return normalizeSessionResponse(
-    await postJson(
-      config.refreshEndpoint,
-      {
-        refreshToken: session.refreshToken,
-        // Never waits for it: a sign-in must not run out over a name.
-        device: knownApimesDeviceLabel(),
-        ...wakeTokenRequest(machineId)
-      },
-      { timeoutMs: CLOUD_REFRESH_TIMEOUT_MS }
-    ),
+  return await requestSession(
+    config.refreshEndpoint,
+    {
+      refreshToken: session.refreshToken,
+      // Never waits for it: a sign-in must not run out over a name.
+      device: knownApimesDeviceLabel(),
+      ...wakeTokenRequest(machineId)
+    },
+    { timeoutMs: CLOUD_REFRESH_TIMEOUT_MS },
     session.capabilities
   )
 }
@@ -296,13 +304,11 @@ export async function createOrcaCloudProfile(
   session: OrcaCloudSession,
   args: CreateCloudProfileArgs
 ): Promise<OrcaCloudSessionExchangeResponse> {
-  return normalizeSessionResponse(
-    await postJson(
-      config.profileEndpoint,
-      // The refresh token proves the long-lived sign-in, not just a short-lived access token.
-      { orgId: args.orgId, name: args.name, refreshToken: session.refreshToken },
-      { accessToken: session.accessToken }
-    )
+  return await requestSession(
+    config.profileEndpoint,
+    // The refresh token proves the long-lived sign-in, not just a short-lived access token.
+    { orgId: args.orgId, name: args.name, refreshToken: session.refreshToken },
+    { accessToken: session.accessToken }
   )
 }
 

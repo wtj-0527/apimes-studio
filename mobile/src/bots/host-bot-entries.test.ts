@@ -161,6 +161,7 @@ describe('a teammate’s folded chat on the owner’s phone', () => {
         branches: running.map(({ key }) => ({
           id: key,
           botOwner: undefined,
+          isPinned: false,
           lines: [{ row: row(key), view: {} }]
         })),
         home: { row: home, view: {} },

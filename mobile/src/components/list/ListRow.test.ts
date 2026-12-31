@@ -2,7 +2,7 @@ import { createElement, type ComponentProps } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('lucide-react-native', () => ({
+vi.mock('../icons/app-icons', () => ({
   Check: 'Check',
   ChevronRight: 'ChevronRight',
   ChevronsUpDown: 'ChevronsUpDown'

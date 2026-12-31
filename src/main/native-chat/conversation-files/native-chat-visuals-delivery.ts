@@ -1,6 +1,5 @@
 // Best-effort visual setup must never prevent chat startup.
 
-import { agentText } from '#shared/branding/apimes-brand'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { StructuredAgentSessionLogger } from '../agent-session-wire/host/structured-agent-session-logger'
@@ -14,6 +13,7 @@ import {
   LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV,
   NATIVE_CHAT_SCRATCH_DIR_ENV
 } from './native-chat-scratch-env'
+import { agentText } from '#shared/branding/apimes-brand'
 
 export { LEGACY_NATIVE_CHAT_VISUALS_DIR_ENV, NATIVE_CHAT_SCRATCH_DIR_ENV }
 
@@ -91,7 +91,7 @@ export function withNativeChatVisualsEnv(
 
 /** Per-chat scratch folder instruction for shared servers that cannot set APIMES_STUDIO_CHAT_SCRATCH_DIR in process env. */
 export function nativeChatVisualsScratchNote(scratchFolder: string): string {
-  return `\`APIMES_STUDIO_CHAT_SCRATCH_DIR\` is intentionally unset in this shared server process environment; ignore any check for it and save inline visual HTML files directly to \`${scratchFolder}\`.`
+  return `\`APIMES_STUDIO_CHAT_SCRATCH_DIR\` is intentionally unset in this shared server process environment; ignore any check for it and save visual HTML files directly to \`${scratchFolder}\`.`
 }
 
 /** Standing instructions that point an agent which cannot load skills at the visuals skill. */
@@ -101,9 +101,9 @@ export function nativeChatVisualsSection(
 ): string {
   const file = join(skill.skillsRoot, NATIVE_CHAT_VISUALS_SKILL_NAME, 'SKILL.md')
   return [
-    '## Inline visuals',
+    '## Visuals',
     '',
-    agentText`Orca can show a chart, diagram, table, report or mockup inline in this chat as an HTML page. When a visual would help, read ${file} first and follow it.`,
+    agentText`Orca can show a chart, diagram, table, report or mockup in this chat as a standalone HTML page. When a visual would help, read ${file} first and follow it.`,
     ...(scratchFolder ? [nativeChatVisualsScratchNote(scratchFolder)] : [])
   ].join('\n')
 }
@@ -115,6 +115,6 @@ export function nativeChatSharedToolVisualsSection(
 ): string {
   return [
     nativeChatVisualsSection(skill),
-    `Save inline visual HTML files directly in this chat's scratch folder: \`${scratchFolder}\` (also set in tool shells as \`${NATIVE_CHAT_SCRATCH_DIR_ENV}\`).`
+    `Save visual HTML files directly in this chat's scratch folder: \`${scratchFolder}\` (also set in tool shells as \`${NATIVE_CHAT_SCRATCH_DIR_ENV}\`).`
   ].join('\n')
 }

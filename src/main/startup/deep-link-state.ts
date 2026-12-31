@@ -1,15 +1,18 @@
 import {
   formatBotAccessRequestDeepLink,
   formatBotDeepLink,
-  formatBotInviteDeepLink,
+  formatAccountLinkDeepLink,
   parseBotAccessRequestDeepLink,
   parseBotDeepLink,
-  parseBotInviteDeepLink,
+  parseAccountLinkDeepLink,
   type BotAccessRequestDeepLink,
   type BotDeepLink,
-  type BotInviteDeepLink,
   type ConnectorLinkDeepLink,
-  type ConnectorLinkSource
+  type ConnectorLinkSource,
+  type AccountLinkDeepLink,
+  formatBotInviteDeepLink,
+  parseBotInviteDeepLink,
+  type BotInviteDeepLink
 } from '../../shared/bot-deep-link'
 import {
   botShareIdFromArguments,
@@ -26,6 +29,7 @@ export type DeepLink =
   | { kind: 'connector-link'; link: ConnectorLinkDeepLink }
   | { kind: 'access-request'; link: BotAccessRequestDeepLink }
   | { kind: 'invite'; link: BotInviteDeepLink }
+  | { kind: 'account-link'; link: AccountLinkDeepLink }
 
 function deepLinkOf(value: string): DeepLink | null {
   const accessRequest = parseBotAccessRequestDeepLink(value)
@@ -43,6 +47,10 @@ function deepLinkOf(value: string): DeepLink | null {
   const connector = parseConnectorLinkDeepLink(value)
   if (connector) {
     return { kind: 'connector-link', link: connector }
+  }
+  const accountLink = parseAccountLinkDeepLink(value)
+  if (accountLink) {
+    return { kind: 'account-link', link: accountLink }
   }
   const botShareId = botShareIdFromArguments([value])
   if (botShareId) {
@@ -62,6 +70,7 @@ export class DeepLinkState {
   private readonly pendingConnectorLinks = new Map<ConnectorLinkSource, ConnectorLinkDeepLink>()
   private pendingAccessRequest: BotAccessRequestDeepLink | null = null
   private pendingInvite: BotInviteDeepLink | null = null
+  private pendingAccountLink: AccountLinkDeepLink | null = null
 
   constructor(now?: () => number) {
     this.skillShares = new PendingDeepLinkState(([shareId]) => shareId ?? null, now)
@@ -91,6 +100,8 @@ export class DeepLinkState {
         this.pendingAccessRequest = link.link
       } else if (link.kind === 'invite') {
         this.pendingInvite = link.link
+      } else if (link.kind === 'account-link') {
+        this.pendingAccountLink = link.link
       } else {
         this.pendingConnectorLinks.set(link.link.source, link.link)
       }
@@ -135,11 +146,18 @@ export class DeepLinkState {
     return link
   }
 
+  consumeAccountLink(): AccountLinkDeepLink | null {
+    const link = this.pendingAccountLink
+    this.pendingAccountLink = null
+    return link
+  }
+
   /** Bots off: links that act on the account's bots are dropped. */
   discardConnectorLinks(): void {
     this.pendingConnectorLinks.clear()
     this.pendingAccessRequest = null
     this.pendingInvite = null
+    this.pendingAccountLink = null
     this.botShares.consume()
   }
 
@@ -151,6 +169,7 @@ export class DeepLinkState {
     this.pendingConnectorLinks.clear()
     const accessRequest = this.consumeAccessRequest()
     const invite = this.consumeInvite()
+    const accountLink = this.consumeAccountLink()
     const botShareId = this.consumeBotShare()
     return [
       ...(shareId ? [`${orcaUrlScheme()}://skills/share/${shareId}`] : []),
@@ -158,6 +177,7 @@ export class DeepLinkState {
       ...connectorLinks.map(formatConnectorLinkDeepLink),
       ...(accessRequest ? [formatBotAccessRequestDeepLink(accessRequest)] : []),
       ...(invite ? [formatBotInviteDeepLink(invite)] : []),
+      ...(accountLink ? [formatAccountLinkDeepLink(accountLink)] : []),
       ...(botShareId ? [`${orcaUrlScheme()}://bots/share/${botShareId}`] : [])
     ]
   }

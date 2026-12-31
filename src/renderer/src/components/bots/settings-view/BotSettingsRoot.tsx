@@ -1,4 +1,4 @@
-// The settings view's root: the bot's card, then Agent, Schedule, Soul and memory, Access and Notifications, then Delete.
+// The settings view's root: the bot's card, then Agent, how it works, Schedule, Soul and memory, Access and Notifications, then Delete.
 import { useContext, useState } from 'react'
 import {
   Activity,
@@ -25,7 +25,7 @@ import { useAccessRequests } from '@/lib/bot-access-requests'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useBotPermissionRowValue } from '../../settings/bots/BotGeneralSettings'
 import { unlistedModelLabel } from '../../../../../shared/agent-session/options/model-catalog/model-id-label'
-import { botMembersFrom, tidyUpSupported, type Bot } from '../../../../../shared/bot-types'
+import { botMembersFrom, botPluginAccounts, tidyUpSupported, type Bot } from '#shared/bot-types'
 import {
   botLookAround,
   lookAroundSupported
@@ -44,15 +44,15 @@ import {
 import { useBotPictureSetting } from '../../settings/bots/use-bot-picture-setting'
 import { BotNameInlineEdit } from './BotNameInlineEdit'
 import { BotPictureButton } from '../avatars/BotPictureButton'
-import { accountConnectors, useBotConnectorState } from '../connectors/bot-connectors'
+import { useBotConnectorState, accountConnectors } from '../connectors/bot-connectors'
 import { botAgentLabel } from '../core/bot-presentation'
 import {
   countValue,
   lookAroundValue,
   memoryValue,
   tidyUpValue,
-  toolsValue,
-  whoCanAskValue
+  whoCanAskValue,
+  toolsValue
 } from './bot-settings-row-states'
 import { useBotTools } from '../tools/bot-tool-checks'
 import { useDeleteBot } from '../core/use-delete-bot'
@@ -64,6 +64,7 @@ import { useBotComputerName } from './BotComputerPage'
 import type { BotSettingsPage } from '@/lib/bots/settings/bot-settings-place'
 import { SettingsControlsOffContext, SettingsInsetGroup, SettingsInsetRow } from './BotSettingsRows'
 import { BotItemsSettingsGroup } from './BotItemsSettingsGroup'
+import { BotWorkChoiceRows } from '../../settings/bots/BotWorkChoiceRows'
 import { BotProjectBindingGroup } from './BotProjectBindingGroup'
 import { appStoreActions } from '@/store/actions'
 
@@ -81,9 +82,14 @@ function useAccessValues(bot: Bot): { connectors: string; whoCanAsk: string } {
   ).length
   const people = accountConnectors()
     .filter((connector) => connector.id !== 'google')
-    .reduce((sum, connector) => sum + botMembersFrom(bot.members, connector.id).length, 0)
+    .reduce(
+      (sum, connector) => sum + botMembersFrom(bot.members, connector.id).length,
+      botMembersFrom(bot.members, 'plugin').length
+    )
   return {
-    connectors: countValue(state.catalog.filter(state.added).length),
+    connectors: countValue(
+      state.catalog.filter(state.added).length + botPluginAccounts(bot).length
+    ),
     whoCanAsk: whoCanAskValue(people, requests)
   }
 }
@@ -374,12 +380,13 @@ export function BotSettingsRoot({
         />
       </SettingsInsetGroup>
       <SettingsInsetGroup>
+        <BotWorkChoiceRows bot={bot} update={update} />
+        <BotItemsSettingsGroup bot={bot} update={update} />
+      </SettingsInsetGroup>
+      <SettingsInsetGroup>
         <BotProjectBindingGroup bot={bot} update={update} />
       </SettingsInsetGroup>
       {tidyUpSupported(bot.agent) ? <ScheduleGroup bot={bot} update={update} open={open} /> : null}
-      <SettingsInsetGroup>
-        <BotItemsSettingsGroup bot={bot} update={update} />
-      </SettingsInsetGroup>
       {home ? <SoulAndMemoryGroup home={home} open={open} /> : null}
       <AccessGroup bot={bot} open={open} />
       <BotSharingGroup bot={bot} open={open} />

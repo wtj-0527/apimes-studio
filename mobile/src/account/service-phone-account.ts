@@ -1,5 +1,6 @@
 import { AppState } from 'react-native'
 import { createListenerSet } from '../../../src/shared/collections/listener-set'
+import { COMPUTERS_UNCHECKED } from './computers/computer-keys'
 import type { PhoneAccount, PhoneAccountState, PhoneToken, SignInResult } from './phone-account'
 import { phoneAccountDeletion } from './phone-account-deletion'
 import { PhoneAccountStore, type PhoneSession, type SignInAttempt } from './phone-account-store'
@@ -12,8 +13,8 @@ import {
   signInProblemOf,
   type SignInReturn
 } from './sign-in-page'
-import { phoneTokenRefresh } from './phone-token-refresh'
 import { signInService } from './sign-in-service'
+import { phoneTokenRefresh } from './phone-token-refresh'
 
 const REFRESH_EARLY_MS = 5 * 60_000
 // A caller that keeps being refused must not spend a refresh each time.
@@ -22,6 +23,7 @@ const LATE_LINK_MS = 500
 // The service counts a phone as offline 7 minutes after it last heard from it.
 const SEEN_EVERY_MS = 3 * 60_000
 const SEEN_AGAIN_MS = 60_000
+const KEYCHAIN_RETRY_MS = 500
 
 const RETURNED_ERRORS: Record<string, SignInResult | undefined> = {
   access_denied: 'cancelled'
@@ -38,11 +40,14 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
   /** Whether the service takes phone sign-ins: undefined until first asked, null when it couldn't say. */
   let open: boolean | null | undefined
   let deletesAccounts = false
+  /** Not stored, so the next start of the app says nothing of it. */
+  let signedOutByService = false
   let signingIn = false
   let returned: Returned | null = null
   /** The return whose outcome `takeReturn` has already given, as a root remount asks again. */
   let told: Returned | null = null
   const refresh = phoneTokenRefresh(service, store, () => {
+    signedOutByService = true
     open = true
     show()
   })
@@ -57,6 +62,7 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       state = {
         deletesAccounts,
         account,
+        signedOutByService: signedOutByService && !account,
         lastProblem: lastProblem && signInProblemOf(lastProblem),
         endedByService: store.current.endedByService === true,
         signOutUnconfirmed: store.current.signOutUnconfirmed === true
@@ -84,7 +90,10 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
 
   /** At start and on each return to the app: whatever an earlier try could not finish. */
   async function catchUp(): Promise<void> {
-    if (!(await store.load())) {
+    if (!(await load())) {
+      await new Promise((resolve) => setTimeout(resolve, KEYCHAIN_RETRY_MS))
+    }
+    if (!(await load())) {
       // Not signed out, only unreadable: the app is as it was before sign-in until a later try.
       open = null
       return show()
@@ -192,6 +201,7 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       return session
     }
     if (kept) {
+      signedOutByService = false
       void reportEnded()
       return 'signed-in'
     }
@@ -200,17 +210,32 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
   }
 
   /** Settles once stored, or once that failed. `gone`: the service has ended it, so it needs no word of it. */
-  function endSession(session: PhoneSession, gone = false): Promise<void> {
+  function endSession(
+    session: PhoneSession,
+    gone = false,
+    also: { attempt?: null } = {}
+  ): Promise<void> {
     const { current } = store
     const ended = gone ? current.ended : [...current.ended, session.refreshToken]
     const isCurrent = current.session === session
-    const written = store.change({ ended, ...(isCurrent ? { session: null } : {}) }).catch(() => {})
+    const written = store
+      .change({ ...also, ended, ...(isCurrent ? { session: null } : {}) })
+      .catch(() => {})
     void written.then(reportEnded)
     return written
   }
 
+  async function load(): Promise<boolean> {
+    const loaded = await store.load()
+    if (typeof state === 'string' && store.current.session) {
+      // Everybody who waits hears of it, whoever was the first to read it.
+      show()
+    }
+    return loaded
+  }
+
   async function freshToken(refusedToken?: string): Promise<PhoneToken> {
-    if (!(await store.load())) {
+    if (!(await load())) {
       return { status: 'unavailable' }
     }
     const usable = (session: PhoneSession, earlyMs: number): boolean => {
@@ -229,10 +254,6 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     if (!session) {
       return { status: 'signed-out' }
     }
-    if (state === 'off') {
-      // The keychain could not be read at start.
-      show()
-    }
     if (store.holdsUnstoredTokens || !usable(session, 0)) {
       return { status: 'unavailable' }
     }
@@ -240,13 +261,18 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     return { status: 'ok', userId, accessToken, phoneKey, phonePass }
   }
 
-  async function signOut(gone = false): Promise<void> {
+  async function signOut(gone = false, also?: { attempt: null }): Promise<void> {
+    const told = signedOutByService
+    signedOutByService = false
     const { session } = store.current
     if (session) {
       open = true
-      const written = endSession(session, gone)
+      const written = endSession(session, gone, also)
       show()
       await written
+    } else if (told) {
+      open = true
+      show()
     }
   }
 
@@ -319,20 +345,27 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     },
     freshToken,
     heldSession: () => store.storedSession,
+    computerKeys: async () => COMPUTERS_UNCHECKED,
     signOut: async () => {
       if (await store.load()) {
         // Only the person's own sign-out also gives up a sign-in that is under way.
-        await Promise.all([store.change({ attempt: null }).catch(() => {}), signOut()])
+        const { attempt } = store.current
+        await signOut(false, { attempt: null })
+        // Not one that was started during that wait.
+        if (attempt && store.current.attempt === attempt) {
+          await store.change({ attempt: null }).catch(() => {})
+        }
       }
     },
     dismissEnded: () => {
+      signedOutByService = false
       void store
         .change({ endedByService: undefined, signOutUnconfirmed: undefined })
         .catch(() => {})
       show()
     },
     signInKey: () => store.signInKey(),
-    load: () => store.load(),
+    load,
     ...phoneAccountDeletion(service, store, freshToken, signOut)
   }
 }

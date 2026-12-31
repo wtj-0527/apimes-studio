@@ -21,10 +21,10 @@ import {
   type MobileNativeChatImageSource
 } from '../../visual/mobile-native-chat-image-preview'
 import { mobileNativeChatImageLabel } from './mobile-native-chat-image-label'
-import { stylesSheet } from '../messages/mobile-native-chat-message-styles'
+import { chatMetaType, stylesSheet } from '../messages/mobile-native-chat-message-styles'
 import { chatReadingSize } from '../../../../theme/chat-reading-size'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
-import { pressedStyle, typography } from '../../../../theme/mobile-theme'
+import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 
@@ -219,9 +219,7 @@ export function ImageAttachmentContent({
         <Text style={[styles.imageRef, { fontSize: chatReadingSize().body * fontScale }]}>
           {placeholder}
         </Text>
-        <Text style={[styles.imageRetry, { fontSize: typography.metaSize * fontScale }]}>
-          {loading}
-        </Text>
+        <Text style={[styles.imageRetry, chatMetaType(fontScale)]}>{loading}</Text>
       </View>
     )
   }
@@ -276,7 +274,7 @@ export function ImageAttachmentContent({
         <Text style={[styles.imageRef, { fontSize: chatReadingSize().body * fontScale }]}>
           {placeholder}
         </Text>
-        <Text style={[styles.imageRetry, { fontSize: typography.metaSize * fontScale }]}>
+        <Text style={[styles.imageRetry, chatMetaType(fontScale)]}>
           {t('chat.nativeChatProse.imageRetry', "Couldn't load image · Tap to retry")}
         </Text>
       </Pressable>

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '../../shared/orca-profiles/orca-profiles'
-import { SETTINGS_FILE_NAME } from '../../shared/settings/settings-file/settings-file-types'
+import { DEFAULT_LOCAL_ORCA_PROFILE_ID } from '#shared/orca-profiles/orca-profiles'
+import { SETTINGS_FILE_NAME } from '#shared/settings/settings-file/settings-file-types'
 import { getOrcaProfileDirectory } from '../orca-profiles/profile-storage-paths'
 
 export function resolveSettingsFilePath(

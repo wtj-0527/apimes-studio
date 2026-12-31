@@ -1,5 +1,4 @@
-import { brandResultReasons } from '../../../../shared/branding/apimes-app-sentences'
-import { brandRpcError } from '../../../apimes/apimes-rpc-error-brand'
+import { BotToolAddressError } from '#shared/bot-tool-sign-in'
 import { BotFailureError } from '../../../../shared/bots/core/bot-failure-copy'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
 import { BranchSwitchCollisionError } from '../../../git/worktrees/checkout/branch-switch-target'
@@ -14,7 +13,6 @@ import {
 } from '../../../../shared/remote-runtime/recipe-vm-wake'
 import { RecipeWorkspaceRemovalError } from '../../../../shared/remote-runtime/ephemeral-vm-recipes/recipe-host-removal'
 import { formatTerminalStartFailure } from '../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
-// Centralize the runtimeId envelope and error-code contracts that clients use for decisions and display.
 import { AGENT_LAUNCH_SURFACE_UNAVAILABLE_CODE } from '../../../../shared/agent-launch/contracts/agent-launch-surface'
 import {
   agentSessionRefusalReference,
@@ -33,6 +31,7 @@ import { computerUseErrorRecoveryData } from '../../../../shared/computer/comput
 import { COMPUTER_ERROR_CODES } from '../../../../shared/computer/computer-use-runtime-types'
 import { TerminalSplitOutcomeError } from '../../../../shared/workspace-layout/terminal-topology/terminal-split-outcome'
 import { WslHostWindowsDriveRefusalError } from '../../../../shared/remote-runtime/wsl-hosts/wsl-host-windows-drive-refusal'
+import { WslProjectNeedsHostError } from '#shared/remote-runtime/wsl-hosts/wsl-project-needs-host-refusal'
 import { StructuredSessionTeardownRefusedError } from '../../../../shared/worktree/removal/structured-session-teardown-refusal'
 import { wslDistroHoldRpcFailure } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
 import { LINEAR_ERROR_CODES } from '../../../../shared/linear/agent-access'
@@ -71,6 +70,9 @@ import { ACCOUNTS_MANAGED_BY_DESKTOP_ERROR_CODE } from '../../../../shared/agent
 import { withReleasedPaneOwnerCode } from '../../../../shared/terminal/pty/lifecycle/pane-owner-unasked-daemon'
 import { errorMessage } from '../../../../shared/errors/error-message'
 import { stripRequestSentData } from '../../../../shared/remote-runtime/remote-runtime-client-error'
+import { brandResultReasons } from '../../../../shared/branding/apimes-app-sentences'
+import { brandRpcError } from '../../../apimes/apimes-rpc-error-brand'
+// Centralize the runtimeId envelope and error-code contracts that clients use for decisions and display.
 
 export function successResponse(id: string, meta: RpcEnvelopeMeta, result: unknown): RpcSuccess {
   return { id, ok: true, result: brandResultReasons(result), _meta: meta }
@@ -112,6 +114,7 @@ const STRUCTURED_RUNTIME_PASSTHROUGH_CODES: ReadonlySet<string> = new Set([
   'selector_ambiguous',
   // A refused worker-start names its flag in data; a plain Error('selector_not_found') keeps the bare code.
   'selector_not_found',
+  'wsl_distro_stopped',
   'run_not_found',
   'run_home_unreachable',
   'run_required',
@@ -215,7 +218,7 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
     return errorResponse(id, meta, error.code, message, { effectsApplied: false })
   }
   if (error instanceof McpServersError) {
-    return errorResponse(id, meta, error.code, message)
+    return errorResponse(id, meta, error.code, message, error.data)
   }
   // A recipe workspace removal keeps its environment's own code (archive hook, PTY stop, selector).
   if (
@@ -229,9 +232,11 @@ export function mapRuntimeError(id: string, meta: RpcEnvelopeMeta, error: unknow
     error instanceof TerminalSplitOutcomeError ||
     error instanceof SparsePresetValidationError ||
     error instanceof WslHostWindowsDriveRefusalError ||
+    error instanceof WslProjectNeedsHostError ||
     error instanceof StructuredSessionTeardownRefusedError ||
     error instanceof BotSessionRefusedError ||
     error instanceof BotFailureError ||
+    error instanceof BotToolAddressError ||
     error instanceof HostCopyError
   ) {
     // Keep the existing RPC code while preserving structured details.

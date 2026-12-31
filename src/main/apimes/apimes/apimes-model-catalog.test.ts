@@ -5,6 +5,7 @@ import {
   isTuiAgentEnabled
 } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
+import type { AgentModelCatalogReadParams } from '../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
 import {
   createApimesModelList,
   parseApimesModels,
@@ -409,10 +410,9 @@ describe('withApimesModels', () => {
 
   it('leaves a verified-only read the agent has not listed alone', async () => {
     const read = vi.fn(
-      async (_params: {
-        agent: string
-        verifiedOnly?: boolean
-      }): Promise<AgentSessionModelCatalogResult> => ({ origin: 'unknown' })
+      async (_params: AgentModelCatalogReadParams): Promise<AgentSessionModelCatalogResult> => ({
+        origin: 'unknown'
+      })
     )
     const wrapped = withApimesModels(
       { read, prepareSaved: read },
@@ -428,7 +428,7 @@ describe('withApimesModels', () => {
 
   it("signed out of APIMes, lists an agent's own models only under its own login", async () => {
     let answer: AgentSessionModelCatalogResult = claudeListing()
-    const read = vi.fn(async (_params: { agent: string; verifiedOnly?: boolean }) => answer)
+    const read = vi.fn(async (_params: AgentModelCatalogReadParams) => answer)
     const wrapped = withApimesModels(
       { read, prepareSaved: read },
       { current: async () => null, signedIn: () => false, refreshing: () => null }

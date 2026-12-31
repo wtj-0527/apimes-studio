@@ -1,6 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { RotateCw } from 'lucide-react'
-import { fileRefusalText, type FileRefusal } from './native-chat-file-refusal'
 import { nativeChatTextAttachmentParts } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { translate } from '@/i18n/i18n'
@@ -16,6 +15,7 @@ import * as Staged from '@/store/native-chat/drafts/native-chat-staged-uploads'
 import type { NativeChatComposerNotice } from '../../composer/controls/native-chat-composer-notice'
 import type { NativeChatComposerImageAttachment } from '@/store/native-chat/attachments/native-chat-image-attachment'
 import type { StructuredAgentSessionUploadFailureReason } from '@/lib/agent-session/messaging/structured-agent-session-pending-sends'
+import { fileRefusalText, type FileRefusal } from './native-chat-file-refusal'
 export { NativeChatComposerHostOfflineContext }
 type Failed = Extract<Staged.NativeChatStagedUploadState, { status: 'failed' }>
 export type IntakeRefusalInput = FileRefusal | { kind: 'old-host'; environmentId: string }
@@ -353,6 +353,8 @@ export function useUploadNotices(
         items.push({ kind: 'old-host', environmentId: state.owner.environmentId })
       } else if (state.refusalKind === 'missing' || state.refusalKind === 'permission-denied') {
         items.push({ kind: state.refusalKind, name: basename(path) })
+      } else {
+        items.push({ kind: 'not-attached', name: basename(path), reason: state.refusalKind })
       }
     }
     addIntakeRefusals(scopeKey, items)

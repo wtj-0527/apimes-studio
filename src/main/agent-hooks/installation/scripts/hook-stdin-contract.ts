@@ -1,4 +1,4 @@
-import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '../../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
+import { APIMES_STUDIO_SCRUB_SAFE_PANE_ENV } from '#shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
 
 export type PosixHookEmptyPayloadPolicy = 'exit' | 'empty-object'
 

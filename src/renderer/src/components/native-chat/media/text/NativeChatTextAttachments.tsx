@@ -270,6 +270,7 @@ export function NativeChatTextAttachments({
   content,
   structured,
   hideTokens = true,
+  hiddenCardPaths,
   runtimeContext,
   stagedScope,
   fileCards = false,
@@ -278,6 +279,8 @@ export function NativeChatTextAttachments({
   content: string
   structured: boolean
   hideTokens?: boolean
+  /** Paths the caller draws itself: their tokens still leave the text. */
+  hiddenCardPaths?: ReadonlySet<string>
   runtimeContext?: RuntimeFileOperationArgs | null
   stagedScope?: string | null
   /** Show a sent file as the chat's own files are, with everything they can do. */
@@ -309,26 +312,27 @@ export function NativeChatTextAttachments({
   return (
     <>
       {!hideTokens || text || paths.length === 0 ? renderText(hideTokens ? text : content) : null}
-      {paths.map((path) =>
-        fileCards && isChatAttachmentStorePath(path) ? (
-          <div key={path} className="mt-2 w-96 max-w-full first:mt-0">
-            <BotFileCard
+      {(hiddenCardPaths?.size ? paths.filter((path) => !hiddenCardPaths.has(path)) : paths).map(
+        (path) =>
+          fileCards && isChatAttachmentStorePath(path) ? (
+            <div key={path} className="mt-2 w-96 max-w-full first:mt-0">
+              <BotFileCard
+                path={path}
+                sentName={chatTextAttachmentName(
+                  path,
+                  t('components.native-chat.composer.pastedTextLabel', 'Pasted text')
+                )}
+                runtimeContext={runtimeContext}
+              />
+            </div>
+          ) : (
+            <AttachmentButton
+              key={JSON.stringify([path, runtimeContext])}
               path={path}
-              sentName={chatTextAttachmentName(
-                path,
-                t('components.native-chat.composer.pastedTextLabel', 'Pasted text')
-              )}
               runtimeContext={runtimeContext}
+              stagedScope={stagedScope}
             />
-          </div>
-        ) : (
-          <AttachmentButton
-            key={JSON.stringify([path, runtimeContext])}
-            path={path}
-            runtimeContext={runtimeContext}
-            stagedScope={stagedScope}
-          />
-        )
+          )
       )}
     </>
   )

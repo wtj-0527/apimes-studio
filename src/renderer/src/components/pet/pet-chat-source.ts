@@ -1,7 +1,6 @@
 import { structuralValuesEqual } from '../../../../shared/collections/structural-value-equality'
 import { createPetPictures } from './pet-avatar-upload'
 import { stablePetEntries, petPreview } from './pet-conversations'
-import type { AgentSessionHistoryResult } from '../../../../shared/agent-session/agent-session-wire'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { useEffect, useState } from 'react'
 import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
@@ -214,7 +213,7 @@ export function usePetSource(options?: { t: Translate; language: number; watch?:
         return
       }
       fetching = true
-      void callStructuredAgentSession<AgentSessionHistoryResult>(
+      void callStructuredAgentSession(
         runtime,
         'agentSession.history',
         { sessionId, direction: 'tail', limit: 12 },

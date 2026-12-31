@@ -6,6 +6,7 @@ public class ApimesMobileWebShellModule: Module {
   private var pdfPreview: MobileWebShellPdfPreview?
   private weak var activePreviewController: QLPreviewController?
   private var memoryWarningObserver: NSObjectProtocol?
+  private var launchPictureObservers: [NSObjectProtocol] = []
 
   public func definition() -> ModuleDefinition {
     Name("ApimesMobileWebShell")
@@ -18,12 +19,21 @@ public class ApimesMobileWebShellModule: Module {
       ) { _ in
         MobileWebShellSparePool.shared.didReceiveMemoryWarning()
       }
+      launchPictureObservers = [
+        NotificationCenter.default.addObserver(
+          forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+        ) { _ in MobileWebShellLaunchPicture.appWillResignActive() },
+        NotificationCenter.default.addObserver(
+          forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in MobileWebShellLaunchPicture.appDidBecomeActive() }
+      ]
     }
 
     OnDestroy {
       if let memoryWarningObserver {
         NotificationCenter.default.removeObserver(memoryWarningObserver)
       }
+      launchPictureObservers.forEach(NotificationCenter.default.removeObserver)
       DispatchQueue.main.async {
         MobileWebShellSparePool.shared.discardAll()
       }
@@ -36,17 +46,35 @@ public class ApimesMobileWebShellModule: Module {
       }
     }
 
-    AsyncFunction("prepareSpareDocument") { (directory: String, sessionId: String) -> Bool in
-      MobileWebShellSparePool.shared.prepare(directory: directory, sessionId: sessionId)
+    AsyncFunction("prepareSpareDocument") { (directory: String, sessionId: String, pathname: String?) -> Bool in
+      MobileWebShellSparePool.shared.prepare(directory: directory, sessionId: sessionId, pathname: pathname)
     }.runOnQueue(.main)
 
-    AsyncFunction("claimSpareDocument") { (directory: String) -> String? in
-      MobileWebShellSparePool.shared.claim(directory: directory)
+    AsyncFunction("claimSpareDocument") { (directory: String, pathname: String?) -> String? in
+      MobileWebShellSparePool.shared.claim(directory: directory, screen: pathname)
     }.runOnQueue(.main)
 
     AsyncFunction("discardSpareDocument") {
       MobileWebShellSparePool.shared.discardAll()
     }.runOnQueue(.main)
+
+    AsyncFunction("liftLaunchCover") { () -> [String: Double]? in
+      MobileWebShellLaunchCover.shared.lift()
+    }.runOnQueue(.main)
+
+    Function("launchCoverIsPicture") { () -> Bool in
+      MobileWebShellLaunchCover.shared.isPicture
+    }
+
+    Function("keepLaunchPicture") {
+      DispatchQueue.main.async {
+        MobileWebShellLaunchPicture.keep()
+      }
+    }
+
+    Function("rememberLaunchPage") { (note: String?) in
+      try MobileWebShellLaunchPage.remember(note)
+    }
 
     // The generation store's root as a file URL, created and excluded from backups.
     Function("generationStoreDirectory") { (name: String) throws -> String in
@@ -90,8 +118,8 @@ public class ApimesMobileWebShellModule: Module {
       presentImageShareSheet(url: url, from: presenter)
     }.runOnQueue(.main)
 
-    AsyncFunction("saveImageToPhotos") { (url: URL, _: String, promise: Promise) in
-      saveImageToPhotoLibrary(url: url, promise: promise)
+    AsyncFunction("saveImageToPhotos") { (url: URL, mime: String, promise: Promise) in
+      saveImageToPhotoLibrary(url: url, mime: mime, promise: promise)
     }
 
     View(ApimesMobileWebShellView.self) {
@@ -109,8 +137,16 @@ public class ApimesMobileWebShellModule: Module {
         view.setBridgeEnabled(value)
       }
 
+      Prop("appPage") { (view: ApimesMobileWebShellView, value: Bool) in
+        view.setAppPage(value)
+      }
+
       Prop("backEdgeSwipe") { (view: ApimesMobileWebShellView, value: Bool) in
         view.setBackEdgeSwipe(value)
+      }
+
+      Prop("backSwipeProgress") { (view: ApimesMobileWebShellView, value: Bool) in
+        view.setBackSwipeProgress(value)
       }
 
       Prop("chatDismissZone") { (view: ApimesMobileWebShellView, value: [String: Double]?) in

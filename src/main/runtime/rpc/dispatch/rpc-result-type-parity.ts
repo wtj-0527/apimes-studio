@@ -1,4 +1,4 @@
-import type { RpcResultByMethod } from '../../../../shared/rpc-contract/rpc-result-by-method'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import type { RegisteredRpcMethod } from '../methods/rpc-method-registry'
 
 type IsAny<T> = 0 extends 1 & T ? true : false
@@ -8,7 +8,10 @@ type HostResults = {
 }
 
 /** Callers that ask for raw or peer-sent bytes read those replies themselves. */
-type OptInChunkReply = 'files.readChunk' | 'files.readTerminalArtifactChunk'
+type OptInChunkReply =
+  | 'files.readChunk'
+  | 'files.readTerminalArtifactChunk'
+  | 'agentSessionAttachment.readTextChunk'
 
 type MismatchedResult = {
   [Name in Exclude<keyof RpcResultByMethod, OptInChunkReply>]: Name extends keyof HostResults

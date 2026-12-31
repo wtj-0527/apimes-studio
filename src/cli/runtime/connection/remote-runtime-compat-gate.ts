@@ -1,11 +1,8 @@
-import { isAppOnlyEndpoint } from '../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
-import type { LocalRuntimeRequest } from './local-runtime-send'
 import { isHostPlatform } from '../../../shared/execution-host/host-platform-label'
 import {
   pairedRuntimeConnectionToken,
   type PairedRuntimeConnection
 } from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
-import { assertRuntimeCompatible } from './assert-runtime-compatible'
 import type {
   RuntimeRequestSelection,
   RuntimeOrchestrationEnvelope,
@@ -21,11 +18,13 @@ import { listEnvironments } from '../../../shared/remote-runtime/host-store/runt
 import { assertMachineRelays, relayedRefusalForCli } from './relayed-wsl-route'
 import type { RelayedWslRoute } from './relayed-wsl-route-id'
 import { RELAYED_WSL_WAKE_READ_METHOD } from '../../../shared/remote-runtime/relay/relayed-wsl-wake-read'
-
 import type {
   sendWebSocketRequest,
   sendWebSocketRequestWithStatusPreflight
 } from './websocket-transport'
+import { isAppOnlyEndpoint } from '../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
+import type { LocalRuntimeRequest } from './local-runtime-send'
+import { assertRuntimeCompatible } from './assert-runtime-compatible'
 
 export type RemoteTransport = {
   appOwned?: true
@@ -37,7 +36,7 @@ export class RemoteRuntimeCompatGate {
   private appTransport?: Promise<RemoteTransport>
   private checked = false
   private connectionAfterWake: PairedRuntimeConnection | null = null
-  private relayMachineName: Promise<string> | null = null
+  private serverName: string | null = null
   private relayedHostStatus: RuntimeStatus | null = null
 
   constructor(
@@ -62,6 +61,9 @@ export class RemoteRuntimeCompatGate {
     /** `orca status` on a WSL host: a probe that never wakes or reconnects it. */
     statusProbe?: boolean
   }): Promise<RuntimeRpcResponse<TResult>> {
+    if (this.environmentSelector) {
+      this.serverName ??= await this.readServerName(this.environmentSelector)
+    }
     // A recipe VM's server is gone while the VM sleeps; only the desktop that owns it can wake it.
     if (
       this.environmentSelector &&
@@ -197,7 +199,7 @@ export class RemoteRuntimeCompatGate {
     connection: PairedRuntimeConnection,
     route: RelayedWslRoute
   ): Promise<RuntimeRpcResponse<TResult>> {
-    const name = await (this.relayMachineName ??= this.readMachineName(route.pairedEnvironmentId))
+    const name = this.serverName ?? route.pairedEnvironmentId
     const selection = args.requestSelection
     // The host's status and the call ride different sockets here, so neither vouches for the other.
     if (selection?.separateSocketRefusal) {
@@ -288,7 +290,7 @@ export class RemoteRuntimeCompatGate {
         }
         assertMachineRelays(status, name)
         // The machine relays every call, so it must speak this client's protocol too.
-        assertRuntimeCompatible(status.result)
+        assertRuntimeCompatible(status.result, name)
         machineRuntimeId = status._meta.runtimeId
         this.recordUsage(connection, machineRuntimeId, status.result)
       },
@@ -306,15 +308,13 @@ export class RemoteRuntimeCompatGate {
     return relayedRefusalForCli(response, { name, runtimeId: machineRuntimeId })
   }
 
-  private async readMachineName(pairedEnvironmentId: string): Promise<string> {
+  private async readServerName(selector: string): Promise<string> {
     const environments = await listEnvironments(this.userDataPath).catch(() => [])
-    return (
-      environments.find((saved) => saved.id === pairedEnvironmentId)?.name ?? pairedEnvironmentId
-    )
+    return environments.find((saved) => saved.id === selector)?.name ?? selector
   }
 
   noteVerifiedStatus(status: RuntimeStatus): void {
-    assertRuntimeCompatible(status)
+    assertRuntimeCompatible(status, this.serverName ?? 'the server')
     this.checked = true
   }
 }

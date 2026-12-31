@@ -27,7 +27,7 @@ export type MobileNativeChatTurnDisclosureInput = {
   lineYields?: boolean
   receipts?: ReadonlyMap<string, NativeChatResolvedPrompt> | null
   scopeKey: string
-  /** Off in a bot's chat, whose own edits are scratch files: its workers do the code work. */
+  /** Off when the desktop hides them, and in a bot's chat, whose own edits are scratch files: its workers do the code work. */
   showsTurnDiffs?: boolean
 }
 
@@ -45,4 +45,6 @@ export type MobileNativeChatTurnDisclosureResult = {
   onToggleReasoning: (key: string) => void
   /** Keeps a pressed action card in place while its turn's reply goes on. */
   holdActionCard: (messageId: string) => void
+  /** The turn whose record is not loaded, while its loaded rows are folded. */
+  foldedPartialTurnKey: string | undefined
 }

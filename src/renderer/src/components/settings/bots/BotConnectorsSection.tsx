@@ -9,13 +9,10 @@ import {
   useBotConnectorInventory
 } from '@/components/bots/connectors/bot-connector-entries'
 import {
+  useBotConnectorAvailable,
   accountConnectors,
-  connectorServiceUnavailable,
-  useBotConnectorAvailable
+  connectorServiceUnavailable
 } from '@/components/bots/connectors/bot-connectors'
-import { useConnectorAccess } from '@/lib/bot-connector-access'
-import { ConnectorPlanNotice } from '@/components/bots/connector-plan/ConnectorPlanNotice'
-import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import {
   BotComposioAppRow,
   BotComposioProblemRow
@@ -24,18 +21,20 @@ import { useWebhooksConnector } from '@/components/bots/webhooks/use-webhooks-co
 import { Button } from '@/components/ui/button'
 import { DelayedLoadingStatus } from '@/components/ui/DelayedLoadingStatus'
 import { BotDiscordCard } from '@/components/bots/discord/BotDiscordCard'
-import { PendingGitHubRow } from '@/components/bots/github/PendingGitHubRow'
 import { BotGitHubCard } from '@/components/bots/github/BotGitHubCard'
 import { BotTelegramCard } from '@/components/bots/telegram/BotTelegramCard'
 import { BotGoogleCard } from '@/components/bots/google/BotGoogleCard'
 import { BotLarkCard } from '@/components/bots/lark/BotLarkCard'
 import { BotLinearCard } from '@/components/bots/linear/BotLinearCard'
+import { BotPluginChatCard } from '@/components/bots/plugin-chat/BotPluginChatCard'
 import { BotSlackCard } from '@/components/bots/slack/BotSlackCard'
+import { BotTeamsCard } from '@/components/bots/teams/BotTeamsCard'
 import { BotWebhooksCard } from '@/components/bots/webhooks/BotWebhooksCard'
 import { BotCloudSignInNotice } from '@/components/bots/connectors/BotCloudSignInNotice'
 import { BotConnectorsHostNotice } from '@/components/bots/connectors/BotConnectorsHostNotice'
-import { BotConnectorsAdvanced } from '@/components/bots/BotConnectorsAdvanced'
+import { botMemberReason } from '@/lib/workspace/ownership/bot-member-limit'
 import {
+  ConnectorMemberReason,
   BotConnectorPageShown,
   BotConnectorRowKey,
   botConnectorRowKey,
@@ -44,6 +43,11 @@ import {
 } from '@/lib/bots/settings/bot-connector-page'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
+import { ConnectorPlanNotice } from '@/components/bots/connector-plan/ConnectorPlanNotice'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { PendingGitHubRow } from '@/components/bots/github/PendingGitHubRow'
+import { BotConnectorsAdvanced } from '@/components/bots/BotConnectorsAdvanced'
 
 /** One connector's row in the list, which opens its own page in the list's place. */
 function BotConnectorEntryRow({
@@ -76,12 +80,16 @@ function BotConnectorEntryCard({
       return <BotLinearCard bot={bot} linear={entry.linear} title={title} />
     case 'discord':
       return <BotDiscordCard bot={bot} server={entry.discord} title={title} />
+    case 'teams':
+      return <BotTeamsCard bot={bot} link={entry.teams} title={title} />
     case 'imessage':
       return <BotIMessageCard bot={bot} card={entry.imessage} />
     case 'telegram':
       return <BotTelegramCard bot={bot} link={entry.telegram} title={title} />
     case 'lark':
       return <BotLarkCard bot={bot} app={entry.lark} title={title} />
+    case 'plugin':
+      return <BotPluginChatCard bot={bot} account={entry.account} title={title} />
     case 'github':
       if (!bot.github) {
         return <PendingGitHubRow bot={bot} />
@@ -117,7 +125,7 @@ export function BotNoConnectors({ bot }: { bot: Bot }): React.JSX.Element {
 
 function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }): React.JSX.Element {
   const t = useTranslate()
-  const available = useBotConnectorAvailable(bot.hostId)
+  const available = useBotConnectorAvailable(bot.hostId, Boolean(bot.shareViewer))
   const access = useConnectorAccess(bot.hostId)
   // APIMes: GitHub event wakes come with a Studio subscription; without the service, apps and webhooks only.
   const githubOffered = !connectorServiceUnavailable('github', access)
@@ -131,23 +139,24 @@ function NoConnectors({ bot, onAdd }: { bot: Bot; onAdd: (() => void) | null }):
           ))}
       </div>
       <p className="max-w-64 text-xs leading-5 text-pretty text-muted-foreground [overflow-wrap:anywhere]">
-        {!isApimesForkActive()
-          ? t(
-              'bots.connectors.emptyNote',
-              'Reach {{name}} in Slack, GitHub and Linear. Connect Google and other apps it can use.',
-              { name: bot.name }
-            )
-          : githubOffered
+        {botMemberReason(bot) ??
+          (!isApimesForkActive()
             ? t(
-                'apimes.bots.connectorsEmptyNoteGitHub',
-                'Add apps or webhooks for {{name}} here, or connect GitHub so it starts working when a PR is merged or closed. Manage MCP servers under Tools.',
+                'bots.connectors.emptyNote',
+                'Reach {{name}} in Slack, GitHub and Linear. Connect Google and other apps it can use.',
                 { name: bot.name }
               )
-            : t(
-                'apimes.bots.connectorsEmptyNoteApps',
-                'Add apps or webhooks for {{name}} here. Manage MCP servers under Tools.',
-                { name: bot.name }
-              )}
+            : githubOffered
+              ? t(
+                  'apimes.bots.connectorsEmptyNoteGitHub',
+                  'Add apps or webhooks for {{name}} here, or connect GitHub so it starts working when a PR is merged or closed. Manage MCP servers under Tools.',
+                  { name: bot.name }
+                )
+              : t(
+                  'apimes.bots.connectorsEmptyNoteApps',
+                  'Add apps or webhooks for {{name}} here. Manage MCP servers under Tools.',
+                  { name: bot.name }
+                ))}
       </p>
       {onAdd ? (
         <Button size="sm" onClick={onAdd}>
@@ -221,6 +230,8 @@ export function BotConnectorsSection({
   readOnly?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
+  const memberReason = botMemberReason(bot)
+  const canAdd = !readOnly && memberReason === null
   const webhooks = useWebhooksConnector(bot)
   const inventory = useBotConnectorInventory(bot, 'apps')
   const entries = inventory.entries.filter(
@@ -257,25 +268,27 @@ export function BotConnectorsSection({
       trigger={(open) =>
         entries.length === 0 && !inventory.loading ? (
           <section className="flex flex-col gap-0.5">
-            <BotConnectorsHostNotice bot={bot} />
-            {readOnly ? null : <ConnectorPlanNotice hostId={bot.hostId} quiet className="mb-1" />}
-            <NoConnectors bot={bot} onAdd={readOnly ? null : open} />
+            {memberReason ? null : <BotConnectorsHostNotice bot={bot} />}
+            {canAdd ? <ConnectorPlanNotice hostId={bot.hostId} quiet className="mb-1" /> : null}
+            <NoConnectors bot={bot} onAdd={canAdd ? open : null} />
           </section>
         ) : (
           <section className="flex flex-col gap-0.5" onKeyDown={onKeyDown}>
             <BotConnectorList
               title={t('settings.bots.connectors', 'Connectors')}
-              onAdd={readOnly ? null : open}
+              onAdd={canAdd ? open : null}
               page={page}
               empty={rows.length === 0}
               notices={
-                <>
-                  <BotCloudSignInNotice bot={bot} webhooks={webhooks === 'added'} />
-                  <BotConnectorsHostNotice bot={bot} />
-                  {readOnly ? null : (
-                    <ConnectorPlanNotice hostId={bot.hostId} quiet className="mx-1 mb-1" />
-                  )}
-                </>
+                memberReason ? null : (
+                  <>
+                    <BotCloudSignInNotice bot={bot} webhooks={webhooks === 'added'} />
+                    <BotConnectorsHostNotice bot={bot} />
+                    {readOnly ? null : (
+                      <ConnectorPlanNotice hostId={bot.hostId} quiet className="mx-1 mb-1" />
+                    )}
+                  </>
+                )
               }
             >
               {entries.length === 0 ? (
@@ -284,7 +297,9 @@ export function BotConnectorsSection({
                   className="my-4 justify-center"
                 />
               ) : null}
-              <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
+              <ConnectorMemberReason.Provider value={memberReason}>
+                <BotConnectorPageShown.Provider value={page}>{rows}</BotConnectorPageShown.Provider>
+              </ConnectorMemberReason.Provider>
             </BotConnectorList>
             {advancedRows.length > 0 ? (
               <BotConnectorsAdvanced bare={page !== null} className="mt-1.5">
@@ -292,9 +307,11 @@ export function BotConnectorsSection({
                   data-page={page !== null}
                   className="mt-0.5 rounded-[10px] border border-border bg-card p-1 data-[page=true]:mt-0 data-[page=true]:rounded-none data-[page=true]:border-0 data-[page=true]:bg-transparent data-[page=true]:p-0"
                 >
-                  <BotConnectorPageShown.Provider value={page}>
-                    {advancedRows}
-                  </BotConnectorPageShown.Provider>
+                  <ConnectorMemberReason.Provider value={memberReason}>
+                    <BotConnectorPageShown.Provider value={page}>
+                      {advancedRows}
+                    </BotConnectorPageShown.Provider>
+                  </ConnectorMemberReason.Provider>
                 </div>
               </BotConnectorsAdvanced>
             ) : null}

@@ -55,6 +55,7 @@ vi.mock('react-native', () => {
     Easing: { bezier: () => (t: number) => t },
     Platform: { OS: 'ios', select: (o: Record<string, unknown>) => o.ios },
     Pressable: 'Pressable',
+    TouchableOpacity: 'Pressable',
     StyleSheet: {
       absoluteFill: {},
       create: (styles: unknown) => styles,

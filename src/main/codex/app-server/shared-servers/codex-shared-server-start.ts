@@ -61,6 +61,7 @@ export async function startCodexSharedServer(
   const open = retiringHungCodexServers(connect, server)
   const launch = { ...server.spec.launch, codexVersion: server.spec.codexVersion ?? null }
   const connection = await open(launch, {
+    sharedServer: true,
     onNotification: (method, params) => {
       if (server.unanswered.hasThreadWatches) {
         const threadId = codexFrameThreadId(params)

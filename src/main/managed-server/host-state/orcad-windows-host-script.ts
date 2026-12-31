@@ -1,13 +1,13 @@
 // A content-addressed Node script avoids cmd/PowerShell quoting and EDR-scored encoded execution; base64 replies survive console code pages.
 import { createHash } from 'node:crypto'
-import * as artifacts from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_BUILD_HASH_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-build-identity'
 import { APIMES_DAEMON_STANDALONE_WINDOWS_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import {
   APIMES_DAEMON_STOP_REQUEST_FILENAME,
   APIMES_DAEMON_STOP_REQUESTS_CAPABILITY
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
-import { APIMES_DAEMON_STDIO_BRIDGE_FUNCTION } from '../lifecycle/orcad-stdio-bridge-script'
+import { APIMES_DAEMON_STDIO_BRIDGE_FUNCTION } from '../lifecycle/stdio-bridge/orcad-stdio-bridge-script'
 import {
   APIMES_DAEMON_WINDOWS_FENCE_PRELUDE,
   APIMES_DAEMON_WINDOWS_HOST_FENCE_OPS
@@ -21,6 +21,7 @@ import {
   APIMES_DAEMON_READINESS_MAX_BYTES,
   APIMES_DAEMON_WINDOWS_PROCESS_FILENAME
 } from '../install/orcad-remote-host-support'
+import * as artifacts from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 
 export const APIMES_DAEMON_RECORD_ABSENT_MARKER = '__APIMES_DAEMON_RECORD_ABSENT__'
 export const APIMES_DAEMON_RECORD_PRESENT_MARKER = '__APIMES_DAEMON_RECORD_PRESENT__'
@@ -115,15 +116,55 @@ function livenessWord(dir) {
   return state === 'alive' ? 'LIVE' : state === 'dead' ? 'DEAD' : 'UNKNOWN'
 }
 
+// Pids of running terminal daemons, which outlive the server that started them; null when unreadable.
+function daemonPids(userDataDir) {
+  const root = path.join(userDataDir, 'daemon')
+  const pids = []
+  try {
+    for (const dir of [root, path.join(root, 'relay')].filter((name) => fs.existsSync(name))) {
+      for (const name of fs.readdirSync(dir)) {
+        if (!/^daemon-v[0-9]+[.]pid$/.test(name)) continue
+        const contents = fs.readFileSync(path.join(dir, name), 'utf8')
+        const pid = Number((/"pid" *: *([0-9]+)/.exec(contents) || [])[1] || contents)
+        if (!Number.isSafeInteger(pid) || pid <= 0) continue
+        try { process.kill(pid, 0) } catch (error) { if (error.code === 'ESRCH') continue }
+        pids.push(pid)
+      }
+    }
+  } catch { return null }
+  return pids
+}
+
+// Calls back with a test for "some process runs from this dir", or null when that cannot be known.
+function readSlotUse(userDataDir, dirs, done) {
+  const daemons = daemonPids(userDataDir)
+  let addon
+  for (const dir of dirs) {
+    try { addon = require(path.join(dir, ${text(APIMES_DAEMON_WINDOWS_PROCESS_TREE_FILENAME)})); break } catch {}
+  }
+  if (!daemons || !addon) return done(null)
+  const commandLineFlag = 2
+  addon.getProcessList((rows) => {
+    if (!Array.isArray(rows)) return done(null)
+    const commands = new Map(rows.map((row) => [row.pid, (row.commandLine || '').toLowerCase().replaceAll(path.sep, '/')]))
+    if (daemons.some((pid) => !commands.get(pid))) return done(null)
+    // The trailing separator skips this process, whose own arguments name the bare dirs.
+    done((dir) => [...commands.values()].some((command) => command.includes('/' + path.basename(dir).toLowerCase() + '/')))
+  }, commandLineFlag)
+}
+
 const ops = {
   liveness(dir) {
     answer(livenessWord(dir))
   },
 
   // One process for a whole GC pass: a node.exe per version dir is the burst EDR scores.
-  'liveness-many'(...dirs) {
-    const states = dirs.map(livenessWord)
-    answer(${text(`${APIMES_DAEMON_WINDOWS_LIVENESS_MANY_MARKER} `)} + states.join(',') + '\\n')
+  'liveness-many'(userDataDir, activeDir, ...dirs) {
+    const servers = dirs.map(livenessWord)
+    readSlotUse(userDataDir, [activeDir, ...dirs], (inUse) => {
+      const states = servers.map((state, i) => (!inUse ? 'UNKNOWN' : inUse(dirs[i]) ? 'LIVE' : state))
+      answer(${text(`${APIMES_DAEMON_WINDOWS_LIVENESS_MANY_MARKER} `)} + states.join(',') + '\\n')
+    })
   },
 
   // Never a signal: on Windows that is TerminateProcess, which skips the durable shutdown.

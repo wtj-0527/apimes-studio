@@ -1,28 +1,64 @@
-import { parseGitdirMarkerPayload } from '../../../shared/git/metadata/gitdir-marker-payload'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import {
+  MAX_GITFILE_BYTES,
+  parseGitdirMarkerPayload
+} from '#shared/git/metadata/gitdir-marker-payload'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import type {
   CheckoutMarkerState,
   RemoveLocalWorktreeMarkerOptions
 } from './local-worktree-filesystem'
 
+const WSL_MARKER_LINE_BYTES = 8192
+
+function readMarkerLine(file: string): string {
+  // Numeric bytes keep NUL visible across shells. Git strips trailing CRs before using the path.
+  const bytes = `LC_ALL=C od -An -v -tu1 -N ${MAX_GITFILE_BYTES} -- ${file}`
+  const firstLine = [
+    '$1 == "ok" { ok=1; next }',
+    '{ for (i=1; i<=NF; i++) {',
+    'if ($i==10) { ok=1; exit }',
+    'if ($i==0 || (++n>limit && $i!=13)) { bad=ok=1; exit }',
+    'if (n<=limit) line=line sprintf("%c",$i)',
+    '} }',
+    'END { if (!ok) exit 4; if (!bad) printf "%s",line }'
+  ].join(' ')
+  return `apimes_studio_line=$({ ${bytes} && echo ok; } | LC_ALL=C awk -v limit=${WSL_MARKER_LINE_BYTES} '${firstLine}')`
+}
+
+export function wslCheckoutMetadataRead(target: string): string {
+  const stat = `LC_ALL=C stat -Lc '%F#%d:%i#%z#%s' -- ${target}`
+  // Only the first lookup can prove a missing backlink.
+  return [
+    `apimes_studio_meta=$(${stat}) || exit $?`,
+    "case \"$apimes_studio_meta\" in 'regular file#'*|'regular empty file#'*) ;; *) exit 4 ;; esac",
+    `[ "\${apimes_studio_meta##*#}" -le ${MAX_GITFILE_BYTES} ]`,
+    `LC_ALL=C head -c ${MAX_GITFILE_BYTES} -- ${target}`,
+    `[ "$apimes_studio_meta" = "$(${stat})" ] || exit 4`
+  ].join(' && ')
+}
+
 const PARSE_ORCA_GITDIR_LINE = [
-  'apimes_studio_line=$(LC_ALL=C head -n 1 ./.git)',
-  'apimes_studio_line="${apimes_studio_line%"${apimes_studio_line##*[![:space:]]}"}"',
-  'case "$apimes_studio_line" in [Gg][Ii][Tt][Dd][Ii][Rr]:*) apimes_studio_gitdir=${apimes_studio_line#*:}; apimes_studio_gitdir="${apimes_studio_gitdir#"${apimes_studio_gitdir%%[![:space:]]*}"}" ;; *) apimes_studio_gitdir="" ;; esac'
+  readMarkerLine('./.git'),
+  // Shell patterns stall on long runs of padding.
+  'case "$apimes_studio_line" in [Gg][Ii][Tt][Dd][Ii][Rr]:*) apimes_studio_gitdir=$(printf \'%s\\n\' "${apimes_studio_line#*:}" | LC_ALL=C sed \'s/^[[:space:]]*//;s/\\([^[:space:]]\\)[[:space:]]*$/\\1/\') ;; *) apimes_studio_gitdir="" ;; esac'
 ].join(' && ')
+
+const CHECK_MARKER_UNCHANGED =
+  '[ "$(LC_ALL=C stat -c "%F#%d:%i#%z#%s" -- ./.git)" = "$apimes_studio_seen" ] || exit 4;'
 
 const VERIFY_MARKER_BATCH_AND_RM = quotePosixShell(
   [
     'apimes_studio_t=$1; apimes_studio_rm=$2; apimes_studio_mid=$3; apimes_studio_sgd=$4; shift 4;',
     '[ "$(LC_ALL=C stat -c \'%F#%d:%i\' -- "$apimes_studio_t" 2>/dev/null)" = "$apimes_studio_rm" ] || exit 4;',
     '[ "$(LC_ALL=C stat -c \'%F#%d:%i\' -- . 2>/dev/null)" = "$apimes_studio_rm" ] || exit 4;',
-    "if apimes_studio_m=$(LC_ALL=C stat -c '%F#%d:%i' -- ./.git 2>&1); then",
+    "if apimes_studio_m=$(LC_ALL=C stat -c '%F#%d:%i#%z#%s' -- ./.git 2>&1); then",
     "case \"$apimes_studio_m\" in 'regular file#'*|'regular empty file#'*) ;; *) exit 4 ;; esac;",
+    `[ "\${apimes_studio_m##*#}" -le ${MAX_GITFILE_BYTES} ] || exit 4;`,
+    'apimes_studio_seen=$apimes_studio_m; apimes_studio_m=${apimes_studio_m%#*#*};',
     '[ "${apimes_studio_m#*#}" = "$apimes_studio_mid" ] || exit 4;',
-    'apimes_studio_line=$(LC_ALL=C head -n 1 ./.git) || exit 4;',
-    'apimes_studio_line="${apimes_studio_line%"${apimes_studio_line##*[![:space:]]}"}";',
-    'case "$apimes_studio_line" in [Gg][Ii][Tt][Dd][Ii][Rr]:*) apimes_studio_gd=${apimes_studio_line#*:}; apimes_studio_gd="${apimes_studio_gd#"${apimes_studio_gd%%[![:space:]]*}"}" ;; *) apimes_studio_gd="" ;; esac;',
-    '[ "$apimes_studio_gd" = "$apimes_studio_sgd" ] || exit 4;',
+    `${PARSE_ORCA_GITDIR_LINE} || exit 4;`,
+    '[ "$apimes_studio_gitdir" = "$apimes_studio_sgd" ] || exit 4;',
+    CHECK_MARKER_UNCHANGED,
     'LC_ALL=C exec rm -rf -- "$@";',
     "else case \"$apimes_studio_m\" in *': No such file or directory'|*': Not a directory') exit 0 ;; *) printf '%s\\n' \"$apimes_studio_m\" >&2; exit 1 ;; esac; fi"
   ].join(' ')
@@ -76,23 +112,28 @@ export function buildWslMarkerLastScript(
     '( cd -P -- "$apimes_studio_target" || exit $?;',
     "apimes_studio_pwd_meta=$(LC_ALL=C stat -c '%F#%d:%i' -- .) || exit $?;",
     'if [ "$apimes_studio_pwd_meta" != "$apimes_studio_root_meta" ]; then exit 4; fi;',
-    "if apimes_studio_meta=$(LC_ALL=C stat -c '%F#%d:%i#%i' -- ./.git 2>&1); then apimes_studio_has_git=1;",
+    "if apimes_studio_meta=$(LC_ALL=C stat -c '%F#%d:%i#%i#%z#%s' -- ./.git 2>&1); then apimes_studio_has_git=1;",
     "else case \"$apimes_studio_meta\" in *': No such file or directory'|*': Not a directory') apimes_studio_has_git=0 ;; *) printf '%s\\n' \"$apimes_studio_meta\" >&2; exit 1 ;; esac; fi;",
     'if [ "$apimes_studio_has_git" = 1 ]; then',
     "case \"$apimes_studio_meta\" in 'regular file#'*|'regular empty file#'*) ;; *) exit 4 ;; esac &&",
+    `[ "\${apimes_studio_meta##*#}" -le ${MAX_GITFILE_BYTES} ] || exit 4;`,
+    'apimes_studio_meta=${apimes_studio_meta%#*#*};',
     'apimes_studio_rest=${apimes_studio_meta#*#} && apimes_studio_marker_id=${apimes_studio_rest%#*} && apimes_studio_marker_ino=${apimes_studio_rest#*#} &&',
-    `${PARSE_ORCA_GITDIR_LINE} &&`,
+    `${PARSE_ORCA_GITDIR_LINE} || exit 4;`,
     `if [ -z "$apimes_studio_gitdir" ]${expectedClause}; then exit 4; fi &&`,
     'apimes_studio_saved_gitdir=$apimes_studio_gitdir &&',
     `apimes_studio_find_status=0; if [ -n "$(LC_ALL=C find -P . -mindepth 1 -maxdepth 1 -name .git -print)" ]; then LC_ALL=C find -P . -mindepth 1 -maxdepth 1 ! -name .git -exec sh -c ${VERIFY_MARKER_BATCH_AND_RM} sh "$apimes_studio_target" "$apimes_studio_root_meta" "$apimes_studio_marker_id" "$apimes_studio_saved_gitdir" {} + || apimes_studio_find_status=$?; else LC_ALL=C find -P . -mindepth 1 -maxdepth 1 \\( ! -iname .git -o ! -samefile ./.git \\) -exec sh -c ${VERIFY_MARKER_BATCH_AND_RM} sh "$apimes_studio_target" "$apimes_studio_root_meta" "$apimes_studio_marker_id" "$apimes_studio_saved_gitdir" {} + || apimes_studio_find_status=$?; fi;`,
     'apimes_studio_cur_root=$(LC_ALL=C stat -c \'%F#%d:%i\' -- "$apimes_studio_target") || exit $? &&',
     'case "$apimes_studio_cur_root" in \'directory#\'*) ;; *) echo "Refusing to delete non-directory worktree path" >&2; exit 3 ;; esac &&',
     'if [ "$apimes_studio_cur_root" != "$apimes_studio_root_meta" ]; then exit 4; fi &&',
-    "if apimes_studio_after=$(LC_ALL=C stat -c '%F#%d:%i' -- ./.git 2>&1); then",
+    "if apimes_studio_after=$(LC_ALL=C stat -c '%F#%d:%i#%z#%s' -- ./.git 2>&1); then",
     "case \"$apimes_studio_after\" in 'regular file#'*|'regular empty file#'*) ;; *) exit 4 ;; esac &&",
+    `[ "\${apimes_studio_after##*#}" -le ${MAX_GITFILE_BYTES} ] || exit 4;`,
+    'apimes_studio_seen=$apimes_studio_after; apimes_studio_after=${apimes_studio_after%#*#*};',
     'if [ "${apimes_studio_after#*#}" != "$apimes_studio_marker_id" ]; then exit 4; fi &&',
-    `${PARSE_ORCA_GITDIR_LINE} &&`,
+    `${PARSE_ORCA_GITDIR_LINE} || exit 4;`,
     'if [ "$apimes_studio_gitdir" != "$apimes_studio_saved_gitdir" ]; then exit 4; fi &&',
+    CHECK_MARKER_UNCHANGED,
     'if [ "$apimes_studio_find_status" -ne 0 ]; then exit "$apimes_studio_find_status"; fi &&',
     'LC_ALL=C rm -f -- ./.git;',
     'else case "$apimes_studio_after" in *\': No such file or directory\'|*\': Not a directory\') if [ "$apimes_studio_find_status" -ne 0 ]; then exit "$apimes_studio_find_status"; fi ;; *) printf \'%s\\n\' "$apimes_studio_after" >&2; exit 1 ;; esac; fi;',
@@ -129,7 +170,7 @@ export const wslArchiveSymlinkMarker = [
   'apimes_studio_admin=$(CDPATH= cd -P -- "$apimes_studio_git" && pwd -P) &&',
   'apimes_studio_id=$(stat -c "%d:%i" -- "$apimes_studio_admin") &&',
   ...VERIFY_ADMIN_BACKLINK,
-  '[ "$(LC_ALL=C stat -c "%F#%d:%i#%i" -- "$apimes_studio_git")" = "$apimes_studio_meta" ] &&',
+  '[ "$(LC_ALL=C stat -c "%F#%d:%i#%i#%z#%s" -- "$apimes_studio_git")" = "$apimes_studio_meta" ] &&',
   '[ "$(stat -Lc "%d:%i" -- "$apimes_studio_git")" = "$apimes_studio_id" ] &&',
   'printf "file:symlink:%s\\ngitdir: %s\\n" "$apimes_studio_id" "$apimes_studio_admin" || printf "other\\n" ;;'
 ].join(' ')
@@ -163,19 +204,17 @@ export function parseWslCheckoutMarkerOutput(stdout: string): CheckoutMarkerStat
 
 export function wslCheckoutMarkerReadBody(recognizeAnnexLink = false): string {
   return [
-    'apimes_studio_meta=$(LC_ALL=C stat -c \'%F#%d:%i#%i\' -- "$apimes_studio_git") &&',
+    'apimes_studio_meta=$(LC_ALL=C stat -c \'%F#%d:%i#%i#%z#%s\' -- "$apimes_studio_git") &&',
     'case "$apimes_studio_meta" in',
     ...(recognizeAnnexLink ? [wslArchiveSymlinkMarker] : []),
     "'regular file#'*|'regular empty file#'*)",
+    `if [ "\${apimes_studio_meta##*#}" -gt ${MAX_GITFILE_BYTES} ]; then printf 'other\\n'; else`,
     'apimes_studio_rest=${apimes_studio_meta#*#};',
-    'apimes_studio_id=${apimes_studio_rest%#*};',
+    'apimes_studio_rest=${apimes_studio_rest%#*#*};',
     'apimes_studio_ino=${apimes_studio_rest#*#};',
-    'apimes_studio_line=$(LC_ALL=C head -n 1 -- "$apimes_studio_git") &&',
-    'apimes_studio_after=$(LC_ALL=C stat -c \'%F#%d:%i\' -- "$apimes_studio_git") &&',
-    'case "$apimes_studio_after" in',
-    '\'regular file#\'*|\'regular empty file#\'*) [ "${apimes_studio_after#*#}" = "$apimes_studio_id" ] && printf \'file:%s\\n%s\\n\' "$apimes_studio_ino" "$apimes_studio_line" || printf \'other\\n\' ;;',
-    "*) printf 'other\\n' ;;",
-    'esac ;;',
+    `${readMarkerLine('"$apimes_studio_git"')} &&`,
+    'apimes_studio_after=$(LC_ALL=C stat -c \'%F#%d:%i#%i#%z#%s\' -- "$apimes_studio_git" || exit 4) &&',
+    'if [ "$apimes_studio_after" = "$apimes_studio_meta" ]; then printf \'file:%s\\n%s\\n\' "$apimes_studio_ino" "$apimes_studio_line"; else printf \'other\\n\'; fi; fi ;;',
     "*) printf 'other\\n' ;;",
     'esac'
   ].join(' ')

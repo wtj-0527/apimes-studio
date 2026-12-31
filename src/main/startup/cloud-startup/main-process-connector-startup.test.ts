@@ -10,6 +10,7 @@ import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
 import type { ConnectorHostOptions } from '../../connector-cloud/connector-host-install'
 import { FakeConnectorCloud } from '../../connector-cloud/fake-connector-cloud.test-fixture'
 import { fakeMachine, fakeSeam } from '../../connector-cloud/fake-connector-seam.test-fixture'
+import type { IpcHandleRegistrar } from '../../ipc/lazy-ipc-handle-group'
 import type { OrcaAccountService } from '../../orca-profiles/orca-account-service'
 import type * as ProfileIndex from '../../apimes-profiles/profile-index-store'
 import type * as ProfilePaths from '../../orca-profiles/profile-storage-paths'
@@ -66,20 +67,22 @@ vi.mock('../main-process-state', () => ({
       checkpointProfile: async () => {},
       uninstallHookStatusRepublish: () => (fixture.hookUpdates = false),
       runtime: {
-        getConnectorCloud: () => fixture.connector,
-        flushBrowserMetadataChanges: () => {},
-        flushPaneGrids: () => null,
-        saveReattachedPaintLedger: () => null,
-        stopRestoredMailRedrive: () => {},
-        getOffscreenBrowserBackend: () => null,
-        getAgentBrowserBridge: () => null,
-        getEmulatorBridge: () => null,
         disposeSkillUploadSessions: async () => {},
-        getRuntimeId: () => null,
-        closeNotificationDismissals: async () => {},
-        bots: {
-          memory: { historySettled: async () => {} },
-          slackIcons: { shownRecords: { finalSave: async () => {} } }
+        parts: {
+          bots: {
+            getConnectorCloud: () => fixture.connector,
+            records: {
+              memory: { historySettled: async () => {} },
+              slackIcons: { shownRecords: { finalSave: async () => {} } }
+            }
+          },
+          browser: { flushBrowserMetadataChanges: () => {}, getEmulatorBridge: () => null },
+          events: { mobileNotifications: { closeDismissals: async () => {} } },
+          host: { getRuntimeId: () => null },
+          mail: { stopRestoredMailRedrive: () => {} },
+          output: { saveReattachedPaintLedger: () => null },
+          window: { windowOwnership: { freezeForQuit: () => {} } },
+          views: { flushPaneGrids: () => null }
         }
       }
     },
@@ -339,7 +342,8 @@ it('keeps cloud and agent services through a quit veto and saves after a stop th
       isQuittingForUpdate: () => true,
       isNativeUpdateInstallUnderWay: () => true,
       applyTeamPolicyBeforeQuit: () => {},
-      applyAutomaticUpdatesSetting: () => {}
+      applyAutomaticUpdatesSetting: () => {},
+      recordInstallOnQuit: async () => {}
     })
     fixture.app.quit()
     expect(fixture.relay?.isFenced()).toBe(false)
@@ -373,6 +377,7 @@ it('keeps a switched profile fenced when unload is vetoed after restart-committe
     await install()
   const { registerOrcaProfileActionHandlers } =
     await import('../../ipc/profiles/orca-profile-action-handlers')
+  const { scheduleProfileRelaunch } = await import('../../ipc/profiles/orca-profile-relaunch')
   vi.useFakeTimers({ toFake: ['setTimeout'] })
   try {
     let profileAtPreservation: string | null = null
@@ -383,6 +388,7 @@ it('keeps a switched profile fenced when unload is vetoed after restart-committe
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the switch does not use account actions.
       {} as OrcaAccountService,
       {
+        scheduleProfileRelaunch,
         onRelaunchCommitted: () => {
           state.isQuitting = true
           fenceMainProcessCloudOnQuit()
@@ -391,7 +397,9 @@ it('keeps a switched profile fenced when unload is vetoed after restart-committe
           profileAtPreservation = fixture.account
           accountAtPreservation = connector.knownAccount()
         }
-      }
+      },
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers only register on it.
+      fixture.ipcMain as unknown as IpcHandleRegistrar
     )
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler only reads sender.isDestroyed and sender.send.
     const event = { sender: webContents } as unknown as IpcMainInvokeEvent

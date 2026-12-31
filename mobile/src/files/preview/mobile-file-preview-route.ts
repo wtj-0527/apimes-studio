@@ -21,6 +21,7 @@ export type MobileFilePreviewRouteParams = {
   confined?: '1'
   line?: string
   column?: string
+  anchor?: string
   name?: string
   worktreeName?: string
 }
@@ -50,6 +51,7 @@ type RawPreviewRouteParams = {
   confined?: MobileFilePreviewParamValue
   line?: MobileFilePreviewParamValue
   column?: MobileFilePreviewParamValue
+  anchor?: MobileFilePreviewParamValue
   name?: MobileFilePreviewParamValue
   worktreeName?: MobileFilePreviewParamValue
 }
@@ -119,6 +121,7 @@ export function normalizeMobileFilePreviewRouteParams(
         readOnly: singleParam(params.readOnly) === '1' ? '1' : undefined,
         line: optionalSingleParam(params.line),
         column: optionalSingleParam(params.column),
+        anchor: optionalSingleParam(params.anchor),
         name: optionalSingleParam(params.name),
         worktreeName: optionalSingleParam(params.worktreeName)
       }
@@ -140,6 +143,7 @@ export function normalizeMobileFilePreviewRouteParams(
       ...(singleParam(params.confined) === '1' ? { confined: '1' as const } : {}),
       line: optionalSingleParam(params.line),
       column: optionalSingleParam(params.column),
+      anchor: optionalSingleParam(params.anchor),
       name: optionalSingleParam(params.name),
       worktreeName: optionalSingleParam(params.worktreeName)
     }

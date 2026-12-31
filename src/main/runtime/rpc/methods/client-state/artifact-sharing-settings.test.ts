@@ -60,7 +60,7 @@ function makeHost() {
   return {
     runtime,
     startArtifacts: () =>
-      runtime.artifacts.setService(
+      runtime.parts.commands.artifacts.setService(
         new ArtifactCloudService(
           directory,
           () => store.getSettings().artifactSharingEnabled === true
@@ -99,7 +99,7 @@ it('refuses publishing changes from a browser and persists paired desktop consen
     error: { code: 'sharing_unavailable_on_host' }
   })
   await expect(call(paired, 'settings.get')).resolves.toMatchObject({ ok: true })
-  expect(runtime.getClientSettings()).not.toHaveProperty('artifactSharingEnabled')
+  expect(runtime.parts.host.getClientSettings()).not.toHaveProperty('artifactSharingEnabled')
 
   startArtifacts()
   await expect(call({ kind: 'mobile' }, 'settings.update', patch)).resolves.toMatchObject({

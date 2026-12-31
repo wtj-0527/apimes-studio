@@ -9,11 +9,9 @@ import { DaemonClientListeners } from '../daemon/transport/client/daemon-client-
 import type { ManagedProviderProcess } from '../provider-process/managed-provider-process'
 import type { ProviderProcessCloseResult } from '../provider-process/provider-process-close'
 import { ProviderRelayHost } from '../daemon/provider-relay/provider-relay-host'
-import { LOCAL_EXECUTION_HOST_ID } from '../../shared/execution-host/execution-host'
-import { CodexKeptServers } from '../codex/app-server/shared-servers/codex-shared-server-kept-servers'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
 import { codexPooledRunGate } from '../codex/app-server/shared-servers/codex-shared-server-kept-runs'
 import { CODEX_SHARED_RELAY_AGENT } from '../codex/app-server/shared-servers/codex-shared-server-relay'
-import { CODEX_RELAY_AGENT } from '../codex/app-server/codex-app-server-relay'
 import {
   KeptProviderRelayUnreachableError,
   detachProviderRelayToDaemon,
@@ -27,14 +25,16 @@ import {
 import {
   beginProviderRelayRunAsk,
   forgetListedProviderRelayChat,
-  invalidateProviderRelayLookup,
   keptProviderRelay,
   listProviderRelayInstance,
-  lookupProviderRelayInstance,
   noteProviderRelayRunVerdict,
-  placeKeptProviderRelay
+  placeKeptProviderRelay,
+  invalidateProviderRelayLookup,
+  lookupProviderRelayInstance
 } from './provider-relay-launch-inventory'
 import { providerRelayChannel } from './provider-relay-channel'
+import { CodexKeptServers } from '../codex/app-server/shared-servers/codex-shared-server-kept-servers'
+import { CODEX_RELAY_AGENT } from '../codex/app-server/codex-app-server-relay'
 import {
   bumpProviderRelayListingEpoch,
   currentProviderRelayListingEpoch,

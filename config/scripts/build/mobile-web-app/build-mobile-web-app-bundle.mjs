@@ -1,15 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { readRouteSnapshot } from '../../mobile-web-app/mobile-web-app-route-snapshot.mjs'
 import { MOBILE_WEB_APP_DEPENDENCY_PATH } from '../../mobile-web-app/mobile-web-app-bundle-dependencies.mjs'
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import * as esbuild from 'esbuild'
-import { saveBuiltIndex, computeScriptDigests } from './mobile-web-build-diagnostics.mjs'
 import {
   MOBILE_WEB_BUNDLE_ENTRYPOINT,
-  contentAssetName,
   hashedAsset,
   readDesktopVersion,
   readProtocolWindow,
@@ -25,7 +23,7 @@ import {
   renderMobileWebAppRouteManifest,
   routePathnameFromKey
 } from '../../mobile-web-app/mobile-web-app-route-manifest.mjs'
-import { MOBILE_WEB_PAGE_ROUTES } from './mobile-web-page-routes.mjs'
+import { MOBILE_WEB_APP_PAGE_ROUTES, MOBILE_WEB_PAGE_ROUTES } from './mobile-web-page-routes.mjs'
 import { readMobileIosMinimum } from './mobile-web-ios-minimum.mjs'
 import { reactNativeSvgWebPlugin } from './react-native-svg-web-plugin.mjs'
 import { packageBuildPlugin } from './one-package-build-plugin.mjs'
@@ -44,7 +42,6 @@ import {
   MOBILE_WEB_APP_ROOT_RESET,
   readMobileWebScrollbarStyle
 } from './mobile-web-app-page-styles.mjs'
-import { assertNoZodLocaleTables, assertOneReact } from './mobile-web-bundled-package-checks.mjs'
 import { PAGE_GLOBALS_BANNER, bannerOnlyWhereScriptsRunFirst } from './page-globals-banner.mjs'
 import { build as buildWithRolldown } from './rolldown-esbuild-adapter.mjs'
 import {
@@ -52,13 +49,17 @@ import {
   shippedSourceMapsOrNone,
   writeMobileWebSourceMaps
 } from './mobile-web-source-maps.mjs'
+import { renameOutputsByContent, routeChunkNames } from './mobile-web-app-output-names.mjs'
 import {
   ROUTE_ENTRY_NAMESPACE,
+  appScreenOutputs,
   chunksToAbsorb,
   entryStaticClosure,
   isScriptOutput,
   sharedModulesToMerge
 } from './mobile-web-app-chunk-grouping.mjs'
+import { saveBuiltIndex, computeScriptDigests } from './mobile-web-build-diagnostics.mjs'
+import { assertNoZodLocaleTables, assertOneReact } from './mobile-web-bundled-package-checks.mjs'
 
 const projectDir = fileURLToPath(new URL('../../../..', import.meta.url))
 const mobileDir = join(projectDir, 'mobile')
@@ -323,73 +324,6 @@ export function mobileWebAppBuildOptions(routes, catalogKeep = null) {
   }
 }
 
-// Hash final output bytes leaf-first, rewriting dependency names before hashing importers.
-// Emitted names are not hashes of the final bytes; renaming makes manifest hashes/import URLs agree and avoids redownloading identical bundles across checkouts.
-export function renameOutputsByContent(metafile, outputFiles) {
-  const emitted = new Map(
-    outputFiles.map((file) => [basename(file.path), Buffer.from(file.contents)])
-  )
-  const importsOf = new Map(
-    Object.entries(metafile.outputs).map(([output, { imports }]) => [
-      basename(output),
-      (imports ?? []).map((entry) => basename(entry.path)).filter((name) => emitted.has(name))
-    ])
-  )
-  const renamed = new Map()
-  const open = new Set()
-  function rename(name) {
-    const done = renamed.get(name)
-    if (done) {
-      return done
-    }
-    if (open.has(name)) {
-      // Cyclic import names have no final content hash; fail rather than fallback (rolldown-esbuild-adapter.mjs groups chunks into a DAG).
-      throw new Error(
-        `[build-mobile-web-app-bundle] ${name} is in an output cycle and cannot be content-named`
-      )
-    }
-    open.add(name)
-    let bytes = emitted.get(name)
-    for (const child of importsOf.get(name) ?? []) {
-      const { name: childName } = rename(child)
-      // publicPath already rewrote the specifier to this exact shape, and an emitted output name
-      // is a token that appears nowhere else.
-      bytes = Buffer.from(
-        bytes.toString('utf8').split(`/assets/${child}`).join(`/assets/${childName}`),
-        'utf8'
-      )
-    }
-    open.delete(name)
-    const result = { name: contentAssetName(sha256Hex(bytes), extname(name).slice(1)), bytes }
-    renamed.set(name, result)
-    return result
-  }
-  for (const name of [...emitted.keys()].sort()) {
-    rename(name)
-  }
-  return renamed
-}
-
-// Resolve route imports through metafile inputs before content hashes erase source paths.
-export function routeChunkNames(metafile, routes, renamed) {
-  const owner = new Map()
-  for (const [output, { inputs }] of Object.entries(metafile.outputs)) {
-    for (const input of Object.keys(inputs ?? {})) {
-      // realpath lookup matches esbuild’s symlink-resolved input keys (including macOS /var scratch paths).
-      owner.set(resolve(mobileDir, input), basename(output))
-    }
-  }
-  return Object.fromEntries(
-    routes.map(({ key, module }) => {
-      const emittedName = owner.get(realpathSync(module))
-      if (!emittedName) {
-        throw new Error(`[build-mobile-web-app-bundle] ${key} reached no output`)
-      }
-      return [key, renamed.get(emittedName).name]
-    })
-  )
-}
-
 // appDir is a seam for the tests, which bundle a scratch route tree; production always uses mobile/app.
 // Page closure includes ancestor layouts as entry modules, not just route imports.
 export async function mobileWebAppRouteClosure(routeModule) {
@@ -515,6 +449,7 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
   const closure = entryStaticClosure(result.metafile, entryOutputPath)
   const catalogOutputs = localeCatalogOutputs(result.metafile)
   const lateOutputs = lateAssetOutputs(result.metafile)
+  const appOutputs = appScreenOutputs(result.metafile, routes, entryOutputPath)
   return {
     scriptDigests: computeScriptDigests(result.metafile, outputFiles, renamed),
     script: entry.bytes,
@@ -523,6 +458,7 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
     images,
     catalogChunks: chunks.filter(({ emittedName }) => catalogOutputs.has(emittedName)),
     lateImages: images.filter(({ emittedName }) => lateOutputs.has(emittedName)),
+    appFiles: others.filter(({ emittedName }) => appOutputs.has(emittedName)),
     // Count final renamed bytes; metafile sizes predate longer hashes but still identify static imports.
     entryStaticBytes: [...closure].reduce(
       (total, path) => total + (renamed.get(basename(path))?.bytes.byteLength ?? 0),
@@ -565,6 +501,7 @@ export async function buildMobileWebAppBundle({
   appDir,
   outDir = defaultOutDir,
   pageRoutes = MOBILE_WEB_PAGE_ROUTES,
+  appPageRoutes = appDir === undefined ? MOBILE_WEB_APP_PAGE_ROUTES : [],
   // Only the shipped tree pays for brotli-11; tests and verify's scratch builds read raw assets.
   brotli = false
 } = {}) {
@@ -579,6 +516,7 @@ export async function buildMobileWebAppBundle({
       images,
       lateImages,
       catalogChunks,
+      appFiles,
       routeKeys,
       catalogKeep,
       ...scriptFacts
@@ -595,15 +533,15 @@ export async function buildMobileWebAppBundle({
   const scriptAsset = hashedAsset(script, 'js')
   const catalogChunkSet = new Set(catalogChunks)
   const lateImageSet = new Set(lateImages)
-  const written = [
-    scriptAsset,
-    ...[...chunks, ...images].map((output) => ({
-      ...hashedAsset(output.bytes, extname(output.name).slice(1)),
-      // Shells that read catalogs from the host skip these; older shells download them as before.
-      ...(catalogChunkSet.has(output) ? { kind: 'catalog' } : {}),
-      ...(lateImageSet.has(output) ? { late: true } : {})
-    }))
-  ]
+  const appFileSet = new Set(appFiles)
+  const assetOf = (output) => ({
+    ...hashedAsset(output.bytes, extname(output.name).slice(1)),
+    // Shells that read catalogs from the host skip these; older shells download them as before.
+    ...(catalogChunkSet.has(output) ? { kind: 'catalog' } : {}),
+    ...(lateImageSet.has(output) ? { late: true } : {})
+  })
+  const outputs = [...chunks, ...images]
+  const written = [scriptAsset, ...outputs.filter((output) => !appFileSet.has(output)).map(assetOf)]
 
   // Root-absolute URLs survive nested routes; CSP allows only about: base. ESM entry/chunks load under existing self policy.
   const html =
@@ -626,6 +564,13 @@ export async function buildMobileWebAppBundle({
   const { manifest } = await writeMobileWebBundleTree({
     outDir,
     written: [indexAsset, ...written],
+    app:
+      appPageRoutes.length === 0
+        ? undefined
+        : {
+            written: outputs.filter((output) => appFileSet.has(output)).map(assetOf),
+            routes: resolveMobileWebPageRoutes(routeKeys, appPageRoutes)
+          },
     catalogs,
     desktopVersion,
     protocolWindow,
@@ -639,7 +584,8 @@ export async function buildMobileWebAppBundle({
     routeKeys,
     ...scriptFacts,
     // Everything the routes import that is not a script, which is the rest of the asset budget.
-    imageCount: images.length,
+    imageCount: images.filter((image) => !appFileSet.has(image)).length,
+    appScriptCount: chunks.filter((chunk) => appFileSet.has(chunk)).length,
     catalogChunkCount: catalogChunks.length,
     catalogBytes: catalogChunks.reduce((total, { bytes }) => total + bytes.byteLength, 0)
   }
@@ -665,7 +611,8 @@ if (isDirectInvocation(import.meta.url, process.argv[1])) {
     console.log(
       `[build-mobile-web-app-bundle] OK — ${String(routeKeys.length)} route(s), ` +
         `${String(chunkCount)} chunk(s), ${String(entryStaticBytes)} bytes before the first route, ` +
-        `${String(manifest.assets.length)} asset(s), ${String(manifest.totalBytes)} bytes, ` +
+        `${String(manifest.assets.length)} asset(s) + ${String(manifest.app?.assets.length ?? 0)} for the app's own screens, ` +
+        `${String(manifest.totalBytes)} bytes, ` +
         `buildId ${manifest.buildId} -> ${outDir}`
     )
   } catch (error) {

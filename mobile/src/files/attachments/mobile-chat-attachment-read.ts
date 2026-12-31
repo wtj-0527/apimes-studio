@@ -1,11 +1,8 @@
-import { attachmentDownloadChunkSchema } from '../../../../src/shared/attachment-text/attachment-download-chunk'
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { sharedPromiseSettlementWaiters } from '../../../../src/shared/concurrency/promise-settlement-waiters'
+import { AttachmentContentError } from './mobile-chat-attachment-errors'
+import type { RpcResponse } from '../../transport/rpc/rpc-wire-types'
 import { recomputeOn } from '../../hooks/recompute-on'
-import {
-  connectionEpoch,
-  readsAcrossReconnects
-} from '../../transport/connection/read-across-reconnects'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import { hostStatusProbe } from '../../transport/connection/host-status-probe-operations'
 import { readHostStatusReply } from '../../query/host-status-query'
@@ -14,6 +11,11 @@ import { rpcResultVariant } from '../../transport/rpc/rpc-operation-result-reade
 import type { AttachmentTextRead } from '../../../../src/shared/attachment-text/attachment-text-source'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { UnvalidatedRpcRequestPort } from '../../transport/rpc/unvalidated-rpc-request-port'
+import { attachmentDownloadChunkSchema } from '../../../../src/shared/attachment-text/attachment-download-chunk'
+import {
+  connectionEpoch,
+  readsAcrossReconnects
+} from '../../transport/connection/read-across-reconnects'
 
 // Match the shared wire identifier without importing the host capability aggregate into this route.
 const AGENT_SESSION_TEXT_ATTACHMENT_READ_CAPABILITY = 'native-chat.text-attachment-read.v1'
@@ -40,7 +42,7 @@ export const TEXT_ATTACHMENT_HOST_UPDATE_ERROR =
 export function useMobileChatAttachmentReader(
   client: LiveAttachmentReaderClient | null,
   clientState: ConnectionState
-): AttachmentTextRead {
+): AttachmentTextRead & { connected: boolean } {
   // Read mutable client getters via external-store snapshot so React Compiler never freezes them on client identity.
   const epoch = useSyncExternalStore(
     (onStoreChange) => {
@@ -57,7 +59,12 @@ export function useMobileChatAttachmentReader(
     () => (client ? connectionEpoch(client) : '')
   )
   return useMemo(
-    () => recomputeOn([epoch, clientState], () => createMobileChatAttachmentReader(client)),
+    () =>
+      recomputeOn([epoch, clientState], () =>
+        Object.assign(createMobileChatAttachmentReader(client), {
+          connected: clientState === 'connected' && client?.getState() === 'connected'
+        })
+      ),
     [client, clientState, epoch]
   )
 }
@@ -79,11 +86,50 @@ export function useStableMobileChatAttachmentReader(read: AttachmentTextRead): A
   )
 }
 
+function relayInterrupted(reply: RpcResponse): boolean {
+  return (
+    !reply.ok &&
+    (reply.error.code === 'remote_runtime_unavailable' || reply.error.code === 'runtime_timeout')
+  )
+}
+
+const READ_REFUSED =
+  'Unable to read this attachment. Reconnect and try again. The file may have been removed or changed.'
+
+async function attachmentRuntime(
+  client: AttachmentReaderClient,
+  assertCurrent: () => void,
+  signal?: AbortSignal
+): Promise<string | undefined> {
+  const reply = await readHostStatusReply(client, {
+    signal,
+    timeoutMs: 15_000,
+    failWhenDisconnected: true,
+    beforeSend: assertCurrent
+  })
+  signal?.throwIfAborted()
+  assertCurrent()
+  if (relayInterrupted(reply)) {
+    throw new Error('Connection changed. Retry to reopen the attachment.')
+  }
+  if (!reply.ok) {
+    throw new Error(READ_REFUSED)
+  }
+  const host = hostStatusProbe.interpret(reply)
+  if (
+    !host.accepted ||
+    !host.value?.capabilities?.includes(AGENT_SESSION_TEXT_ATTACHMENT_READ_CAPABILITY)
+  ) {
+    throw new Error(TEXT_ATTACHMENT_HOST_UPDATE_ERROR)
+  }
+  return reply._meta?.runtimeId
+}
+
 /** Reads one range. A range asked for again on a new connection is still refused if the file changed: it names the snapshot. */
 export function createMobileChatAttachmentReader(
   client: AttachmentReaderClient | null
 ): AttachmentTextRead {
-  let status: { epoch: string; reply: ReturnType<typeof readHostStatusReply> } | undefined
+  let status: { epoch: string; reply: ReturnType<typeof attachmentRuntime> } | undefined
   const assertCurrent = (epoch?: string) => {
     if (
       !client ||
@@ -103,30 +149,23 @@ export function createMobileChatAttachmentReader(
     signal?.throwIfAborted()
     beforeSend()
     if (!request.expectedSnapshot || status?.epoch !== epoch) {
-      status = {
-        epoch,
-        reply: readHostStatusReply(client, {
-          signal,
-          timeoutMs: 15_000,
-          failWhenDisconnected: true,
-          beforeSend
-        })
+      status = { epoch, reply: attachmentRuntime(client, beforeSend, signal) }
+    }
+    const pending = status
+    const forget = () => {
+      if (status === pending) {
+        status = undefined
       }
     }
-    const statusReply = await sharedPromiseSettlementWaiters(status.reply).wait({
-      signal,
-      timeoutMs: 15_000
-    })
+    const runtimeId = await sharedPromiseSettlementWaiters(pending.reply)
+      .wait({ signal, timeoutMs: 15_000 })
+      .catch((error: unknown) => {
+        // A resumed range must not inherit a canceled status probe.
+        forget()
+        throw error
+      })
     signal?.throwIfAborted()
     beforeSend()
-    const runtimeId = statusReply._meta?.runtimeId
-    const host = hostStatusProbe.interpret(statusReply)
-    if (
-      !host.accepted ||
-      !host.value?.capabilities?.includes(AGENT_SESSION_TEXT_ATTACHMENT_READ_CAPABILITY)
-    ) {
-      throw new Error(TEXT_ATTACHMENT_HOST_UPDATE_ERROR)
-    }
     const reply = await sharedPromiseSettlementWaiters(
       textRead.request(client, request, {
         timeoutMs: 15_000,
@@ -137,22 +176,24 @@ export function createMobileChatAttachmentReader(
     ).wait({ signal, timeoutMs: 15_000 })
     signal?.throwIfAborted()
     beforeSend()
+    if (relayInterrupted(reply)) {
+      forget()
+      throw new Error('Connection changed. Retry to reopen the attachment.')
+    }
     if (runtimeId && reply._meta?.runtimeId !== runtimeId) {
-      throw new Error('The attachment host changed. Close it and reopen it.')
+      throw new AttachmentContentError('The attachment host changed. Close it and reopen it.')
     }
     const chunk = textRead.interpret(reply)
     if (!chunk) {
-      throw new Error(
-        'Unable to read this attachment. Reconnect and try again. The file may have been removed or changed.'
-      )
+      throw new AttachmentContentError(READ_REFUSED)
     }
-    return chunk
+    return { ...chunk, runtimeId: reply._meta?.runtimeId ?? undefined }
   }
   const repeat = client && readsAcrossReconnects(client)
   return Object.assign(
     async (request: Parameters<typeof textRead.request>[1], signal?: AbortSignal) => {
       if (!client || !repeat) {
-        return assertCurrent()
+        throw new Error('Connection changed. Retry to reopen the attachment.')
       }
       return repeat(signal, () => readOnce(client, request, signal))
     },

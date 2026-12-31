@@ -116,6 +116,12 @@ export class RpcClientReconnectSchedule {
     this.armBackoff(delayMs)
   }
 
+  restoreDormantBackoff(): void {
+    if (this.isDormant() && !isAppInBackground() && this.timer === null) {
+      this.armBackoff(DORMANT_TAILNET_RETRY_MS)
+    }
+  }
+
   private isDormant(): boolean {
     return (
       this.options.tailnetEndpoint &&

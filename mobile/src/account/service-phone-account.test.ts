@@ -1,5 +1,13 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { androidBackground, type AndroidBackground } from '../test-support/android-background'
+import {
+  answer,
+  refused,
+  requests,
+  service,
+  shown,
+  signedOut
+} from '../test-support/sign-in-service-fixture'
 
 // The phone's real sign-in code against a small sign-in service that keeps the real one's rules: a code
 // works once, a refresh token is replaced on use, and using a replaced one again ends the sign-in, unless its answer was lost less than a minute ago.
@@ -11,6 +19,8 @@ const device = vi.hoisted(() => ({
   locked: false,
   backgroundHolds: 0,
   onAppState: new Set<(state: string) => void>(),
+  failsOnce: false,
+  beforeWrite: async (): Promise<void> => {},
   sheet: async (_pageUrl: string): Promise<{ type: string; url?: string }> => ({ type: 'cancel' })
 }))
 
@@ -41,7 +51,8 @@ vi.mock('expo-web-browser', () => ({
 }))
 vi.mock('expo-secure-store', () => {
   const unlocked = () => {
-    if (device.locked) {
+    if (device.locked || device.failsOnce) {
+      device.failsOnce = false
       throw new Error('keychain is locked')
     }
   }
@@ -49,6 +60,7 @@ vi.mock('expo-secure-store', () => {
     WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
     getItemAsync: async (key: string) => (unlocked(), device.keychain.get(key) ?? null),
     setItemAsync: async (key: string, value: string) => (
+      await device.beforeWrite(),
       unlocked(),
       void device.keychain.set(key, value)
     ),
@@ -66,96 +78,6 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 // The phone's own name is no account's, and outlives them.
 const keptInKeychain = () => [...device.keychain.keys()].filter((key) => !key.endsWith('phone-id'))
 const kept = () => [...keptInKeychain(), ...device.storage.keys()]
-
-const requests: string[] = []
-const shown: { path: string; device?: { machineId?: string } }[] = []
-const signedOut: string[] = []
-const service = {
-  online: true,
-  codes: new Map<string, { state: string }>(),
-  refreshToken: '',
-  ended: false,
-  spent: new Map<string, number>(),
-  /** The token of the last refresh whose answer never came. */
-  lost: '',
-  issued: 0,
-  beforeRefreshAnswer: async (): Promise<void> => {},
-  beforeSessionAnswer: async (): Promise<void> => {},
-  signOutAnswer: () => Response.json({ ok: true }),
-  seenRefusal: () => refused('invalid_token'),
-  deletionAnswer: async (_init?: RequestInit): Promise<Response> => refused('invalid_token')
-}
-
-function issue(): Response {
-  service.issued += 1
-  service.refreshToken = `refresh-${service.issued}`
-  return Response.json({
-    accessToken: `access-${service.issued}`,
-    refreshToken: service.refreshToken,
-    expiresAt: Date.now() + 60 * 60_000,
-    cloud: { userId: 'usr_alex', email: 'alex@example.com' },
-    phonePass: { token: `pass-${service.issued}`, expiresAt: Date.now() + 135 * 60_000 }
-  })
-}
-
-const refused = (error: string, status = 401) => Response.json({ error }, { status })
-
-async function answer(url: string, init?: RequestInit): Promise<Response> {
-  const route = new URL(url).pathname
-  expect(route).toMatch(
-    /^\/v1\/desktop\/(auth\/(clients\/apimes-studio-mobile|session|refresh|logout|seen)|account\/deletion)$/
-  )
-  const path = route.replace(/^\/v1\/desktop\/(auth\/)?/, '')
-  expect(init?.redirect).toBe('error')
-  requests.push(path)
-  if (!service.online) {
-    throw new TypeError('Network request failed')
-  }
-  const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}')
-  if (['session', 'refresh', 'seen'].includes(path)) {
-    shown.push({ path, device: body.device })
-  }
-  if (path === 'clients/apimes-studio-mobile') {
-    return Response.json({ clientId: 'apimes-studio-mobile' })
-  }
-  if (path === 'session') {
-    const code = service.codes.get(body.code)
-    service.codes.delete(body.code)
-    service.ended = false
-    const session = code?.state === body.state ? issue() : refused('invalid_code')
-    await service.beforeSessionAnswer()
-    return session
-  }
-  if (path === 'refresh') {
-    const age = Date.now() - (service.spent.get(body.refreshToken) ?? 0)
-    if (service.lost === body.refreshToken && age <= 60_000) {
-      service.refreshToken = body.refreshToken
-    } else if (service.spent.has(body.refreshToken)) {
-      service.ended = true
-    }
-    if (service.ended || body.refreshToken !== service.refreshToken) {
-      return refused('invalid_refresh_token')
-    }
-    if (!service.spent.has(body.refreshToken)) {
-      service.spent.set(body.refreshToken, Date.now())
-    }
-    service.lost = ''
-    const next = issue()
-    await service.beforeRefreshAnswer()
-    return next
-  }
-  if (path === 'seen') {
-    const { authorization } = Object.fromEntries(new Headers(init?.headers))
-    const live = !service.ended && authorization === `Bearer access-${service.issued}`
-    return live ? Response.json({ ok: true }) : service.seenRefusal()
-  }
-  if (path === 'account/deletion') {
-    return service.deletionAnswer(init)
-  }
-  service.ended = true
-  signedOut.push(body.refreshToken)
-  return service.signOutAnswer()
-}
 
 /** The service replaces the token, and the answer never reaches the phone. */
 const loseAnswer = async () => {
@@ -234,6 +156,7 @@ beforeEach(() => {
   device.locked = false
   device.backgroundHolds = 0
   background.android = null
+  device.beforeWrite = async () => {}
   Object.assign(service, { online: true, refreshToken: '', ended: false, issued: 0, lost: '' })
   service.beforeRefreshAnswer = async () => {}
   service.beforeSessionAnswer = async () => {}
@@ -468,9 +391,25 @@ it('stays signed out when the sign-out comes during a refresh', async () => {
   service.beforeRefreshAnswer = () => account.signOut()
   expect(await account.freshToken()).toEqual({ status: 'signed-out' })
   expect(await settled(account)).toBe('signed out')
+  expect(account.getState()).toMatchObject({ signedOutByService: false })
   await vi.waitFor(() => expect(service.ended).toBe(true))
   await vi.waitFor(() => expect(keptInKeychain()).toEqual([]))
   expect(await settled(await startApp())).toBe('signed out')
+})
+
+it('finishes a sign-in that was started while the sign-out was still being stored', async () => {
+  const account = await signedInApp()
+  const write = Promise.withResolvers<void>()
+  device.beforeWrite = () => write.promise
+  const left = account.signOut()
+  await vi.waitFor(() => expect(account.getState()).toMatchObject({ account: null }))
+  const { PhoneAccountStore } = await import('./phone-account-store')
+  const change = vi.spyOn(PhoneAccountStore.prototype, 'change')
+  const again = account.signIn()
+  await vi.waitFor(() => expect(change).toHaveBeenCalled())
+  write.resolve()
+  await left
+  expect(await again).toBe('signed-in')
 })
 
 it('signs out without a connection, and tells the service once there is one', async () => {
@@ -559,6 +498,10 @@ it('stays signed in while the service cannot be reached, and ends only on its wo
   expect(await account.freshToken()).toEqual({ status: 'signed-out' })
   expect(account.heldSession()).toBeNull()
   expect(await settled(account)).toBe('signed out')
+  expect(account.getState()).toMatchObject({ signedOutByService: true })
+  const restarted = await startApp()
+  expect(await settled(restarted)).toBe('signed out')
+  expect(restarted.getState()).toMatchObject({ signedOutByService: false })
 })
 
 it('signs out at the next start once removed from elsewhere, and says so until dismissed', async () => {
@@ -629,6 +572,24 @@ it('does not take an unreadable keychain for signed out', async () => {
   device.locked = false
   expect(await account.freshToken()).toMatchObject({ status: 'ok', accessToken: 'access-1' })
   expect(await settled(account)).toBe('alex@example.com')
+})
+
+it('tries once more by itself when the keychain can’t be read for a moment', async () => {
+  await signedInApp()
+  device.failsOnce = true
+  const account = await startApp()
+  expect(await settled(account)).toBe('alex@example.com')
+})
+
+it('tells everybody of the account when another reader is faster than its own second try', async () => {
+  await signedInApp()
+  device.failsOnce = true
+  const account = await startApp()
+  const heard = vi.fn()
+  account.subscribe(heard)
+  while (!(await account.load())) {}
+  expect(heard).toHaveBeenCalled()
+  expect(account.getState()).toMatchObject({ account: { email: 'alex@example.com' } })
 })
 
 it('does not bring back an account from before the app was reinstalled', async () => {
@@ -819,6 +780,15 @@ it.each([
   await deletion
   next.close({ type: 'success', url: returnFor(next.page) })
   expect(await next.result).toBe(end)
+})
+
+it('counts a team as a reason to stop, whatever else the service says', async () => {
+  const account = await signedInApp()
+  service.deletionAnswer = async () =>
+    Response.json({ email: 'alex@example.com', blocked: false, teams: [{ name: ' ' }] })
+  expect(await account.previewDeletion()).toMatchObject({
+    preview: { blocked: true, teams: [{ name: null, role: 'member' }] }
+  })
 })
 
 it('sends one deletion for a double tap', async () => {

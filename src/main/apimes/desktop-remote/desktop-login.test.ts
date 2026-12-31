@@ -26,7 +26,10 @@ vi.mock('../../orca-profiles/cloud-auth/active-team-capabilities', () => ({
 }))
 vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-store', () => ({
   orcaCloudSessionKey: (id: string) => id,
-  readStoredTeamPolicySession: async () => state.session
+  pendingSessionSave: () => undefined,
+  usesDesktopSessionPort: () => false,
+  readStoredTeamPolicySession: async () =>
+    state.session ? { status: 'found', session: state.session } : { status: 'missing' }
 }))
 vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-owner', () => ({
   readCloudSession: () =>

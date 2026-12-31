@@ -5,7 +5,7 @@ import {
   getOwnedTempStagingRoot,
   sweepExpiredOwnedDirectories
 } from '../../filesystem/owned-temp-staging-root'
-import { isFileMissing } from '../../../shared/errors/errno-code'
+import { isFileMissing } from '#shared/errors/errno-code'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const REMOTE_CLIPBOARD_STAGING_ROOT_NAME = orcaFileName('orca-clipboard-files')

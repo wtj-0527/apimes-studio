@@ -41,7 +41,7 @@
         "NSLocalNetworkUsageDescription": "APIMes connects to the desktop app on your LAN.",
         "NSMicrophoneUsageDescription": "Allow APIMes to use your microphone for voice dictation, transcribed on this phone or on your paired computer.",
         "NSPhotoLibraryUsageDescription": "Allow APIMes to attach photos from your library to a terminal session on your paired desktop.",
-        "NSPhotoLibraryAddUsageDescription": "Allow APIMes to save images from your sessions to Photos.",
+        "NSPhotoLibraryAddUsageDescription": "Allow APIMes to save images and videos to Photos.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },

@@ -1,8 +1,7 @@
 // A status to a bot that is waiting on the sender is refused: the answer has to go as a reply,
 // which wakes it, never as a note it may not read. An ask waits for 24 hours after it was sent,
-// whatever was replied, unless the item it is about is closed or a worker sent it: once answered,
-// a worker's ask no longer holds a status.
-import { SESSION_ADDRESS_FROM_HANDLE_SQL } from '../../../../../apimes/apimes-session-address-sql'
+// whatever was replied, unless the item it is about is closed. Once answered, a worker's ask no
+// longer holds a status, and a question naming no item no longer holds one that names an item.
 import { canonicalOrcaSessionId } from '../../../../orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { isOrcaSessionId } from '../../../../../../shared/agent-session/identity/orca-session-address'
 import { SESSION_ADDRESS_PREFIX } from '../../../../../../shared/agent-session/identity/orca-session-address-prefix'
@@ -13,6 +12,7 @@ import type { BotItemsRemote } from '../../../../../bots/items/bot-items-ops'
 import type { BotItemRecord } from '../../../../../bots/items/bot-items-schema'
 import type { OrchestrationDb } from '../../../../orchestration/db/orchestration-db'
 import { OrchestrationError } from '../../../../orchestration/orchestration-error'
+import { SESSION_ADDRESS_FROM_HANDLE_SQL } from '../../../../../apimes/apimes-session-address-sql'
 
 type Ask = { id: string; purpose: string; record: string }
 
@@ -189,10 +189,11 @@ export async function assertNoWaitingAsk(
     ? siblingAsks(db, asker.id, asker.sessionId, sessionId)
     : recentAsks(db, asker.id, askedBotId, sessionId)
   for (const ask of asks) {
-    if (askFromWorker(ask) && db.botRequestOutcomes.getBotRequestOutcome(ask.id) === 'answered') {
+    const uid = askItemUid(ask)
+    const endsOnAnswer = askFromWorker(ask) || (ask.purpose === 'question' && !uid && namedItem)
+    if (endsOnAnswer && db.botRequestOutcomes.getBotRequestOutcome(ask.id) === 'answered') {
       continue
     }
-    const uid = askItemUid(ask)
     if (uid) {
       if (closedItems.has(uid) || (namedItem && namedItem.uid !== uid)) {
         continue

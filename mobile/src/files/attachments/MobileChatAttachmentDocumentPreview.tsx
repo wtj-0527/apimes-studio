@@ -57,6 +57,7 @@ import {
 } from './mobile-chat-attachment-document-read'
 import {
   useMobileChatAttachmentDocument,
+  type AttachmentDocumentKind,
   type MobileChatAttachmentDocumentState
 } from './use-mobile-chat-attachment-document'
 import { MobileChatAttachmentDocumentBody } from './MobileChatAttachmentDocumentBody'
@@ -66,7 +67,7 @@ export function MobileChatAttachmentDocumentPreview({
   kind
 }: {
   params: MobileFilePreviewRouteParams
-  kind: 'markdown' | 'html' | 'svg' | 'text'
+  kind: AttachmentDocumentKind
 }) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const t = useMobileTranslation()
@@ -83,8 +84,13 @@ export function MobileChatAttachmentDocumentPreview({
   const insets = useSafeAreaInsets()
   const { message: toast, showToast } = useTransientToast()
   const [mode, setMode] = useState<MobilePreviewMode>('preview')
-  const connected = client !== null && clientState === 'connected'
-  const { state, hostText, unread, retry } = useMobileChatAttachmentDocument(read, path, connected)
+  const connected = read.connected
+  const { state, hostText, unread, visible, retry } = useMobileChatAttachmentDocument(
+    read,
+    params.hostId,
+    path,
+    kind
+  )
   const {
     refusal,
     editable,
@@ -136,11 +142,11 @@ export function MobileChatAttachmentDocumentPreview({
     () =>
       connectionRetryAction({
         hostId: params.hostId,
-        needsReconnect: !connected,
+        needsReconnect: state.status === 'waiting' || !connected,
         forceReconnect,
         reload: retry
       }),
-    [connected, forceReconnect, params.hostId, retry]
+    [connected, forceReconnect, params.hostId, retry, state.status]
   )
   const hasContent = document !== null && content.length > 0
   const labels = hasContent
@@ -186,7 +192,7 @@ export function MobileChatAttachmentDocumentPreview({
         links={markdownLinks}
         onOpenFile={openFile}
         confined={params.confined === '1'}
-        paged={{ path, read, ready: connected, hostId: params.hostId }}
+        paged={{ path, read, ready: connected, visible, reconnect, hostId: params.hostId }}
       />
     )
   } else if (state.status !== 'ready') {

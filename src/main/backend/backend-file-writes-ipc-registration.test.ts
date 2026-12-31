@@ -1,9 +1,9 @@
 import { MessageChannel, type MessagePort } from 'node:worker_threads'
-import type { BigIntStats } from 'node:fs'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
+import type { BigIntStats } from 'node:fs'
 
 vi.mock('electron', () => {
   throw new Error('Backend file write handlers loaded Electron')
@@ -82,14 +82,14 @@ vi.mock('../filesystem/asar-transparent-fs', async (importOriginal) => {
 })
 
 import type * as AsarTransparentFs from '../filesystem/asar-transparent-fs'
-import * as env from '../../shared/app-lifecycle/app-environment'
+import * as env from '#shared/app-lifecycle/app-environment'
 import {
   BACKEND_RUNTIME_CONTROL_INVOKE_METHOD,
   BackendRuntimeControlInvokeParamsSchema,
   isBackendRuntimeControlInvokeChannel
-} from '../../shared/backend/backend-control-lane'
-import { BackendPortRpc, type BackendPort } from '../../shared/backend/backend-port-rpc'
-import * as rt from '../../shared/backend/backend-runtime-contract'
+} from '#shared/backend/backend-control-lane'
+import { BackendPortRpc, type BackendPort } from '#shared/backend/backend-port-rpc'
+import * as rt from '#shared/backend/backend-runtime-contract'
 import * as localDiskReplace from '../filesystem/local-file-io/local-disk-bytes-replace'
 import {
   closeTestStores,
@@ -154,8 +154,11 @@ async function openBackend(
     store,
     callHost,
     runtime: {
-      beforeEditorSave: opts?.beforeEditorSave,
-      ensureStructuredAgentSessionHost: async () => {}
+      parts: {
+        chatHost: { ensureStructuredAgentSessionHost: async () => {} },
+        host: { accounts: { getCommitMessageAgentEnvironment: () => undefined } },
+        workspaces: { beforeEditorSave: opts?.beforeEditorSave ?? (async () => null) }
+      }
     }
   })
   backendRpc = new BackendPortRpc(wrapPort(port2), 'be-writes', async (method, params, s) => {

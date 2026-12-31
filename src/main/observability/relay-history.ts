@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { MOBILE_RELAY_STATUSES } from '../../shared/remote-runtime/relay/mobile-relay-status'
-import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
+import { MOBILE_RELAY_STATUSES } from '#shared/remote-runtime/relay/mobile-relay-status'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { createDiagnosticHistory, historyEntryFields } from './diagnostic-history'
 
 // This computer's own view of its Relay link, for "the phone says my computer is not connected".
@@ -67,10 +67,17 @@ const history = createDiagnosticHistory<RelayHistoryEntry>({
   boundary: (entry) => entry.code === 'registered' || entry.event === 'app-started'
 })
 
+let opening: Promise<void> | null = null
+
 /** Loads what the last run saved, then starts saving. Never called where local diagnostics are off. */
 export function openRelayHistory(path: string): Promise<void> {
-  recordRelayHistory('app-started')
-  return history.open(path)
+  if (!opening) {
+    recordRelayHistory('app-started')
+    opening = history.open(path).finally(() => {
+      opening = null
+    })
+  }
+  return opening
 }
 
 export function recordRelayHistory(event: RelayHistoryEvent, code?: string): void {

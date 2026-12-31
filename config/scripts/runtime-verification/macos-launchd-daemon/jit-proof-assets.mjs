@@ -98,7 +98,7 @@ export async function buildProofAssets({
   run('/usr/bin/codesign', ['--force', '--sign', '-', adHoc])
   packBundle('ad-hoc', adHoc)
   // Their outer seal and main program stay valid, so only checking the nested code can refuse them.
-  for (const nested of ['orca-terminal-host', 'orca-process-query']) {
+  for (const nested of ['apimes-studio-terminal-host', 'apimes-studio-process-query']) {
     const modified = await build(`altered-nested-${nested}`, marks)
     alterCodeInPlace(join(modified, 'Contents/MacOS', nested))
     packBundle(`altered-nested-${nested}`, modified)

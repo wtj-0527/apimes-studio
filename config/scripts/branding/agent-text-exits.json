@@ -7,6 +7,7 @@
     "src/main/opencode2/status-plugin-setup-source.ts",
     "src/main/pi/managed-extensions/agent-status/agent-status-extension-source.ts",
     "src/main/provider-process/provider-spawn-failure-report.ts",
+    "src/main/runtime/orchestration/db/maintenance/settled-run-retention.ts",
     "src/main/runtime/orchestration/db/remote-owned/remote-owned-schema-sql.ts",
     "src/main/runtime/orchestration/db/schema/create-core-tables-sql.ts",
     "src/main/runtime/orchestration/db/schema/create-graph-tables-sql.ts",
@@ -30,6 +31,7 @@
   "A constant its own readers rename or only compare": [
     "src/main/bots/bot-template-skills/workspace-hygiene.ts",
     "src/main/bots/turns/bot-orca-cli-command.ts",
+    "src/shared/agent-session/conversation-naming/recent-chats-title.ts",
     "src/shared/bots/create/bot-proposal.ts",
     "src/shared/bots/turns/bot-rules-update-text.ts",
     "src/shared/notifications/mobile-push-app-copy.ts"
@@ -67,7 +69,9 @@
     "src/shared/bots/connectors/bot-connector-offer-thread-note.ts"
   ],
   "Translated by its readers, or a system sender's name": [
+    "src/main/bots/core/bot-owner-notice-copy.ts",
     "src/shared/agent-session/failures/agent-session-failure-copy.ts",
+    "src/shared/agent-session/failures/agent-session-failure-words.ts",
     "src/shared/agent-session/failures/agent-session-write-notice-copy.ts",
     "src/shared/agent-session/failures/agent-session-wsl-offline.ts",
     "src/shared/agent-session/view/agent-session-goal-control-copy.ts",
@@ -75,7 +79,6 @@
     "src/shared/automations/history/automation-run-failure-copy.ts",
     "src/shared/bots/access/bot-access-link-copy.ts",
     "src/shared/connectors/slack-mirror-state.ts",
-    "src/shared/native-chat/transcript/continuation/native-chat-orca-stop-words.ts",
     "src/shared/orchestration/mailbox/system-mail-senders.ts"
   ],
   "Returned as a result, error or status row: renamed by the sentence catalog or by the CLI": [
@@ -110,6 +113,7 @@
     "src/main/native-chat/agent-session-wire/termination/structured-agent-session-child-close.ts",
     "src/main/runtime/agent-session/environment/host-account-sign-in-flows.ts",
     "src/main/runtime/agent-session/lifecycle/structured-agent-session-close.ts",
+    "src/main/runtime/agent-session/records/agent-triggered-start-refusal.ts",
     "src/main/runtime/orchestration/db/remote-owned/remote-owned-import.ts",
     "src/main/runtime/orchestration/db/runs/worker-run-binding.ts",
     "src/main/runtime/orchestration/db/tasks/task-start-claim.ts",

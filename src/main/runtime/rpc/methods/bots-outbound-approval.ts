@@ -20,9 +20,12 @@ export const BOT_OUTBOUND_APPROVAL_METHODS = [
           "Turn off approval for a bot's GitHub writes in APIMes Studio: the bot's settings › Connectors › GitHub."
         )
       }
-      const bot = await context.runtime.bots.update(targetBot(params, context).id, () => ({
-        outboundApproval: params.github ? ['github'] : undefined
-      }))
+      const bot = await context.runtime.parts.bots.records.update(
+        targetBot(params, context).id,
+        () => ({
+          outboundApproval: params.github ? ['github'] : undefined
+        })
+      )
       return { github: bot.outboundApproval?.includes('github') === true }
     }
   })

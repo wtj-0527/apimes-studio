@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
-  Modal,
   Platform,
   StyleSheet,
   Text,
@@ -22,6 +21,7 @@ import { VIEWER_BUTTON_SIZE, ViewerButton, viewerButtonStylesSheet } from './Vie
 import { MobilePanZoomImage } from './MobilePanZoomImage'
 import { REDUCED_MOTION_FADE_MS, SHEET_CURVE } from '../../../components/motion/sheet-motion-values'
 import { useReduceMotion } from '../../../platform/accessibility/use-reduced-motion'
+import { RouteModal } from '../../../navigation/route-modal'
 import { useBackClaim } from '../../../navigation/use-back-claim'
 
 const VIEWER_EASING = Easing.bezier(...SHEET_CURVE)
@@ -107,7 +107,7 @@ export function MobileImageViewer({
     return true
   })
   return (
-    <Modal visible transparent animationType="none" onRequestClose={close}>
+    <RouteModal visible transparent animationType="none" onRequestClose={close}>
       <Animated.View style={[styles.backdrop, style]}>
         <Animated.View key={attempt.count} style={[styles.stage, stageStyle]}>
           <MobilePanZoomImage
@@ -184,7 +184,7 @@ export function MobileImageViewer({
           />
         ) : null}
       </Animated.View>
-    </Modal>
+    </RouteModal>
   )
 }
 

@@ -1,12 +1,18 @@
 import * as z from 'zod'
-import { apimesCloud } from '../../../src/shared/branding/apimes-cloud'
+import { foldSearchText } from '../../../src/shared/locale-lowercase-index'
 import { defineRpcOperation } from '../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
+import { apimesCloud } from '../../../src/shared/branding/apimes-cloud'
 
 // The viewer opens this address in a WebView, so only this build's own share site is accepted.
 function isArtifactShareUrl(shareUrl: string): boolean {
   const prefix = `${apimesCloud().artifactsApiUrl}/a/`
   return shareUrl.startsWith(prefix) && /^[A-Za-z0-9_-]{1,128}$/.test(shareUrl.slice(prefix.length))
+}
+
+export function foldArtifactSearchText(text: string): string {
+  // Order marks before folding dotted I without decomposing unrelated accents.
+  return foldSearchText(text.replace(/[Ii\u0130\u0131]\p{M}+/gu, (part) => part.normalize('NFD')))
 }
 
 const item = z
@@ -28,7 +34,15 @@ const item = z
       shareUrl,
       title,
       updated: Date.parse(artifact.updatedAt) || 0,
-      searchText: [title, artifact.originalFileName].join('\n').toLowerCase()
+      searchText: foldArtifactSearchText(
+        [
+          title,
+          artifact.originalFileName,
+          artifact.slug,
+          // Keeping `text/` would make "text" match every artifact.
+          artifact.sourceContentType.replace(/^text\//, '')
+        ].join('\n')
+      )
     }
   })
 

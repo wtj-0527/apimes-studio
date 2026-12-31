@@ -64,7 +64,8 @@
           }
         },
         "serverList": {
-          "copyFailed": "無法複製錯誤訊息。"
+          "copyFailed": "無法複製錯誤訊息。",
+          "unreachable": "無法連線"
         }
       }
     }
@@ -150,15 +151,6 @@
         "unlinkTitle": "取消連結 {{place}}？"
       }
     },
-    "sendTask": {
-      "menu": "傳送給 bot…",
-      "moreWorkspaceActions": "更多工作區操作",
-      "notSent": "無法傳送給 {{bot}}。請再試一次。",
-      "note": "它要做什麼？",
-      "send": "傳送",
-      "title": "在新聊天中傳送給 bot",
-      "unavailable": "{{bot}} 目前無法接收此任務。請選擇其他 bot。"
-    },
     "share": {
       "email": {
         "again": "重新傳送",
@@ -185,7 +177,6 @@
     "teamShare": {
       "devicesBusy": "同時連線的裝置太多，稍後會自動重試。",
       "devicesFull": "無法連線：你的帳號可連線的分享裝置已滿。請移除不再需要分享的人。",
-      "devicesOff": "連不上：你的帳號現在不能使用分享。",
       "full": "最多分享給 {{count}} 人。請先移除一個人。",
       "give": {
         "warningTrust": "對方會擁有和你一樣的存取權，只邀請你信任的人。"
@@ -201,30 +192,35 @@
     }
   },
   "components": {
+    "agentNotes": {
+      "customCliUnavailable": "備註仍可編輯。如有可用的內建代理程式，請選擇一個。"
+    },
     "native-chat": {
-      "movedProjectChat": {
-        "open": "在那裡新增聊天",
-        "text": "此專案已移至 {{distro}} 主機，因此新聊天會在那裡開始"
+      "composer": {
+        "escapeAgainToStop": "再按一次 Esc 即可停止"
       }
     },
-    "workspace": {
-      "delete": {
-        "lostTexts": {
-          "chatDrafts_other": "將刪除 {{count}} 則未傳送的聊天訊息",
-          "keptFiles_other": "將刪除 {{count}} 個檔案中未儲存的編輯（所屬工作區已不存在）：{{files}}",
-          "savedTerminals_other": "將刪除 {{count}} 個終端機中已儲存的文字"
-        }
+    "paneHeader": {
+      "buttons": "標題列按鈕",
+      "split": "分割"
+    },
+    "settings": {
+      "nativeChat": {
+        "escapeToStopCopy": "在訊息框中要按幾次 Esc 才會停止代理程式。「停止」按鈕一律只需按一下。",
+        "escapeToStopOptionConfirm": "按兩次",
+        "escapeToStopOptionIgnore": "不執行任何動作",
+        "escapeToStopOptionStop": "按一次",
+        "escapeToStopSearchEscape": "esc 鍵",
+        "escapeToStopSearchNothing": "不執行任何動作",
+        "escapeToStopSearchStop": "停止",
+        "escapeToStopSearchTwice": "按兩次",
+        "escapeToStopTitle": "使用 Esc 停止"
       }
     }
   },
   "connectors": {
     "callback": {
       "githubReturn": "返回應用程式查看 GitHub 授權結果"
-    }
-  },
-  "ephemeralVm": {
-    "errors": {
-      "recipeTrustMismatch": "配方 {{recipeId}} 在 orca.yaml 中已變更，需要核准後才能執行"
     }
   },
   "phoneApproval": {
@@ -239,6 +235,12 @@
     "navigation": {
       "browse": "瀏覽設定",
       "skip": "跳至設定內容"
+    }
+  },
+  "statusBar": {
+    "usage": {
+      "limitReached": "已達到{{limit}}限額 · {{usage}}",
+      "modelWeekly": "{{model}} 每週"
     }
   }
 }

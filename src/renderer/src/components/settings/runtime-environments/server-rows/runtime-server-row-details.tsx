@@ -14,6 +14,7 @@ type RuntimeServerRowDetailsProps = {
   details: RuntimeHostDetails | undefined
   remoteUpdate: RemoteServerUpdateEntry | undefined
   problem: string | null
+  help?: string
   sshRoute: string | null
   unreachable: boolean
   children?: React.ReactNode
@@ -37,6 +38,7 @@ export function RuntimeServerRowDetails({
   details,
   remoteUpdate,
   problem,
+  help,
   sshRoute,
   unreachable,
   children
@@ -44,6 +46,7 @@ export function RuntimeServerRowDetails({
   const t = useTranslate()
   const runtimeStatus = details?.runtimeStatus ?? null
   const hostModelSummary = getHostModelCapabilitySummary(runtimeStatus, t)
+  const blocked = details?.compatibility?.kind === 'blocked'
   const kind = unreachable ? endpointKind(endpoint) : null
   const lead = unreachable
     ? t('auto.components.settings.serverList.unreachableLead', 'Orca couldn’t reach this server.')
@@ -79,7 +82,8 @@ export function RuntimeServerRowDetails({
           ])}
         </p>
       ) : null}
-      {remoteUpdate?.phase === 'manual' ? (
+      {blocked || help ? <p className="text-muted-foreground">{blocked ? problem : help}</p> : null}
+      {remoteUpdate?.phase === 'manual' && !blocked ? (
         <p className="text-muted-foreground">{getRemoteServerManualUpdateHelp(remoteUpdate, t)}</p>
       ) : null}
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-muted-foreground">
@@ -110,7 +114,7 @@ export function RuntimeServerRowDetails({
       </dl>
       {hostModelSummary ? <p className="text-muted-foreground">{hostModelSummary}</p> : null}
       {children}
-      {problem && !unreachable ? (
+      {problem && !unreachable && !blocked ? (
         <p className="text-muted-foreground [overflow-wrap:anywhere]">{problem}</p>
       ) : null}
     </div>

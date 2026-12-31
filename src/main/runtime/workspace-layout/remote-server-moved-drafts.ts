@@ -4,17 +4,17 @@ import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import {
   pureClientDraftTabKey,
   type PureClientDesktopOverlay
-} from '../../../shared/workspace-session/pure-client-desktop-overlay'
+} from '#shared/workspace-session/pure-client-desktop-overlay'
 import {
   foldRepeatedEditorFile,
   holdsUnsavedText,
   unsavedDraftFiles,
   withUnsavedTexts
-} from '../../../shared/workspace-session/repeated-editor-files'
+} from '#shared/workspace-session/repeated-editor-files'
 import type {
   PersistedOpenFile,
   WorkspaceSessionState
-} from '../../../shared/workspace-session/workspace-session-state-types'
+} from '#shared/workspace-session/workspace-session-state-types'
 import {
   emptyOverlayBucket,
   isOverlayBucketEmpty,

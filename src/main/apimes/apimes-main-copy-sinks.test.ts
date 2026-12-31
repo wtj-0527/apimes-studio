@@ -93,7 +93,7 @@ describe('words the desktop sends straight to a chat app', () => {
       'Needs attention in APIMes.',
       `${theirs}\n\nAnswer in APIMes to continue.`,
       theirs,
-      `${theirs}\n\n✓ Selected: Orca plan in APIMes`,
+      `${theirs}\n\n✓ Orca plan · Answered in APIMes`,
       `${theirs}\n\n✓ Answered in APIMes`
     ])
   })
@@ -144,7 +144,7 @@ describe('words the desktop sends straight to a chat app', () => {
     const long = 'Orca '.repeat(1_000)
     const clipped = clipIMessage(long)
     expect(clipped.startsWith(long.slice(0, 4_050))).toBe(true)
-    expect(clipped.endsWith('… Open APIMes for the rest.')).toBe(true)
+    expect(clipped.endsWith('\n… (truncated)')).toBe(true)
     expect(Buffer.byteLength(clipped)).toBeLessThanOrEqual(4_096)
     const cut = capAnswer(long, 1_000)
     expect(cut).toContain('Orca Orca')

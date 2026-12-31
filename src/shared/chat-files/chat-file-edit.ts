@@ -102,6 +102,8 @@ const VersionSchema = lazyZodSchema(() =>
     original: z.literal(true).optional()
   })
 )
+export type ChatFileVersions = { versions: ChatFileVersion[]; era?: string | undefined }
+
 export const ChatFileVersionsSchema = lazyZodSchema(() =>
   z.object({ versions: z.array(VersionSchema), era: z.string().optional() })
 )
