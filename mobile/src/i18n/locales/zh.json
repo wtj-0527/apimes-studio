@@ -7222,6 +7222,7 @@
       "linearIssuePlaceholder": "议题编号（例如 ENG-123）或 Linear 链接",
       "linearIssueLabel": "Linear 议题",
       "channelMissing": "请输入接收结果的频道",
+      "resultsUnsupported": "结果不能发送到 Slack、Discord、Teams 或 Linear，请换一个位置。",
       "linearIssueInvalid": "请输入接收结果的 Linear 议题，例如 ENG-123",
       "letBotReact": "让 {{name}} 做出回应",
       "letBotReactHelp": "每个结果都会开启一个新回合，让 {{name}} 据此采取行动",

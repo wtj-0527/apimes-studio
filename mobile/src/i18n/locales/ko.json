@@ -7324,6 +7324,7 @@
       "linearIssuePlaceholder": "이슈 키(예: ENG-123) 또는 Linear 링크",
       "linearIssueLabel": "Linear 이슈",
       "channelMissing": "결과를 보낼 채널을 입력하세요.",
+      "resultsUnsupported": "결과를 Slack, Discord, Teams, Linear로 보낼 수 없습니다. 다른 위치를 선택하세요.",
       "linearIssueInvalid": "결과를 보낼 Linear 이슈를 ENG-123 형식으로 입력하세요.",
       "letBotReact": "{{name}}이(가) 결과에 반응하기",
       "letBotReactHelp": "결과마다 턴을 시작해 {{name}}이(가) 결과에 따라 행동할 수 있게 합니다.",

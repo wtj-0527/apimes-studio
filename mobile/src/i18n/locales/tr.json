@@ -7242,6 +7242,7 @@
       "linearIssuePlaceholder": "İş kaydı anahtarı (ör. ENG-123) veya Linear bağlantısı",
       "linearIssueLabel": "Linear kaydı",
       "channelMissing": "Sonuçların gönderileceği kanalı girin.",
+      "resultsUnsupported": "Sonuçlar Slack, Discord, Teams veya Linear’a gönderilemez. Başka bir yer seçin.",
       "linearIssueInvalid": "Sonuçların gönderileceği Linear sorununun anahtarını girin (ör. ENG-123).",
       "letBotReact": "{{name}} tepki verebilsin",
       "letBotReactHelp": "Her sonuç yeni bir sohbet turu başlatır; böylece {{name}} sonuca göre işlem yapabilir.",

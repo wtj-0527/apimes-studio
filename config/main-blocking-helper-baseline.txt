@@ -59,6 +59,7 @@
 1 src/main/antigravity/credentials/native-file-credentials.ts
 6 src/main/antigravity/hooks/hook-service.ts
 21 src/main/apimes-profiles/profile-index-store.ts # writeRollingFileBackup replaces copyFileSync (main-sync-fs 12 -> 11)
+1 src/main/apimes-studiod/instance-lock/profile-lock-record.ts # re-export only the one-shot `orca open` CLI loads; the call itself stays in src/cli
 13 src/main/apimes-studiod/instance-lock/stale-lock-reclaim.ts # one-shot CLI reclaim tool: +1 for the ended-PID-namespace verdict a normal WSL host start would reach
 2 src/main/apimes-studiod/profile-state/host-identity-reset.ts
 3 src/main/apimes/apimes/apimes-cloud-sign-in.ts # once per APIMes sign-in: reads the profile index like profile-cloud-code-sign-in.ts

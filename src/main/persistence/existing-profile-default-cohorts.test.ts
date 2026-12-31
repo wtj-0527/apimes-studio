@@ -25,7 +25,7 @@ import {
   updateAgentHookSettingsFromProfileState,
   updateAgentHookSettingsInProfileState
 } from './profile-state/offline-access/profile-state-offline-settings'
-import { letsSameAccountIn } from '../../shared/settings/apimes-global-settings'
+import { letsSameAccountIn } from '#shared/settings/apimes-global-settings'
 import { normalizeProfileProjectState } from '../orca-profiles/project-transfer/profile-project-state-file'
 import { initializeNewOrcaProfileState } from '../orca-profiles/storage/new-profile-state'
 import { getOrcaProfileDataFile } from '../orca-profiles/profile-storage-paths'

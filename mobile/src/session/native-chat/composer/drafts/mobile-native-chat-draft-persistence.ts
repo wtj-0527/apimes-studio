@@ -239,13 +239,12 @@ function deviceStoreBackend(workspace: Workspace, legacyKey: string): DurableDra
       }
       const merged = new Map([...legacy, ...storedDrafts])
       const value = savedDraftsValue(merged)
+      workspace.tracker.resetFromRead(storedDrafts)
       // Only typing may write over what doesn't open; the older slot goes once that is saved.
       if (stored.isUnread) {
-        workspace.tracker.resetFromRead(storedDrafts)
         workspace.unmigratedLegacy = legacy
         return { ok: true, value, isUnread: true }
       }
-      workspace.tracker.resetFromRead(storedDrafts)
       const seq = workspace.tracker.beginWrite()
       const migrated = await row.write(value)
       if (migrated) {

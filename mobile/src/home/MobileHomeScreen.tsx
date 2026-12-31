@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Alert, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useAppScreenFocus } from '../navigation/use-app-screen-focus'
 import { useBackClaim } from '../navigation/use-back-claim'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useOpenMobileAccounts } from '../accounts/use-open-mobile-accounts'
@@ -65,11 +64,11 @@ import { HomeNetwork } from './MobileHomeNetwork'
 import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeFocus } from './use-home-focus'
+import { useComputerToAsk } from './use-computer-to-ask'
 import { useHomeNewAutomation } from './use-home-new-automation'
 import { useComputerOpening } from '../account/screens/AccountComputers'
 import { useSameComputerQuestion } from '../account/screens/SameComputerQuestion'
 import { isPairingRefused } from '../account/computers/pairing-refused'
-import { takeComputerToAsk } from '../account/computers/repair-computer'
 import { useRpcClientContext } from '../transport/connection/client-context'
 
 // Floating button height (56), gap above the tab bar, hitSlop (6), and breathing room for trailing controls.
@@ -147,14 +146,7 @@ export function MobileHomeScreen() {
   const { router, setHostCatalog, bots, allClients } = data
   const connections = useRpcClientContext()
   const { open: openComputer, repair, sheet: openingSheet, isOpening } = useComputerOpening()
-  useAppScreenFocus(
-    useCallback(() => {
-      const computer = takeComputerToAsk()
-      if (computer) {
-        repair(computer)
-      }
-    }, [repair])
-  )
+  useComputerToAsk(repair)
   const reconnectHost = useCallback(
     async (hostId: string) => {
       const host =
