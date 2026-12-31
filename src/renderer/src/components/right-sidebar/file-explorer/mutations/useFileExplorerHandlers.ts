@@ -1,5 +1,5 @@
 import { fileExplorerOwnerReadOnly } from '@/lib/files/explorer/file-explorer-types'
-import { useCallback, useRef } from 'react'
+import { useCallback, useRef, useState, type ComponentProps } from 'react'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { toast } from 'sonner'
 import type { TreeNode } from '@/lib/files/explorer/file-explorer-types'
@@ -9,10 +9,19 @@ import {
   requireMatchingFileExplorerOperationRoute
 } from '@/lib/files/explorer/file-explorer-operation-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
-import { currentFileOpenWith } from '@/store/plugins/file-editors/file-open-with'
+import {
+  currentFileOpenWith,
+  fileOpenTarget,
+  loadFileOpenWith,
+  pluginListPending,
+  tabPickFor,
+  type FileOpenWith
+} from '@/store/plugins/file-editors/file-open-with'
+import type { OpenWithMenu } from '@/components/file-actions/open-with/OpenWithMenu'
 import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { openExplorerFileWithDefaultApp } from './open-explorer-file-default-app'
+import { explorerOpenWithAsk, type ExplorerOpenWithAsk } from './explorer-open-with-ask'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
 
 type UseFileExplorerHandlersParams = {
@@ -32,6 +41,7 @@ type UseFileExplorerHandlersParams = {
       preview?: boolean
       suppressActiveRuntimeFallback?: boolean
       focusEditor?: boolean
+      customEditor?: string
     }
   ) => string | Promise<string | undefined>
   makePreviewFilePermanent: (fileId: string) => void
@@ -48,8 +58,11 @@ type UseFileExplorerHandlersParams = {
 }
 
 type UseFileExplorerHandlersReturn = {
-  handleClick: (node: TreeNode) => void
+  /** `openWith` opens the file with that pick; otherwise several plugins are asked between. */
+  handleClick: (node: TreeNode, openWith?: string) => void
   handleDoubleClick: (node: TreeNode) => void
+  /** The "Open with" menu to show, while a file waits for a pick. */
+  openWithMenu: ComponentProps<typeof OpenWithMenu> | null
 }
 
 export async function activateFileExplorerNode(args: {
@@ -64,6 +77,9 @@ export async function activateFileExplorerNode(args: {
   markPathAsDirectory: (path: string) => void
   setSelectedPath: (path: string) => void
   preview?: boolean
+  /** An editor key, `source` or `system` the user picked for this open. */
+  openWith?: string
+  ask: (openWith: FileOpenWith) => void
 }): Promise<void> {
   const {
     node,
@@ -123,14 +139,23 @@ export async function activateFileExplorerNode(args: {
       return
     }
   }
+  let customEditor = args.openWith
+  if (customEditor === undefined && !isWebClientLocation()) {
+    const readOnly = fileExplorerOwnerReadOnly(node.operationOwner)
+    const openWith = pluginListPending()
+      ? await loadFileOpenWith(node.path, readOnly).catch(() => null)
+      : currentFileOpenWith(node.path, readOnly)
+    const target = openWith && fileOpenTarget(openWith)
+    if (openWith && target === 'ask') {
+      args.ask(openWith)
+      return
+    }
+    customEditor = target && typeof target === 'object' ? tabPickFor(target.editor) : undefined
+  }
   let fileRuntimeEnvironmentId: string | null
   try {
     const route = requireMatchingFileExplorerOperationRoute(activeWorktreeId, node.operationOwner)
-    const readOnly = fileExplorerOwnerReadOnly(node.operationOwner)
-    if (
-      !isWebClientLocation() &&
-      currentFileOpenWith(node.path, readOnly).choice === OPEN_WITH_DEFAULT_APP
-    ) {
+    if (customEditor === OPEN_WITH_DEFAULT_APP) {
       void openExplorerFileWithDefaultApp(node, activeWorktreeId, route)
       return
     }
@@ -155,7 +180,8 @@ export async function activateFileExplorerNode(args: {
       // Hand focus to the editor even if rich-editor mounting finishes after the row takes browser focus.
       focusEditor: true,
       // Suppress runtime fallback for explicit local opens.
-      suppressActiveRuntimeFallback: fileRuntimeEnvironmentId === null
+      suppressActiveRuntimeFallback: fileRuntimeEnvironmentId === null,
+      ...(customEditor === undefined ? {} : { customEditor })
     }
   )
 }
@@ -177,8 +203,10 @@ export function useFileExplorerHandlers({
     path: string
     fileId?: string
   } | null>(null)
+  const [ask, setAsk] = useState<ExplorerOpenWithAsk | null>(null)
+  const keepsFocus = useRef(false)
   const openNode = useCallback(
-    (node: TreeNode, preview: boolean) => {
+    (node: TreeNode, preview: boolean, openWith?: string) => {
       const click: NonNullable<typeof lastClick.current> = {
         worktreeId: activeWorktreeId,
         path: node.path
@@ -207,7 +235,12 @@ export function useFileExplorerHandlers({
         statPath,
         markPathAsDirectory,
         setSelectedPath,
-        preview
+        preview,
+        openWith,
+        ask: (choices) => {
+          keepsFocus.current = false
+          setAsk(explorerOpenWithAsk(node, choices, preview))
+        }
       })
     },
     [
@@ -223,7 +256,10 @@ export function useFileExplorerHandlers({
     ]
   )
 
-  const handleClick = useCallback((node: TreeNode) => openNode(node, true), [openNode])
+  const handleClick = useCallback(
+    (node: TreeNode, openWith?: string) => openNode(node, true, openWith),
+    [openNode]
+  )
   const handleDoubleClick = useCallback(
     (node: TreeNode) => {
       if (!activeWorktreeId || node.isDirectory) {
@@ -239,5 +275,23 @@ export function useFileExplorerHandlers({
     [activeWorktreeId, makePreviewFilePermanent, openNode]
   )
 
-  return { handleClick, handleDoubleClick }
+  const openWithMenu = ask && {
+    openWith: ask.openWith,
+    anchor: ask.anchor,
+    onPick: (choice: string) => {
+      // The editor takes focus for a tab; the default app leaves it in the list.
+      keepsFocus.current = choice !== OPEN_WITH_DEFAULT_APP
+      setAsk(null)
+      openNode(ask.node, ask.preview, choice)
+    },
+    onClose: () => setAsk(null),
+    onDoubleClick: () => setAsk({ ...ask, preview: false }),
+    restoreFocus: () => {
+      if (!keepsFocus.current) {
+        const { returnFocus, anchor } = ask
+        ;(returnFocus.isConnected ? returnFocus : anchor).focus({ preventScroll: true })
+      }
+    }
+  }
+  return { handleClick, handleDoubleClick, openWithMenu }
 }

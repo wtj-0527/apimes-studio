@@ -44,6 +44,8 @@ export type TerminalFileOpenDeps = {
   hostFileOnly?: boolean
   /** The path is on this computer whatever the workspace's host; from another host's workspace it opens read-only. */
   clientFile?: boolean
+  /** The plugin editor picked for this open. */
+  customEditor?: string
   /** Reports a path that could not be verified before opening; skipped once a later open supersedes it. */
   onOpenFailure?: (failure: FileOpenFailure) => void
   /** The tab that owns the link; editor opens place themselves relative to its group. */

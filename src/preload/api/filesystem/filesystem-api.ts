@@ -119,9 +119,19 @@ export type FilesystemApi = {
     }) => Promise<{ canceled: true } | { canceled: false; destinationPath: string }>
     startDownloadedFile: (args: {
       suggestedName: string
+      /** Images a chat document shows, copied beside its saved copy; `besideNames` maps each to its name there. */
+      besideImages?: string[]
     }) => Promise<
-      { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
+      | { canceled: true }
+      | {
+          canceled: false
+          transferId: string
+          destinationPath: string
+          besideNames?: Record<string, string>
+        }
     >
+    /** Removes images added beside a chat's original while editing it; the original stays. */
+    removeChatOriginalImages: (args: { originalPath: string; images: string[] }) => Promise<void>
     appendDownloadedFileChunk: (args: {
       transferId: string
       contentBase64: string

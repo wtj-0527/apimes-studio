@@ -171,7 +171,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     let writeResult: FileWriteResult
     try {
       if (keepsOriginal) {
-        await saveChatOriginalCopy(liveFile, fileContext, new TextEncoder().encode(contentToSave))
+        await saveChatOriginalCopy(liveFile, fileContext, contentToSave)
         writeResult = { ok: true }
       } else {
         writeResult = await writeEditorSave(

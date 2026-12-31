@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { getConnectionIdForFile } from '@/lib/workspace/ownership/connection-context'
@@ -10,6 +9,7 @@ import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import { EditorNoticeBar } from './EditorNoticeBar'
 import { ExternalFileChangeCompareDialog } from './ExternalFileChangeCompareDialog'
 import { getDiskBaselineSignature } from '../../../../../shared/file-write/disk-baseline-signature'
 import { trackExternalChangeConflictAction } from './editor-external-change-telemetry'
@@ -203,19 +203,14 @@ export function ExternalFileChangeBanner({
       className="outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
     >
       {/* Announce asynchronous external-write conflicts to screen readers. */}
-      <div role="alert" className="border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs">
-        <div className="flex flex-wrap items-center gap-y-1.5">
-          <div className="flex min-w-0 grow basis-80 items-center gap-2">
-            <TriangleAlert className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-            {/* Wrap the overwrite warning so truncation cannot hide it. */}
-            <span className="min-w-0 font-medium text-foreground">
-              {t(
-                'auto.components.editor.ExternalFileChangeBanner.7c41e90d12',
-                'This file changed on disk while you have unsaved edits. Overwrite replaces the newer disk content.'
-              )}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-1 pl-5.5">
+      <EditorNoticeBar
+        role="alert"
+        message={t(
+          'auto.components.editor.ExternalFileChangeBanner.7c41e90d12',
+          'This file changed on disk while you have unsaved edits. Overwrite replaces the newer disk content.'
+        )}
+        actions={
+          <>
             {binary || readOnly ? null : (
               <Button type="button" size="xs" variant="outline" onClick={handleCompare}>
                 {t('auto.components.editor.ExternalFileChangeBanner.90b2ce7d43', 'Compare')}
@@ -244,8 +239,9 @@ export function ExternalFileChangeBanner({
                 {t('auto.components.editor.ExternalFileChangeBanner.a95d02c644', 'Keep My Edits')}
               </Button>
             )}
-          </div>
-        </div>
+          </>
+        }
+      >
         {compareOpen && (
           <ExternalFileChangeCompareDialog
             file={file}
@@ -256,7 +252,7 @@ export function ExternalFileChangeBanner({
             onKeepEdits={handleKeepEdits}
           />
         )}
-      </div>
+      </EditorNoticeBar>
     </div>
   )
 }

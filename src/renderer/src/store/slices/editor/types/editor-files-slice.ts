@@ -54,6 +54,8 @@ export type OpenFileOptions = {
   requireSelectionForResult?: boolean
   /** Where in its group a reopened tab goes back to, when the open makes a new tab. */
   groupIndex?: number
+  /** The plugin editor (or `source`) picked for this open; an open tab switches to it. */
+  customEditor?: string
 }
 
 export type EditorFilesSlice = {

@@ -26868,6 +26868,13 @@
         "phaseTitle": "Fase {{index}}",
         "phasePosition": "Fase {{position}}/{{phases}}",
         "notListed": "Mais {{count}} não listados"
+      },
+      "botFile": {
+        "openWithDefaultApp": "Abrir com o aplicativo padrão",
+        "pluginSettings": "Configurações de plugins",
+        "needsPlugin": "Nenhum plugin ativado consegue abrir este arquivo aqui. Abra-o com o aplicativo padrão ou ative um plugin compatível.",
+        "pluginsUnread": "Não foi possível carregar seus plugins, então este arquivo ainda não pode ser aberto aqui.",
+        "pluginNeedsIsolation": "{{plugin}} consegue abrir este arquivo, mas somente em um quadro isolado, e os quadros isolados de plugins estão desativados."
       }
     },
     "tab": {
@@ -28185,6 +28192,10 @@
     "editor": {
       "formatOnSave": {
         "failed": "Não foi possível formatar {{file}}. Salvando sem formatação: {{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "Suas alterações ainda não foram salvas, e o arquivo no chat não mudará.",
+        "saveCopy": "Salvar uma cópia…"
       }
     },
     "tabGroup": {
@@ -28470,6 +28481,10 @@
         "moreFailures": "…e mais {{count}}",
         "addedCount_many": "{{count}} arquivos adicionados"
       }
+    },
+    "fileOpenWith": {
+      "title": "Abrir com",
+      "builtIn": "Pré-visualização integrada"
     }
   },
   "csv": {

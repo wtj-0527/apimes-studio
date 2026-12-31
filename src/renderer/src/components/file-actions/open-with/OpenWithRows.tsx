@@ -4,37 +4,32 @@ import {
   OPEN_WITH_DEFAULT_APP
 } from '#shared/plugins/contributions/plugin-file-open-choice'
 import { PluginContributionIcon } from '@/components/plugins/PluginContributionIcon'
-import type { ContextMenuRadioGroup, ContextMenuRadioItem } from '@/components/ui/context-menu'
-import type { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu'
+import type { ContextMenuItem } from '@/components/ui/context-menu'
+import type { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import type { FileOpenWith } from '@/store/plugins/file-editors/file-open-with'
 
-type OpenWithMenuParts = {
-  RadioGroup: typeof ContextMenuRadioGroup | typeof DropdownMenuRadioGroup
-  RadioItem: typeof ContextMenuRadioItem | typeof DropdownMenuRadioItem
-}
-
 /** The rows of every "Open with" menu: plugins, the built-in preview, then the default app. */
 export function OpenWithRows({
-  openWith: { editors, builtIn, choice },
+  openWith: { editors, builtIn },
   onPick,
-  RadioGroup,
-  RadioItem
-}: OpenWithMenuParts & {
+  Item
+}: {
   openWith: FileOpenWith
   onPick: (choice: string) => void
+  Item: typeof ContextMenuItem | typeof DropdownMenuItem
 }): React.JSX.Element {
   const t = useTranslate()
   const row = (value: string, icon: React.ReactNode, label: string): React.JSX.Element => (
-    <RadioItem key={value} value={value} indicator="check" onSelect={() => onPick(value)}>
+    <Item key={value} onSelect={() => onPick(value)}>
       {icon}
       <span className="min-w-0 truncate" title={label}>
         {label}
       </span>
-    </RadioItem>
+    </Item>
   )
   return (
-    <RadioGroup value={choice ?? ''}>
+    <>
       {editors.map((editor) => {
         const sharesPlugin = editors.some(
           (other) => other.pluginKey === editor.pluginKey && other.key !== editor.key
@@ -60,6 +55,6 @@ export function OpenWithRows({
         <AppWindow className="size-4" />,
         t('components.native-chat.botFile.openWithDefaultApp', 'Open with default app')
       )}
-    </RadioGroup>
+    </>
   )
 }

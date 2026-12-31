@@ -27102,6 +27102,10 @@
     "editor": {
       "formatOnSave": {
         "failed": "無法格式化 {{file}}。將不經格式化直接儲存：{{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "變更尚未儲存，聊天中的原始檔案不會改變。",
+        "saveCopy": "另存副本…"
       }
     },
     "tabGroup": {

@@ -3,9 +3,13 @@ import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { useAppStore } from '@/store/index'
 import { requestEditorFileSave } from '@/lib/editor/autosave/editor-autosave'
 import { attachEditorAutosaveController } from '../../autosave/editor-autosave-controller'
+import { removeUnusedChatOriginalImages } from '../originals/chat-original-added-images'
+import { hasUnsavedChatOriginalEdits } from '../originals/chat-original-copy'
+import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
 import { createEditorSaveQueue } from './editor-save-queue'
 import type { EditorSaveQueue } from './editor-save-queue-contract'
 import { __clearSelfWriteRegistryForTests } from '@/lib/editor/external-changes/editor-self-write-registry'
+import { drawTabsFromMain } from '@/store/slices/tabs/tabs-drawn-from-main.test-fixture'
 import {
   createEditorStore,
   createFakeEditorDisk,
@@ -17,6 +21,18 @@ import {
 vi.mock('@/lib/workspace/ownership/connection-context', () => ({
   getConnectionIdForFile: () => undefined
 }))
+
+// Main moves a saved chat file's tab to the copy, and answers later.
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
+  (
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
+  ).runtimeRpcClientWithLayoutApply(await importOriginal())
+)
+vi.mock('@/runtime/workspace-layout/frames/runtime-layout-client', async (importOriginal) =>
+  (
+    await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
+  ).runtimeLayoutClientWithTestFrames(await importOriginal())
+)
 
 const PATH = '/repo/a.ts'
 
@@ -204,6 +220,129 @@ describe('editor save queue: a file kept with a chat message', () => {
     await expect(queue.queueSave(file(), 'edited')).rejects.toThrow('canceled')
     expect(Object.fromEntries(disk.files)).toEqual({ [ORIGINAL]: 'as sent' })
     expect(file().isDirty).toBe(true)
+  })
+
+  it('says a chat file has unsaved edits from the first one until its copy is saved', async () => {
+    expect(hasUnsavedChatOriginalEdits(file())).toBe(true)
+    await queue.queueSave(file(), 'edited', 'autosave')
+    startDownloadedFile.mockResolvedValueOnce({ canceled: true })
+    await queue.queueSave(file(), 'edited').catch(() => {})
+    expect(hasUnsavedChatOriginalEdits(file())).toBe(true)
+    expect(hasUnsavedChatOriginalEdits({ ...file(), filePath: PATH })).toBe(false)
+    expect(hasUnsavedChatOriginalEdits({ ...file(), readOnly: true })).toBe(false)
+    await queue.queueSave(file(), 'edited')
+    expect(hasUnsavedChatOriginalEdits(file())).toBe(false)
+  })
+
+  it.each([false, true])(
+    'brings images added to the text along to the copy (typing meanwhile: %s)',
+    async (typing) => {
+      queue.dispose()
+      const folder = ORIGINAL.replace('notes.md', '')
+      const removeChatOriginalImages = vi.fn<(args: object) => Promise<void>>(async () => {})
+      Object.assign(disk.fs, { removeChatOriginalImages })
+      const { worktreesByRepo, runtimeEnvironmentCatalogHydrated } = store.getState()
+      useAppStore.setState({
+        worktreesByRepo,
+        runtimeEnvironmentCatalogHydrated
+      })
+      const main = await drawTabsFromMain(useAppStore)
+      const opened = useAppStore.getState().openFile({
+        filePath: ORIGINAL,
+        relativePath: ORIGINAL,
+        worktreeId: 'wt-1',
+        language: 'markdown',
+        mode: 'edit'
+      })
+      const id = String(opened)
+      await main.settle()
+      withLoadedBaselines(useAppStore, disk)
+      const text = (shot: string, plan: string) =>
+        [
+          `![a](${shot}) ![web](https://example.com/shot.png) ![up](../shot.png)`,
+          `<img src="${plan}" width="20">`,
+          `![b][ref]`,
+          `\`![](shot%201.png)\``,
+          `[ref]: ${shot} "shot%201.png"`
+        ].join('\n\n')
+      const edited = text('shot%201.png', '%E5%9B%BE.png')
+      const detach = attachEditorAutosaveController(useAppStore)
+      try {
+        useAppStore.getState().setEditorDraft(id, edited)
+        useAppStore.getState().markFileDirty(id, true)
+        startDownloadedFile.mockResolvedValueOnce({ canceled: true })
+        await requestEditorFileSave({ fileId: id }).catch(() => {})
+        expect(removeChatOriginalImages).not.toHaveBeenCalled()
+
+        startDownloadedFile.mockResolvedValue({
+          canceled: false,
+          transferId: 't',
+          besideNames: { [`${folder}shot 1.png`]: 'shot 1 copy.png', [`${folder}图.png`]: '图.png' }
+        })
+        const { finishDownloadedFile } = window.api.fs
+        Object.assign(disk.fs, {
+          finishDownloadedFile: (args: { transferId: string }) => {
+            // Typed while the copy is written.
+            if (typing) {
+              useAppStore.getState().setEditorDraft(id, `more ${edited}`)
+            }
+            return finishDownloadedFile(args)
+          }
+        })
+        await requestEditorFileSave({ fileId: id })
+        expect(startDownloadedFile).toHaveBeenLastCalledWith({
+          suggestedName: 'notes.md',
+          besideImages: [`${folder}shot 1.png`, `${folder}图.png`]
+        })
+        await main.settle()
+        const written = text('shot%201%20copy.png', '%E5%9B%BE.png')
+        expect(disk.files.get(COPY)).toBe(written)
+        expect(disk.files.get(ORIGINAL)).toBe('as sent')
+        expect(useAppStore.getState().openFiles).toMatchObject([
+          {
+            filePath: COPY,
+            isDirty: typing,
+            lastKnownDiskSignature: getWrittenContentDiskSignature(written)
+          }
+        ])
+        expect(Object.values(useAppStore.getState().editorDrafts)).toEqual(
+          typing ? [`more ${written}`] : []
+        )
+        // Text not saved yet may still need the chat's images.
+        const removed = {
+          originalPath: ORIGINAL,
+          images: [`${folder}shot 1.png`, `${folder}图.png`]
+        }
+        expect(removeChatOriginalImages.mock.calls).toEqual(typing ? [] : [[removed]])
+      } finally {
+        detach()
+        main.close()
+        useAppStore.setState(useAppStore.getInitialState(), true)
+      }
+    }
+  )
+
+  it('clears images of a discarded draft from the chat, unless its text can still come back', () => {
+    const removeChatOriginalImages = vi.fn<(args: object) => Promise<void>>(async () => {})
+    Object.assign(disk.fs, { removeChatOriginalImages })
+    const image = ORIGINAL.replace('notes.md', '图 1.png')
+    const draft = '![](%E5%9B%BE%201.png)'
+    const show = (patch: Partial<Parameters<typeof removeUnusedChatOriginalImages>[0]>): void =>
+      removeUnusedChatOriginalImages({
+        openFiles: [],
+        editorDrafts: {},
+        editorBufferKept: {},
+        ...patch
+      })
+    // As a restart restores it: only the draft names the image.
+    show({ openFiles: [{ ...file(), isDirty: true }], editorDrafts: { n: draft } })
+    show({ openFiles: [file()].map((open) => ({ ...open, isDirty: false })) })
+    show({ editorBufferKept: { n: { draft } } })
+    expect(removeChatOriginalImages).not.toHaveBeenCalled()
+    show({})
+    expect(removeChatOriginalImages.mock.calls).toEqual([
+      [{ originalPath: ORIGINAL, images: [image] }]
+    ])
   })
 
   it('asks before a copy replaces characters it could not read', async () => {

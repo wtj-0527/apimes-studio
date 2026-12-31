@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
+import { resolveHostWorkspaceFile } from '@/lib/files/open/terminal-host-workspace-file'
 import { useAppStore } from '@/store'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { registerWindowsPathAccessEnvironments } from '@/lib/files/os-open/windows-path-access'
@@ -170,4 +171,33 @@ it('offers Start for a stopped WSL host instead of asking it for a grant', async
     )
   )
   expect(callHost).not.toHaveBeenCalled()
+})
+
+it('opens a file stored with a chat on another host read-only, so an edit never reaches everyone there', async () => {
+  const readOnlyAt = async (absolutePath: string): Promise<unknown> => {
+    callHost.mockImplementation(async (args: Parameters<typeof answerAsPairedHost>[0]) =>
+      args.method === 'files.resolveTerminalPath'
+        ? answer({
+            exists: true,
+            isDirectory: false,
+            absolutePath,
+            relativePath: null,
+            openTarget: { kind: 'absolute-file', absolutePath, grantId: 'g' }
+          })
+        : answerAsPairedHost(args)
+    )
+    const file = await resolveHostWorkspaceFile(
+      {
+        target: { kind: 'environment', environmentId: HOST },
+        worktreeId: 'folder:fw-remote',
+        worktreePath: '/srv/bots/group'
+      },
+      absolutePath
+    )
+    return file?.kind === 'grant' ? file.readOnly : file
+  }
+  const stored = 'agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/a.md'
+  expect(await readOnlyAt(`/srv/data/${stored}`)).toBe(true)
+  expect(await readOnlyAt(`C:\\data\\${stored.replaceAll('/', '\\')}`)).toBe(true)
+  expect(await readOnlyAt('/srv/data/a.md')).toBe(false)
 })

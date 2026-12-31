@@ -11,6 +11,8 @@ export type DownloadSession = {
   handle: FileHandle
   cleanupTimer: ReturnType<typeof setTimeout>
   disposeRendererLifetime: () => void
+  /** Images written beside the destination; they go with a download that is not saved. */
+  besideFiles?: string[]
 }
 
 export type DownloadSessionContext = {
@@ -32,6 +34,13 @@ export type FilesystemHandlerContext = DownloadSessionContext & {
   commitMessageAgentEnv?: CommitMessageAgentEnvironmentResolvers
   listFilesCancellations: SenderScopedRequestCancellations
   gitStatusCancellations: SenderScopedRequestCancellations
+}
+
+export async function cleanupDownloadSession(
+  { tempPath, besideFiles = [] }: DownloadSession,
+  cleanupLocalTransferPath: (path: string) => Promise<void>
+): Promise<void> {
+  await Promise.all([tempPath, ...besideFiles].map(cleanupLocalTransferPath))
 }
 
 export function createDownloadSessionContext(
@@ -57,13 +66,13 @@ export function createDownloadSessionContext(
       if (!cleanupTemp) {
         const { cleanupLocalTransferPath } =
           await import('./downloads/filesystem-download-promotion')
-        await cleanupLocalTransferPath(session.tempPath)
+        await cleanupDownloadSession(session, cleanupLocalTransferPath)
         throw error
       }
     }
     if (cleanupTemp) {
       const { cleanupLocalTransferPath } = await import('./downloads/filesystem-download-promotion')
-      await cleanupLocalTransferPath(session.tempPath)
+      await cleanupDownloadSession(session, cleanupLocalTransferPath)
     }
     return session
   }

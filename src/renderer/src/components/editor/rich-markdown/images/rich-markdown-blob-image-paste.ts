@@ -3,6 +3,11 @@ import type { Slice } from '@tiptap/pm/model'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { blobToBase64, convertImageBlobToPng } from '@/lib/clipboard/images/image-blob-png'
+import {
+  noteChatOriginalImages,
+  removeUnusedChatOriginalImages
+} from '../../save/originals/chat-original-added-images'
+import { useAppStore } from '@/store/index'
 import { importExternalPathsToRuntime } from '@/runtime/files/imports/runtime-file-import-client'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { assertClipboardImageBase64LengthWithinLimit } from '../../../../../../shared/clipboard/clipboard-image'
@@ -112,8 +117,13 @@ export function scheduleRichMarkdownBlobImageImport({
             ...(destination.assertCurrent ? { assertCurrent: destination.assertCurrent } : {})
           }
         )
-        destination.assertCurrent?.()
         const imported = results.find((result) => result.status === 'imported')
+        if (imported) {
+          noteChatOriginalImages(filePath, [imported.destPath])
+          // The tab may have closed while the image was copied.
+          removeUnusedChatOriginalImages(useAppStore.getState())
+        }
+        destination.assertCurrent?.()
         if (!imported) {
           throw new Error(`Failed to import ${src}`)
         }

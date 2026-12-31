@@ -1,3 +1,5 @@
+import { useAppStore } from '@/store/index'
+import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -6,6 +8,10 @@ import { editorMoveOwnerFromContext } from '@/lib/editor/file-operations/open-ed
 import { remapOpenEditorTabsForPathChange } from '@/lib/editor/file-operations/remap-open-editor-tabs-for-path-change'
 import { saveEditedBotFile } from '@/components/native-chat/media/files/bot-file-download-store'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
+import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
+import { imagesBesideDocument, withCopiedImageNames } from './chat-original-image-links'
+import { noteChatOriginalImages } from './chat-original-added-images'
 
 /** The user backed out of choosing where the copy goes; their edits stay in the tab. */
 export class EditorSaveCanceledError extends Error {
@@ -20,23 +26,52 @@ export function isChatOriginal(file: Pick<OpenFile, 'filePath'>): boolean {
   return isCommittedAgentSessionAttachmentPath(file.filePath)
 }
 
-type SavedCopy = { path: string; context: RuntimeFileOperationArgs }
+/** Whether to say this tab's edits are only a draft: autosave never writes a chat's original. */
+export function hasUnsavedChatOriginalEdits(
+  file: Pick<OpenFile, 'filePath' | 'mode' | 'isDirty' | 'readOnly'>
+): boolean {
+  return file.mode === 'edit' && file.isDirty && !file.readOnly && isChatOriginal(file)
+}
+
+type RenamedImages = { names: Readonly<Record<string, string>>; content: string }
+type SavedCopy = {
+  path: string
+  context: RuntimeFileOperationArgs
+  /** Set when images got other names beside the copy, so its text differs from the tab's. */
+  renamed?: RenamedImages
+}
 const copies = new Map<string, SavedCopy>()
 
 /** Writes the edited content to a copy the user places, instead of to the chat's original. */
 export async function saveChatOriginalCopy(
   file: OpenFile,
   context: RuntimeFileOperationArgs,
-  bytes: Uint8Array
+  content: Uint8Array | string
 ): Promise<void> {
   if (context.target.kind !== 'local' || context.connectionId) {
     throw new Error('A chat file on another computer cannot be saved from here.')
   }
-  const path = await saveEditedBotFile(file.filePath, bytes)
+  const text = typeof content === 'string' ? content : null
+  const images =
+    text !== null && file.language === 'markdown' ? imagesBesideDocument(text, file.filePath) : []
+  let renamed: SavedCopy['renamed']
+  const path = await saveEditedBotFile(
+    file.filePath,
+    (names) => {
+      if (typeof content !== 'string') {
+        return content
+      }
+      const written = withCopiedImageNames(content, file.filePath, names)
+      renamed = written === content ? undefined : { names, content: written }
+      return new TextEncoder().encode(written)
+    },
+    images
+  )
   if (path === null) {
     throw new EditorSaveCanceledError()
   }
-  copies.set(file.id, { path, context })
+  noteChatOriginalImages(file.filePath, images)
+  copies.set(file.id, { path, context, renamed })
 }
 
 /** Points the tab at the copy its save made. Runs after the save settled, so nothing unsaved moves. */
@@ -46,6 +81,7 @@ export function showSavedChatCopy(getState: () => AppState, file: OpenFile): voi
     return
   }
   copies.delete(file.id)
+  const stopWaiting = copy.renamed && renameImagesOnceMoved(file, copy.path, copy.renamed)
   const moved = remapOpenEditorTabsForPathChange({
     fromPath: file.filePath,
     toPath: copy.path,
@@ -54,6 +90,7 @@ export function showSavedChatCopy(getState: () => AppState, file: OpenFile): voi
     owner: editorMoveOwnerFromContext(copy.context, file.worktreeId)
   })
   if (!moved.ok) {
+    stopWaiting?.()
     // Text typed while the copy was written is only in this tab, so it stays open to save again.
     flushPendingEditorBuffer(getState(), file.id)
     if (getState().openFiles.find((open) => open.id === file.id)?.isDirty) {
@@ -65,6 +102,44 @@ export function showSavedChatCopy(getState: () => AppState, file: OpenFile): voi
     if (existing) {
       getState().setActiveFile(existing.id)
     }
+  }
+}
+
+/** The tab moves with the text it had, once main answers; the copy names its images differently. */
+function renameImagesOnceMoved(
+  file: OpenFile,
+  copyPath: string,
+  renamed: RenamedImages
+): () => void {
+  let before = useAppStore.getState().openFiles
+  const stop = subscribeAppStoreKeys(['openFiles'], () => {
+    const { openFiles } = useAppStore.getState()
+    if (openFiles.some(({ id }) => id === file.id)) {
+      before = openFiles
+      return
+    }
+    stop()
+    const known = new Set(before.map(({ id }) => id))
+    const moved = openFiles.filter((tab) => tab.filePath === copyPath && !known.has(tab.id))
+    // Why later: main's frame is still being applied here.
+    queueMicrotask(() => moved.forEach(({ id }) => showRenamedImages(id, file.filePath, renamed)))
+  })
+  return stop
+}
+
+function showRenamedImages(
+  fileId: string,
+  originalPath: string,
+  { names, content }: RenamedImages
+): void {
+  const state = useAppStore.getState()
+  flushPendingEditorBuffer(state, fileId)
+  const draft = useAppStore.getState().editorDrafts[fileId]
+  state.setLastKnownDiskSignature(fileId, getWrittenContentDiskSignature(content))
+  if (draft === undefined) {
+    notifyEditorFileCacheStale(fileId, content)
+  } else {
+    state.setEditorDraft(fileId, withCopiedImageNames(draft, originalPath, names))
   }
 }
 

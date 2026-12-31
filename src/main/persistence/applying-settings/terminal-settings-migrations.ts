@@ -147,6 +147,7 @@ export function stripRetiredGlobalSettings(
     experimentalTerminalAttention: _retiredTerminalAttentionExperiment,
     experimentalThreadsView,
     experimentalRustTerminalHost: _retiredRustTerminalHostExperiment,
+    pluginFileOpenChoices: _retiredFileOpenChoices,
     ...rest
   } = (settings ?? {}) as Partial<GlobalSettings> & RetiredGlobalSettings
   void _retiredChatPermissionCopies
@@ -168,6 +169,7 @@ export function stripRetiredGlobalSettings(
   void _retiredBotsOnboardingCardHidden
   void _retiredTerminalAttentionExperiment
   void _retiredRustTerminalHostExperiment
+  void _retiredFileOpenChoices
   // The old section was visible only when the experiment was on and the section wasn't hidden.
   if (experimentalThreadsView === true) {
     rest.showThreadsSection ??= true

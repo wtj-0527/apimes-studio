@@ -148,6 +148,7 @@ export const CombinedSearchRowView = React.memo(function CombinedSearchRowView({
         <div
           {...optionProps}
           title={row.match.relativePath}
+          data-open-with-anchor={node?.path}
           className={cn(optionClassName(active), 'h-6 gap-1.5')}
           draggable={node !== null}
           // preventDefault here would also cancel the drag, so let focus go and hand it back.
@@ -190,7 +191,7 @@ export const CombinedSearchRowView = React.memo(function CombinedSearchRowView({
             targetDir={dirname(node.path)}
             targetDepth={node.depth}
             selectionSize={1}
-            onViewFile={() => rowActions.open(node, false)}
+            onViewFile={(openWith) => rowActions.open(node, false, openWith)}
             onCopyPaths={(pathKind) => rowActions.copyPaths(node, pathKind)}
             onStartNew={rowActions.startNew}
             onStartRename={rowActions.startRename}

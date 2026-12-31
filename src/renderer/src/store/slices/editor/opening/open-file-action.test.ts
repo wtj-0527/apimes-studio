@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createEditorTabsStore } from '../editor-slice-test-harness'
+import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
 import { mayShareEditorBackingFile } from '../file-ids/editor-file-ids'
 import type { OpenFile } from '../types/open-file'
 import type { OpenFileOptions } from '../types/editor-files-slice'
@@ -119,4 +120,17 @@ it('treats equivalent Windows path spellings as shared backing files without col
       makeFile({ filePath: 'C:/tmp/untitled.md', externalSshTargetId: 'ssh-b' })
     )
   ).toBe(false)
+})
+
+it("gives a plugin pick to that one open tab, never to the file's next one", () => {
+  const store = createEditorTabsStore()
+  const pick = (id: string) => useCustomEditorViewStore.getState().choices[id]
+  const id = openEdit(store, '/repo/a.docx', {}, { customEditor: 'acme.word/word' })
+  expect(pick(id)).toBe('acme.word/word')
+  openEdit(store, '/repo/a.docx')
+  expect(pick(id)).toBe('acme.word/word')
+  openEdit(store, '/repo/a.docx', {}, { customEditor: 'other.word/word' })
+  expect(pick(id)).toBe('other.word/word')
+  store.setState({ openFiles: [] })
+  expect(pick(openEdit(store, '/repo/a.docx'))).toBeUndefined()
 })

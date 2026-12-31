@@ -1,14 +1,12 @@
 import { AppWindow } from 'lucide-react'
 import {
-  ContextMenuRadioGroup,
-  ContextMenuRadioItem,
+  ContextMenuItem,
   ContextMenuSub,
   ContextMenuSubContent,
   ContextMenuSubTrigger
 } from '@/components/ui/context-menu'
 import {
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
+  DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
@@ -17,21 +15,20 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import {
   offersOpenWith,
-  rememberFileOpenChoice,
   useFileOpenWith,
   type FileOpenWith
 } from '@/store/plugins/file-editors/file-open-with'
 import { OpenWithRows } from './OpenWithRows'
 
-/** The file list's "Open with": remembers the pick, then opens the file as the list does. */
+/** The file list's "Open with": opens the file with the pick, this time only. */
 export function FileOpenWithContextSubmenu({
   filePath,
   readOnly,
-  onOpen
+  onPick
 }: {
   filePath: string
   readOnly: boolean
-  onOpen: () => void
+  onPick: (choice: string) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
   const openWith = useFileOpenWith(filePath, readOnly)
@@ -45,12 +42,7 @@ export function FileOpenWithContextSubmenu({
         {t('components.fileOpenWith.title', 'Open with')}
       </ContextMenuSubTrigger>
       <ContextMenuSubContent scrollable className="max-w-[min(20rem,calc(100vw-1rem))]">
-        <OpenWithRows
-          openWith={openWith}
-          onPick={(choice) => void rememberFileOpenChoice(openWith, choice).then(onOpen)}
-          RadioGroup={ContextMenuRadioGroup}
-          RadioItem={ContextMenuRadioItem}
-        />
+        <OpenWithRows openWith={openWith} onPick={onPick} Item={ContextMenuItem} />
       </ContextMenuSubContent>
     </ContextMenuSub>
   )
@@ -72,12 +64,7 @@ export function FileOpenWithDropdownSubmenu({
         {t('components.fileOpenWith.title', 'Open with')}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent scrollable className="max-w-[min(20rem,calc(100vw-1rem))]">
-        <OpenWithRows
-          openWith={openWith}
-          onPick={onPick}
-          RadioGroup={DropdownMenuRadioGroup}
-          RadioItem={DropdownMenuRadioItem}
-        />
+        <OpenWithRows openWith={openWith} onPick={onPick} Item={DropdownMenuItem} />
       </DropdownMenuSubContent>
     </DropdownMenuSub>
   )

@@ -324,7 +324,7 @@ export function openDetectedFilePath(
           : {})
       },
       linkIntent,
-      { line, column },
+      { line, column, customEditor: deps.customEditor },
       isCurrentRequest
     )
     if (opened === null) {

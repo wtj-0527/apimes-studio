@@ -8,7 +8,7 @@ import {
 } from '../text/native-chat-attachment-click'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
 import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
-import { hasBuiltInFileView } from '@/store/plugins/file-editors/file-open-with'
+import { hasBuiltInFileView } from '@/store/plugins/file-editors/built-in-file-view'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { Download, Eye, FolderOpen, RotateCw, X } from 'lucide-react'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
@@ -42,7 +42,7 @@ import {
 import { chatFileCardMenuRef } from './chat-file-card-menu'
 import { showSavedBotFileInFolder } from './saved-bot-file-open'
 import { useBotFileOpen } from './use-bot-file-open'
-import { BotFileOpenWithMenu } from './BotFileOpenWithMenu'
+import { OpenWithMenu } from '@/components/file-actions/open-with/OpenWithMenu'
 import { BotFileNoPluginNote, BotFileNote } from './BotFileNote'
 
 /** A file a bot sent to this chat: type icon, name, size, Open and one action; saving shows progress in place. */
@@ -126,9 +126,10 @@ export function BotFileCard({
         />
       )}
       {opening.ask && (
-        <BotFileOpenWithMenu
-          ask={opening.ask}
-          onPick={(choice) => opening.ask && void opening.pick(opening.ask.openWith, choice)}
+        <OpenWithMenu
+          openWith={opening.ask.openWith}
+          anchor={opening.ask.button}
+          onPick={(choice) => void opening.pick(choice)}
           onClose={opening.closeAsk}
         />
       )}

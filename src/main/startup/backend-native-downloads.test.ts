@@ -175,3 +175,57 @@ it('starts the save dialog in Downloads, then in the last picked folder while it
   await save()
   expect(offered()).toBe(join(root, 'downloads', 'visit.pdf'))
 })
+
+it('saves an edited chat document with its images, and leaves nothing behind when it is not saved', async () => {
+  const folder = join(root, 'agent-session-attachments', '0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f')
+  const outDir = join(root, '客户 资料')
+  await fs.mkdir(folder, { recursive: true })
+  await fs.mkdir(outDir)
+  const original = join(folder, 'notes.md')
+  const image = join(folder, '截图 1.png')
+  const sent = join(folder, 'sent.png')
+  await fs.writeFile(original, 'as sent ![](sent.png)')
+  await fs.writeFile(image, 'NEW')
+  await fs.writeFile(sent, 'SENT')
+  await fs.writeFile(join(outDir, 'sent.png'), 'someone else')
+  const { event } = makeSender(50)
+  const invoke = (channel: string, args: object) => ipcHandles.get(channel)!(event, args)
+  const start = async () => {
+    showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: join(outDir, 'copy.md') })
+    const started = await invoke('fs:startDownloadedFile', {
+      suggestedName: 'notes.md',
+      besideImages: [image, sent, original, join(folder, 'gone.png'), join(outDir, 'sent.png')]
+    })
+    expect(started).toMatchObject({
+      canceled: false,
+      besideNames: { [image]: '截图 1.png', [sent]: 'sent copy.png' }
+    })
+    if (typeof started !== 'object' || !started || !('transferId' in started)) {
+      throw new Error('the save did not start')
+    }
+    return { transferId: started.transferId }
+  }
+  const saved = async () => (await fs.readdir(outDir)).sort()
+
+  await invoke('fs:cancelDownloadedFile', await start())
+  expect(await saved()).toEqual(['sent.png'])
+
+  // Saving again reuses the images the first save wrote.
+  for (const text of ['first', 'second']) {
+    const { transferId } = await start()
+    await invoke('fs:appendDownloadedFileChunk', { transferId, contentBase64: btoa(text) })
+    await invoke('fs:finishDownloadedFile', { transferId })
+    expect(await saved()).toEqual(['copy.md', 'sent copy.png', 'sent.png', '截图 1.png'])
+    expect(await fs.readFile(join(outDir, 'copy.md'), 'utf8')).toBe(text)
+  }
+  expect(await fs.readFile(join(outDir, 'sent.png'), 'utf8')).toBe('someone else')
+  expect(await fs.readFile(join(outDir, '截图 1.png'), 'utf8')).toBe('NEW')
+
+  await invoke('fs:removeChatOriginalImages', {
+    originalPath: original,
+    images: [image, sent, original, join(outDir, 'sent.png')]
+  })
+  expect((await fs.readdir(folder)).sort()).toEqual(['notes.md', 'sent.png'])
+  expect(await fs.readFile(original, 'utf8')).toBe('as sent ![](sent.png)')
+  expect(await saved()).toContain('sent.png')
+})

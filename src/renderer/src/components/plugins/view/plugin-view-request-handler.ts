@@ -19,10 +19,8 @@ import {
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { withWorkspaceActivityStamps } from '@/store/slices/worktrees/session/workspace-activity-stamps'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
-import {
-  collectActivePluginCustomEditors,
-  useCustomEditorViewStore
-} from '@/store/plugins/file-editors/plugin-custom-editors'
+import { collectActivePluginCustomEditors } from '@/store/plugins/file-editors/plugin-custom-editors'
+import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import {
   measurePluginPanelGuest,

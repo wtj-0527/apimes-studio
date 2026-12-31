@@ -8,7 +8,8 @@ import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/age
 import { translateMain } from '../../../i18n/main-i18n'
 import { sanitizeLocalDownloadFilename } from './local-download-filename'
 import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
-import type { DownloadSessionContext } from '../filesystem-handler-context'
+import { cleanupDownloadSession, type DownloadSessionContext } from '../filesystem-handler-context'
+import { placeImagesBesideCopy, removeChatOriginalImages } from './chat-original-images'
 import {
   cleanupLocalTransferPath,
   decodeDownloadedFileContent,
@@ -24,6 +25,10 @@ function validateRequiredString(value: unknown, label: string): string {
     throw new Error(`${label} is required`)
   }
   return value
+}
+
+function requestedPaths(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((path) => typeof path === 'string') : []
 }
 
 export function registerFilesystemDownloadHandlers(
@@ -107,9 +112,15 @@ export function registerFilesystemDownloadHandlers(
     'fs:startDownloadedFile',
     async (
       event,
-      args: { suggestedName?: string }
+      args: { suggestedName?: string; besideImages?: unknown }
     ): Promise<
-      { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
+      | { canceled: true }
+      | {
+          canceled: false
+          transferId: string
+          destinationPath: string
+          besideNames?: Record<string, string>
+        }
     > => {
       const suggestedName = sanitizeLocalDownloadFilename(
         validateRequiredString(args?.suggestedName, 'suggestedName')
@@ -131,6 +142,7 @@ export function registerFilesystemDownloadHandlers(
       let admitted = false
       let tempPath: string | null = null
       let handle: Awaited<ReturnType<typeof open>> | null = null
+      const besideFiles: string[] = []
       try {
         const destinationPath = await pickDestination(event.sender, suggestedName)
         if (lifetime.signal.aborted || !destinationPath) {
@@ -143,6 +155,11 @@ export function registerFilesystemDownloadHandlers(
         }
         tempPath = createSiblingTransferPath(destinationPath, 'download')
         handle = await open(tempPath, 'wx')
+        const images = requestedPaths(args?.besideImages)
+        const beside =
+          images.length > 0
+            ? await placeImagesBesideCopy(images, destinationPath, besideFiles)
+            : undefined
         if (lifetime.signal.aborted) {
           return { canceled: true }
         }
@@ -158,15 +175,21 @@ export function registerFilesystemDownloadHandlers(
           destinationVersion,
           handle,
           cleanupTimer,
-          disposeRendererLifetime
+          disposeRendererLifetime,
+          besideFiles
         })
         admitted = true
-        return { canceled: false, transferId, destinationPath }
+        return {
+          canceled: false,
+          transferId,
+          destinationPath,
+          ...(beside ? { besideNames: beside.names } : {})
+        }
       } finally {
         if (!admitted) {
           disposeRendererLifetime()
           await handle?.close().catch(() => {})
-          await cleanupLocalTransferPath(tempPath)
+          await Promise.all([tempPath, ...besideFiles].map(cleanupLocalTransferPath))
         }
       }
     }
@@ -212,7 +235,7 @@ export function registerFilesystemDownloadHandlers(
         return { canceled: false, destinationPath: session.destinationPath }
       } finally {
         if (!promoted) {
-          await cleanupLocalTransferPath(session.tempPath)
+          await cleanupDownloadSession(session, cleanupLocalTransferPath)
         }
       }
     }
@@ -224,6 +247,14 @@ export function registerFilesystemDownloadHandlers(
       const transferId = validateRequiredString(args?.transferId, 'transferId')
       await closeDownloadSession(transferId, true)
       return { ok: true }
+    }
+  )
+
+  ipc.handle(
+    'fs:removeChatOriginalImages',
+    async (_event, args: { originalPath?: string; images?: unknown }): Promise<void> => {
+      const originalPath = validateRequiredString(args?.originalPath, 'originalPath')
+      await removeChatOriginalImages(originalPath, requestedPaths(args?.images))
     }
   )
 }

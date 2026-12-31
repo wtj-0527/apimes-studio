@@ -24535,6 +24535,13 @@
         "phaseTitle": "フェーズ {{index}}",
         "phasePosition": "フェーズ {{position}}/{{phases}}",
         "notListed": "他 {{count}} 件は一覧にありません"
+      },
+      "botFile": {
+        "openWithDefaultApp": "デフォルトのアプリで開く",
+        "pluginSettings": "プラグイン設定",
+        "needsPlugin": "このファイルをここで開ける有効なプラグインがありません。デフォルトのアプリで開くか、対応するプラグインを有効にしてください。",
+        "pluginsUnread": "プラグインを読み込めなかったため、このファイルはまだここで開けません。",
+        "pluginNeedsIsolation": "{{plugin}} でこのファイルを開けますが、分離フレームが必要です。プラグインの分離フレームはオフになっています。"
       }
     },
     "tab": {
@@ -25850,6 +25857,10 @@
     "editor": {
       "formatOnSave": {
         "failed": "{{file}} をフォーマットできませんでした。フォーマットせずに保存します: {{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "変更はまだ保存されていません。チャット内の元のファイルは変わりません。",
+        "saveCopy": "コピーを保存…"
       }
     },
     "tabGroup": {
@@ -26115,6 +26126,10 @@
         "addedCount_other": "{{count}} 個のファイルを追加しました",
         "moreFailures": "…他 {{count}} 件"
       }
+    },
+    "fileOpenWith": {
+      "title": "プログラムから開く",
+      "builtIn": "内蔵プレビュー"
     }
   },
   "dashboardPopout": {

@@ -31,4 +31,6 @@ export type RetiredGlobalSettings = {
   // Rust terminal host graduated out of Experimental and is now enabled by default.
   experimentalRustTerminalHost?: unknown
   experimentalThreadsView?: unknown
+  // Files with several plugins ask on every open, so a saved pick must not open one unasked.
+  pluginFileOpenChoices?: unknown
 }

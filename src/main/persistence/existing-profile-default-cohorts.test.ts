@@ -97,6 +97,15 @@ describe('existing-profile default cohorts', () => {
     expect(createStore().getSettings().showMobileButton).toBe(false)
   })
 
+  it('drops the remembered "Open with" picks, so files with several plugins ask again', async () => {
+    writeDataFile(legacyProfile({ pluginFileOpenChoices: { '.docx': 'acme.word/word' } }))
+    const store = createStore()
+    expect(store.getSettings()).not.toHaveProperty('pluginFileOpenChoices')
+    await store.flushAsync()
+    await closeTestStores()
+    expect(readPersistedState().settings).not.toHaveProperty('pluginFileOpenChoices')
+  })
+
   it('marks the Agent Dashboard as enabled before only for profiles that turned it on', async () => {
     const everEnabled = (settings: Record<string, unknown>) => {
       writeDataFile(legacyProfile(settings))

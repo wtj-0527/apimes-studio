@@ -25692,6 +25692,13 @@
         "phaseTitle": "Phase {{index}}",
         "phasePosition": "Phase {{position}}/{{phases}}",
         "notListed": "{{count}} weitere nicht aufgeführt"
+      },
+      "botFile": {
+        "openWithDefaultApp": "Mit Standard-App öffnen",
+        "pluginSettings": "Plugin-Einstellungen",
+        "needsPlugin": "Kein aktiviertes Plugin kann diese Datei hier öffnen. Öffne sie mit ihrer Standard-App oder aktiviere ein passendes Plugin.",
+        "pluginsUnread": "Deine Plugins konnten nicht geladen werden, daher lässt sich diese Datei hier noch nicht öffnen.",
+        "pluginNeedsIsolation": "{{plugin}} kann diese Datei öffnen, aber nur in einem isolierten Frame, und isolierte Plugin-Frames sind deaktiviert."
       }
     },
     "tab": {
@@ -26997,6 +27004,10 @@
     "editor": {
       "formatOnSave": {
         "failed": "{{file}} konnte nicht formatiert werden. Wird ohne Formatierung gespeichert: {{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "Deine Änderungen sind noch nicht gespeichert, und die Datei im Chat ändert sich nicht.",
+        "saveCopy": "Kopie speichern…"
       }
     },
     "tabGroup": {
@@ -27262,6 +27273,10 @@
         "addedCount_other": "{{count}} Dateien hinzugefügt",
         "moreFailures": "…und {{count}} weitere"
       }
+    },
+    "fileOpenWith": {
+      "title": "Öffnen mit",
+      "builtIn": "Integrierte Vorschau"
     }
   },
   "dashboardPopout": {

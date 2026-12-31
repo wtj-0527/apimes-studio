@@ -27148,6 +27148,10 @@
     "editor": {
       "formatOnSave": {
         "failed": "Could not format {{file}}. Saving without formatting: {{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "Your changes aren’t saved yet, and the file in the chat won’t change.",
+        "saveCopy": "Save a copy…"
       }
     },
     "contextualTours": {

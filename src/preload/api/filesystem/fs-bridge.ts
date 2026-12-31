@@ -111,9 +111,18 @@ export const fsApi = {
     ipcRenderer.invoke('fs:saveDownloadedFile', args),
   startDownloadedFile: (args: {
     suggestedName: string
+    besideImages?: string[]
   }): Promise<
-    { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
+    | { canceled: true }
+    | {
+        canceled: false
+        transferId: string
+        destinationPath: string
+        besideNames?: Record<string, string>
+      }
   > => ipcRenderer.invoke('fs:startDownloadedFile', args),
+  removeChatOriginalImages: (args: { originalPath: string; images: string[] }): Promise<void> =>
+    ipcRenderer.invoke('fs:removeChatOriginalImages', args),
   appendDownloadedFileChunk: (args: {
     transferId: string
     contentBase64: string

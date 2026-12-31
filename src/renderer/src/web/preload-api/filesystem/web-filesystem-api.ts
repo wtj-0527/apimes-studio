@@ -92,6 +92,8 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     saveDownloadedFile: async () => {
       throw new Error('Remote file download is unavailable in paired web clients.')
     },
+    // Chat originals are read-only in the browser, so no image is ever added beside one.
+    removeChatOriginalImages: async () => {},
     startDownloadedFile: async () => {
       throw new Error('Remote file download is unavailable in paired web clients.')
     },

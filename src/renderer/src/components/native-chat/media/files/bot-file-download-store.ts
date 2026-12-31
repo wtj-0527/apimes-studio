@@ -191,9 +191,19 @@ function* copyChunks(bytes: Uint8Array): Generator<Uint8Array> {
   }
 }
 
-/** Saves an edited version of this computer's chat file where the user picks; its card then opens that copy. */
-export async function saveEditedBotFile(path: string, bytes: Uint8Array): Promise<string | null> {
-  const save = await saveNativeChatAttachment(chatFileBaseName(path), copyChunks(bytes))
+/** Saves an edited version of this computer's chat file where the user picks; its card then opens
+ *  that copy. `images` are saved beside it, and `contentFor` writes the names they got there. */
+export async function saveEditedBotFile(
+  path: string,
+  contentFor: (imageNames: Readonly<Record<string, string>>) => Uint8Array,
+  images: string[] = []
+): Promise<string | null> {
+  const save = await saveNativeChatAttachment(
+    chatFileBaseName(path),
+    (names) => copyChunks(contentFor(names)),
+    undefined,
+    images
+  )
   if (save.canceled || save.savedPath === null) {
     return null
   }

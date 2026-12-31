@@ -21,6 +21,7 @@ import {
   type RuntimeTerminalPathResolution
 } from '../../../../../shared/terminal/runtime-terminal-file-path'
 import { normalizeRuntimePathForComparison } from '../../../../../shared/file-access/cross-platform-path'
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { HostFileRefusal, hostAbsentRefusal } from './host-file-refusal'
 import { grantPreviewsInPlace } from '@/runtime/files/grants/in-place-file-preview'
 import type { ExplicitFileOpenDestination } from './terminal-file-open-failure'
@@ -275,7 +276,11 @@ export async function resolveHostWorkspaceFile(
         absolutePath: openTarget.absolutePath,
         grantId: openTarget.grantId,
         isDirectory: false,
-        readOnly: openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+        // Everyone in the chat reads its stored files, and a copy can't be saved from another host.
+        readOnly:
+          openTarget.readOnly === true ||
+          isCommittedAgentSessionAttachmentPath(openTarget.absolutePath) ||
+          !(await hostSavesGrantedFiles(environmentId))
       }
     }
     if (resolved.exists) {

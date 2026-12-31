@@ -35,6 +35,8 @@ import { isLocalEditorFile } from './local-editor-file-alias'
 
 export type OpenFileApplyScratch = {
   editorItemFileId: string
+  /** Set when this open added the file, rather than showing its open tab. */
+  editorItemCreated?: boolean
   editorItemRelativePath?: string
   editorItemTargetGroupId: string | undefined
   /** The empty group this open drew for its tab. */
@@ -131,6 +133,7 @@ export function applyOpenFileToState(
     return s
   }
   scratch.editorItemFileId = id
+  scratch.editorItemCreated = !existing
   scratch.editorItemRelativePath =
     existing && existing.filePath !== file.filePath ? existing.relativePath : undefined
   const isPreview = resolveEditorPreviewIntent(s, options?.preview)

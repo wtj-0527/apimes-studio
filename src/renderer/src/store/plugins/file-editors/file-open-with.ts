@@ -1,58 +1,25 @@
 import { useMemo } from 'react'
-import { useAppStore } from '@/store/index'
-import { appStoreActions } from '@/store/actions'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { nativeChatAttachmentPreviewKind } from '#shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import { customEditorMayOpenByDefault } from '#shared/plugins/contributions/plugin-custom-editor-core-file-types'
 import { matchPluginFile } from '#shared/plugins/contributions/plugin-file-match'
-import {
-  chosenFileOpenFormat,
-  fileOpenChoice,
-  fileOpenFormat,
-  OPEN_WITH_BUILT_IN,
-  OPEN_WITH_DEFAULT_APP,
-  withFileOpenChoice
-} from '#shared/plugins/contributions/plugin-file-open-choice'
+import { OPEN_WITH_BUILT_IN } from '#shared/plugins/contributions/plugin-file-open-choice'
 import {
   ensurePluginPanelsLoaded,
   loadedPluginList,
   usePluginPanelsStore
 } from '../catalog/plugin-contribution-catalog'
 import { pluginFramesIsolated, usePluginFramesIsolated } from '../frames/plugin-frame-isolation'
+import { hasBuiltInFileView } from './built-in-file-view'
 import {
   collectActivePluginCustomEditors,
   customEditorsForFile,
-  useCustomEditorViewStore,
   usePluginCustomEditors,
   type ActivePluginCustomEditor
 } from './plugin-custom-editors'
 
-const OFFICE_FILE = /\.(?:doc[xm]?|xls[xm]?|ppt[xm]?|ppsx|potx)$/i
-
-export function isOfficeFile(filePath: string): boolean {
-  return OFFICE_FILE.test(filePath)
-}
-
-export function hasBuiltInFileView(filePath: string): boolean {
-  return (
-    !isOfficeFile(filePath) &&
-    !/\.apk$/i.test(filePath) &&
-    nativeChatAttachmentPreviewKind(filePath) !== 'none'
-  )
-}
-
-/** Pictures, PDFs and media: the app shows them itself, so a plugin takes over only when picked. */
-function prefersBuiltInFileView(filePath: string): boolean {
-  return hasBuiltInFileView(filePath) && nativeChatAttachmentPreviewKind(filePath) !== 'text'
-}
-
-/** What can open a file here, and what was remembered for its format while that still applies. */
+/** What can open a file here. */
 export type FileOpenWith = {
-  filePath: string
   editors: readonly ActivePluginCustomEditor[]
   builtIn: boolean
-  /** An editor key, `source` or `system`. */
-  choice: string | undefined
   /** Set when an enabled editor needs an isolated frame this window lacks. */
   frameUnavailable: ActivePluginCustomEditor | undefined
 }
@@ -61,7 +28,6 @@ export type FileOpenWith = {
 function resolveFileOpenWith(
   filePath: string,
   all: readonly ActivePluginCustomEditor[],
-  choices: Readonly<Record<string, string>> | undefined,
   isolatedFrames: boolean,
   readOnly: boolean
 ): FileOpenWith {
@@ -75,55 +41,41 @@ function resolveFileOpenWith(
   })
   const runs = (editor: ActivePluginCustomEditor): boolean =>
     isolatedFrames || editor.frame !== 'isolated'
-  const editors = matching.filter(runs)
-  const builtIn = hasBuiltInFileView(filePath)
-  const remembered = fileOpenChoice(filePath, choices)
-  const applies =
-    remembered === OPEN_WITH_DEFAULT_APP ||
-    (remembered === OPEN_WITH_BUILT_IN && builtIn) ||
-    editors.some((editor) => editor.key === remembered)
   return {
-    filePath,
-    editors,
-    builtIn,
-    choice: applies ? remembered : undefined,
+    editors: matching.filter(runs),
+    builtIn: hasBuiltInFileView(filePath),
     frameUnavailable: matching.find((editor) => !runs(editor))
   }
 }
 
-/** What a click does: open with this, ask first, or `null` when no plugin takes the file. */
+/** What an open does: use the one plugin or the built-in view, ask between several plugins, or
+ *  `null` when no plugin takes the file. */
 export function fileOpenTarget({
-  filePath,
   editors,
-  choice
-}: FileOpenWith): { with: string } | 'ask' | null {
-  if (choice !== undefined) {
-    return { with: choice }
+  builtIn
+}: FileOpenWith): { editor: ActivePluginCustomEditor } | typeof OPEN_WITH_BUILT_IN | 'ask' | null {
+  if (editors.length !== 1) {
+    return editors.length === 0 ? null : 'ask'
   }
-  if (editors.length === 0) {
-    return null
-  }
-  if (prefersBuiltInFileView(filePath)) {
-    return { with: OPEN_WITH_BUILT_IN }
-  }
-  // An editor its plugin only offers is not opened unasked, even alone.
-  return editors.length === 1 && editors[0].priority === 'default'
-    ? { with: editors[0].key }
-    : 'ask'
+  // An editor its plugin only offers never takes a file the app can show.
+  return editors[0].priority !== 'default' && builtIn ? OPEN_WITH_BUILT_IN : { editor: editors[0] }
 }
 
-/** Nothing to choose between once no plugin opens the file, unless a choice still needs undoing. */
-export function offersOpenWith({ editors, choice }: FileOpenWith): boolean {
-  return editors.length > 0 || choice === OPEN_WITH_DEFAULT_APP
+/** The pick a tab needs to show `editor`; none when it would by default, so its own toggle stands. */
+export function tabPickFor(editor: ActivePluginCustomEditor): string | undefined {
+  return editor.priority === 'default' ? undefined : editor.key
 }
 
-const currentChoices = () => useAppStore.getState().settings?.pluginFileOpenChoices
+/** Nothing to choose between when no plugin opens the file. */
+export function offersOpenWith({ editors }: FileOpenWith): boolean {
+  return editors.length > 0
+}
 
 /** From the plugins already loaded; starts loading them when nothing has. */
 export function currentFileOpenWith(filePath: string, readOnly: boolean): FileOpenWith {
   ensurePluginPanelsLoaded()
   const editors = collectActivePluginCustomEditors(usePluginPanelsStore.getState().plugins)
-  return resolveFileOpenWith(filePath, editors, currentChoices(), pluginFramesIsolated(), readOnly)
+  return resolveFileOpenWith(filePath, editors, pluginFramesIsolated(), readOnly)
 }
 
 /** Waits for the plugin list; rejects when it cannot be read. */
@@ -132,36 +84,17 @@ export async function loadFileOpenWith(filePath: string, readOnly: boolean): Pro
   return currentFileOpenWith(filePath, readOnly)
 }
 
+/** Whether the plugin list is still on its way, so `currentFileOpenWith` may miss some. */
+export function pluginListPending(): boolean {
+  ensurePluginPanelsLoaded()
+  return usePluginPanelsStore.getState().fetchStatus === 'loading'
+}
+
 export function useFileOpenWith(filePath: string, readOnly: boolean): FileOpenWith {
   const all = usePluginCustomEditors()
   const isolatedFrames = usePluginFramesIsolated()
-  const choices = useAppStoreKey('settings', (settings) => settings?.pluginFileOpenChoices)
   return useMemo(
-    () => resolveFileOpenWith(filePath, all, choices, isolatedFrames, readOnly),
-    [filePath, all, choices, isolatedFrames, readOnly]
+    () => resolveFileOpenWith(filePath, all, isolatedFrames, readOnly),
+    [filePath, all, isolatedFrames, readOnly]
   )
-}
-
-/** Remembers the pick for this format on this computer, and shows it in tabs already open on the file. */
-export async function rememberFileOpenChoice(
-  { filePath, editors }: Pick<FileOpenWith, 'filePath' | 'editors'>,
-  choice: string,
-  /** Where the file opens when that is a copy of `filePath`. */
-  openedPath = filePath
-): Promise<void> {
-  if (choice !== OPEN_WITH_DEFAULT_APP) {
-    const { setChoice } = useCustomEditorViewStore.getState()
-    for (const file of useAppStore.getState().openFiles) {
-      if (file.mode === 'edit' && file.filePath === openedPath) {
-        setChoice(file.id, choice)
-      }
-    }
-  }
-  const choices = currentChoices()
-  // With its plugins off, a format is known only by the choice it already has.
-  const held = editors.length === 0 ? chosenFileOpenFormat(filePath, choices ?? {}) : undefined
-  const format = held ?? fileOpenFormat(filePath, editors)
-  await appStoreActions.updateSettings({
-    pluginFileOpenChoices: withFileOpenChoice(choices, filePath, format, choice)
-  })
 }
