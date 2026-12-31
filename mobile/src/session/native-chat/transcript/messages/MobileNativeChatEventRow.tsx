@@ -1,14 +1,34 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Check, ChevronRight, Clock, MessageCircleQuestion, X } from '../../../../components/icons/app-icons'
-import { AgentWorkingSpinner, WORKING_BADGE_SIZE } from '../../../../agents/presentation/AgentWorkingSpinner'
-import { workerActivityBadgeLabel, type WorkerActivityBadge } from '../../../../../../src/shared/orchestration/workers/worker-activity-badge'
+import {
+  Check,
+  ChevronRight,
+  Clock,
+  MessageCircleQuestion,
+  X
+} from '../../../../components/icons/app-icons'
+import {
+  AgentWorkingSpinner,
+  WORKING_BADGE_SIZE
+} from '../../../../agents/presentation/AgentWorkingSpinner'
+import {
+  workerActivityBadgeLabel,
+  type WorkerActivityBadge
+} from '../../../../../../src/shared/orchestration/workers/worker-activity-badge'
 import { radii, spacing } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatEventSheet } from './MobileNativeChatEventSheet'
 import { useMobileNativeChatMessageTimeLabel } from './MobileNativeChatMessageTime'
-import { PREVIEW_MAX_SCALE, chatMetaType, chatRowType, TRANSCRIPT_GLYPH_SLOT, TRANSCRIPT_TEXT_INDENT, TRANSCRIPT_CHEVRON_SIZE, TURN_LINE_HEIGHT } from './mobile-native-chat-message-styles'
+import {
+  PREVIEW_MAX_SCALE,
+  chatMetaType,
+  chatRowType,
+  TRANSCRIPT_GLYPH_SLOT,
+  TRANSCRIPT_TEXT_INDENT,
+  TRANSCRIPT_CHEVRON_SIZE,
+  TURN_LINE_HEIGHT
+} from './mobile-native-chat-message-styles'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 
 /** A row's glyph, centred in the transcript's icon column. */

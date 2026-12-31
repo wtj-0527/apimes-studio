@@ -1,4 +1,4 @@
-package expo.modules.orcamobilewebshell
+package expo.modules.apimesmobilewebshell
 
 import android.app.Activity
 import android.graphics.PointF

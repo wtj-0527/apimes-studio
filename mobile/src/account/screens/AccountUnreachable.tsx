@@ -1,4 +1,4 @@
-import { WifiOff } from 'lucide-react-native'
+import { WifiOff } from '../../components/icons/app-icons'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 

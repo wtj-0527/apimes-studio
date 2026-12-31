@@ -7,7 +7,7 @@ import {
   type StyleProp,
   type ViewStyle
 } from 'react-native'
-import { ChevronDown, Monitor, Settings2 } from 'lucide-react-native'
+import { ChevronDown, Monitor, Settings2 } from '../../components/icons/app-icons'
 import { COMPOSER_CONTROL_SIZE } from '../../components/composer-input/composer-input-styles'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { feedback, radii, spacing, type } from '../../theme/mobile-theme'

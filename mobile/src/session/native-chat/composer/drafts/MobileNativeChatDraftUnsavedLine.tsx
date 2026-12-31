@@ -1,6 +1,6 @@
 import { memo, useEffect } from 'react'
 import { AccessibilityInfo, Text, View } from 'react-native'
-import { TriangleAlert } from 'lucide-react-native'
+import { TriangleAlert } from '../../../../components/icons/app-icons'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { hostOs } from '../../../../platform/host-os'
 import { spacing, type } from '../../../../theme/mobile-theme'

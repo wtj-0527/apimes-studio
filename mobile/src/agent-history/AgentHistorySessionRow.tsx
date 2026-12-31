@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react'
-import { MessageSquare } from 'lucide-react-native'
+import { MessageSquare } from '../components/icons/app-icons'
 import { ActivityIndicator, Pressable, Text, View, type TextStyle } from 'react-native'
 import type { Translate } from '../i18n/mobile-i18n'
 import { MobileForkMarkedName } from '../session/fork/MobileForkMarkedName'

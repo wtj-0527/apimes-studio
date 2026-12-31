@@ -2,13 +2,11 @@ import { createElement, type ComponentType } from 'react'
 import { act, create } from 'react-test-renderer'
 import { expect, it, vi } from 'vitest'
 
-// What a release does more than before phone sign-in, counted at the edges of the app: nothing.
+// What a page, where sign-in is off, does more than before phone sign-in, counted at its edges: nothing.
 const count = vi.hoisted(() => ({
   reads: 0,
   subscriptions: 0,
-  requests: 0,
-  homeward: 0,
-  redials: 0
+  requests: 0
 }))
 
 // The computers on the phone, how often they were read, and for which a page wants a connection.
@@ -31,6 +29,8 @@ vi.mock('../../transport/connection/use-all-host-clients', async () => {
 })
 vi.mock('../../i18n/use-mobile-translation', () => ({ useMobileTranslation: () => () => '' }))
 
+const host = vi.hoisted(() => ({ os: 'web' }))
+vi.mock('../../platform/host-os', () => ({ hostOs: () => host.os }))
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios', constants: {} },
   AppState: {
@@ -51,22 +51,9 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     multiGet: async () => ((count.reads += 1), [])
   }
 }))
-vi.mock('../screens/OpenAccountComputer', () => ({ OpenAccountComputer: () => 'opening' }))
 vi.mock('expo-router', () => ({
-  Redirect: ({ href }: { href: string }) => ((count.homeward += href === '/' ? 1 : 0), null),
   useIsFocused: () => ((count.subscriptions += 1), true),
-  useLocalSearchParams: () => ({ hostId: 'scanned', key: 'key' }),
   useRouter: () => ({})
-}))
-vi.mock('../../transport/connection/client-context', () => ({
-  // A computer paired by code that refuses the phone.
-  useRpcClientContext: () => ({
-    isPairingRejected: () => true,
-    getState: () => 'auth-failed',
-    getActivePath: () => 'lan',
-    subscribeHostState: () => ((count.subscriptions += 1), () => {}),
-    forceReconnect: async () => void (count.redials += 1)
-  })
 }))
 vi.mock('../../diagnostics/connection/connection-revival-signal', () => ({
   subscribeConnectionRevival: () => ((count.subscriptions += 1), () => {})
@@ -76,51 +63,41 @@ async function draw(component: ComponentType) {
   await act(async () => void create(createElement(component)))
 }
 
-async function load(release: boolean) {
+async function load(signIn: boolean) {
   vi.resetModules()
-  Object.assign(count, { reads: 0, subscriptions: 0, requests: 0, homeward: 0, redials: 0 })
+  host.os = signIn ? 'ios' : 'web'
+  Object.assign(count, { reads: 0, subscriptions: 0, requests: 0 })
   Object.assign(phone, { stored: [], lists: 0, asked: [] })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  vi.stubGlobal('__DEV__', !release)
-  // Even with addresses, a release has it off.
-  vi.stubEnv('EXPO_PUBLIC_ORCA_ACCOUNT_SERVICE', 'https://login.example.com')
-  vi.stubEnv('EXPO_PUBLIC_ORCA_COMPUTERS_SERVICE', 'https://computers.example.com')
+  vi.stubGlobal('__DEV__', true)
+  // Even with addresses, a page has it off.
+  vi.stubEnv('EXPO_PUBLIC_APIMES_ACCOUNT_SERVICE', 'https://login.example.com')
+  vi.stubEnv('EXPO_PUBLIC_APIMES_COMPUTERS_SERVICE', 'https://computers.example.com')
   vi.stubGlobal('fetch', async () => ((count.requests += 1), new Response(null, { status: 503 })))
   const { phoneAccount } = await import('../phone-account')
   const { phoneComputers } = await import('./phone-computers')
   const hooks = await import('./use-account-computers')
-  const { withRenewal } = await import('../screens/with-renewal')
-  const Host = () => null
   phoneAccount.start()
-  phoneComputers.start(async () => {})
+  phoneComputers.start(
+    async () => {},
+    async () => {}
+  )
   const stored: never[] = []
   await draw(() => {
-    expect(hooks.useHomeComputers(stored)).toBe(stored)
+    expect(hooks.useShown(stored)).toBe(stored)
     hooks.useAccountComputersRefresh(true, true)
     return null
   })
-  // A computer paired by code, on its own pages and on Home.
-  const scanned = { id: 'scanned', publicKeyB64: 'key' }
-  const { useHomeReconnect } = await import('../../home/use-home-computer-actions')
-  await draw(() => {
-    expect(hooks.useCanRemove(scanned)).toBe(true)
-    void useHomeReconnect([scanned])?.('scanned')
-    return null
-  })
   await phoneComputers.refresh()
-  await draw(withRenewal(Host))
-  await draw((await import('../../../app/open-computer')).default)
-  return { Host, withRenewal }
 }
 
-it('reads, asks and listens to nothing in a release, and has no page to open a computer', async () => {
-  const { Host, withRenewal } = await load(true)
-  expect(count).toEqual({ reads: 0, subscriptions: 0, requests: 0, homeward: 1, redials: 1 })
-  expect(withRenewal(Host)).toBe(Host)
+it('reads, asks and listens to nothing in a page', async () => {
+  await load(false)
+  expect(count).toEqual({ reads: 0, subscriptions: 0, requests: 0 })
 })
 
-it('reads the computers of a page once in a release, and leaves none out', async () => {
-  await load(true)
+it('reads the computers once in a page, and leaves none out', async () => {
+  await load(false)
   const { useRemotePushCapableHosts } =
     await import('../../notifications/push-registration/use-remote-push-capable-hosts')
   const { useTroubleshootDiagnostics } =
@@ -140,9 +117,8 @@ it('reads the computers of a page once in a release, and leaves none out', async
 })
 
 it('counts all of that where sign-in is on', async () => {
-  await load(false)
+  await load(true)
   expect(count.reads).toBeGreaterThan(0)
   expect(count.requests).toBeGreaterThan(0)
   expect(count.subscriptions).toBeGreaterThan(0)
-  expect(count.homeward).toBe(0)
 })

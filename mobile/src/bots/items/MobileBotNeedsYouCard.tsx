@@ -2,7 +2,7 @@
 // request shares one text edge, and what is answered here shows its whole lead.
 import type { ReactNode, RefObject } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
-import { ChevronRight } from 'lucide-react-native'
+import { ChevronRight } from '../../components/icons/app-icons'
 import { LIST_ROW_PADDING } from '../../components/list/ListGroup'
 import { triggerMediumImpact } from '../../platform/haptics/haptics'
 import { feedback, spacing, type } from '../../theme/mobile-theme'

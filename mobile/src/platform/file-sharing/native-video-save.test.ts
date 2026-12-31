@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -374,7 +375,9 @@ describe('what the page is told when a save ends mid-copy', () => {
       page.client = pair.client
       await pair.flush()
       act(() => {
-        renderer = create(createElement(Page))
+        renderer = create(
+          createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Page))
+        )
       })
       const told = sharers[0]!.saveVideo!({ worktreeId: 'wt-1', relativePath: 'a.mp4' }).then(
         () => 'saved',

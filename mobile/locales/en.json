@@ -3,7 +3,7 @@
     "NSCameraUsageDescription": "Allow APIMes Studio to use the camera for QR code scanning.",
     "NSLocalNetworkUsageDescription": "APIMes Studio connects to the desktop app on your LAN.",
     "NSMicrophoneUsageDescription": "Allow APIMes Studio to use your microphone for voice dictation, transcribed on this phone or on your paired computer.",
-    "NSPhotoLibraryAddUsageDescription": "Allow APIMes Studio to save images from your sessions to Photos.",
+    "NSPhotoLibraryAddUsageDescription": "Allow APIMes Studio to save images and videos to Photos.",
     "NSPhotoLibraryUsageDescription": "Allow APIMes Studio to attach photos from your library to a terminal session on your paired desktop."
   }
 }

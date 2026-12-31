@@ -2,9 +2,14 @@ import {
   appUpdateChecker,
   canCheckForAppUpdates,
   openAppUpdate,
+  updateChannel,
   useAppUpdateState
 } from '../app-update/app-update-runtime'
 import type { AppUpdateCheckOutcome } from '../app-update/app-update-checker'
+
+/** The store that updates this app by itself, if one does. */
+export const appStoreChannel: 'google-play' | 'testflight' | undefined =
+  updateChannel === 'google-play' || updateChannel === 'testflight' ? updateChannel : undefined
 
 export type AppUpdateFacts = {
   readonly canCheck: boolean

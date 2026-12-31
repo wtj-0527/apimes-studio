@@ -1,11 +1,18 @@
 import { useSyncExternalStore } from 'react'
 import { createNonSecureContextUuid as createUuidV4 } from '../../../../../../src/shared/identifiers/non-secure-context-uuid'
-import { readMobileNativeChatDraftInputs, updateMobileNativeChatDraftInputs } from '../drafts/mobile-native-chat-draft-inputs'
+import {
+  readMobileNativeChatDraftInputs,
+  updateMobileNativeChatDraftInputs
+} from '../drafts/mobile-native-chat-draft-inputs'
 import type { PendingNativeChatFile } from '../attachments/mobile-native-chat-file-attachment'
 import type { MobileNativeChatSendOrigin } from '../../transcript/sending/mobile-native-chat-pending-echo'
 import type { MobileNativeChatSendIntent } from './mobile-native-chat-send'
 import { saveMobileNativeChatDraft } from '../drafts/mobile-native-chat-draft-persistence'
-import type { MobileNativeChatInFlightSend, MobileNativeChatSavedFile, MobileNativeChatSavedImage } from '../drafts/mobile-native-chat-saved-drafts'
+import type {
+  MobileNativeChatInFlightSend,
+  MobileNativeChatSavedFile,
+  MobileNativeChatSavedImage
+} from '../drafts/mobile-native-chat-saved-drafts'
 import type { PendingNativeChatImage } from '../attachments/mobile-native-chat-image-attachment'
 import { createListenerSet } from '../../../../../../src/shared/collections/listener-set'
 

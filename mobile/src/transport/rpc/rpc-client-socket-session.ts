@@ -4,6 +4,7 @@ import { PAIRED_E2EE_HANDSHAKE_DEADLINE_MS } from '../../../../src/shared/remote
 import type { PairedE2EEFramingPolicy } from '../../../../src/shared/remote-runtime/e2ee/paired-e2ee-framing-policy'
 import { createDirectSocketFraming, type DirectSocketFraming } from './direct-socket-framing'
 import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key-auth-contract'
+import { isRecord } from '../../../../src/shared/validation/record'
 import { isRpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
 import { parseHostReply } from './host-reply-brand'
 import { AUTH_REJECTED } from './rpc-client-authentication-retry'
@@ -173,7 +174,9 @@ export class RpcClientSocketSession {
         authenticated: this.authenticated,
         lastInboundAt: this.lastInboundAt
       })
-      this.dialFailure = this.opened ? null : describeDialFailure(event)
+      this.dialFailure = this.opened
+        ? null
+        : describeDialFailure(isRecord(event) ? event : undefined)
       this.options.onClosed(this, this.classifyClose(closeCode))
     }
     this.socket.onerror = (event: unknown) => {

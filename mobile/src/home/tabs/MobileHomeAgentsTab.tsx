@@ -1,6 +1,7 @@
 import { CheckCheck, Ellipsis, SquareTerminal, Trash2 } from '../../components/icons/app-icons'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
-import { RefreshControl, View, type HostInstance } from 'react-native'
+import { View, type HostInstance } from 'react-native'
+import { RefreshControl } from '../../components/list/RefreshControl'
 import {
   agentListRowsIn,
   buildAgentList,
@@ -26,10 +27,6 @@ import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useResponsiveLayout } from '../../layout/responsive-layout'
 import { recomputeOn } from '../../hooks/recompute-on'
-import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
-import { useHomeWorkspaceView } from '../workspaces/use-home-workspace-view'
-import { MobileHomeWorkspaces } from '../workspaces/MobileHomeWorkspaces'
-import type { HomeSessionsSegment } from './use-home-sessions-segment'
 import { useSerializedStoredState } from '../../storage/use-serialized-stored-state'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -42,16 +39,18 @@ import {
 import type { MobileHomeData } from '../use-mobile-home-data'
 import { MobileHomeAgentsBottomBar } from './MobileHomeAgentsBottomBar'
 import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
-import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 import {
   MobileHomeTabHeader,
-  MobileHomeTabTitle,
-  useMobileHomeTabTitle
+  useMobileHomeTabTitle,
+  MobileHomeTabTitle
 } from './MobileHomeTabHeader'
+import { useHomeTabSearch } from './use-home-tab-search'
+import { useWhileActive } from './use-while-active'
+import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 
 const NO_GROUPS: ReadonlySet<string> = new Set()
 
-/** The Sessions tab: every agent's session, or every workspace, on every paired computer. */
+/** The Agents tab: every agent's session on every paired computer. */
 export function MobileHomeAgentsTab(props: {
   data: MobileHomeData
   handlers: AgentListRowHandlers
@@ -61,8 +60,6 @@ export function MobileHomeAgentsTab(props: {
   onBarHeightChange: (height: number) => void
   /** Absent while no computer is connected to start one on. */
   onNewWorkspace?: () => void
-  segment: HomeSessionsSegment
-  onSegmentChange: (segment: HomeSessionsSegment) => void
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -78,26 +75,11 @@ export function MobileHomeAgentsTab(props: {
   const { refresh } = stored
   useEffect(() => refresh(), [refresh])
   const view = stored.value
-  const workspaceView = useHomeWorkspaceView()
-  const { segment } = props
-  const [query, setQuery] = useState('')
+  const { query, filterQuery, onQueryChange } = useHomeTabSearch()
   const [menuOpen, setMenuOpen] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
   const [refreshes, setRefreshes] = useState(0)
-  const [settledQuery, setSettledQuery] = useState('')
-  useEffect(() => {
-    const timer = setTimeout(() => setSettledQuery(query), 150)
-    return () => clearTimeout(timer)
-  }, [query])
-  // Clearing the field restores the list at once; only typing waits.
-  const filterQuery = query.trim() ? settledQuery : ''
-  const onQueryChange = (next: string) => {
-    setQuery(next)
-    if (!next.trim()) {
-      setSettledQuery('')
-    }
-  }
   const moreRef = useRef<HostInstance>(null)
   const { onBarHeightChange } = props
   const onBarHeight = useCallback(
@@ -107,18 +89,20 @@ export function MobileHomeAgentsTab(props: {
     },
     [onBarHeightChange]
   )
-  const sessionQuery = segment === 'sessions' ? filterQuery : ''
   const hostFilter = useHomeScopeHostId()
   const activeAgentList = useWhileActive(data.agentList, props.active)
   const list = useMemo(
-    () => buildAgentList(activeAgentList, { view, hostFilter, query: sessionQuery }),
-    [activeAgentList, view, hostFilter, sessionQuery]
+    () => buildAgentList(activeAgentList, { view, hostFilter, query: filterQuery }),
+    [activeAgentList, view, hostFilter, filterQuery]
   )
-  const nameDesktops = hosts.length > 1 && hostFilter === null
   // Bulk actions reach every row the list holds, never only the shown slice.
   const listed = useMemo(() => agentListRowsIn(list.sections), [list.sections])
   const unreadRows = useMemo(() => listed.filter((row) => row.unread === true), [listed])
-  const clearableRows = useMemo(() => listed.filter((row) => row.clearable), [listed])
+  // A read coordinator can be visible solely to group its unread workers.
+  const clearableRows = useMemo(
+    () => (view.unreadOnly ? unreadRows : listed).filter((row) => row.clearable),
+    [listed, unreadRows, view.unreadOnly]
+  )
   const clearFinished = () => props.handlers.onClear(clearableRows)
   // The Done heading's Clear reaches Done and Idle; a failed agent under Failed stays.
   const doneClearable = useMemo(
@@ -196,7 +180,7 @@ export function MobileHomeAgentsTab(props: {
   const pullToRefresh = () => {
     setRefreshing(true)
     setRefreshes((count) => count + 1)
-    void data.refreshAgents().finally(() => setRefreshing(false))
+    void data.refreshAgents(hostFilter).finally(() => setRefreshing(false))
   }
   const setView = (next: typeof view) => {
     stored.setValue(next)
@@ -234,44 +218,40 @@ export function MobileHomeAgentsTab(props: {
     if (trimmed) {
       return (
         <AgentsEmpty
-          title={t('homeSessions.noMatches', 'No sessions match “{{query}}”', { query: trimmed })}
+          title={t('homeSessions.noMatches', 'No threads match “{{query}}”', { query: trimmed })}
         />
       )
     }
     if (hosts.length === 0) {
       return (
         <AgentsEmpty
-          title={t('homeSessions.emptyTitle', 'No sessions yet')}
-          message={t('homeSessions.pairComputer', 'Pair a computer to see its sessions here.')}
+          title={t('homeSessions.emptyTitle', 'No threads yet')}
+          message={t('homeSessions.pairComputer', 'Pair a computer to see its threads here.')}
         />
       )
     }
     // "No agents running" is only true of a computer that answered.
     if (!list.anyLive) {
       return awaitingDesktop ? (
-        <MobileStateView loading title={t('homeSessions.loading', 'Loading sessions…')} />
+        <MobileStateView loading title={t('homeSessions.loading', 'Loading threads…')} />
       ) : (
         <AgentsEmpty
           title={t('agents.list.noComputerTitle', 'No computer connected')}
           message={t(
             'homeSessions.noComputerBody',
-            'Sessions show up here once a computer connects.'
+            'Threads show up here once a computer connects.'
           )}
         />
       )
     }
     return (
       <AgentsEmpty
-        title={t('homeSessions.emptyTitle', 'No sessions yet')}
-        message={t('homeSessions.emptyBody', 'Start an agent and its session shows up here.')}
+        title={t('homeSessions.emptyTitle', 'No threads yet')}
+        message={t('homeSessions.emptyBody', 'Start an agent and its thread shows up here.')}
       />
     )
   }
 
-  const segments = [
-    { value: 'sessions' as const, label: t('home.tabs.sessions', 'Sessions') },
-    { value: 'workspaces' as const, label: t('homeSessions.segments.workspaces', 'Workspaces') }
-  ]
   const listContentStyle = [
     { paddingBottom: barHeight + spacing.sm },
     isWideLayout && {
@@ -296,60 +276,30 @@ export function MobileHomeAgentsTab(props: {
       <MobileHomeTabHeader
         tabTitle={tabTitle}
         trailing={
-          segment === 'sessions' ? (
-            <NavBarButton
-              ref={moreRef}
-              icon={Ellipsis}
-              accessibilityLabel={t('agents.options.more', 'More')}
-              active={menuOpen}
-              onPress={() => setMenuOpen(true)}
-            />
-          ) : null
+          <NavBarButton
+            ref={moreRef}
+            icon={Ellipsis}
+            accessibilityLabel={t('agents.options.more', 'More')}
+            active={menuOpen}
+            onPress={() => setMenuOpen(true)}
+          />
         }
       />
       <MobileHomeTabTitle />
-      <View style={styles.segments}>
-        <MobileSegmentedControl
-          segments={segments}
-          selected={segment}
-          onSelect={props.onSegmentChange}
-          fill
-          tabs
-          testIDPrefix="sessions-segment-"
-        />
-      </View>
-      {segment === 'workspaces' && !workspaceView.ready ? (
-        <MobileStateView loading title={t('homeWorkspaces.loading', 'Loading workspaces…')} />
-      ) : segment === 'workspaces' ? (
-        <MobileHomeWorkspaces
-          data={data}
-          active={props.active}
-          query={query}
-          search={filterQuery}
-          onQueryChange={onQueryChange}
-          workspaceView={workspaceView}
-          tabTitle={tabTitle}
-          refreshControl={refreshControl}
-          contentContainerStyle={listContentStyle}
-          onCoveredHeightChange={onBarHeight}
-          onNewWorkspace={props.onNewWorkspace}
-        />
-      ) : (
-        <MobileAgentSectionList
-          window={listWindow}
-          groupBy={view.groupBy}
-          hosts={hosts}
-          nameDesktop={nameDesktops}
-          handlers={props.handlers}
-          actions={sectionActions}
-          onClearDone={clearDone}
-          tabTitle={tabTitle}
-          empty={data.hostCatalogLoaded ? <View style={styles.content}>{emptyState()}</View> : null}
-          contentContainerStyle={listContentStyle}
-          refreshControl={refreshControl}
-        />
-      )}
-      {props.active && segment === 'sessions' ? (
+      <MobileAgentSectionList
+        window={listWindow}
+        groupBy={view.groupBy}
+        hosts={hosts}
+        nameDesktop={list.nameDesktop}
+        handlers={props.handlers}
+        actions={sectionActions}
+        onClearDone={clearDone}
+        tabTitle={tabTitle}
+        empty={data.hostCatalogLoaded ? <View style={styles.content}>{emptyState()}</View> : null}
+        contentContainerStyle={listContentStyle}
+        refreshControl={refreshControl}
+      />
+      {props.active ? (
         <MobileHomeAgentsBottomBar
           query={query}
           onQueryChange={onQueryChange}
@@ -370,20 +320,10 @@ export function MobileHomeAgentsTab(props: {
   )
 }
 
-/** `value` while `active`; hidden, the last shown one, so a hidden tab's list stays idle. */
-function useWhileActive<T>(value: T, active: boolean): T {
-  const [kept, setKept] = useState(value)
-  if (active && kept !== value) {
-    setKept(value)
-  }
-  return active ? value : kept
-}
-
 function AgentsEmpty(props: { title: string; message?: string }) {
   return <MobileHomeTabEmpty icon={SquareTerminal} {...props} />
 }
 
 const stylesSheet = themedStyleSheet(() => ({
-  content: { paddingHorizontal: spacing.lg },
-  segments: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }
+  content: { paddingHorizontal: spacing.lg }
 }))

@@ -16,7 +16,6 @@ import { shellScreenRoute } from '../../../src/mobile-web-shell/routing/shell-sc
 import { PageRouteUnavailableScreen } from '../../../src/mobile-web-shell/presentation/PageRouteUnavailableScreen'
 import { useBotLinkNotice } from '../../../src/bots/links/use-bot-link-notice'
 import { useHostDocumentOpenTarget } from '../../../src/mobile-web-shell/routing/use-host-document-open-target'
-import { withRenewal } from '../../../src/account/screens/with-renewal'
 import { useMobileTranslation } from '../../../src/i18n/use-mobile-translation'
 import { HostUpdateBanner } from '../../../src/host-screen/identity/updates/HostUpdateBanner'
 import { useHostUpdateNotice } from '../../../src/host-screen/identity/updates/use-host-orca-update'
@@ -101,4 +100,4 @@ function HostListSentTray() {
 }
 
 // Wide: the session owns the whole host area when the page declares `canOwnHostArea`.
-export default withRenewal(HostListScreen)
+export default HostListScreen

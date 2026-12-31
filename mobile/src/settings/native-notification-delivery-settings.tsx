@@ -1,8 +1,11 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppReturn } from '../navigation/use-app-return'
 import { useAppScreenFocus } from '../navigation/use-app-screen-focus'
 import { NotificationDeliverySection } from '../notifications/delivery-policy/NotificationDeliverySection'
-import { DEFAULT_NOTIFICATION_DELIVERY, type NotificationDeliveryPreferences } from '../notifications/delivery-policy/notification-delivery-preferences'
+import {
+  DEFAULT_NOTIFICATION_DELIVERY,
+  type NotificationDeliveryPreferences
+} from '../notifications/delivery-policy/notification-delivery-preferences'
 import { readNotificationDelivery, saveNotificationDelivery } from './notification-delivery-store'
 import { useRemotePushCapableHosts } from '../notifications/push-registration/use-remote-push-capable-hosts'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'

@@ -1,6 +1,13 @@
 import { replaceEqualDeep, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useNavigation } from 'expo-router'
-import { Activity, Edit3, Plus, PowerOff, RefreshCw, Trash2 } from 'lucide-react-native'
+import {
+  Activity,
+  Edit3,
+  Plus,
+  PowerOff,
+  RefreshCw,
+  Trash2
+} from '../../components/icons/app-icons'
 import { useCallback, useRef, useState } from 'react'
 import { ActivityIndicator, Alert } from 'react-native'
 import {
@@ -10,31 +17,32 @@ import {
   useShown
 } from '../../account/computers/use-account-computers'
 import { StatusDot } from '../../components/feedback/StatusDot'
+import { connectedRouteLabel } from '../../components/host-connection/route-status-label'
 import { LIST_LEADING_INSET, ListRow } from '../../components/list/ListGroup'
 import { ConfirmModal } from '../../components/sheets/ConfirmModal'
 import { MachineGlyph } from '../../home/MobileHomeDesktopRow'
-import { sortHostsByLastConnected } from '../../host-catalog/host-catalog-selection'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { removeHostAndCloseClient } from '../../host-catalog/host-removal-lifecycle'
 import { loadHostCatalog, peekHostCatalog, rereadHostCatalog } from '../../host-catalog/host-store'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { useRouteHandoff } from '../../navigation/route-handoff'
 import { useAppScreenFocus } from '../../navigation/use-app-screen-focus'
-import { renewComputer } from '../../account/computers/renew-computer'
+import { repairComputer } from '../../account/computers/repair-computer'
 import { useHoldScreen } from '../../navigation/use-hold-screen'
 import { useOpenMobileHostEdit } from '../../host-screen/identity/use-open-mobile-host-edit'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { SettingsEmptyRow, SettingsScreen, SettingsSection } from '../settings-screen-frame'
+import { useSettingsHostOrder } from '../use-settings-host-order'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useRpcClientContext } from '../../transport/connection/client-context'
 import {
   classifyConnection,
+  isPairingGone,
+  needsPairingLabel,
   verdictLabelBesideName,
   type ConnectionVerdict
 } from '../../transport/connection/connection-health'
 import { useFollowedComputers } from '../../transport/connection/use-followed-computers'
-import { mobileConnectionPathLabel } from '../../transport/connection/mobile-connection-path-label'
-import { hostEndpointLabel } from '../../transport/hosts/host-endpoint-label'
 
 function useHostStatus(host: HostCatalogEntry) {
   const t = useMobileTranslation()
@@ -67,7 +75,7 @@ function useHostStatus(host: HostCatalogEntry) {
   )
   const verdict: ConnectionVerdict =
     host.credentialStatus === 'missing'
-      ? { kind: 'auth-failed', label: t('components.hostCard.pairingInvalid', 'Pairing invalid') }
+      ? { kind: 'auth-failed', label: needsPairingLabel(t) }
       : host.credentialStatus === 'temporarily-unavailable'
         ? {
             kind: 'warning',
@@ -76,7 +84,7 @@ function useHostStatus(host: HostCatalogEntry) {
               'Pairing temporarily unavailable'
             )
           }
-        : classifyConnection({ ...connection, endpoint: host.endpoint, hostName: display.title }, t)
+        : classifyConnection({ ...connection, endpoint: host.endpoint }, t)
   const label = verdictLabelBesideName(verdict, t)
   return {
     display,
@@ -84,7 +92,7 @@ function useHostStatus(host: HostCatalogEntry) {
     verdict,
     status:
       host.profile && connection.state === 'connected'
-        ? [label, mobileConnectionPathLabel(connection.path, t)].join(' · ')
+        ? connectedRouteLabel(connection.path, t, label)
         : label
   }
 }
@@ -166,7 +174,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
     >
       <SettingsSection first footer={'detail' in verdict ? verdict.detail : undefined}>
         <ListRow
-          title={display.machineLine ?? display.descriptorLine ?? hostEndpointLabel(host, t)}
+          title={display.machineLine ?? display.descriptorLine ?? display.title}
           wrapTitle
           subtitle={status}
           subtitleIcon={<StatusDot state={state} verdict={verdict} />}
@@ -184,16 +192,12 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
       <SettingsSection separatorInset={LIST_LEADING_INSET}>
         {host.credentialStatus === 'temporarily-unavailable' ? (
           <ListRow title={t('common.retry', 'Retry')} accent disabled={removing} onPress={retry} />
-        ) : verdict.kind === 'auth-failed' ? (
+        ) : isPairingGone(verdict) ? (
           <ListRow
             title={t('components.desktopLinkPairing.repair', 'Pair again')}
             accent
             disabled={removing}
-            onPress={() =>
-              host.openedBy || host.openedByAccount
-                ? renewComputer(router, host)
-                : router.push('/pair-scan')
-            }
+            onPress={() => repairComputer(router, clients, id)}
           />
         ) : (
           <ListRow
@@ -281,6 +285,7 @@ export default function HostSettingsScreen() {
   useFollowedComputers(id ? [id] : (catalog ?? []).map((item) => item.id))
   const retry = (): void => void refresh(rereadHostCatalog)
   const host = catalog?.find((item) => item.id === id)
+  const displayHosts = useSettingsHostOrder(host ? null : catalog)
   if (host) {
     return <HostDetails key={host.id} host={host} retry={retry} />
   }
@@ -307,7 +312,7 @@ export default function HostSettingsScreen() {
             {t('host.edit.computerRemoved', 'This computer was removed.')}
           </SettingsEmptyRow>
         ) : catalog.length ? (
-          sortHostsByLastConnected(catalog).map((item) => <HostRow key={item.id} host={item} />)
+          displayHosts.map((item) => <HostRow key={item.id} host={item} />)
         ) : (
           <SettingsEmptyRow>
             {t('app.terminalSettings.noComputers', 'No computers paired yet.')}

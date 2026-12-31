@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Platform, Pressable, Text, View, type ViewStyle } from 'react-native'
-import { Check, ChevronUp, TriangleAlert, X } from 'lucide-react-native'
+import { Check, ChevronUp, TriangleAlert, X } from '../../components/icons/app-icons'
 import { KeyedBottomDrawer } from '../../components/bottom-drawer/keyed-bottom-drawer'
 import { useBottomDrawerFollowUp } from '../../components/bottom-drawer/use-bottom-drawer-follow-up'
 import { LIST_LEADING_INSET, ListGroup, ListRow } from '../../components/list/ListGroup'
@@ -21,7 +21,6 @@ import { MobileNativeChatControlSwap } from '../../session/native-chat/input/mob
 import { feedback, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { useUiTheme } from '../../ui/theme/ui-theme'
 import { dismissSentWorkspace, type SentWorkspace } from './sent-workspaces'
 
 const { toastIn, toastOut } = MOTION_ROLES
@@ -250,7 +249,6 @@ export function SentWorkspacePill({
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const { elevation } = useUiTheme()
   const { kind, label, spoken } = pillWords(t, sent)
   // One that is simply ready opens from here; a warning is read in the sheet first.
   const [only] = sent
@@ -283,7 +281,7 @@ export function SentWorkspacePill({
       ref={motion.ref}
       pointerEvents={leaving ? 'none' : 'auto'}
       accessibilityLiveRegion={quiet ? 'none' : 'polite'}
-      style={[styles.pill, elevation.menu, motion.style]}
+      style={[styles.pill, motion.style]}
     >
       <Pressable
         onPress={() => (direct ? onOpen(direct) : onExpand())}
@@ -388,7 +386,14 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.sheetGroup,
-    borderRadius: radii.pill
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4
   },
   // A finger's height without a taller pill: the page ignores hitSlop, so it is real height.
   pillMain: {

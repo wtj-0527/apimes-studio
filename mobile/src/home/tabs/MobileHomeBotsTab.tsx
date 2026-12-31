@@ -44,14 +44,16 @@ import {
   useMobileHomeTabTitle
 } from './MobileHomeTabHeader'
 import { useScopedRows } from '../scope/HomeComputerChrome'
-import { FeedSkeletonRows } from './MobileHomeFeedTab'
+import { BotOpeningToast } from '../bots/BotOpeningToast'
+import { BotsListSkeleton } from './BotsListSkeleton'
+import { useOrderHold } from './use-list-order-hold'
+import { useWhileActive } from './use-while-active'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-
-const LOADING_ROWS = Array.from({ length: 7 }, () => 64)
 
 /** Every bot on every paired computer and the servers they relay, needs-you first. */
 export function MobileHomeBotsTab(props: {
   data: MobileHomeData
+  onCancelOpening: (() => void) | null
   bottomInset: number
   /** The tab is showing; a hidden tab keeps its list but drops its bar. */
   active: boolean
@@ -60,8 +62,9 @@ export function MobileHomeBotsTab(props: {
   onPairDesktop: () => void
   onReconnect: ForceReconnect
   onOpenFeed: () => void
-  /** Absent when no connected computer takes a new bot. */
-  onNewBot?: () => void
+  /** A connected computer takes a new bot. */
+  canCreateBot: boolean
+  onNewBot: () => void
   onOpenBot: (row: HomeBotRow, paneKey?: string) => void
 }) {
   const colors = useMobileColors()
@@ -100,13 +103,19 @@ export function MobileHomeBotsTab(props: {
   const hostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
   const requests = useSharedAgentRequests(hostIds)
   const listed = requests.length > 0
-  const canCreate = props.onNewBot !== undefined
-  const notice = useMemo(
-    () => homeBotsNotice(data.bots, t, listed, canCreate),
-    [data.bots, t, listed, canCreate]
+  const bots = data.botsList
+  // + keeps its place while the last list stands in; its sheet reads the live computers.
+  const canCreate = useWhileActive(props.canCreateBot, bots === data.bots)
+  const notice = useBotsTabNotice(data, query, listed, canCreate)
+  const orderHold = useOrderHold(
+    props.active &&
+      data.hostCatalogLoaded &&
+      data.hostCatalogAuthoritative &&
+      notice.kind === 'lines',
+    tabTitle.scrollProps.onScroll
   )
   const newActions: ActionSheetAction[] = [
-    ...(props.onNewBot
+    ...(canCreate
       ? [
           {
             id: 'new-bot',
@@ -161,40 +170,29 @@ export function MobileHomeBotsTab(props: {
     </>
   )
   const pageTitle = <MobileHomeTabTitle />
-  const rows = useScopedRows(data.bots.rows)
+  const rows = useScopedRows(bots.rows)
   const listedRows = useWhileActive(rows, props.active)
-  const folderSource = useWhileActive(data.bots.folderSource, props.active)
+  const folderSource = useWhileActive(bots.folderSource, props.active)
   const folders = useMemo(() => homeBotFolders(folderSource), [folderSource])
   const shown = useMemo(
     () => filterHomeBotRows(listedRows, query, filter, folders),
     [listedRows, query, filter, folders]
   )
-  const searchable = props.active && rows.length > 0
+  const waitingForBots = notice.kind === 'waiting'
+  const searchable = props.active && data.hostCatalogLoaded && (rows.length > 0 || waitingForBots)
   // Without its bar (no bots, or another tab), the tab covers nothing above the tab bar.
   useEffect(() => {
     if (!searchable) {
       onBarHeight(0)
     }
   }, [searchable, onBarHeight])
-  if (!data.hostCatalogLoaded || notice.kind === 'waiting') {
-    return (
-      <>
-        {header}
-        {pageTitle}
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('home.bots.loading', 'Loading bots…')}
-          style={styles.loading}
-        >
-          <FeedSkeletonRows kind="bots" heights={LOADING_ROWS} card plain revealed pulse={false} />
-        </View>
-      </>
-    )
-  }
+  const waiting = props.onCancelOpening && (
+    <BotOpeningToast onCancel={props.onCancelOpening} bottomInset={barHeight} />
+  )
   if (
-    !data.hostCatalogAuthoritative ||
-    (notice.kind === 'unavailable' && data.hostCatalog.length > 0)
+    notice.kind !== 'waiting' &&
+    (!data.hostCatalogAuthoritative ||
+      (notice.kind === 'unavailable' && data.hostCatalog.length > 0))
   ) {
     return (
       <>
@@ -207,6 +205,7 @@ export function MobileHomeBotsTab(props: {
           action={{ label: t('home.bots.openFeed', 'Open Feed'), onPress: props.onOpenFeed }}
           bottomInset={props.bottomInset}
         />
+        {waiting}
       </>
     )
   }
@@ -219,6 +218,7 @@ export function MobileHomeBotsTab(props: {
           <HomeBotsReadFailure failures={notice.failures} bottomInset={props.bottomInset} />
         </ScrollAnimated.ScrollView>
         {chrome}
+        {waiting}
       </>
     )
   }
@@ -260,13 +260,14 @@ export function MobileHomeBotsTab(props: {
                     label: t('home.computers.pairComputer', 'Pair a computer'),
                     onPress: props.onPairDesktop
                   }
-                : props.onNewBot
+                : canCreate
                   ? { label: t('bots.section.newBot', 'New bot'), onPress: props.onNewBot }
                   : null
             }
             bottomInset={props.bottomInset}
           />
         </ScrollAnimated.ScrollView>
+        {waiting}
       </>
     )
   }
@@ -286,6 +287,7 @@ export function MobileHomeBotsTab(props: {
           onReconnect={reconnect ? () => void reconnect(host) : null}
           bottomInset={props.bottomInset}
         />
+        {waiting}
       </>
     )
   }
@@ -302,8 +304,16 @@ export function MobileHomeBotsTab(props: {
     <>
       {header}
       {pageTitle}
-      {notice.kind === 'empty' ? (
-        <MobileHomeTabEmpty icon={Bot} title={notice.title} message={notice.message} />
+      {notice.kind === 'waiting' ? (
+        <BotsListSkeleton />
+      ) : notice.kind === 'empty' ? (
+        <ScrollAnimated.ScrollView
+          key="bots-off"
+          {...tabTitle.scrollProps}
+          contentContainerStyle={listStyle}
+        >
+          <MobileHomeTabEmpty icon={Bot} title={notice.title} message={notice.message} />
+        </ScrollAnimated.ScrollView>
       ) : notice.kind === 'update' && notice.entries.length === 1 && notice.entries[0] ? (
         <HostUpdateNotice
           variant="screen"
@@ -320,6 +330,7 @@ export function MobileHomeBotsTab(props: {
       ) : (
         <ScrollAnimated.ScrollView
           {...tabTitle.scrollProps}
+          {...orderHold.scrollProps}
           contentContainerStyle={listStyle}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -348,6 +359,7 @@ export function MobileHomeBotsTab(props: {
               folders={folders}
               query={query}
               narrowed={narrowed}
+              holdOrder={orderHold.holding}
               onOpen={props.onOpenBot}
             />
             {narrowed ? null : (
@@ -371,17 +383,28 @@ export function MobileHomeBotsTab(props: {
         />
       ) : null}
       {chrome}
+      {waiting}
     </>
   )
 }
 
-/** `value` while `active`; hidden, the last shown one, so a hidden tab's search and grouping stay idle. */
-function useWhileActive<T>(value: T, active: boolean): T {
-  const [kept, setKept] = useState(value)
-  if (active && kept !== value) {
-    setKept(value)
-  }
-  return active ? value : kept
+/** What the tab says beside its rows, once the list is ready. */
+function useBotsTabNotice(
+  data: MobileHomeData,
+  query: string,
+  requests: boolean,
+  canCreate: boolean
+) {
+  const t = useMobileTranslation()
+  const bots = data.botsList
+  // A search over kept names needn't wait for the computers.
+  const loading =
+    !data.hostCatalogLoaded ||
+    (!data.botsListReady && (bots.rows.length === 0 || query.trim() === ''))
+  return useMemo(
+    () => (loading ? { kind: 'waiting' as const } : homeBotsNotice(bots, t, requests, canCreate)),
+    [loading, bots, t, requests, canCreate]
+  )
 }
 
 /** The paired computer, with its Update; a server is named and its computer updates it. */
@@ -411,6 +434,5 @@ function HomeBotsUpdateRows(props: { entries: readonly HomeBotsUnavailable[] }) 
 const stylesSheet = themedStyleSheet(() => ({
   // Grouped like the Feed's Bots section: inset groups on the grey page.
   content: { paddingHorizontal: layout.screenInset },
-  loading: { paddingHorizontal: layout.screenInset, paddingTop: spacing.sm },
   empty: { flexGrow: 1 }
 }))

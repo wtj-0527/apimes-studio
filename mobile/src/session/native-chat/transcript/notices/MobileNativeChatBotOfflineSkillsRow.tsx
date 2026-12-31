@@ -1,4 +1,4 @@
-import { Info } from 'lucide-react-native'
+import { Info } from '../../../../components/icons/app-icons'
 import {
   botOfflineSkillsLines,
   type BotOfflineSkillsNotice

@@ -3,7 +3,7 @@ import type {
   SourcePage
 } from '../source-selection/mobile-smart-source-modes'
 import type { useLauncherAttachments } from './use-launcher-attachments'
-import { FolderPlus, MessageSquare, Plus, Search } from 'lucide-react-native'
+import { FolderPlus, MessageSquare, Plus, Search } from '../../components/icons/app-icons'
 import type { Dispatch, SetStateAction } from 'react'
 import {
   LOCAL_EXECUTION_HOST_ID,

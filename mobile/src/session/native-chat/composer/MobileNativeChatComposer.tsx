@@ -1,6 +1,9 @@
 import { MobileSlackMirrorItem } from '../slack-mirror/MobileSlackMirrorItem'
 import { getNativeChatAgentProfile } from '../../../../../src/shared/native-chat/input/commands/native-chat-agent-profiles'
-import { recordMobileNativeChatSkillPick, useMobileNativeChatComposerDraftUnsaved } from './drafts/mobile-native-chat-draft-store'
+import {
+  recordMobileNativeChatSkillPick,
+  useMobileNativeChatComposerDraftUnsaved
+} from './drafts/mobile-native-chat-draft-store'
 import { MobileNativeChatDraftUnsavedLine } from './drafts/MobileNativeChatDraftUnsavedLine'
 import { useMobileNativeChatComposerDictation } from './dictation/use-mobile-native-chat-composer-dictation'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
@@ -26,11 +29,17 @@ import { MobileNativeChatComposerSendSlot } from './delivery/MobileNativeChatCom
 import { useMobileNativeChatComposerSend } from './delivery/use-mobile-native-chat-composer-send'
 import { useMobileNativeChatHiddenCharacters } from './hidden-characters/use-mobile-native-chat-hidden-characters'
 import { MobileNativeChatEditActions } from './field/MobileNativeChatEditActions'
-import { MobileNativeChatContextLimitLine, mobileNativeChatContextNearLimit } from './commands/MobileNativeChatContextUsage'
+import {
+  MobileNativeChatContextLimitLine,
+  mobileNativeChatContextNearLimit
+} from './commands/MobileNativeChatContextUsage'
 import { mobileNativeChatComposerModes } from './commands/mobile-native-chat-composer-modes'
 import type { MobileNativeChatSendIntent } from './delivery/mobile-native-chat-send'
 import { MobileNativeChatComposerMic } from './dictation/MobileNativeChatComposerMic'
-import { MobileNativeChatDictationLeading, useMobileNativeChatDictationFailed } from './dictation/MobileNativeChatDictationLeading'
+import {
+  MobileNativeChatDictationLeading,
+  useMobileNativeChatDictationFailed
+} from './dictation/MobileNativeChatDictationLeading'
 import { useMobileNativeChatComposerCollapse } from './field/use-mobile-native-chat-composer-collapse'
 import { useMobileNativeChatSteerChordPreview } from './field/use-mobile-native-chat-steer-chord-preview'
 import { useMobileNativeChatComposerGoalMode } from './commands/use-mobile-native-chat-composer-goal-mode'

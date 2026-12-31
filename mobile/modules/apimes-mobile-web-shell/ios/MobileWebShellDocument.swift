@@ -447,7 +447,7 @@ final class MobileWebShellDocument: NSObject, WKNavigationDelegate, WKUIDelegate
 
   /// The page scrolls its own content; one built before it could has no such function.
   func statusBarTapped() {
-    webView.evaluateJavaScript("if(typeof globalThis.__orcaStatusBarTap==='function'){globalThis.__orcaStatusBarTap()}")
+    webView.evaluateJavaScript("if(typeof globalThis.__apimesStatusBarTap==='function'){globalThis.__apimesStatusBarTap()}")
   }
 
   /// A frame from the shell itself, to the frame that spoke; `ran` says whether a page handler took it.

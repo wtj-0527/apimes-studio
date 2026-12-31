@@ -13,6 +13,9 @@ export const ComputerKeys = lazyZodSchema(() =>
 )
 export type ComputerKeys = z.infer<typeof ComputerKeys>
 
+/** APIMes fork layer: its sign-in service has no such check yet, so every listed computer counts. */
+export const COMPUTERS_UNCHECKED: ComputerKeys = { keys: [], olderComputers: false, check: 'off' }
+
 export function isConfirmed(known: ComputerKeys | null, publicKey: string): boolean {
   return known !== null && (known.check === 'off' || known.keys.includes(publicKey))
 }

@@ -18,7 +18,8 @@ const NO_TURN_KEYS: readonly undefined[] = []
 export function useMobileNativeChatOrderedRows(
   messages: readonly NativeChatMessage[],
   enabled: boolean,
-  turnJournal: NativeChatTurnJournal | null
+  turnJournal: NativeChatTurnJournal | null,
+  isWorking: boolean
 ) {
   const [hold, setHold] = useState<NativeChatActionCardHold | null>(null)
   const drawn = useMemo(() => {
@@ -34,7 +35,7 @@ export function useMobileNativeChatOrderedRows(
     noteMobileNativeChatSetupRowsSubset(ordered, messages)
     return {
       ordered,
-      rows: foldBotTurnNotes(ordered, turnKeys),
+      rows: foldBotTurnNotes(ordered, turnKeys, isWorking ? membership?.liveTurnKey : undefined),
       turnKeys,
       cardKeys: membership?.cardKeys
         ? nativeChatRowsInDrawOrder(membership.cardKeys, membership.drawOrder)
@@ -43,7 +44,7 @@ export function useMobileNativeChatOrderedRows(
       partialTurnKey: membership?.partialTurnKey,
       unresolvedRowIds: membership?.unresolvedRowIds
     }
-  }, [enabled, hold, messages, turnJournal])
+  }, [enabled, hold, isWorking, messages, turnJournal])
   const { ordered, cardKeys, liveTurnKey } = drawn
   /** Keeps a pressed card of the live turn in place while the reply goes on. */
   const holdActionCard = useCallback(

@@ -1,17 +1,35 @@
 import { fetchMobileWebBundle } from '../../transport/web-bundle/mobile-web-bundle-fetch'
 import { mobileWebBundleStreamBytes } from '../../transport/web-bundle/mobile-web-bundle-window-reader'
 import { mobileWebBundleManifestRead } from '../../transport/web-bundle/mobile-web-bundle-operations'
-import { type MobileWebBundleManifestReply, pageOpeningAssets, type MobileWebBundleAssetRead } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
+import {
+  type MobileWebBundleManifestReply,
+  pageOpeningAssets,
+  type MobileWebBundleAssetRead
+} from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
 import { runRpcOperation } from '../../transport/rpc/rpc-operation'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { GenerationStore, StagedGeneration } from '../generations/generation-store'
 import type { createShellPageDeadline } from './shell-page-deadline'
-import { DOCUMENT_LOAD_DEADLINE_MS, PAGE_READY_DEADLINE_MS, type MobileWebShellRuntime } from './mobile-web-shell-runtime'
+import {
+  DOCUMENT_LOAD_DEADLINE_MS,
+  PAGE_READY_DEADLINE_MS,
+  type MobileWebShellRuntime
+} from './mobile-web-shell-runtime'
 import { generationDirectoryPath } from '../generations/generation-store-file-system'
-import type { CachedGeneration, MobileWebShellSessionEffect, MobileWebShellSessionEvent } from './mobile-web-shell-session-contract'
+import type {
+  CachedGeneration,
+  MobileWebShellSessionEffect,
+  MobileWebShellSessionEvent
+} from './mobile-web-shell-session-contract'
 import { cachedGenerationOf, compatOf } from './cached-generation-of'
-import { updateFailureCauseOf, type MobileWebShellUpdateFailureCause } from '../update-recovery/mobile-web-shell-update-failure'
-import { clearHostBundleRefresh, isHostBundleRefreshPending } from '../update-recovery/host-bundle-refresh'
+import {
+  updateFailureCauseOf,
+  type MobileWebShellUpdateFailureCause
+} from '../update-recovery/mobile-web-shell-update-failure'
+import {
+  clearHostBundleRefresh,
+  isHostBundleRefreshPending
+} from '../update-recovery/host-bundle-refresh'
 
 export async function openCache(
   store: GenerationStore,

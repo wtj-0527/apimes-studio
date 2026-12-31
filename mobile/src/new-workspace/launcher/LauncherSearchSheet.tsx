@@ -1,6 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from 'react'
 import { FlatList, Text, View } from 'react-native'
-import { X } from 'lucide-react-native'
+import { X } from '../../components/icons/app-icons'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { MobileSearchField } from '../../components/controls/MobileSearchField'
 import { ListRow, SectionHeader } from '../../components/list/ListGroup'

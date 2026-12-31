@@ -139,10 +139,16 @@ async function attemptTest(args: {
       throw desktopUnreachable(t)
     }
     const result = delivered.value
+    if (result?.deviceState) {
+      return {
+        message: deviceStateCopy(result.deviceState, result.accepted === true, t),
+        outdatedHostIds: []
+      }
+    }
     if (result?.accepted) {
       const message = t(
         'settings.notificationDisplayTest.accepted',
-        'Accepted by Orca’s push service. Check for the notification.'
+        'Accepted by APIMes’s push service. Check for the notification.'
       )
       return { message, outdatedHostIds: [] }
     }
@@ -172,7 +178,7 @@ async function attemptTest(args: {
           )
         : t(
             'settings.notificationDisplayTest.pushServiceFailed',
-            'Could not send through Orca’s push service. Try again.'
+            'Could not send through APIMes’s push service. Try again.'
           )
     )
   }
@@ -181,6 +187,32 @@ async function attemptTest(args: {
     throw desktopUnreachable(t)
   }
   return localTest(reason ?? '', reason === null ? outdated : [], false)
+}
+
+function deviceStateCopy(
+  deviceState: 'presented' | 'received' | 'suppressed',
+  accepted: boolean,
+  t: Translate
+): string {
+  const state =
+    deviceState === 'presented'
+      ? t(
+          'settings.notificationDisplayTest.presented',
+          'Notification confirmed in the Android notification tray.'
+        )
+      : deviceState === 'received'
+        ? t(
+            'settings.notificationDisplayTest.received',
+            'Phone received the test. Display is unconfirmed.'
+          )
+        : t(
+            'settings.notificationDisplayTest.suppressed',
+            'Phone received the test and suppressed it.'
+          )
+  const service = accepted
+    ? t('settings.notificationDisplayTest.queued', 'Push service accepted the test.')
+    : t('settings.notificationDisplayTest.failedQueue', 'Push service did not confirm acceptance.')
+  return `${state} ${service}`
 }
 
 function desktopUnreachable(t: Translate): Error {
@@ -200,7 +232,7 @@ async function phoneRefusal(
   if (!(await loadPushNotificationsEnabled())) {
     return t(
       'settings.notificationDisplayTest.disabled',
-      'Notifications are turned off in Orca. Enable notifications and try again.'
+      'Notifications are turned off in APIMes. Enable notifications and try again.'
     )
   }
   if (!(await getNotificationPermissionState()).granted) {
@@ -242,7 +274,7 @@ function localTestCopy(reason: string, liveFallback: boolean, t: Translate): str
     liveFallback
       ? t(
           'settings.notificationDisplayTest.liveFallbackScheduled',
-          '{{reason}} Local test scheduled. Check for the notification. Live alerts are available while Orca is running and connected.',
+          '{{reason}} Local test scheduled. Check for the notification. Live alerts are available while APIMes is running and connected.',
           { reason }
         )
       : t(
@@ -258,12 +290,12 @@ function clockSkewCopy(host: string, seconds: number, t: Translate): string {
   return seconds < 120
     ? t(
         'settings.notificationDisplayTest.hostClockSkew',
-        'The clock on {{host}} is off by {{seconds}} seconds, so Orca’s push service refused it. Set its clock to the correct time and try again.',
+        'The clock on {{host}} is off by {{seconds}} seconds, so APIMes’s push service refused it. Set its clock to the correct time and try again.',
         { host, seconds }
       )
     : t(
         'settings.notificationDisplayTest.hostClockSkewDuration',
-        'The clock on {{host}} is off by {{duration}}, so Orca’s push service refused it. Set its clock to the correct time and try again.',
+        'The clock on {{host}} is off by {{duration}}, so APIMes’s push service refused it. Set its clock to the correct time and try again.',
         { host, duration: formatMobileNativeChatDuration(seconds, t) }
       )
 }

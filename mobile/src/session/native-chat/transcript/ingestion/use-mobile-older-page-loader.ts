@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState, useEffect } from 'react'
 import { RPC_REQUEST_MIN_ACK_MS } from '../../../../transport/rpc/rpc-request-budget'
 
 /** One tap's whole wait, connect included, shared by every page it reads. */
@@ -44,9 +44,9 @@ export function useMobileOlderPageLoader(source: {
   connected: boolean
 }): {
   phase: OlderPagePhase
-  load: (reader: OlderPageReader) => void
+  load: (reader: OlderPageReader, maxPages?: number) => void
   /** The window the read was for is gone: ends it silently and clears the spinner and the line. */
-  supersede: () => void
+  supersede: (options?: { keepLoading: boolean }) => void
 } {
   const { client, identity, connected } = source
   const [phase, setPhaseState] = useState<OlderPagePhase>('idle')
@@ -63,7 +63,7 @@ export function useMobileOlderPageLoader(source: {
   }, [])
 
   const load = useCallback(
-    (reader: OlderPageReader) => {
+    (reader: OlderPageReader, maxPages = OLDER_PAGES_PER_TAP) => {
       // History that can't be read stays so until the window is replaced, whatever re-triggers a read.
       if (tokenRef.current || phaseRef.current === 'unavailable') {
         return
@@ -79,7 +79,7 @@ export function useMobileOlderPageLoader(source: {
       const deadline = Date.now() + OLDER_PAGE_BUDGET_MS
       void (async (): Promise<OlderPageStep> => {
         let step: OlderPageStep = 'drew-nothing'
-        for (let page = 0; page < OLDER_PAGES_PER_TAP && step === 'drew-nothing'; page += 1) {
+        for (let page = 0; page < maxPages && step === 'drew-nothing'; page += 1) {
           const timeoutMs = deadline - Date.now()
           // Too little left to be answered: what landed stays, and the next tap reads on.
           if (!isCurrent() || timeoutMs < RPC_REQUEST_MIN_ACK_MS) {
@@ -113,10 +113,16 @@ export function useMobileOlderPageLoader(source: {
     [setPhase]
   )
 
-  const supersede = useCallback(() => {
-    tokenRef.current = null
-    setPhase('idle')
-  }, [setPhase])
+  const supersede = useCallback(
+    (options?: { keepLoading: boolean }) => {
+      if (options?.keepLoading && tokenRef.current) {
+        return
+      }
+      tokenRef.current = null
+      setPhase('idle')
+    },
+    [setPhase]
+  )
 
   useEffect(
     () => () => {

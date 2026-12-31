@@ -2,12 +2,22 @@ import { Terminal } from '@xterm/xterm'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { WebglAddon } from '@xterm/addon-webgl'
 import type { TerminalDocumentTerminal } from './document-terminal-shape'
-import { shouldSkipWebglRenderer, type TerminalDocumentStart, type TerminalViewportChange } from './document-host-seams'
+import {
+  shouldSkipWebglRenderer,
+  type TerminalDocumentStart,
+  type TerminalViewportChange
+} from './document-host-seams'
 import { subscribeMobileUiLanguage, translate } from '../../i18n/mobile-i18n'
-import { localizeTerminalSelectionMenu, TERMINAL_DOCUMENT_MARKUP } from '../terminal-webview-html/document-markup'
+import {
+  localizeTerminalSelectionMenu,
+  TERMINAL_DOCUMENT_MARKUP
+} from '../terminal-webview-html/document-markup'
 import { TERMINAL_DOCUMENT_ELEMENT_STYLE } from '../terminal-webview-html/document-style'
 import { scopeStyleToHost } from '../../style-scoping/document-style-scoping'
-import { TERMINAL_SYMBOLS_FONT_CSS, XTERM_ENGINE_CSS } from './terminal-webview-engine-css.generated'
+import {
+  TERMINAL_SYMBOLS_FONT_CSS,
+  XTERM_ENGINE_CSS
+} from './terminal-webview-engine-css.generated'
 import terminalNerdFontUrl from '../../../assets/fonts/SymbolsNerdFontMono-Regular.woff2'
 import { terminalNerdFontCss } from '../fonts/terminal-font-face-css.mjs'
 import { terminalPageFontCss } from '../fonts/terminal-page-font-css'

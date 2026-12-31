@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { RefreshControl } from '../../components/list/RefreshControl'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -9,10 +9,15 @@ import type { MobileHomeData } from '../use-mobile-home-data'
 import { MobileHomeWorkspaces } from '../workspaces/MobileHomeWorkspaces'
 import { useHomeWorkspaceSheets } from '../workspaces/use-home-workspace-sheets'
 import { useHomeWorkspaceView } from '../workspaces/use-home-workspace-view'
-import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
+import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
+import {
+  MobileHomeTabHeader,
+  MobileHomeTabTitle,
+  useMobileHomeTabTitle
+} from './MobileHomeTabHeader'
 import { useHomeTabSearch } from './use-home-tab-search'
 
-/** The Workspaces tab: every workspace on every paired computer. */
+/** The Workspaces page: every workspace on every paired computer, or on the one Home is scoped to. */
 export function MobileHomeWorkspacesTab(props: {
   data: MobileHomeData
   /** The tab is showing; a hidden tab keeps its list but drops its bar. */
@@ -26,6 +31,14 @@ export function MobileHomeWorkspacesTab(props: {
   const colors = useMobileColors()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data, onBarHeightChange } = props
+  const scopedId = useHomeScopeHostId()
+  const scoped = useMemo(
+    () =>
+      scopedId
+        ? { ...data, sortedHosts: data.sortedHosts.filter((host) => host.id === scopedId) }
+        : data,
+    [data, scopedId]
+  )
   const workspaceView = useHomeWorkspaceView()
   const search = useHomeTabSearch()
   const [barHeight, setBarHeight] = useState(0)
@@ -41,7 +54,7 @@ export function MobileHomeWorkspacesTab(props: {
   )
   const pullToRefresh = () => {
     setRefreshing(true)
-    void data.refreshAgents().finally(() => setRefreshing(false))
+    void data.refreshAgents(scopedId).finally(() => setRefreshing(false))
   }
   return (
     <>
@@ -49,9 +62,10 @@ export function MobileHomeWorkspacesTab(props: {
         title={t('homeSessions.segments.workspaces', 'Workspaces')}
         tabTitle={tabTitle}
       />
+      <MobileHomeTabTitle />
       {workspaceView.ready ? (
         <MobileHomeWorkspaces
-          data={data}
+          data={scoped}
           active={props.active}
           query={search.query}
           search={search.filterQuery}

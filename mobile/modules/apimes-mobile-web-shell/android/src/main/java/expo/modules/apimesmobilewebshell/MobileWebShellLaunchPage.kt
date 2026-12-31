@@ -1,4 +1,4 @@
-package expo.modules.orcamobilewebshell
+package expo.modules.apimesmobilewebshell
 
 import android.content.Context
 import android.content.res.Configuration

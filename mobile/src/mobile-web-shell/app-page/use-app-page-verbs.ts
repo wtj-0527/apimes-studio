@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useNavigation, useRouter } from 'expo-router'
+import { repairComputer } from '../../account/computers/repair-computer'
 import { loadHostCatalog } from '../../host-catalog/host-store'
 import { useOpenHostStackRoute } from '../../navigation/use-open-host-stack-route'
 import { useNativeImageActions } from '../../platform/image-actions/native-image-actions'
@@ -24,7 +25,9 @@ const COMPUTER_VERBS = [
   'native.document.view',
   'native.file.share',
   'native.store.rows',
-  'native.video.save'
+  'native.video.save',
+  'native.computers.choose',
+  'native.share.inbox'
 ] as const
 
 const isComputerVerb = (verb: BridgeNativeVerb): verb is (typeof COMPUTER_VERBS)[number] =>
@@ -75,17 +78,10 @@ export function useAppPageVerbs(args: {
           args.readFacts().computers?.find(({ id }) => id === hostId)?.removable === true,
         renewComputer: async (hostId) => {
           const host = (await loadHostCatalog()).find(({ id }) => id === hostId)
-          if (
-            host?.openedBy === undefined ||
-            liveSession.current !== sessionId ||
-            !navigation.isFocused()
-          ) {
+          if (host === undefined || liveSession.current !== sessionId || !navigation.isFocused()) {
             return false
           }
-          router.push({
-            pathname: '/open-computer',
-            params: { key: host.publicKeyB64, renew: '1' }
-          })
+          repairComputer(router, connections, hostId)
           return true
         },
         isWaiting: args.isWaiting,

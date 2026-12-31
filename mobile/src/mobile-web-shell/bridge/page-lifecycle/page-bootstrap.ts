@@ -4,7 +4,10 @@ import type { BridgeRpcClientDiagnostic } from '../client-state/bridge-client-di
 import type { BridgeShellSession } from '../client-state/bridge-client-session'
 import { splitComputerChannels, type ComputerChannels } from '../app-page/page-computers'
 import type { BridgeInitRoute } from '../protocol/bridge-init-route'
-import { createApimesBridgePageTransport, readApimesBridgePageChannel } from './apimes-bridge-page-channel'
+import {
+  createApimesBridgePageTransport,
+  readApimesBridgePageChannel
+} from './apimes-bridge-page-channel'
 
 // Stamp boot progress to distinguish no script, thrown startup and unanswered shell; unbridged and shell-too-old are terminal states.
 export type PageMountState = 'started' | 'unbridged' | 'shell-too-old' | 'shell-ready' | 'mounted'

@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { AlertCircle, ArrowLeftRight } from '../../../components/icons/app-icons'
-import { Minimize2, type LucideIcon } from 'lucide-react-native'
+import { Minimize2, type AppIcon } from '../../../components/icons/app-icons'
 import { MobileEdgeFade } from '../../../components/list/MobileEdgeFade'
 import { useWorkingShimmer } from '../../../components/motion/use-working-motion'
 import { pressedStyle, spacing } from '../../../theme/mobile-theme'
@@ -13,7 +13,10 @@ import { nativeChatCompactionWords } from './notices/native-chat-notice-copy'
 import { harnessSwitchedWords } from './notices/native-chat-notice-line-text'
 import { useSharedNowSnapshot } from '../../../hooks/use-now'
 import { intlLocaleFor } from '../../../i18n/ui-intl-locale'
-import { getNativeChatMessageDay, getNativeChatMessageTimeFormatter } from '../../../../../src/shared/native-chat/transcript/messages/native-chat-message-time'
+import {
+  getNativeChatMessageDay,
+  getNativeChatMessageTimeFormatter
+} from '../../../../../src/shared/native-chat/transcript/messages/native-chat-message-time'
 import { MobileNativeChatBreathing } from './messages/MobileNativeChatBreathing'
 import { chatMetaType, TURN_LINE_HEIGHT } from './messages/mobile-native-chat-message-styles'
 import type { NativeChatNoticeLook } from '../../../../../src/shared/native-chat/transcript/notices/native-chat-notice'
@@ -36,7 +39,7 @@ export function MobileNativeChatDivider({
   sub?: string | null
   fontScale: number
   /** A still icon before the label. */
-  Icon?: LucideIcon
+  Icon?: AppIcon
   /** Opens the full story in a sheet. */
   onPress?: () => void
 }): React.JSX.Element {

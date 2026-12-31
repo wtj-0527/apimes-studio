@@ -6,6 +6,8 @@ import {
 } from '../mobile-web-shell/bridge/app-page/page-app-settings'
 import type { AppUpdateFacts } from './app-update-facts'
 
+export const appStoreChannel: 'google-play' | 'testflight' | undefined = undefined
+
 const NOTHING_TO_CHECK: AppUpdateFacts = {
   canCheck: false,
   checking: false,

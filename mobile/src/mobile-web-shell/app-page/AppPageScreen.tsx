@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Linking, View } from 'react-native'
 import { useIsFocused, useNavigation, useRouter, type Href } from 'expo-router'
 import {
-  OrcaMobileWebShellView,
-  type OrcaMobileWebShellViewHandle
-} from '../../../modules/orca-mobile-web-shell/src/index'
-import { parseMobileWebShellLoadState } from '../../../modules/orca-mobile-web-shell/src/load-state'
+  ApimesMobileWebShellView,
+  type ApimesMobileWebShellViewHandle
+} from '../../../modules/apimes-mobile-web-shell/src/index'
+import { parseMobileWebShellLoadState } from '../../../modules/apimes-mobile-web-shell/src/load-state'
 import { useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useKeyboardOcclusion } from '../../platform/keyboard/keyboard-occlusion'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -99,7 +99,7 @@ export function AppPageScreen({
   const storage = useAppPageStorage(pathname)
   const { sessionId, renew } = useAppPageSession(generation.directory, pathname)
   const [backClaimed, setBackClaimed] = useState(false)
-  const viewRef = useRef<OrcaMobileWebShellViewHandle | null>(null)
+  const viewRef = useRef<ApimesMobileWebShellViewHandle | null>(null)
   const { hostRef, computersRef, earlyFramesRef, receiveRef } = useAppPageFrames()
   const serveNativeVerb = useAppPageVerbs({
     sessionId,
@@ -245,7 +245,7 @@ export function AppPageScreen({
   return (
     <View ref={fold.rootRef} onLayout={fold.onRootLayout} style={styles.root} testID="app-page">
       {sessionId === null ? null : (
-        <OrcaMobileWebShellView
+        <ApimesMobileWebShellView
           key={sessionId}
           ref={viewRef}
           style={styles.view}

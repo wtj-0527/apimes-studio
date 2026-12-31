@@ -8,7 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { AppState } from 'react-native'
-import type { MobileWebShellFailureReason } from '../../../modules/orca-mobile-web-shell/src/load-state'
+import type { MobileWebShellFailureReason } from '../../../modules/apimes-mobile-web-shell/src/load-state'
 import { setForegroundTimer } from '../session/foreground-timer'
 
 // Counted only in the foreground. A cold page draws in about a second; past this the user needs a screen.

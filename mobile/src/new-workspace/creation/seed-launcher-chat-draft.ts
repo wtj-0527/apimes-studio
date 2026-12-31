@@ -1,3 +1,4 @@
+import { appKey } from '../../storage/app-storage-names'
 import { durableDraftRowKey } from '../../drafts/durable-draft-rows'
 import { hostDraftBackend } from '../../drafts/host-draft-backend'
 import {
@@ -30,7 +31,7 @@ export function seedLauncherChatDraft(
   }
   pending = pending
     .then(async () => {
-      const key = workspaceScopedKey('orca:terminalDrafts:', hostId, worktreeId)
+      const key = workspaceScopedKey(appKey('terminalDrafts:'), hostId, worktreeId)
       if (!isPageStorageKey(key)) {
         return false
       }

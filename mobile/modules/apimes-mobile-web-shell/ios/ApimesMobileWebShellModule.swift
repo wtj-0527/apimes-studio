@@ -137,7 +137,7 @@ public class ApimesMobileWebShellModule: Module {
         view.setBridgeEnabled(value)
       }
 
-      Prop("appPage") { (view: OrcaMobileWebShellView, value: Bool) in
+      Prop("appPage") { (view: ApimesMobileWebShellView, value: Bool) in
         view.setAppPage(value)
       }
 
@@ -145,7 +145,7 @@ public class ApimesMobileWebShellModule: Module {
         view.setBackEdgeSwipe(value)
       }
 
-      Prop("backSwipeProgress") { (view: OrcaMobileWebShellView, value: Bool) in
+      Prop("backSwipeProgress") { (view: ApimesMobileWebShellView, value: Bool) in
         view.setBackSwipeProgress(value)
       }
 

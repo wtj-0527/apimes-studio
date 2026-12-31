@@ -85,7 +85,7 @@ enum MobileWebShellLaunchPage {
 }
 
 /// Boots the launch's page once the app has its window, well before JavaScript could ask for it.
-public class OrcaMobileWebShellLaunchSubscriber: ExpoAppDelegateSubscriber {
+public class ApimesMobileWebShellLaunchSubscriber: ExpoAppDelegateSubscriber {
   private var booted = false
   private var elsewhere = false
 
@@ -95,7 +95,7 @@ public class OrcaMobileWebShellLaunchSubscriber: ExpoAppDelegateSubscriber {
   ) -> Bool {
     // Only the scene is told what it was opened for (plugins/ios-scene-lifecycle.js), before the app is active.
     NotificationCenter.default.addObserver(
-      forName: Notification.Name("OrcaLaunchedElsewhere"), object: nil, queue: nil
+      forName: Notification.Name("ApimesStudioLaunchedElsewhere"), object: nil, queue: nil
     ) { [weak self] _ in self?.elsewhere = true }
     return true
   }

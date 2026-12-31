@@ -1,10 +1,18 @@
 import { useMemo } from 'react'
 import { parseExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { translate } from '../../i18n/mobile-i18n'
-import { NativeVerbError, useNativeVerbs } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
+import {
+  NativeVerbError,
+  useNativeVerbs
+} from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import { isRpcDeliveryUnknown } from '../../transport/rpc/rpc-delivery-ambiguity'
-import { FileShareRefusedError, type FileSharer, FileShareCancelledError, type DownloadTarget } from './file-sharer-contract'
+import {
+  FileShareRefusedError,
+  type FileSharer,
+  FileShareCancelledError,
+  type DownloadTarget
+} from './file-sharer-contract'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePageBridgeClient } from '../../transport/connection/client-context.web'
 import { needsAttachmentSaveUpdate } from './attachment-share-compatibility'

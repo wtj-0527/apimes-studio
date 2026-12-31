@@ -1,8 +1,9 @@
+import { appKey } from '../../storage/app-storage-names'
 import { createStoredSetting } from '../../storage/create-stored-setting'
 import { lastVisitedHostId } from '../../worktree/navigation/last-visited-worktree-by-host'
 
 const stored = createStoredSetting<string | null>({
-  key: 'orca:lastLauncherHostId',
+  key: appKey('lastLauncherHostId'),
   decode: (raw) => raw || null,
   encode: (hostId) => hostId ?? ''
 })

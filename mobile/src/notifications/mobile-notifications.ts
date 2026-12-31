@@ -4,13 +4,23 @@ import { dismissHostPushNotification } from './dismissal/push-socket-dismissal'
 import type { DismissNotificationEvent } from './dismissal/desktop-notification-events'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { waitForPushFallback } from './push-registration/push-fallback'
-import { getHostPushSupported, getHostPushSupportCompletion, getPushConsentGeneration } from './push-registration'
+import {
+  getHostPushSupported,
+  getHostPushSupportCompletion,
+  getPushConsentGeneration
+} from './push-registration'
 import { loadHostCatalog } from '../host-catalog/host-store'
 import { deriveHostFingerprint } from './payload-identity/push-host-fingerprint'
 import { presentForegroundPush } from './foreground-delivery/android-foreground-push'
-import { DESKTOP_NOTIFICATION_CHANNEL_ID, ensureDesktopNotificationChannel } from './foreground-delivery/desktop-notification-channel'
+import {
+  DESKTOP_NOTIFICATION_CHANNEL_ID,
+  ensureDesktopNotificationChannel
+} from './foreground-delivery/desktop-notification-channel'
 import { loadNotificationDeliveryPreferences } from './delivery-policy/notification-delivery-preferences'
-import { allowsMobilePushDelivery, mobilePushAlertContent } from '../../../src/shared/notifications/mobile-push-alert'
+import {
+  allowsMobilePushDelivery,
+  mobilePushAlertContent
+} from '../../../src/shared/notifications/mobile-push-alert'
 import { reservePhoneAlertCooldown } from '../../../src/shared/notifications/notification-burst-cooldown'
 import type { MobileNotificationDispatchEvent } from '../../../src/shared/notifications/mobile-notification-events'
 import { receiveAndroidDelivery } from './foreground-delivery/android-session'

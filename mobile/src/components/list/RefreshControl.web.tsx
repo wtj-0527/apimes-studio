@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { StyleSheet, View, type RefreshControlProps } from 'react-native'
-import { Hourglass, LoaderCircle } from 'lucide-react-native'
+import { Hourglass, LoaderCircle } from '../icons/app-icons'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion.web'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { PULL_HOLD, PULL_SPINNER_SIZE } from './page-pull-motion'

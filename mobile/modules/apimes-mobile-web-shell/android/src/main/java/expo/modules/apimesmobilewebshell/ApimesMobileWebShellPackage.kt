@@ -1,4 +1,4 @@
-package expo.modules.orcamobilewebshell
+package expo.modules.apimesmobilewebshell
 
 import android.app.Activity
 import android.content.Context
@@ -9,7 +9,7 @@ import expo.modules.core.interfaces.Package
 import expo.modules.core.interfaces.ReactActivityLifecycleListener
 
 /** Boots the launch's page with the activity, about half a second before JavaScript could ask for it. */
-class OrcaMobileWebShellPackage : Package {
+class ApimesMobileWebShellPackage : Package {
   private companion object {
     var firstActivity = true
   }

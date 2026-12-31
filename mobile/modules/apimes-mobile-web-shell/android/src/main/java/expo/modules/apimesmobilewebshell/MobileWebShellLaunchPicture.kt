@@ -1,4 +1,4 @@
-package expo.modules.orcamobilewebshell
+package expo.modules.apimesmobilewebshell
 
 import android.app.Activity
 import android.content.Context
@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** Home as it was last left, kept in the app's own files as Android keeps its picture for Recents. */
 internal object MobileWebShellLaunchPicture {
-  private const val FILE = "orca-launch-picture.jpg"
+  private const val FILE = "apimes-studio-launch-picture.jpg"
   private const val NEXT = ".next"
   private const val QUALITY = 92
   private val main = Handler(Looper.getMainLooper())

@@ -15,6 +15,7 @@ import {
 import { AUTOMATION_RESULT_APPS_RUNTIME_CAPABILITY } from '../../../src/shared/automations/automation-runtime-capabilities'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { botResultApps } from '../../../src/shared/connectors/chat-app-registry'
+import { isUnhostedConnector } from '../../../src/shared/bots/connectors/unhosted-connectors'
 import { botAutomationSetup } from '../../../src/shared/bots/settings/bot-agent-setup'
 import { isBotAgent, type BotAgent } from '../../../src/shared/bot-types'
 import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
@@ -133,7 +134,9 @@ export function BotAutomationTargetRows(props: {
 
   const choice = botResultsToChoice(target.resultsTo)
   const anyApp = useRouteCapability(AUTOMATION_RESULT_APPS_RUNTIME_CAPABILITY)
-  const channelApps = botResultApps(bot).filter((app) => anyApp || app === 'slack')
+  const channelApps = botResultApps(bot).filter(
+    (app) => (anyApp || app === 'slack') && !isUnhostedConnector(app)
+  )
   const posted = typeof target.resultsTo === 'object' ? target.resultsTo : null
   const threadReady = props.threadReplies && props.hasEventThread && target.runsIn === 'new'
   const icon = (Icon: typeof MessageSquare) => () => (
@@ -162,7 +165,7 @@ export function BotAutomationTargetRows(props: {
           }
         ]
       : []),
-    ...(bot.linear || choice === 'linear'
+    ...((bot.linear && !isUnhostedConnector('linear')) || choice === 'linear'
       ? [
           {
             value: 'linear' as const,

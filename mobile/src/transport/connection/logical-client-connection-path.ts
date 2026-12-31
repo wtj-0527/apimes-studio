@@ -1,4 +1,8 @@
-import { type RelayHostReachability, isAppCheckVerdict, isRelayPlanVerdict } from '../relay/relay-host-reachability'
+import {
+  type RelayHostReachability,
+  isAppCheckVerdict,
+  isRelayPlanVerdict
+} from '../relay/relay-host-reachability'
 import type { MobileConnectionPath } from './stable-logical-rpc-client'
 
 export class LogicalClientConnectionPath {

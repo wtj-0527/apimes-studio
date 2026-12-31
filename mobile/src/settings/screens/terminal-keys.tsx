@@ -6,7 +6,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useSharedValue
 } from 'react-native-reanimated'
-import { ArrowUpDown } from 'lucide-react-native'
+import { ArrowUpDown } from '../../components/icons/app-icons'
 import { spacing } from '../../theme/mobile-theme'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useRouteHandoff } from '../../navigation/route-handoff'

@@ -9,7 +9,11 @@ import { openExternalLink } from '../../platform/external-links/external-link'
 import { ExternalLink, Copy, Plus, RefreshCw, X, GitBranch } from '../../components/icons/app-icons'
 import { TaskProviderLogo } from '../../components/icons/TaskProviderLogo'
 import { LIST_LEADING_INSET, ListGroup, ListRow } from '../../components/list/ListGroup'
-import { projectRowStatusLabel, canCreateWorkspaceFromProjectRow, projectRowType } from '../item-detail/mobile-tasks-item-mapping'
+import {
+  projectRowStatusLabel,
+  canCreateWorkspaceFromProjectRow,
+  projectRowType
+} from '../item-detail/mobile-tasks-item-mapping'
 import { projectRowMergeHead } from '../hosted-review/merge-head'
 import { getMergeWaitsHint } from '../hosted-review/mobile-tasks-hosted-review'
 import { renderMobileTasksProjectLoadedDetail } from './mobile-tasks-project-detail-content'

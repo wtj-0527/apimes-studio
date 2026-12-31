@@ -1,8 +1,9 @@
+import { appKey } from '../../storage/app-storage-names'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
 
 /** Read in the launch's one boot batch, so Home's page starts loading before anything else is read. */
-export const APP_PAGE_RECORD_KEY = 'orca:appPage:v1'
+export const APP_PAGE_RECORD_KEY = appKey('appPage:v1')
 
 /** Launches a page may end without drawing before it is given up on: one can be the system closing the app. */
 export const APP_PAGE_MAX_UNDRAWN_LAUNCHES = 2

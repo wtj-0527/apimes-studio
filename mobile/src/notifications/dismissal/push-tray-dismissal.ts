@@ -1,6 +1,10 @@
 import { readNativeNotificationData } from '../payload-identity/native-notification-data'
 import * as Notifications from 'expo-notifications'
-import { redactedPushNotificationId, rememberPushDismissals, wasPushDismissed } from './push-dismissal-watermarks'
+import {
+  redactedPushNotificationId,
+  rememberPushDismissals,
+  wasPushDismissed
+} from './push-dismissal-watermarks'
 import { readAppPushPayload, type AppPushPayload } from '../payload-identity/push-payload'
 
 async function dismissMatchingPresentedPushes(

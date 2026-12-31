@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { subscribeConnectionRevival } from '../../diagnostics/connection/connection-revival-signal'
 import type { HostCatalogEntry, HostProfile } from '../../host-catalog/host-profile'
 import { useAppScreenFocus } from '../../navigation/use-app-screen-focus'
 import { phoneAccount } from '../phone-account'
 import { loadHosts, peekHosts } from '../../host-catalog/host-store'
-import { canRemove, shownHosts, withAccountComputers, type HomeComputer } from './account-computers'
+import { canRemove, shownHosts } from './account-computers'
 import { phoneComputers, type PhoneComputersState } from './phone-computers'
 
 // While there is none, the screen says it waits for one.
@@ -19,28 +20,24 @@ export function useSignInKey(): string | null | undefined {
   return useSyncExternalStore(phoneAccount.subscribe, phoneAccount.signInKey)
 }
 
-export function useCanRemove(
-  host: Pick<HostCatalogEntry, 'openedBy' | 'publicKeyB64' | 'keptByAccount'> | null
-): boolean {
-  const state = usePhoneComputersState()
-  return host !== null && canRemove(host, state)
+const NONE: readonly ListedComputer[] = []
+
+/** The account's computers, whether this phone has them or not. */
+export function useListedComputers(): readonly ListedComputer[] {
+  return usePhoneComputersState().list?.computers ?? NONE
+}
+
+export function useCanRemove(host: Pick<HostCatalogEntry, 'keptByAccount'> | null): boolean {
+  return host !== null && canRemove(host)
 }
 
 /** The computer that "Remove computer?" asks about; none for good once it can't be removed. */
 export function useRemoveQuestion() {
-  const state = usePhoneComputersState()
-  const [host, setHost] = useState<HomeComputer | HostProfile | null>(null)
-  if (host && !canRemove(host, state)) {
+  const [host, setHost] = useState<HostCatalogEntry | HostProfile | null>(null)
+  if (host && !canRemove(host)) {
     setHost(null)
   }
   return [host, setHost] as const
-}
-
-/** `stored` with the account's computers; `stored` itself while sign-in is off. */
-export function useHomeComputers(stored: HostCatalogEntry[]): HomeComputer[] {
-  const state = usePhoneComputersState()
-  const signInKey = useSignInKey()
-  return useMemo(() => withAccountComputers(stored, state, signInKey), [stored, state, signInKey])
 }
 
 /** Those of `hosts` that a person sees; `hosts` itself while sign-in is off. */

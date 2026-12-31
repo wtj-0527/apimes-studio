@@ -6,7 +6,13 @@ import { MobileNativeChatChangedFilesCardContext } from './mobile-native-chat-ch
 import { MobileNativeChatToolLineSheet } from './MobileNativeChatToolLineSheet'
 import { FileMinus2, FilePen, FilePlus2 } from '../../../../components/icons/app-icons'
 import { nativeChatEditFilePatchText } from '../../../../../../src/shared/native-chat/tools/native-chat-edit-cards'
-import { nativeChatEditFileBaseName, nativeChatEditGutterChars, unifiedLineNumber, type NativeChatEditFile, type NativeChatEditLine } from '../../../../../../src/shared/native-chat/tools/native-chat-edit-model'
+import {
+  nativeChatEditFileBaseName,
+  nativeChatEditGutterChars,
+  unifiedLineNumber,
+  type NativeChatEditFile,
+  type NativeChatEditLine
+} from '../../../../../../src/shared/native-chat/tools/native-chat-edit-model'
 import { nativeChatToolRowVerbCopy } from './native-chat-tool-row-verb-copy'
 import { nativeChatDiffCardCopy } from '../../../../source-control/review/review-notes/native-chat-diff-card-copy'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
@@ -14,13 +20,29 @@ import { MobileSourceCopyButton } from '../../../../components/code-presentation
 import { pressedStyle, radii, spacing } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useMobileNativeChatOpenedDetail } from '../../visual/mobile-native-chat-opened-detail'
-import { diffGutterWidth, TOOL_GLYPH_SIZE, toolStylesSheet, toolType } from './mobile-native-chat-tool-styles'
+import {
+  diffGutterWidth,
+  TOOL_GLYPH_SIZE,
+  toolStylesSheet,
+  toolType
+} from './mobile-native-chat-tool-styles'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { MobileSyntaxSegments } from '../../../../components/code-presentation/MobileSyntaxSegments'
-import { highlightMobileDiffLines, resolveMobileSyntaxLanguage } from '../../../../files/session-documents/mobile-file-syntax'
-import { markChangedWords, mobileDiffWordRanges, type MobileDiffSegment } from './mobile-native-chat-diff-words'
-import { ApimesTerminalToolDot, useApimesTerminalLook, useApimesToolType } from '../../apimes-terminal-look'
+import {
+  highlightMobileDiffLines,
+  resolveMobileSyntaxLanguage
+} from '../../../../files/session-documents/mobile-file-syntax'
+import {
+  markChangedWords,
+  mobileDiffWordRanges,
+  type MobileDiffSegment
+} from './mobile-native-chat-diff-words'
+import {
+  ApimesTerminalToolDot,
+  useApimesTerminalLook,
+  useApimesToolType
+} from '../../apimes-terminal-look'
 
 function VerbIcon({ kind, size }: { kind: NativeChatEditFile['changeKind']; size: number }) {
   const colors = useMobileColors()

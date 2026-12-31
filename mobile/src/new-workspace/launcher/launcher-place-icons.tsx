@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { Folder, FolderPlus, GitBranch, House } from 'lucide-react-native'
+import { Folder, FolderPlus, GitBranch, House } from '../../components/icons/app-icons'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { newWorktreeFormStylesSheet } from '../creation/forms/new-worktree-form-styles'

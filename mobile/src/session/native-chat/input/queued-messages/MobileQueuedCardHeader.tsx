@@ -11,7 +11,10 @@ import { useThemedStyles } from '../../../../theme/themed-styles'
 import { useLargeSystemText } from '../../../../theme/use-large-system-text'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileNativeChatQueueAbovePromptContext } from '../../lower-region/mobile-native-chat-lower-region-context'
-import { QUEUE_ICON_SIZE, queuedMessageStylesSheet } from './mobile-native-chat-queued-message-styles'
+import {
+  QUEUE_ICON_SIZE,
+  queuedMessageStylesSheet
+} from './mobile-native-chat-queued-message-styles'
 
 export const queuedCountLabel = (count: number, t: Translate) =>
   count === 1

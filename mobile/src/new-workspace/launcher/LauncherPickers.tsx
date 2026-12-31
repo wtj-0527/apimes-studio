@@ -1,4 +1,4 @@
-import { Folders, MessageSquare } from 'lucide-react-native'
+import { Folders, MessageSquare } from '../../components/icons/app-icons'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import {

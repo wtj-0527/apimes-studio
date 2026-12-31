@@ -7,7 +7,7 @@ import {
   type HostInstance,
   type TextInputInstance
 } from 'react-native'
-import { ChevronDown, Plus } from 'lucide-react-native'
+import { ChevronDown, Plus } from '../../components/icons/app-icons'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
 import { ComposerSendButton } from '../../components/composer-input/ComposerSendButton'
 import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'

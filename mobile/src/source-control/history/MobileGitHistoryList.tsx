@@ -1,8 +1,17 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native'
 import { RefreshControl } from '../../components/list/RefreshControl'
-import { ArrowDownUp, ArrowUp, ChevronLeft, GitCommitHorizontal } from '../../components/icons/app-icons'
-import { MobileLoadErrorState, MobileOfflineState, MobileStateView } from '../../components/feedback/MobileStateView'
+import {
+  ArrowDownUp,
+  ArrowUp,
+  ChevronLeft,
+  GitCommitHorizontal
+} from '../../components/icons/app-icons'
+import {
+  MobileLoadErrorState,
+  MobileOfflineState,
+  MobileStateView
+} from '../../components/feedback/MobileStateView'
 import { NavBar } from '../../components/nav-bar/NavBar'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { spacing, typography, pressedStyle } from '../../theme/mobile-theme'
@@ -16,7 +25,16 @@ import { useForceReconnect } from '../../transport/connection/host-client-hooks'
 import { connectionRetryAction } from '../../transport/connection/connection-retry-action'
 import type { SourceControlReviewBase } from '../../../../src/shared/source-control/decisions/source-control-base-ref-resolution'
 import { resolveMobileBranchBaseRefs } from '../branches/mobile-branch-base-ref'
-import { appendMobileGitHistoryPage, buildMobileCommitsListItems, buildMobileCommitsView, fetchMobileGitHistory, gitHistoryOpenKey, readNextMobileGitHistoryPage, type MobileCommitsListItem, type MobileGitHistoryPages } from './mobile-git-history'
+import {
+  appendMobileGitHistoryPage,
+  buildMobileCommitsListItems,
+  buildMobileCommitsView,
+  fetchMobileGitHistory,
+  gitHistoryOpenKey,
+  readNextMobileGitHistoryPage,
+  type MobileCommitsListItem,
+  type MobileGitHistoryPages
+} from './mobile-git-history'
 import { resolveMobileHistoryScreenView } from './mobile-history-screen-state'
 import type { MobileGitHistoryItem, MobileGitHistoryResult } from './git-history-reply-schema'
 import { BranchBaseRow, renderCommitRow } from './MobileCommitListRows'

@@ -84,7 +84,7 @@ vi.mock('react-native-gesture-handler', () => {
     GestureHandlerRootView: 'GestureHandlerRootView'
   }
 })
-vi.mock('lucide-react-native', () => ({ Check: 'Check' }))
+vi.mock('../../components/icons/app-icons', () => ({ Check: 'Check' }))
 vi.mock('../../components/motion/AutoHeight', () => ({ AutoHeight: 'AutoHeight' }))
 vi.mock('../../layout/responsive-layout', () => ({
   useResponsiveLayout: () => ({ isWideLayout: false, modalMaxWidth: 0 })

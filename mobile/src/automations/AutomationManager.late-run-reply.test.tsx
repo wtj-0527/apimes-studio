@@ -157,6 +157,7 @@ function makeRun(id: string, automationId: string, title: string): MobileAutomat
   }
 }
 
+const ROOTED = { leave: () => {}, openRuns: () => {} }
 const AUTO_A = makeAutomation('auto-a', 'Alpha')
 const AUTO_B = makeAutomation('auto-b', 'Beta')
 const RUN_A = makeRun('run-a-1', 'auto-a', 'Alpha run 1')
@@ -192,7 +193,7 @@ describe('Automation navigation', () => {
     options: {
       startOnAutomation?: string
       startOnRun?: string
-      onExit?: () => void
+      rooted?: { leave: () => void; openRuns: (automationId: string) => void }
       home?: (hostId: string, options: AutomationsPageOptions) => void
     } = {}
   ) {
@@ -257,6 +258,8 @@ describe('Automation navigation', () => {
           { client: queryClient! },
           home
             ? createElement(MobileHomeAutomationsTab, {
+                active: true,
+                screenFocused: true,
                 hosts: [
                   {
                     id: 'host-1',
@@ -331,7 +334,7 @@ describe('Automation navigation', () => {
     const visiblePageTitles = () =>
       renderer!.root
         .findAll((node) => node.props.testID === 'automation-header')
-        .flatMap((node) => (typeof node.props.pageTitle === 'string' ? [node.props.pageTitle] : []))
+        .flatMap((node) => (node.props.pageTitle ? [String(node.props.pageTitle)] : []))
 
     return {
       async removeAlpha() {
@@ -365,7 +368,7 @@ describe('Automation navigation', () => {
   })
 
   it('keeps an opened automation and its history after removal, with writes disabled', async () => {
-    const h = await mountManager({ startOnAutomation: 'auto-a', onExit: () => {} })
+    const h = await mountManager({ startOnAutomation: 'auto-a', rooted: ROOTED })
     expect(h.visiblePageTitles()).toEqual(['Alpha'])
     expect(systemBack()).toBe(false)
     h.runsScopes.length = 0
@@ -384,9 +387,11 @@ describe('Automation navigation', () => {
   })
 
   it('settles a missing target without opening the automation list', async () => {
-    const h = await mountManager({ startOnAutomation: 'gone', onExit: () => {} })
+    const h = await mountManager({ startOnAutomation: 'gone', rooted: ROOTED })
     expect(h.visiblePageTitles()).toEqual([])
-    expect(renderer!.root.findByType(MobileStateView).props.loading).toBe(false)
+    expect(renderer!.root.findByType(MobileStateView).props.title).toBe(
+      'This automation no longer exists'
+    )
     expect(systemBack()).toBe(false)
   })
 
@@ -394,7 +399,7 @@ describe('Automation navigation', () => {
     const h = await mountManager({
       startOnAutomation: 'auto-b',
       startOnRun: 'run-b-1',
-      onExit: () => {}
+      rooted: ROOTED
     })
     expect(h.visiblePageTitles()).toEqual(['Beta run 1'])
     expect(systemBack()).toBe(false)

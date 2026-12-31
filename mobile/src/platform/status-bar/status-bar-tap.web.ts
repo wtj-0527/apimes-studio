@@ -3,7 +3,7 @@ import { lineOnScreen } from './line-on-screen'
 import { statusBarTapScroller } from './status-bar-tap-scrollers'
 
 /** The iOS app calls this when its status bar is tapped; WebKit never tells the page itself. */
-const STATUS_BAR_TAP = '__orcaStatusBarTap'
+const STATUS_BAR_TAP = '__apimesStatusBarTap'
 const READER_INPUT = ['touchstart', 'wheel', 'pointerdown'] as const
 // Where to look for the screen's scroller; what covers a point (a sheet, a menu) wins it.
 const PROBE_X = [0.5, 0.25, 0.75]

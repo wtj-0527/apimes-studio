@@ -4,7 +4,10 @@ import { useAppScreenFocus } from '../navigation/use-app-screen-focus'
 import { KeyRound, RefreshCw } from '../components/icons/app-icons'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { loadPendingHostCredentialCleanup, subscribePendingHostCredentialCleanup } from '../host-credentials/host-credential-cleanup'
+import {
+  loadPendingHostCredentialCleanup,
+  subscribePendingHostCredentialCleanup
+} from '../host-credentials/host-credential-cleanup'
 import { retryPendingHostCredentialCleanup } from '../host-catalog/host-store'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SettingsSection } from './settings-screen-frame'

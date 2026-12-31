@@ -16,8 +16,9 @@ import { NavBar, NavBarTitleButton } from '../components/nav-bar/NavBar'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { PickerModal, type PickerOption } from '../components/sheets/PickerModal'
 import { useBottomDrawerFollowUp } from '../components/bottom-drawer/use-bottom-drawer-follow-up'
-import { useReachableServerClients } from '../worktree/execution-hosts/use-reachable-server-clients'
 import { useAutomationServer } from './use-automation-server'
+import { hostStackRouteHref } from '../navigation/host-stack-navigation'
+import { automationsPageRoute } from './use-open-mobile-automations'
 import { AutomationManager } from './AutomationManager'
 import { leaveThrough, type AutomationLeaveGuard } from './AutomationEditorNavigation'
 import { automationStylesSheet } from './automation-styles'
@@ -33,19 +34,21 @@ export function MobileAutomationsScreen() {
     run?: string | string[]
     runs?: string | string[]
     server?: string | string[]
+    reopened?: string | string[]
   }>()
   const hostId = firstParam(params.hostId)
-  const creating = firstParam(params.new) === '1'
-  const opening = creating ? undefined : firstParam(params.automation) || undefined
-  const run = opening ? firstParam(params.run) || undefined : undefined
-  const runs = !creating && !opening && firstParam(params.runs) === '1'
-  const direct = creating || !!opening || runs
+  // Spent once the user picks another host, so switching back doesn't reopen the editor.
+  const [creating, setCreating] = useState(firstParam(params.new) === '1')
+  const [opening, setOpening] = useState(firstParam(params.automation) || undefined)
+  const runs = firstParam(params.runs) === '1'
+  // Opened on a target, as Home's rows, Runs and + do: Back returns where it came from.
+  const [rooted] = useState(creating || runs || opening !== undefined)
   const { client } = useHostClient(hostId)
   const { hostCapabilities } = useHostProtocolGates()
-  const { servers, serverClients } = useReachableServerClients(client, hostCapabilities)
   const host = useHostProfile(hostId)
   const hostTitle = useHostDisplay(host).title
   const [authority, setAuthority] = useState(firstParam(params.server) || 'paired')
+  const [reopened, setReopened] = useState(firstParam(params.reopened) === '1')
   const [pickingHost, setPickingHost] = useState(false)
   const leaveGuard = useRef<AutomationLeaveGuard | null>(null)
   // A discard prompt may follow, so switch once the picker's sheet is gone.
@@ -53,11 +56,8 @@ export function MobileAutomationsScreen() {
   const automationServer = useAutomationServer({
     client,
     hostCapabilities,
-    authority,
-    listed: servers,
-    listedClients: serverClients
+    authority
   })
-  const selected = automationServer.server
   const selectedClient = authority === 'paired' ? client : automationServer.client
   const router = useRouteHandoff()
   const insets = useSafeAreaInsets()
@@ -66,27 +66,7 @@ export function MobileAutomationsScreen() {
       value: 'paired',
       label: (host && hostTitle) || t('automations.mobile.pairedHost', 'Paired host')
     },
-    ...(authority !== 'paired' && !selected
-      ? [
-          {
-            value: authority,
-            label: t(
-              'automations.mobile.selectedServerUnavailable',
-              'Selected server (unavailable)'
-            ),
-            disabled: true
-          }
-        ]
-      : []),
-    ...[...(automationServer.hidden && selected ? [selected] : []), ...(servers ?? [])].map(
-      (server) => ({
-        value: server.hostId,
-        label: server.label,
-        subtitle:
-          server.relay === 'ready' ? undefined : t('automations.mobile.unavailable', 'Unavailable'),
-        disabled: server.relay !== 'ready'
-      })
-    )
+    ...automationServer.options
   ]
   const title = t('automations.mobile.automations', 'Automations')
   // Keep the subtitle line blank, not generic, until the paired host's name loads.
@@ -100,18 +80,36 @@ export function MobileAutomationsScreen() {
     <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {/* A selected server is named in its update notices; its computer updates it. */}
       <HostUpdateServerContext.Provider
-        value={authority === 'paired' ? undefined : selected?.label}
+        value={authority === 'paired' ? undefined : automationServer.name}
       >
         <AutomationManager
-          key={JSON.stringify([hostId, authority, creating, opening, run, runs])}
+          key={`${hostId}:${authority}`}
           hostId={hostId}
           client={selectedClient}
+          reopened={reopened}
           startInEditor={creating}
           startOnAutomation={opening}
-          startOnRun={run}
-          startOnRuns={runs}
-          onExit={direct ? () => router.back() : undefined}
+          startOnRun={(opening && firstParam(params.run)) || undefined}
           leaveGuard={leaveGuard}
+          startOnRuns={runs}
+          rooted={
+            rooted && hostId
+              ? {
+                  leave: () => router.back(),
+                  // Pushed, not navigated: navigating to this same screen would only update its params.
+                  openRuns: (automation) =>
+                    router.push(
+                      hostStackRouteHref(
+                        automationsPageRoute(hostId, {
+                          runs: true,
+                          automation,
+                          ...(authority === 'paired' ? {} : { server: authority })
+                        })
+                      )
+                    )
+                }
+              : undefined
+          }
           executionHost={
             authority === 'paired' ? undefined : (normalizeExecutionHostId(authority) ?? undefined)
           }
@@ -140,10 +138,10 @@ export function MobileAutomationsScreen() {
                     onPress={() => router.back()}
                   />
                 }
-                title={runs ? t('automations.mobile.runs', 'Runs') : title}
+                title={title}
                 subtitle={hostLabel}
                 center={
-                  !direct && hostOptions.length > 1 ? (
+                  hostOptions.length > 1 ? (
                     <NavBarTitleButton
                       title={title}
                       subtitle={hostLabel}
@@ -170,7 +168,14 @@ export function MobileAutomationsScreen() {
         selected={authority}
         onSelect={(next) => {
           if (next !== authority) {
-            hostPicker.closeThen(() => leaveThrough(leaveGuard, () => setAuthority(next)))
+            hostPicker.closeThen(() =>
+              leaveThrough(leaveGuard, () => {
+                setReopened(false)
+                setCreating(false)
+                setOpening(undefined)
+                setAuthority(next)
+              })
+            )
           }
         }}
         {...hostPicker.drawerProps}

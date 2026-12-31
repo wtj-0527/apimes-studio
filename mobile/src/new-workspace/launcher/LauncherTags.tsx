@@ -7,7 +7,7 @@ import {
   Image as ImageIcon,
   StickyNote,
   X
-} from 'lucide-react-native'
+} from '../../components/icons/app-icons'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'

@@ -7,10 +7,20 @@ import { connect } from '../rpc/direct-rpc-connect'
 import { MobileEndpointSupervisor } from './mobile-endpoint-supervisor'
 import { connectMobileRelayRpcSession } from '../relay/mobile-relay-rpc-session'
 import { resolveRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
-import { readMobileRelayCredentialBundle, writeMobileRelayCredentialBundle } from '../../host-credentials/mobile-relay-credential-bundle'
+import {
+  readMobileRelayCredentialBundle,
+  writeMobileRelayCredentialBundle
+} from '../../host-credentials/mobile-relay-credential-bundle'
 import { setRelayRouting } from '../../host-catalog/host-store'
-import { setHostReachesOffLan, setHostUsesRelay } from '../../host-descriptors/direct-pairing-installations'
-import { lastGoodPathWasDirectHere, readLocalNetworkFingerprint, recordHostGoodPath } from './host-path-memory'
+import {
+  setHostReachesOffLan,
+  setHostUsesRelay
+} from '../../host-descriptors/direct-pairing-installations'
+import {
+  lastGoodPathWasDirectHere,
+  readLocalNetworkFingerprint,
+  recordHostGoodPath
+} from './host-path-memory'
 import { upgradeDirectMobileRelay } from '../relay/mobile-relay-direct-upgrade'
 import { verificationProbeLog } from '../../diagnostics/connection/direct-connection-log'
 import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
@@ -19,10 +29,16 @@ import { MobileRelayDirectUpgradeController } from '../relay/mobile-relay-direct
 import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 import type { StableLogicalRpcClient } from './stable-logical-rpc-client'
 import { skipsDirectEndpoint } from './undialable-direct-endpoint'
-import { createHostDirectEndpointFollower, type HostDirectEndpointFollower } from './host-direct-endpoint-follower'
+import {
+  createHostDirectEndpointFollower,
+  type HostDirectEndpointFollower
+} from './host-direct-endpoint-follower'
 import { prepareMobileDeviceKeyAuthSession } from '../encryption/mobile-device-key-auth-session'
 import { showPassOf } from '../../account/computers/phone-pass'
-import { getCachedRelayBackgroundGraceMs, loadRelayBackgroundGraceMs } from '../../storage/preferences'
+import {
+  getCachedRelayBackgroundGraceMs,
+  loadRelayBackgroundGraceMs
+} from '../../storage/preferences'
 import { translate } from '../../i18n/mobile-i18n'
 import { isKeptInBackground } from './background-kept-hosts'
 import type { RoutePreferences } from './peer-route-policy'
@@ -58,7 +74,8 @@ export function startMobileEndpointLifecycle(
     client: logical,
     hostId: initialHost.id,
     saved: initialHost,
-    openDirect: (endpoint) => openHostDirect(initialHost, endpoint, verificationProbeLog(onLog, downloadSignal)),
+    openDirect: (endpoint) =>
+      openHostDirect(initialHost, endpoint, verificationProbeLog(onLog), downloadSignal),
     allowDirect,
     isForeground: () => foreground && !isKeptInBackground(initialHost.id),
     onRelay: () => logical.getActivePath() === 'relay',

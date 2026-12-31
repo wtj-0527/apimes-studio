@@ -43,7 +43,7 @@ export function useCreateWorkspaceFromProjectRow(
         setError(
           translate(
             'tasks.projectBoard.addRepoBeforeCreateWorkspace',
-            'Add the project item repository to Orca before creating a workspace.'
+            'Add the project item repository to APIMes before creating a workspace.'
           )
         )
         return

@@ -3,7 +3,6 @@
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight } from '../../components/icons/app-icons'
-import { MobileSharedChatMark } from '../sharing/MobileSharedChatMark'
 import { pressFoldableRow } from '../../../../src/shared/bots/sidebar/bot-row-press'
 import {
   BOT_WORKSPACE_LINE_LOGO,
@@ -38,6 +37,7 @@ import { ChatBadgedIcon, useMobileBotChatLabel } from './MobileBotChatLeading'
 import { BOT_LANE } from '../avatars/BotFace'
 import { MobileBotTextButton } from '../core/MobileBotTextButton'
 import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
+import { MobileSharedChatMark } from '../sharing/MobileSharedChatMark'
 
 // The chat's icon sits centred under the bot's face and its title starts where the bot's
 // does; a worker's status under the chat's title, each child one step further in.
@@ -93,7 +93,13 @@ function ChatRowComponent({
   const identity = (
     <>
       <View style={styles.chatSlot}>
-        <ChatBadgedIcon origin={chat.origin} live={chat.live} sharedWith={chat.sharedWith} />
+        <ChatBadgedIcon
+          origin={chat.origin}
+          live={chat.live}
+          homeOf={chat.homeOf}
+          waitsOnBackground={chat.waitsOnBackground}
+          sharedWith={chat.sharedWith}
+        />
       </View>
       <Text
         style={[styles.title, chat.unread && styles.unread, dimmed && styles.titleDimmed]}

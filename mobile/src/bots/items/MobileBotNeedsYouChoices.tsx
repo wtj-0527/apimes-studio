@@ -2,7 +2,7 @@
 // Deny beside Allow with the rest under ⋯, as chat's card has them, and what the approval would do above.
 import { useRef, useState } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
-import { AlertTriangle, ChevronDown, Ellipsis, Pencil } from 'lucide-react-native'
+import { AlertTriangle, ChevronDown, Ellipsis, Pencil } from '../../components/icons/app-icons'
 import { approvalBlockedPathToShow } from '../../../../src/shared/agent-session/requests/prompts/agent-session-approval-blocked-path'
 import { approvalDetailPreview } from '../../../../src/shared/agent-session/requests/prompts/agent-session-approval-detail-preview'
 import { readShellApprovalDetail } from '../../../../src/shared/agent-session/requests/prompts/agent-session-approval-shell-detail'

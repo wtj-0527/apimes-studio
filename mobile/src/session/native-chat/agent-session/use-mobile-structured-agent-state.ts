@@ -1,10 +1,10 @@
 import {
   useCallback,
   useEffect,
-  useInsertionEffect,
   useLayoutEffect,
   useRef,
-  useState
+  useState,
+  useInsertionEffect
 } from 'react'
 import type {
   AgentSessionQueuedMessage,
@@ -33,12 +33,8 @@ import {
   subscribeTranscriptAfterHold
 } from './mobile-structured-transcript-subscription'
 import { useMobileOlderPageLoader } from '../transcript/ingestion/use-mobile-older-page-loader'
-import { mobileNativeChatReaderIsAway } from '../transcript/viewport/use-mobile-native-chat-place-keeper'
+import { useMobileUsageLimitLookback } from '../transcript/ingestion/use-mobile-usage-limit-lookback'
 import { mobileStructuredAgentSessionWorking } from './mobile-structured-agent-session-working'
-import {
-  useMobileStructuredOlderPages,
-  type MobileStructuredEarlierPages
-} from './use-mobile-structured-older-pages'
 import { mobileLiveTextViewer } from './mobile-live-text-viewer'
 import {
   reduceStructuredChatState,
@@ -48,6 +44,11 @@ import {
   unconfirmedStructuredStateSavedAt
 } from '../transcript/persistence/mobile-native-chat-transcript-writer'
 import { useStoredChatTranscript } from '../transcript/persistence/use-stored-chat-transcript'
+import { mobileNativeChatReaderIsAway } from '../transcript/viewport/use-mobile-native-chat-place-keeper'
+import {
+  useMobileStructuredOlderPages,
+  type MobileStructuredEarlierPages
+} from './use-mobile-structured-older-pages'
 
 const MAX_RETAINED_SESSION_STATES = 32
 
@@ -247,6 +248,13 @@ export function useMobileStructuredAgentState(
     apply,
     olderPages,
     loadOlderPages
+  })
+
+  useMobileUsageLimitLookback({
+    state,
+    sessionKey,
+    loadingEarlier: earlier.olderPages === 'loading',
+    loadEarlier: earlier.loadEarlier
   })
 
   // A published null is an empty queue; only an absent list is no claim.

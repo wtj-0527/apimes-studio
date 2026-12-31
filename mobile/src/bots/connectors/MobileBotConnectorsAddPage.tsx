@@ -1,6 +1,7 @@
 // Connectors › Add a connector: what Connectors knows of the bot, as the Add page's options.
 import type { ReactNode } from 'react'
 import { botLinearWorkspaces, botSlackApps } from '../../../../src/shared/bot-types'
+import { isUnhostedConnector } from '../../../../src/shared/bots/connectors/unhosted-connectors'
 import { isBotAppTool } from '../../../../src/shared/bots/connectors/bot-connector-entries'
 import { botMcpAppUrl } from '../../../../src/shared/bots/connectors/bot-mcp-apps'
 import { COMPOSIO_CURATED_APPS } from '../../../../src/shared/composio/composio-curated-apps'
@@ -11,7 +12,7 @@ import type { PhoneBot } from '../core/host-bots-operations'
 import type { useBotToolsPage } from '../tools/use-bot-tools-page'
 import { openGitHubLink } from './connector-link'
 import type { ConnectorPage } from './connector-pages'
-import { MobileBotAddConnector } from './MobileBotAddConnector'
+import { MobileBotAddConnector, type AddConnectorOption } from './MobileBotAddConnector'
 import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import {
   connectorClosed,
@@ -55,6 +56,53 @@ export function MobileBotConnectorsAddPage(props: {
   const askInChat = props.onAskInChat
   const teammate = Boolean(props.bot.shareViewer)
   const installUrl = teammate ? null : props.githubInstallUrl
+  const options: AddConnectorOption[] = [
+    {
+      id: 'slack',
+      added: botSlackApps(props.bot).length > 0,
+      addAnother: () => setUpSlack(undefined),
+      add: () => setUpSlack(undefined),
+      manage: list
+    },
+    {
+      id: 'github',
+      added: props.bot.github !== null,
+      // Another org: GitHub's install page, where the owner picks it, as the desktop does.
+      ...(installUrl ? { addAnother: () => openGitHubLink(installUrl) } : {}),
+      ...(closed || held
+        ? { held }
+        : {
+            add: teammate
+              ? undefined
+              : () => props.setPage({ kind: 'github-setup', from: props.page })
+          }),
+      manage: list
+    },
+    {
+      id: 'linear',
+      added: botLinearWorkspaces(props.bot).length > 0,
+      addAnother: setUpLinear,
+      add: setUpLinear,
+      manage: list
+    },
+    {
+      id: 'google',
+      added: props.bot.google === true,
+      add: () => props.setPage({ kind: 'google-connect', from: props.page }),
+      manage: list
+    },
+    {
+      id: 'webhooks',
+      added: props.hasWebhooks,
+      // As the desktop: the bot sets hooks up with you in chat.
+      ...(closed || held
+        ? { held }
+        : askInChat
+          ? { add: () => askInChat(t('bots.webhooks.setUpDraft', 'Set up a webhook that ')) }
+          : {}),
+      manage: list
+    }
+  ]
   return (
     <MobileBotAddConnector
       botName={props.bot.name}
@@ -70,53 +118,7 @@ export function MobileBotConnectorsAddPage(props: {
         )
       }
       onBack={list}
-      options={[
-        {
-          id: 'slack',
-          added: botSlackApps(props.bot).length > 0,
-          addAnother: () => setUpSlack(undefined),
-          add: () => setUpSlack(undefined),
-          manage: list
-        },
-        {
-          id: 'github',
-          added: props.bot.github !== null,
-          // Another org: GitHub's install page, where the owner picks it, as the desktop does.
-          ...(installUrl ? { addAnother: () => openGitHubLink(installUrl) } : {}),
-          ...(closed || held
-            ? { held }
-            : {
-                add: teammate
-                  ? undefined
-                  : () => props.setPage({ kind: 'github-setup', from: props.page })
-              }),
-          manage: list
-        },
-        {
-          id: 'linear',
-          added: botLinearWorkspaces(props.bot).length > 0,
-          addAnother: setUpLinear,
-          add: setUpLinear,
-          manage: list
-        },
-        {
-          id: 'google',
-          added: props.bot.google === true,
-          add: () => props.setPage({ kind: 'google-connect', from: props.page }),
-          manage: list
-        },
-        {
-          id: 'webhooks',
-          added: props.hasWebhooks,
-          // As the desktop: the bot sets hooks up with you in chat.
-          ...(closed || held
-            ? { held }
-            : askInChat
-              ? { add: () => askInChat(t('bots.webhooks.setUpDraft', 'Set up a webhook that ')) }
-              : {}),
-          manage: list
-        }
-      ]}
+      options={options.filter((option) => !isUnhostedConnector(option.id))}
       composio={{
         curated: COMPOSIO_CURATED_APPS,
         active: signIns

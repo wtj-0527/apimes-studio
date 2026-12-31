@@ -1,1 +1,1 @@
-export { warmUpWebShell } from '../../modules/orca-mobile-web-shell/src/index'
+export { warmUpWebShell } from '../../modules/apimes-mobile-web-shell/src/index'

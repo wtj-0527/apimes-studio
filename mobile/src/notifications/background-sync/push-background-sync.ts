@@ -28,7 +28,7 @@ import { prepareMobileDeviceKeyAuthSession } from '../../transport/encryption/mo
 import { connectMobileRelayRpcSession } from '../../transport/relay/mobile-relay-rpc-session'
 import { waitForAuthenticated } from '../../transport/relay/replacement-session-authentication'
 import { homeWorktreeCountsQuery } from '../../worktree/catalog/home-host-worktree-fetch'
-import type { OrcaPushPayload } from '../payload-identity/push-payload'
+import type { AppPushPayload } from '../payload-identity/push-payload'
 import { resolveHostIdForFingerprint } from '../payload-identity/push-host-fingerprint'
 
 // Stay comfortably under iOS's ~30 s background remote-notification execution budget.
@@ -65,7 +65,7 @@ function recordSyncAttempt(fingerprint: string, now: number): void {
  * mounted native QueryClient (when warm) and encrypted DeviceStore so opening the app paints
  * up-to-date data on frame 1 without waiting for a cold connect.
  */
-export async function syncPushNotificationInBackground(payload: OrcaPushPayload): Promise<void> {
+export async function syncPushNotificationInBackground(payload: AppPushPayload): Promise<void> {
   if (Platform.OS === 'web' || AppState.currentState === 'active') {
     return
   }

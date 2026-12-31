@@ -1,21 +1,29 @@
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { Laptop, ScanQrCode } from '../../components/icons/app-icons'
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native'
 import { SheetSecondaryButton } from '../../components/sheets/SheetSecondaryButton'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { AccountComputers, useAccountComputers } from './AccountComputers'
 import { accountTextStylesSheet } from './account-text-styles'
+import { UpdateNeededText } from './UpdateNeededText'
+import { useListedComputers } from '../computers/use-account-computers'
+import { AccountComputers } from './AccountComputers'
 
 // Stands in for the email so it can be bold inside the sentence.
 const EMAIL_SLOT = '\uFFFC'
 
 /** Home for a signed-in phone with no computer yet: the account's computers, or how to get one here. */
-export function AccountNoComputer(props: { email: string; onScanCode: () => void }) {
+export function AccountNoComputer(props: {
+  email: string
+  unreachable: boolean
+  updateNeeded: boolean
+  onScanCode: () => void
+}) {
   const t = useMobileTranslation()
+  const text = useThemedStyles(accountTextStylesSheet)
   const styles = useThemedStyles(stylesSheet)
-  const computers = useAccountComputers()
+  const computers = useListedComputers()
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
@@ -27,8 +35,13 @@ export function AccountNoComputer(props: { email: string; onScanCode: () => void
             title={t('account.computers.title', 'My computers')}
           />
         ) : (
-          <OpenAComputer email={props.email} />
+          <OpenAComputer email={props.email} updateNeeded={props.updateNeeded} />
         )}
+        {props.unreachable ? (
+          <Text style={[text.message, styles.message]} accessibilityLiveRegion="polite">
+            {t('account.signIn.unreachable', 'Can’t reach APIMes. Check your internet connection.')}
+          </Text>
+        ) : null}
       </ScrollView>
       <View style={styles.foot}>
         <SheetSecondaryButton
@@ -41,7 +54,7 @@ export function AccountNoComputer(props: { email: string; onScanCode: () => void
   )
 }
 
-function OpenAComputer({ email }: { email: string }) {
+function OpenAComputer({ email, updateNeeded }: { email: string; updateNeeded: boolean }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const text = useThemedStyles(accountTextStylesSheet)
@@ -62,6 +75,11 @@ function OpenAComputer({ email }: { email: string }) {
         <Text style={styles.email}>{email}</Text>
         {after}
       </Text>
+      {updateNeeded ? (
+        <View style={styles.update}>
+          <UpdateNeededText style={[text.message, styles.updateText]} />
+        </View>
+      ) : null}
       <ActivityIndicator
         accessibilityLabel={t('account.noComputer.waiting', 'Waiting for your computer')}
         size="small"
@@ -77,6 +95,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   none: { paddingTop: 72 },
   title: { marginTop: spacing.xl },
   message: { maxWidth: 310 },
+  update: { marginTop: spacing.md },
+  updateText: { marginTop: 0 },
   email: { fontWeight: '600', color: colors.textPrimary },
   waiting: { alignSelf: 'flex-start', marginTop: spacing.xxl },
   foot: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }

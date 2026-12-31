@@ -9,6 +9,7 @@ import {
   type NativeChatMessageBotCard,
   type NativeChatPhoneBotCardRenderers
 } from '../../../../../../src/shared/native-chat/bot-cards/native-chat-bot-card-kind'
+import { isUnhostedConnector } from '../../../../../../src/shared/bots/connectors/unhosted-connectors'
 import {
   isConnectorCardOffer,
   MobileNativeChatConnectorOfferRow
@@ -43,7 +44,7 @@ const MOBILE_BOT_CARDS: NativeChatPhoneBotCardRenderers<
   ),
   // A sign-in or webhook offer is the host's line on the phone.
   connectorOffer: (offer, { cardId, fontScale }) =>
-    isConnectorCardOffer(offer) ? (
+    isConnectorCardOffer(offer) && !isUnhostedConnector(offer.source) ? (
       <MobileNativeChatConnectorOfferRow offer={offer} cardId={cardId} fontScale={fontScale} />
     ) : null,
   importPlan: (plan, { cardId, fontScale }) => (

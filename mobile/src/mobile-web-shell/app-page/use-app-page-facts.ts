@@ -1,13 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { canRemove } from '../../account/computers/account-computers'
-import { phoneComputers } from '../../account/computers/phone-computers'
-import {
-  shownNow,
-  usePhoneComputersState,
-  useShown,
-  useSignInKey
-} from '../../account/computers/use-account-computers'
+import { shownNow, useShown, useSignInKey } from '../../account/computers/use-account-computers'
 import { undismissedAppUpdate } from '../../app-update/app-update-checker'
 import { isRetiredGithubAndroidApp, useAppUpdateState } from '../../app-update/app-update-runtime'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
@@ -29,7 +23,7 @@ import type { BridgeAppComputer, BridgeAppFacts } from '../bridge/app-page/bridg
 import { BRIDGE_MAX_HOST_FIELD_CHARS } from '../bridge/protocol/bridge-caps'
 
 /** Names, addresses and dates only: the credential, the key and the relay address stay in the app. */
-function appComputer(entry: HostCatalogEntry, removable: boolean): BridgeAppComputer {
+function appComputer(entry: HostCatalogEntry): BridgeAppComputer {
   const { lastKnownHostPlatform, lastKnownMachineName, personalName } = entry
   return {
     id: entry.id,
@@ -45,11 +39,9 @@ function appComputer(entry: HostCatalogEntry, removable: boolean): BridgeAppComp
     credentialStatus: entry.credentialStatus,
     hasRelay: entry.relay !== undefined,
     openedByAccount: entry.openedBy !== undefined,
-    removable
+    removable: canRemove(entry)
   }
 }
-
-const canRemoveNow = (entry: HostCatalogEntry) => canRemove(entry, phoneComputers.getState())
 
 const clip = (text: string) => text.slice(0, BRIDGE_MAX_HOST_FIELD_CHARS)
 const clipped = (text: string | undefined) => (text === undefined ? undefined : clip(text))
@@ -90,7 +82,6 @@ export function useAppPageFacts(
   // The page learns of, and so reaches, only the computers a person sees.
   const catalog = useShown(stored)
   const signInKey = useSignInKey()
-  const account = usePhoneComputersState()
   const [connectionsTick, connectionsMoved] = useReducer((count: number) => count + 1, 0)
   const [returns, returned] = useReducer((count: number) => count + 1, 0)
   useEffect(() => {
@@ -115,7 +106,7 @@ export function useAppPageFacts(
         if (next !== null) {
           setCatalog(next)
         }
-        return next && shownNow(next).map((entry) => appComputer(entry, canRemoveNow(entry)))
+        return next && shownNow(next).map(appComputer)
       })
     latestRead.current = read
     return read
@@ -134,7 +125,7 @@ export function useAppPageFacts(
     (): BridgeAppFacts =>
       recomputeOn([connectionsTick], () => ({
         focused,
-        computers: catalog?.map((entry) => appComputer(entry, canRemove(entry, account))) ?? null,
+        computers: catalog?.map(appComputer) ?? null,
         disconnected: (catalog ?? []).flatMap(({ id }) =>
           connections.getExistingClient(id) === null &&
           connections.getKnownState(id) === 'disconnected'
@@ -147,18 +138,7 @@ export function useAppPageFacts(
         settings,
         sentWorkspaces: sent.slice(-MAX_SENT_ON_PAGE).map(appSentWorkspace)
       })),
-    [
-      account,
-      catalog,
-      connections,
-      connectionsTick,
-      focused,
-      launchTap,
-      returns,
-      sent,
-      settings,
-      version
-    ]
+    [catalog, connections, connectionsTick, focused, launchTap, returns, sent, settings, version]
   )
   return { facts, rereadComputers: reread }
 }

@@ -1,18 +1,22 @@
 import { memo, useCallback } from 'react'
-import type { ListedComputer } from '../../../src/shared/connector-computer-contract'
-import { ComputerToConnectRow } from '../account/screens/AccountComputers'
-import { ListGroup } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { ConnectionState } from '../transport/connection/connection-state'
-import type { HostCatalogEntry } from '../host-catalog/host-profile'
+import { phoneAccount } from '../account/phone-account'
+import { OrcaUnreachableLine, UpdateNeededLine } from '../account/screens/SignedOutLine'
+import { needsUpdate } from '../account/computers/account-computers'
+import { usePhoneComputersState } from '../account/computers/use-account-computers'
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
-import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
 import {
   classifyHomeHostConnection,
   type HomeHostConnections
 } from './home-host-connection-projection'
+import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import { MobileHomeDesktopRow } from './MobileHomeDesktopRow'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
+import type { ListedComputer } from '../../../src/shared/connector-computer-contract'
+import { ComputerToConnectRow } from '../account/screens/AccountComputers'
+import { ListGroup } from '../components/list/ListGroup'
+import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
 
 type MobileHomeHostListProps = {
   autoConnectHostIds: string[]
@@ -30,6 +34,7 @@ type MobileHomeHostListProps = {
   worktreeInfo: Record<string, HostWorktreeInfo>
   onOpen: (host: HostCatalogEntry) => void
   onOpenActions: (host: HostCatalogEntry) => void
+  now: number
   onPairDesktop: () => void
 }
 
@@ -37,6 +42,12 @@ type MobileHomeHostListProps = {
 export function MobileHomeHostList(props: MobileHomeHostListProps) {
   const t = useMobileTranslation()
   const { onConnect } = props
+  const account = usePhoneComputersState()
+  // A computer the sign-in opened takes only a pass that is still good, which comes from APIMes.
+  const waitsForAccount =
+    account.problem === 'unreachable' &&
+    props.hosts.some((host) => host.openedBy && props.hostStates[host.id] !== 'connected') &&
+    (phoneAccount.heldSession()?.phonePass?.expiresAt ?? 0) <= props.now
   return (
     <>
       <MobileHomeSectionHeading
@@ -74,6 +85,8 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
             ))
           : null}
       </ListGroup>
+      {waitsForAccount ? <OrcaUnreachableLine /> : null}
+      {!waitsForAccount && needsUpdate(props.hosts, account) ? <UpdateNeededLine /> : null}
     </>
   )
 }

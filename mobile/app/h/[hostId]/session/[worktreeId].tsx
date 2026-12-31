@@ -20,7 +20,6 @@ import {
   shellScreenRoute,
   shellScreenRouteKey
 } from '../../../../src/mobile-web-shell/routing/shell-screen-route'
-import { withRenewal } from '../../../../src/account/screens/with-renewal'
 import { MobileWebShellScreen } from '../../../../src/mobile-web-shell/MobileWebShellScreen'
 import type { BridgeClearableRouteParam } from '../../../../src/mobile-web-shell/bridge/page-lifecycle/bridge-route-update'
 import { PageRouteUnavailableScreen } from '../../../../src/mobile-web-shell/presentation/PageRouteUnavailableScreen'
@@ -146,4 +145,4 @@ function MobileSessionScreen() {
   )
 }
 
-export default withRenewal(MobileSessionScreen)
+export default MobileSessionScreen

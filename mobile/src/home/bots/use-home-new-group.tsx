@@ -14,11 +14,11 @@ import { PickerModal } from '../../components/sheets/PickerModal'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { hostPickerOptions } from '../../host-catalog/selection/use-connected-host-picker'
-import type { HomeHostConnections } from '../home-host-connection-projection'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { HomeBots } from './home-bot-rows'
+import { hostPickerOptions } from '../../host-catalog/selection/use-connected-host-picker'
+import type { HomeHostConnections } from '../home-host-connection-projection'
 
 type GroupHostCandidate = {
   key: string

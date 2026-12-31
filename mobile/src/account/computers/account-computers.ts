@@ -72,20 +72,14 @@ export function readAccountList(
   }
 }
 
-/** A computer as Home lists it. `unopened`: on the account, and not one of the phone's hosts yet. */
-export type HomeComputer = HostCatalogEntry & { unopened?: ListedComputer }
-
-type Known = Pick<HostCatalogEntry, 'openedBy' | 'publicKeyB64' | 'keptByAccount'>
+type Known = Pick<HostCatalogEntry, 'openedBy' | 'publicKeyB64'>
 type Read = { list: AccountList | null }
 /** `known`: what the sign-in service last said for this sign-in. */
 type Checked = Read & { known: ComputerKeys | null }
 
-/** Not one that is known to be on the account, however it was paired, as it would stay listed. */
-export function canRemove(
-  { openedBy, publicKeyB64, keptByAccount }: Known,
-  { list }: Read
-): boolean {
-  return !keptByAccount && openedBy === undefined && !list?.keys.includes(publicKeyB64)
+/** Also one on the account: it is then listed again as one this phone isn't connected to. */
+export function canRemove({ keptByAccount }: Pick<HostCatalogEntry, 'keptByAccount'>): boolean {
+  return !keptByAccount
 }
 
 /**
@@ -108,23 +102,6 @@ export function shownHosts<T extends Known>(
   )
 }
 
-/** The phone's hosts and the account's other computers, of which the sign-in service must know the key. */
-export function withAccountComputers(
-  stored: HostCatalogEntry[],
-  { list, known }: Checked,
-  signInKey: string | null | undefined
-): HomeComputer[] {
-  const hosts = shownHosts(stored, { list }, signInKey)
-  if (!list?.computers.length) {
-    return hosts
-  }
-  const own = new Set(hosts.map((host) => host.publicKeyB64))
-  const others = list.computers.filter(
-    ({ publicKey }) => !own.has(publicKey) && isConfirmed(known, publicKey)
-  )
-  return [...hosts, ...others.map(unopenedComputer)]
-}
-
 type Shown = readonly Pick<HostCatalogEntry, 'publicKeyB64'>[]
 
 /** The list has one that is not among `shown`, as the sign-in service did not confirm its key. */
@@ -138,19 +115,4 @@ export function isOneHeldBack(shown: Shown, { list, known }: Checked): boolean {
 /** That one runs an Orca too old to be listed. Both services have to say so. */
 export function needsUpdate(shown: Shown, read: Checked): boolean {
   return read.known?.olderComputers === true && isOneHeldBack(shown, read)
-}
-
-function unopenedComputer(computer: ListedComputer): HomeComputer {
-  const { name, publicKey, lastActiveAt = Date.now() } = computer
-  return {
-    id: `account:${publicKey}`,
-    name,
-    lastKnownMachineName: name,
-    endpoint: '',
-    publicKeyB64: publicKey,
-    lastConnected: lastActiveAt,
-    credentialStatus: 'ready',
-    profile: null,
-    unopened: computer
-  }
 }

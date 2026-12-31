@@ -7,7 +7,13 @@ import { mobileSessionStatusLabel } from '../transport/connection/mobile-session
 import { sessionCommandDockShown } from './mobile-session-command-dock-shown'
 import { useDirectionPadAvailable, useShellSideRail } from '../layout/use-shell-side-rail'
 import { useCalmConnectionState } from '../transport/connection/calm-connection-state'
-import { isSessionErrorVerdict, sessionConnectionVerdict, sessionRetryAvailable, sessionStatusDot, sessionStatusLine } from './session-connection-verdict'
+import {
+  isSessionErrorVerdict,
+  sessionConnectionVerdict,
+  sessionRetryAvailable,
+  sessionStatusDot,
+  sessionStatusLine
+} from './session-connection-verdict'
 import { isPairingGone } from '../transport/connection/connection-health'
 
 function sessionPlaceLabel(name: string, branch: string | null, repo: string | null) {

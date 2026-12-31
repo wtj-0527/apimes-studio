@@ -1,9 +1,9 @@
 import { createBridgeRpcClient } from '../bridge-rpc-client'
 import type { BridgeRpcClient } from '../client-state/bridge-rpc-client-contract'
 import {
-  createOrcaBridgePageTransport,
-  type OrcaBridgePageChannel
-} from '../page-lifecycle/orca-bridge-page-channel'
+  createApimesBridgePageTransport,
+  type ApimesBridgePageChannel
+} from '../page-lifecycle/apimes-bridge-page-channel'
 import { createPageDeviceStore, type PageDeviceStore } from '../page-storage/page-device-store'
 import {
   BRIDGE_APP_PAGE_GRANT,
@@ -43,15 +43,15 @@ const STORE_WAIT_MS = 2_000
 
 export type ComputerChannels = {
   /** The document's own frames, on the one channel the shell injects. */
-  readonly own: OrcaBridgePageChannel
-  readonly port: (hostId: string) => OrcaBridgePageChannel
+  readonly own: ApimesBridgePageChannel
+  readonly port: (hostId: string) => ApimesBridgePageChannel
   readonly close: (hostId: string) => void
 }
 
 /** Splits the page's one channel into the document's own frames and one port per computer. */
-export function splitComputerChannels(channel: OrcaBridgePageChannel): ComputerChannels {
-  const ports = new Map<string, OrcaBridgePageChannel>()
-  const own: OrcaBridgePageChannel = {
+export function splitComputerChannels(channel: ApimesBridgePageChannel): ComputerChannels {
+  const ports = new Map<string, ApimesBridgePageChannel>()
+  const own: ApimesBridgePageChannel = {
     postMessage: (json) => channel.postMessage(json),
     onmessage: null
   }
@@ -66,7 +66,7 @@ export function splitComputerChannels(channel: OrcaBridgePageChannel): ComputerC
   return {
     own,
     port: (hostId) => {
-      const port: OrcaBridgePageChannel = {
+      const port: ApimesBridgePageChannel = {
         postMessage: (json) => channel.postMessage(tagComputerFrame(hostId, json)),
         onmessage: null
       }
@@ -123,7 +123,7 @@ export function publishPageComputers(
         return
       }
       const client = createBridgeRpcClient({
-        ...createOrcaBridgePageTransport(channels.port(hostId)),
+        ...createApimesBridgePageTransport(channels.port(hostId)),
         frameOverheadBytes: computerTagBytes(hostId)
       })
       open.set(hostId, { client, store: createPageDeviceStore(client), holders: 1 })

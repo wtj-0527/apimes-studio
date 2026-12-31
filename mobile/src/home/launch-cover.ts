@@ -2,7 +2,7 @@ import {
   keepLaunchPicture,
   launchCoverIsPicture,
   liftLaunchCover
-} from '../../modules/orca-mobile-web-shell/src/spare-document'
+} from '../../modules/apimes-mobile-web-shell/src/spare-document'
 
 // Rows are usually in well before this, even over a relay; past it the user sees what there is.
 const FILL_DEADLINE_MS = 3_000

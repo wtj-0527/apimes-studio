@@ -9,7 +9,10 @@ import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
 import { useRefreshHint } from '../query/refresh-hint'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
-import { MobileSessionHeaderMoreMenu, type MobileSessionHeaderMoreMenuController } from './MobileSessionHeaderMoreMenu'
+import {
+  MobileSessionHeaderMoreMenu,
+  type MobileSessionHeaderMoreMenuController
+} from './MobileSessionHeaderMoreMenu'
 import { mobileSessionHeaderMenuScopeKey } from './mobile-header-menu-target'
 import { mobileAgentViewSwitch } from './native-chat/conversation/mobile-native-chat-toggle-action'
 import { MobileSessionTitleBlock, sessionTitleTabMark } from './MobileSessionTitleBlock'
@@ -17,7 +20,12 @@ import { MobileSessionTabsButton } from './tabs/MobileSessionTabsButton'
 import { isForkedChatTab } from './tabs/mobile-session-tab-rows'
 import { useMobileWorkerLabelPlace } from './tabs/mobile-worker-auto-close'
 import { useMobileSessionTabSwipe } from './tabs/use-mobile-session-tab-swipe'
-import { useMobileSessionTabSummaries, usePublishTabSummaries, type MobileSessionTabSummaryChannel, type MobileSessionTabSummariesController } from './tabs/use-mobile-session-tab-summaries'
+import {
+  useMobileSessionTabSummaries,
+  usePublishTabSummaries,
+  type MobileSessionTabSummaryChannel,
+  type MobileSessionTabSummariesController
+} from './tabs/use-mobile-session-tab-summaries'
 import { useNow } from '../hooks/use-now'
 import type { MobileSessionSidebar } from './tabs/use-mobile-session-sidebar'
 import { mobileForkAccessibleName } from './fork/mobile-fork-marked-name'
@@ -138,7 +146,7 @@ export function MobileSessionHeader({
   const { forceReconnectHost, connState } = controller.connection
   const { worktreeName } = controller.workspace
   const { setHeaderMoreActionsTarget } = controller.sheets
-  const { canReturnToChat, itemReturn, handleBack } = controller.fileActions
+  const { canReturnToChat, handleBack } = controller.fileActions
   const { showConnectionRetry, needsPairing, terminalSummary, statusDot } = controller.presentation
   const { routeBot, botStatus, itemsOnPhone, openBotPanel } = controller.bot
   const { activePanel } = controller.screenLayout
@@ -220,9 +228,7 @@ export function MobileSessionHeader({
         accessibilityLabel={
           canReturnToChat
             ? t('session.header.backToChat', 'Back to chat')
-            : itemReturn.canReturnToItem
-              ? t('common.back', 'Back')
-              : t('common.back', 'Back')
+            : t('common.back', 'Back')
         }
         icon={ChevronLeft}
         onPress={press(handleBack)}

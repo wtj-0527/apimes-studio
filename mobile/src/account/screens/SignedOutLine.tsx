@@ -1,39 +1,15 @@
-import { useRouter } from 'expo-router'
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { layout, pressedStyle, spacing, type } from '../../theme/mobile-theme'
+import { layout, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { usePhoneAccountOn } from '../phone-account'
 import { UpdateNeededText } from './UpdateNeededText'
-
-/** Under the computers that are left: why the account's are gone. */
-export function SignedOutLine() {
-  const t = useMobileTranslation()
-  const router = useRouter()
-  const styles = useThemedStyles(stylesSheet)
-  if (!usePhoneAccountOn()?.signedOutByService) {
-    return null
-  }
-  return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={() => router.push('/sign-in')}
-      style={({ pressed }) => [styles.line, pressed && pressedStyle]}
-    >
-      <Text style={styles.text}>
-        {t('account.signedOut.line', 'You were signed out of Orca.')}{' '}
-        <Text style={styles.link}>{t('account.signedOut.signIn', 'Sign in')}</Text>
-      </Text>
-    </Pressable>
-  )
-}
 
 /** Under the computers: why one that came with the sign-in can't be let in just now. */
 export function OrcaUnreachableLine() {
   const t = useMobileTranslation()
   return (
     <QuietLine
-      text={t('account.signIn.unreachable', 'Can’t reach Orca. Check your internet connection.')}
+      text={t('account.signIn.unreachable', 'Can’t reach APIMes. Check your internet connection.')}
     />
   )
 }
@@ -66,6 +42,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingHorizontal: layout.screenInset,
     paddingVertical: spacing.sm
   },
-  text: { ...type.rowSubtitle, color: colors.textMuted },
-  link: { color: colors.accentBlue }
+  text: { ...type.rowSubtitle, color: colors.textMuted }
 }))

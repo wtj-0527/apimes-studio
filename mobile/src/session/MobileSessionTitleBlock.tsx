@@ -1,7 +1,8 @@
 import type { ReactNode, Ref } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { MobileSharedChatMark } from '../bots/sharing/MobileSharedChatMark'
+import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
+import type { MobileBotAvatarSource } from '../bots/host-bot-row-facts'
 import { TailClippedText } from '../components/list/TailClippedText'
 import { StatusDot } from '../components/feedback/StatusDot'
 import type { ConnectionState } from '../transport/connection/connection-state'
@@ -17,6 +18,19 @@ import {
   type MobileSessionTabSummary
 } from './tabs/mobile-session-tab-rows'
 import type { MobileSessionTabSwipe } from './tabs/use-mobile-session-tab-swipe'
+import { MobileSharedChatMark } from '../bots/sharing/MobileSharedChatMark'
+
+/** Keep this header choice off the shared row. Its botAvatar also protects Home from closing. */
+export function sessionTitleTabMark(
+  row: MobileSessionTabSummary,
+  botAvatar?: MobileBotAvatarSource
+) {
+  return botAvatar && row.tab.type === 'agent-session' ? (
+    <MobileBotAvatar avatar={botAvatar} size={16} />
+  ) : (
+    <MobileSessionTabMark row={row} size={16} />
+  )
+}
 
 /** The top bar's title: the open tab with its mark, and the workspace (or what's wrong with the connection) under it. */
 export function MobileSessionTitleBlock({
@@ -24,6 +38,7 @@ export function MobileSessionTitleBlock({
   title,
   forked = false,
   leading,
+  swipeBotAvatar,
   subtitle,
   shared,
   subtitleLeading,
@@ -41,6 +56,7 @@ export function MobileSessionTitleBlock({
   forked?: boolean
   /** Before the title: the tab's mark, or a bot's avatar. */
   leading?: ReactNode
+  swipeBotAvatar?: MobileBotAvatarSource
   subtitle: string
   /** Whose chat it is, when a teammate's; leads the subtitle. */
   shared?: string
@@ -62,7 +78,12 @@ export function MobileSessionTitleBlock({
     <>
       {status ? <StatusDot state={status.state} verdict={status.verdict} /> : subtitleLeading}
       {shared ? <MobileSharedChatMark label={shared} style={styles.shared} /> : null}
-      <Text style={styles.subtitle} numberOfLines={1}>
+      {/* An outage is said here only, so here it is read out. */}
+      <Text
+        style={styles.subtitle}
+        numberOfLines={1}
+        accessibilityLiveRegion={status ? 'polite' : 'none'}
+      >
         {shared ? `· ${subtitle}` : subtitle}
       </Text>
     </>
@@ -71,9 +92,10 @@ export function MobileSessionTitleBlock({
     row && {
       title: row.title,
       forked: isForkedChatTab(row.tab),
-      leading: <MobileSessionTabMark row={row} size={16} />
+      leading: sessionTitleTabMark(row, swipeBotAvatar)
     }
   const layers = [side(swipe?.previous), { title, forked, leading }, side(swipe?.next)]
+  // A button's label replaces the text in it, so whichever holds the outage names it too.
   // Reconnect is a sibling of the title action: screen readers drop a control nested in another.
   return (
     <View ref={ref} style={styles.block}>
@@ -86,7 +108,9 @@ export function MobileSessionTitleBlock({
         onPress={onPress}
         disabled={!onPress}
         accessibilityRole={onPress ? 'button' : 'header'}
-        accessibilityLabel={accessibilityLabel}
+        accessibilityLabel={
+          status && !showConnectionRetry ? `${accessibilityLabel}, ${subtitle}` : accessibilityLabel
+        }
         accessibilityHint={
           onPress ? t('session.tabBar.actionsHint', 'Shows actions for this tab') : undefined
         }
@@ -125,11 +149,11 @@ export function MobileSessionTitleBlock({
           style={({ pressed }) => [styles.subtitleRow, pressed && pressedStyle]}
           onPress={onRetry}
           accessibilityRole="button"
-          accessibilityLabel={
+          accessibilityLabel={`${
             needsPairing
               ? t('components.authFailedBannerActions.repair', 'Re-pair')
               : t('session.header.reconnectToDesktop', 'Reconnect to desktop')
-          }
+          }, ${subtitle}`}
         >
           {subtitleRow}
         </Pressable>

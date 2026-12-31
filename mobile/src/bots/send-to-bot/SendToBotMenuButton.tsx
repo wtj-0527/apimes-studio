@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Pressable, StyleSheet, View, type HostInstance } from 'react-native'
-import { ChevronDown } from 'lucide-react-native'
+import { ChevronDown } from '../../components/icons/app-icons'
 import { MobileBotFaceIcon } from '../../components/icons/MobileBotFaceIcon'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'

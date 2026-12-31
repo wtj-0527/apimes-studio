@@ -12,13 +12,20 @@ import { structuredAgentSessionGoalObjective } from '../../../../../../src/share
 import { translate } from '../../../../i18n/mobile-i18n'
 import { structuredAgentSessionSendSwitchesAgent } from '../../../../../../src/shared/agent-session/requests/structured-agent-session-send-delivery'
 import { resolveMobileStructuredSendControl } from './mobile-structured-send-queue-rule'
-import type { MobileNativeChatSendIntent, MobileNativeChatSendOutcome } from './mobile-native-chat-send'
+import type {
+  MobileNativeChatSendIntent,
+  MobileNativeChatSendOutcome
+} from './mobile-native-chat-send'
 import { sendMobileStructuredAgentSessionMessage } from '../../agent-session/mobile-structured-agent-session-send'
 import { structuredSessionOperationId } from '../../agent-session/structured-session-operation-id'
 import * as sendCopy from './use-mobile-native-chat-unconfirmed-sends'
 import { timeoutForDeadline } from '../../agent-session/mobile-structured-agent-session-rpc'
-import { prepareMobileStructuredSendBody, type StructuredMobileSendAttachment } from './mobile-structured-send-body'
+import {
+  prepareMobileStructuredSendBody,
+  type StructuredMobileSendAttachment
+} from './mobile-structured-send-body'
 import type { MobileStructuredSendArgs } from './mobile-structured-send-args'
+import type { MobileStructuredGoalCommands } from '../../input/tasks/use-mobile-structured-thread-goal'
 import * as commandApi from '../commands/mobile-structured-composer-command'
 
 export type { StructuredMobileSendAttachment }

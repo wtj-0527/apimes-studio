@@ -46,7 +46,12 @@ export async function serveNotificationAct(
       }
     case 'notification-delivery':
       if (act.value !== undefined) {
-        await setNotificationDeliveryPreferences(act.value)
+        const saved = await loadNotificationDeliveryPreferences()
+        await setNotificationDeliveryPreferences({
+          ...act.value,
+          // Only the phone's own settings change it.
+          keepRelayAliveInBackground: saved.keepRelayAliveInBackground
+        })
         return { done: true }
       }
       return { done: true, value: await loadNotificationDeliveryPreferences() }

@@ -3,9 +3,10 @@ import { radii, type MobilePalette } from '../../theme/mobile-theme'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import {
+  isComputerOff,
   isConnectionDialing,
-  isPairingGone,
-  type ConnectionVerdict
+  type ConnectionVerdict,
+  isPairingGone
 } from '../../transport/connection/connection-health'
 
 const stateColors = (colors: MobilePalette): Record<ConnectionState, string> => ({
@@ -22,7 +23,7 @@ export function statusDotColor(
   state: ConnectionState,
   verdict?: ConnectionVerdict
 ): string {
-  if (verdict && isPairingGone(verdict)) {
+  if (verdict && (isPairingGone(verdict) || isComputerOff(verdict))) {
     return colors.textMuted
   }
   if (verdict?.kind === 'unreachable' || verdict?.kind === 'auth-failed') {

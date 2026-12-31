@@ -1,5 +1,5 @@
 import { View } from 'react-native'
-import { UserRound } from 'lucide-react-native'
+import { UserRound } from '../../components/icons/app-icons'
 import { radii } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'

@@ -1,8 +1,8 @@
-import type { AutomationsPageOptions } from '../../automations/use-open-mobile-automations'
 import { CalendarClock } from '../../components/icons/app-icons'
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { Alert, Animated as ScrollAnimated, Text, View } from 'react-native'
-import Animated, { FadeIn } from 'react-native-reanimated'
+import { Alert, Animated as ScrollAnimated, View, Text } from 'react-native'
+import Animated from 'react-native-reanimated'
+import { FadeIn } from 'react-native-reanimated'
 import { toAutomationOwnerPrecondition } from '../../../../src/shared/automations/ownership/automation-owner-precondition'
 import {
   automationErrorMessage,
@@ -10,8 +10,8 @@ import {
 } from '../../automations/automation-error'
 import { automationUpdateWrite } from '../../automations/automation-operations'
 import type { MobileAutomationRow } from '../../automations/automation-reply-schema'
+import type { AutomationsPageOptions } from '../../automations/use-open-mobile-automations'
 import { useAutomationCatalog } from '../../automations/use-automation-catalog'
-import { useListedAutomationRows } from '../../automations/listed-automation-rows'
 import { useAutomationRuns } from '../../automations/use-automation-runs'
 import { useAutomationProjectNames } from '../../automations/use-automation-project-names'
 import { automationsEmptyMessage, automationsEmptyTitle } from '../../automations/AutomationList'
@@ -30,13 +30,14 @@ import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { homeListStylesSheet } from '../home-list-styles'
 import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import { MobileHomeAutomationRow, MobileHomeAutomationRunRow } from './MobileHomeAutomationRows'
-import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 import {
-  MobileHomeTabTitle,
   MobileHomeTabHeader,
-  useMobileHomeTabTitle
+  useMobileHomeTabTitle,
+  MobileHomeTabTitle
 } from './MobileHomeTabHeader'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
+import { useListedAutomationRows } from '../../automations/listed-automation-rows'
+import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 
 const RECENT_RUN_LIMIT = 5
 const UPDATE_OPTIONS = { failWhenDisconnected: true }
@@ -44,7 +45,8 @@ type AutomationCatalog = ReturnType<typeof useAutomationCatalog>
 
 /** Each computer's automations and recent runs, or the one Home is scoped to; managing them happens on the Automations page. */
 export function MobileHomeAutomationsTab(props: {
-  active?: boolean
+  active: boolean
+  screenFocused: boolean
   hosts: readonly HostProfile[]
   hostStates: Record<string, ConnectionState>
   hostCatalogLoaded: boolean
@@ -57,7 +59,6 @@ export function MobileHomeAutomationsTab(props: {
   const scopedId = useHomeScopeHostId()
   const shown = scopedId ? props.hosts.filter((host) => host.id === scopedId) : props.hosts
   const tabTitle = useMobileHomeTabTitle()
-  const active = props.active !== false
   return (
     <>
       <MobileHomeTabHeader tabTitle={tabTitle} />
@@ -87,7 +88,8 @@ export function MobileHomeAutomationsTab(props: {
           ) : shown.length === 1 && shown[0] ? (
             <HostAutomations
               key={shown[0].id}
-              active={active}
+              active={props.active}
+              screenFocused={props.screenFocused}
               host={shown[0]}
               state={props.hostStates[shown[0].id]}
               onOpen={(options) => props.onOpenAutomations(shown[0]!.id, options)}
@@ -96,7 +98,8 @@ export function MobileHomeAutomationsTab(props: {
             shown.map((host) => (
               <HostAutomationsSection
                 key={host.id}
-                active={active}
+                active={props.active}
+                screenFocused={props.screenFocused}
                 host={host}
                 state={props.hostStates[host.id]}
                 onOpen={(options) => props.onOpenAutomations(host.id, options)}
@@ -112,6 +115,7 @@ export function MobileHomeAutomationsTab(props: {
 /** One computer's automations under its name, among the others. */
 function HostAutomationsSection(props: {
   active: boolean
+  screenFocused: boolean
   host: HostProfile
   state: ConnectionState | undefined
   onOpen: (options: AutomationsPageOptions) => void
@@ -127,6 +131,7 @@ function HostAutomationsSection(props: {
 
 function HostAutomations(props: {
   active: boolean
+  screenFocused: boolean
   host: HostProfile
   state: ConnectionState | undefined
   onOpen: (options: AutomationsPageOptions) => void
@@ -137,12 +142,20 @@ function HostAutomations(props: {
   const t = useMobileTranslation()
   const desktop = useHostDisplay(props.host).title
   const { client } = useHostClient(props.host.id, { passive: true })
-  const catalog = useAutomationCatalog(props.host.id, client)
+  // Only opening the tab counts as a tap; coming back to Home from a page does not.
+  const tap = props.active ? '' : null
+  const catalog = useAutomationCatalog(props.host.id, client, undefined, {
+    reading: props.active && props.screenFocused,
+    tap
+  })
   const history = useAutomationRuns(
     client,
     null,
     catalog.revision,
-    catalog.connected && props.active
+    catalog.connected && props.active,
+    undefined,
+    true,
+    tap
   )
   const enabled = useOptimisticEnabled(catalog)
   const reducedMotion = useReduceMotion()
@@ -152,21 +165,14 @@ function HostAutomations(props: {
   const emptyTitle = t('home.automationsTab.emptyTitle', 'Schedule agent work')
 
   if (!catalog.loaded) {
-    if (catalog.error) {
-      // The catalog reports an old desktop's missing automation methods with this sentence.
-      const outdated = catalog.hostOutdated
-      return outdated ? (
+    // The catalog reports an old desktop's missing automation methods with this sentence.
+    if (catalog.error && catalog.hostOutdated) {
+      return (
         <HostUpdateNotice
           hostId={props.host.id}
           hostName={desktop}
           variant={props.compact ? 'row' : 'screen'}
           feature={t('home.automationsTab.needsNewerOrca', 'Automations need a newer version.')}
-        />
-      ) : (
-        <AutomationsEmpty
-          compact={props.compact}
-          title={emptyTitle}
-          message={describeLoadError(catalog.error, t).message}
         />
       )
     }
@@ -180,6 +186,16 @@ function HostAutomations(props: {
             'Connect {{desktop}} to view and run automations.',
             { desktop }
           )}
+        />
+      )
+    }
+    if (catalog.error) {
+      return (
+        <AutomationsEmpty
+          compact={props.compact}
+          title={emptyTitle}
+          message={describeLoadError(catalog.error, t).message}
+          onRetry={catalog.connected ? () => void catalog.refresh(true) : undefined}
         />
       )
     }
@@ -267,6 +283,7 @@ function useOptimisticEnabled(catalog: AutomationCatalog) {
       failure: null
     }
     await catalog.perform(
+      id,
       async (client) => {
         outcome.attempted = true
         try {
@@ -325,7 +342,13 @@ function useOptimisticEnabled(catalog: AutomationCatalog) {
   }
 }
 
-function AutomationsEmpty(props: { title?: string; message: string; compact?: boolean }) {
+function AutomationsEmpty(props: {
+  title?: string
+  message: string
+  compact?: boolean
+  onRetry?: () => void
+}) {
+  const t = useMobileTranslation()
   const list = useThemedStyles(homeListStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   if (props.compact) {
@@ -335,7 +358,14 @@ function AutomationsEmpty(props: { title?: string; message: string; compact?: bo
       </View>
     )
   }
-  return <MobileStateView icon={CalendarClock} title={props.title ?? ''} message={props.message} />
+  return (
+    <MobileStateView
+      icon={CalendarClock}
+      title={props.title ?? ''}
+      message={props.message}
+      action={props.onRetry && { label: t('common.retry', 'Retry'), onPress: props.onRetry }}
+    />
+  )
 }
 
 const stylesSheet = themedStyleSheet(() => ({

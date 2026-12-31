@@ -1,5 +1,4 @@
 // Connectors' Linear, GitHub, Google and Composio pages and their setups, as the list opens them.
-import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { useEffect, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { botLinearWorkspaces, type BotMember } from '../../../../src/shared/bot-types'
 import { composioAppName } from '../../../../src/shared/composio/composio-curated-apps'
@@ -24,6 +23,8 @@ import { MobileBotLinearSetup } from './MobileBotLinearSetup'
 import type { useConnectorPeople } from './MobileConnectorAccountParts'
 import type { PhoneGoogle } from './phone-google-accounts'
 import type { PhoneGitHubView, PhoneLinearView } from './use-phone-connector-account'
+import type { TeammateConnection } from './use-teammate-connection'
+import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 
 export type AccountPagesContext = {
   client: RpcClient | null
@@ -39,6 +40,7 @@ export type AccountPagesContext = {
   banner: ReactNode
   showToast: (message: string, durationMs?: number) => void
   save: (updates: BotUpdateParams['updates']) => Promise<boolean>
+  setConnection: TeammateConnection | null
   removeMember: (member: BotMember) => void
   onAskInChat?: ((draft: string) => void) | null
   linear: { view: PhoneLinearView; refresh: () => Promise<void> }
@@ -98,6 +100,7 @@ export function MobileBotConnectorAccountPage(
     hostBots: props.hostBots,
     access: props.access,
     save: props.save,
+    setConnection: props.setConnection,
     removeMember: props.removeMember
   }
 

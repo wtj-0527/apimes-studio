@@ -7,10 +7,12 @@ export function useSettingsAppFacts(): SettingsAppFacts {
   return {
     account: account
       ? {
-          methods: [],
+          deletesAccounts: false,
           account: account.email === null ? null : { email: account.email },
           signedOutByService: account.signedOut,
-          lastProblem: null
+          lastProblem: null,
+          endedByService: false,
+          signOutUnconfirmed: false
         }
       : 'off',
     version: settings?.version ?? null,

@@ -374,7 +374,7 @@ describe('restoring the offline queue after a restart', () => {
       const saved = parseSavedDrafts(JSON.parse(raw ?? 'null'))
       expect(saved.get(TAB)?.text).toBe(savedText)
       expect(saved.get('sibling')?.text).toBe('short')
-      expect(saved.get('sibling')?.images).toEqual([{ path: '/tmp/photo.png' }])
+      expect(saved.get('sibling')?.images).toEqual([{ id: 'img-1', path: '/tmp/photo.png' }])
     })
   })
 

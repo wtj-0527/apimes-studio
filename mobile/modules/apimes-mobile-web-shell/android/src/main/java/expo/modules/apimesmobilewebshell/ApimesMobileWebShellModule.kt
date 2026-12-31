@@ -228,7 +228,7 @@ class ApimesMobileWebShellModule : Module() {
         view.setBridgeEnabled(value)
       }
 
-      Prop("appPage") { view: OrcaMobileWebShellView, value: Boolean ->
+      Prop("appPage") { view: ApimesMobileWebShellView, value: Boolean ->
         view.setAppPage(value)
       }
 

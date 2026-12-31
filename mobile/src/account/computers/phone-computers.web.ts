@@ -7,6 +7,9 @@ export const phoneComputers: PhoneComputers = {
   getState: () => SWITCHED_OFF,
   subscribe: () => () => {},
   refresh: async () => {},
+  find: async () => null,
+  known: async () => null,
   open: async () => ({ status: 'failed' }),
+  forgetRefused: async () => {},
   start: () => () => {}
 }

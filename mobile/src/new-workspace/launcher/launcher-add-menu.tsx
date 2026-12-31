@@ -1,4 +1,4 @@
-import { GitBranch, GitPullRequest } from 'lucide-react-native'
+import { GitBranch, GitPullRequest } from '../../components/icons/app-icons'
 import {
   TaskProviderLogo,
   type TaskProviderLogoKind

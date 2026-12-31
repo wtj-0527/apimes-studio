@@ -5,20 +5,43 @@ import { MobileNativeChatBotOfflineSkillsRow } from './MobileNativeChatBotOfflin
 import { MobileNativeChatPermissionNextMessageRow } from './MobileNativeChatPermissionNextMessageRow'
 import { useContext, useId, useState } from 'react'
 import { Text, View } from 'react-native'
-import { AlertCircle, AlertTriangle, CircleCheck, Info, Play } from '../../../../components/icons/app-icons'
-import { GitFork } from 'lucide-react-native'
-import { nativeChatNoticeBlock, nativeChatNoticeLook, type NativeChatNoticeTone } from '../../../../../../src/shared/native-chat/transcript/notices/native-chat-notice'
+import {
+  AlertCircle,
+  AlertTriangle,
+  CircleCheck,
+  Info,
+  Play
+} from '../../../../components/icons/app-icons'
+import { GitFork } from '../../../../components/icons/app-icons'
+import {
+  nativeChatNoticeBlock,
+  nativeChatNoticeLook,
+  type NativeChatNoticeTone
+} from '../../../../../../src/shared/native-chat/transcript/notices/native-chat-notice'
 import type { NativeChatBlock } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { readWholeAgentSessionFailureFact } from '../../../../../../src/shared/agent-session/failures/agent-session-failure'
 import { isAgentSessionSetupFailureKind } from '../../../../../../src/shared/agent-session/failures/agent-session-visible-failures'
 import { agentSessionFailureDetails } from '../../../../../../src/shared/agent-session/failures/agent-session-start-problem-words'
 import { mobileAgentSessionFailureSay } from '../../agent-session/agent-session-failure-copy'
-import { MobileNativeChatForkedFromContext, MobileNativeChatNoticeContext } from './mobile-native-chat-notice-context'
+import {
+  MobileNativeChatForkedFromContext,
+  MobileNativeChatNoticeContext
+} from './mobile-native-chat-notice-context'
 import { MobileNativeChatMarkdown } from '../message-content/MobileNativeChatMarkdown'
 import { MobileNativeChatChecklist } from '../../input/tasks/MobileNativeChatTaskList'
-import { planDocumentChecklist, planStepLabelMarkdown } from '../../../../../../src/shared/native-chat/input/task-lists/native-chat-plan-checklist'
+import {
+  planDocumentChecklist,
+  planStepLabelMarkdown
+} from '../../../../../../src/shared/native-chat/input/task-lists/native-chat-plan-checklist'
 import { MobileNativeChatAutomationResultRow } from '../MobileNativeChatAutomationResultRow'
-import { DIVIDER_GLYPH, MobileNativeChatAutomaticSwitchDivider, MobileNativeChatCompactionDivider, MobileNativeChatDivider, MobileNativeChatHarnessSwitchedDivider, mobileNativeChatDividerStylesSheet } from '../MobileNativeChatDivider'
+import {
+  DIVIDER_GLYPH,
+  MobileNativeChatAutomaticSwitchDivider,
+  MobileNativeChatCompactionDivider,
+  MobileNativeChatDivider,
+  MobileNativeChatHarnessSwitchedDivider,
+  mobileNativeChatDividerStylesSheet
+} from '../MobileNativeChatDivider'
 import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
 import type { MobilePalette } from '../../../../theme/mobile-theme'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -34,7 +57,12 @@ import { nativeChatReviewNoticeSummary } from './native-chat-review-notice-copy'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { mobileNativeChatBotCard } from '../bot-cards/mobile-native-chat-bot-cards'
 import { NATIVE_CHAT_STOPPED_BEFORE_START_PRESENTATION } from '../../../../../../src/shared/native-chat/transcript/pending-sends/native-chat-stopped-before-start'
-import { chatMetaType, chatRowType, MONO_SIZE, scaledType } from '../messages/mobile-native-chat-message-styles'
+import {
+  chatMetaType,
+  chatRowType,
+  MONO_SIZE,
+  scaledType
+} from '../messages/mobile-native-chat-message-styles'
 import { MobileNativeChatOwnedScrollView } from '../viewport/MobileNativeChatOwnedScrollView'
 import { toolStylesSheet } from '../tool-results/mobile-native-chat-tool-styles'
 import { MobileNativeChatUsageLimitCard } from './MobileNativeChatUsageLimitStatus'

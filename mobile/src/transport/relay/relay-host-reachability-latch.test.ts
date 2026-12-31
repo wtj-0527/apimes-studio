@@ -14,7 +14,6 @@ function labelAfter(latch: RelayHostReachabilityLatch, ...failures: RelayOuterEr
       state: 'reconnecting',
       reconnectAttempts: 0,
       lastConnectedAt: null,
-      hostName: 'Studio Mac',
       relayHostReachability: latch.current()
     },
     translate
@@ -32,7 +31,5 @@ it('tells a computer that is on but does not answer from one that is off, until 
 
 it('counts both as one outage, named by the newest', () => {
   expect(labelAfter(new RelayHostReachabilityLatch(), offline, attachTimeout)).toBe("Can't connect")
-  expect(labelAfter(new RelayHostReachabilityLatch(), attachTimeout, offline)).toBe(
-    'Studio Mac is offline'
-  )
+  expect(labelAfter(new RelayHostReachabilityLatch(), attachTimeout, offline)).toBe('Offline')
 })

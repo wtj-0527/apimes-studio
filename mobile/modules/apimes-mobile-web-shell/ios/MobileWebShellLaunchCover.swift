@@ -2,7 +2,7 @@ import UIKit
 
 /// Home as it was last left, kept in the app's own files as iOS keeps its picture for the app switcher.
 enum MobileWebShellLaunchPicture {
-  private static let writer = DispatchQueue(label: "dev.orca.mobile-web-shell.launch-picture")
+  private static let writer = DispatchQueue(label: "com.apimes.studio.mobile-web-shell.launch-picture")
 
   private static var leaving: UIImage?
 
@@ -62,7 +62,7 @@ enum MobileWebShellLaunchPicture {
   private static func fileUrl() throws -> URL {
     try FileManager.default
       .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-      .appendingPathComponent("orca-launch-picture.jpg")
+      .appendingPathComponent("apimes-studio-launch-picture.jpg")
   }
 }
 

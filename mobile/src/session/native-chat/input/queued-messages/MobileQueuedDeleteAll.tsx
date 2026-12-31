@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react-native'
+import { Trash2 } from '../../../../components/icons/app-icons'
 import { MobilePendingButton } from '../../../../components/controls/MobilePendingButton'
 import { ActionSheetModal } from '../../../../components/sheets/ActionSheetModal'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'

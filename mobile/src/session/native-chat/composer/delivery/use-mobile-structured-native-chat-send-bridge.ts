@@ -3,18 +3,27 @@ import { translate } from '../../../../i18n/mobile-i18n'
 import { recomputeOn } from '../../../../hooks/recompute-on'
 import type { AgentSessionSlashCommand } from '../../../../../../src/shared/agent-session/agent-session-wire'
 import type { StructuredAgentId } from '../../../../../../src/shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import type { MobileNativeChatSendIntent, MobileNativeChatSendOutcome } from './mobile-native-chat-send'
+import type {
+  MobileNativeChatSendIntent,
+  MobileNativeChatSendOutcome
+} from './mobile-native-chat-send'
 import type { MobileNativeChatSendOrigin } from '../../transcript/sending/mobile-native-chat-pending-echo'
 import type { StructuredMobileSendAttachment } from './use-mobile-structured-send-with-outcome'
 import type { AgentJournalSkillRef } from '../../../../../../src/shared/agent-session/journal/agent-session-journal-types'
 import { returnMobileNativeChatDraftAttachments } from '../drafts/mobile-native-chat-draft-inputs'
-import { readMobileNativeChatPickedSkills, restoreMobileNativeChatPickedSkills } from '../drafts/mobile-native-chat-draft-store'
-import { beginMobileNativeChatInFlightSend, readMobileNativeChatInFlightSend, settleMobileNativeChatInFlightSend } from './mobile-native-chat-in-flight-sends'
+import {
+  readMobileNativeChatPickedSkills,
+  restoreMobileNativeChatPickedSkills
+} from '../drafts/mobile-native-chat-draft-store'
+import {
+  beginMobileNativeChatInFlightSend,
+  readMobileNativeChatInFlightSend,
+  settleMobileNativeChatInFlightSend
+} from './mobile-native-chat-in-flight-sends'
 import type { MobileStructuredSends } from './use-mobile-structured-sends'
 import { structuredSessionOperationId } from '../../agent-session/structured-session-operation-id'
 import { isSlashCommandDraft } from '../../../../../../src/shared/native-chat/input/commands/native-chat-slash-commands'
 import { unconfirmedSendRestoredMessage } from './use-mobile-native-chat-unconfirmed-sends'
-
 
 export function useMobileStructuredNativeChatSendBridge(args: {
   agent: StructuredAgentId | undefined
@@ -112,9 +121,10 @@ export function useMobileStructuredNativeChatSendBridge(args: {
               if (queued) {
                 return
               }
+              const returned = returnedText()
               restoreRejectedDraft(
                 origin,
-                outcome === 'rejected' ? (intent?.replyDraft ?? returnedText()) : text
+                outcome === 'rejected' ? (intent?.replyDraft ?? returned) : returned
               )
               restoreMobileNativeChatPickedSkills(origin.draftDestination, skills)
             }

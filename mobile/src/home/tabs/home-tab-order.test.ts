@@ -3,6 +3,7 @@ import { decodeHomeTabOrder, withListedOrder } from './home-tab-order'
 
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: {} }))
 
+// A wrong read drops the owner's arrangement or leaves a tab with no way to open it.
 describe('saved tab order', () => {
   it('keeps the saved order, dropping unknown and repeated ids and appending ones it predates', () => {
     expect(decodeHomeTabOrder('["tasks","gone","bots","tasks",4,"usage"]')).toEqual([
@@ -10,8 +11,10 @@ describe('saved tab order', () => {
       'bots',
       'usage',
       'agents',
-      'activity',
       'automations',
+      'computers',
+      'workspaces',
+      'activity',
       'artifacts'
     ])
   })
@@ -20,9 +23,11 @@ describe('saved tab order', () => {
     expect(decodeHomeTabOrder(raw)).toEqual([
       'bots',
       'agents',
+      'automations',
+      'computers',
+      'workspaces',
       'activity',
       'usage',
-      'automations',
       'tasks',
       'artifacts'
     ])

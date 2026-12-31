@@ -49,3 +49,28 @@ export function useStartOnRun(
   }
   return { reading, open }
 }
+
+/** A run can outlive its automation, so a run asked for by link still opens once the list lacks it. */
+export function useStartOnLeftoverRun(
+  client: RpcClient | null,
+  goneAutomationId: string | undefined,
+  runId: string | undefined,
+  openRun: (run: MobileAutomationRun, scope: AutomationRunScope) => void
+) {
+  const asked = useRef(false)
+  useEffect(() => {
+    if (!client || !goneAutomationId || !runId || asked.current) {
+      return
+    }
+    asked.current = true
+    void automationRunRead
+      .request(client, { automationId: goneAutomationId, runId, limit: 1 })
+      .then((reply) => automationRunRead.interpret(reply).run)
+      .catch(() => undefined)
+      .then((run) => {
+        if (run?.id === runId && run.automationId === goneAutomationId) {
+          openRun(run, null)
+        }
+      })
+  })
+}

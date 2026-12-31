@@ -1,5 +1,5 @@
 import { keepLaunchPicture } from './launch-cover'
-import { rememberLaunchPage } from '../../modules/orca-mobile-web-shell/src/spare-document'
+import { rememberLaunchPage } from '../../modules/apimes-mobile-web-shell/src/spare-document'
 import {
   installNewestAppPage,
   openRecordedAppPage,
@@ -25,8 +25,8 @@ import { RESTORE_WITHIN_MS } from '../navigation/restore/launch-place'
 import { processGenerationStore } from '../mobile-web-shell/generations/process-generation-store'
 import { bootAppPage, dropHomeSparePage } from '../mobile-web-shell/page-document/home-spare-page'
 
-/** Building with 0 ships an app that draws Home and Settings itself. */
-export const HOME_PAGE_ENABLED = process.env.EXPO_PUBLIC_ORCA_HOME_PAGE !== '0'
+/** Off for APIMes: the page has no APIMes sign-in, usage or updates. Building with 1 turns it on. */
+export const HOME_PAGE_ENABLED = process.env.EXPO_PUBLIC_APIMES_HOME_PAGE === '1'
 
 // Only a backstop: a page that does not draw is replaced by the app's own Home before this.
 const FIRST_FRAME_DEADLINE_MS = 7_000

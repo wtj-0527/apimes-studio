@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useHostProtocolGates } from '../../components/host-connection/host-protocol-gates-context'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
 import { notePageVersion } from '../../transport/connection/mobile-page-client-capabilities'
-import { createDownloadProgressFeed, downloadFraction } from '../presentation/download-progress-feed'
+import {
+  createDownloadProgressFeed,
+  downloadFraction
+} from '../presentation/download-progress-feed'
 import type { GenerationStore } from '../generations/generation-store'
 import type { GenerationHold } from '../generations/generation-deferred-commits'
 import { deriveHostCacheKey } from '../generations/host-cache-key'
@@ -15,14 +18,27 @@ import { useResumeSwapConsent } from './use-resume-swap-consent'
 import { askPagesAgain, latestAppResumeRound } from './app-resume-rounds'
 import { shellPageBackClaimed } from '../page-document/shell-page-back-claim'
 import { recordShellLifecycleLine } from '../diagnostics/shell-lifecycle-line-recorder'
-import { EMPTY_SHELL_LOG_TRACE, SHELL_STALL_LOG_MS, shellSessionStepLines, shellStallLine, traceShellStep } from '../diagnostics/shell-lifecycle-log'
+import {
+  EMPTY_SHELL_LOG_TRACE,
+  SHELL_STALL_LOG_MS,
+  shellSessionStepLines,
+  shellStallLine,
+  traceShellStep
+} from '../diagnostics/shell-lifecycle-log'
 import { shellPageFrame } from '../page-document/shell-page-frame'
 import { createSharedPageEffects } from './shared-page-effects'
 import type { MobileWebShellSessionView } from './mobile-web-shell-session-view'
 import { createShellPageDeadline } from './shell-page-deadline'
 import { useShellUpdateCheck } from './use-shell-update-check'
-import { createMobileWebShellSession, reduceMobileWebShellSession } from './mobile-web-shell-session'
-import type { MobileWebShellReportedFailure, MobileWebShellSessionEffect, MobileWebShellSessionEvent } from './mobile-web-shell-session-contract'
+import {
+  createMobileWebShellSession,
+  reduceMobileWebShellSession
+} from './mobile-web-shell-session'
+import type {
+  MobileWebShellReportedFailure,
+  MobileWebShellSessionEffect,
+  MobileWebShellSessionEvent
+} from './mobile-web-shell-session-contract'
 
 // Run reducer effects behind an epoch fence so unmount/host change/retry cannot apply abandoned results to the replacement session.
 export function useMobileWebShellSession(args: {

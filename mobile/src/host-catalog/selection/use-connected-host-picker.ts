@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import type { HostProfile } from '../host-profile'
 import { resolveHostDisplay } from '../../../../src/shared/execution-host/host-display-resolution'
 import { connectedRouteLabel } from '../../components/host-connection/route-status-label'
 import type { MobileConnectionPath } from '../../transport/connection/stable-logical-rpc-client'
-import type { HostProfile } from '../host-profile'
 
 type HostPaths = Readonly<Record<string, { path: MobileConnectionPath }>>
 

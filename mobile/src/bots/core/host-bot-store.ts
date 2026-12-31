@@ -1,7 +1,8 @@
+import { createKeyedUpdateListeners } from '../../host-screen/identity/updates/keyed-update-listeners'
 import type { QueryClient } from '@tanstack/react-query'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import { useCallback, useSyncExternalStore } from 'react'
-import * as sender from '../../../../src/shared/agent-session/view/messages/agent-message-sender-bot'
+import * as sender from '../../../../src/shared/bots/core/agent-message-sender-bot'
 import type { BotRowStatus } from '../../../../src/shared/bots/sidebar/bot-row-status'
 import type { PhoneBot } from './host-bots-operations'
 import type { BotOthersWork } from '../../../../src/shared/bots/sharing/bot-others-work'
@@ -13,12 +14,17 @@ export type { PendingHostBotRead } from './host-bot-store-types'
 
 export const pendingHostBotReads = new Map<string, PendingHostBotRead>()
 
+type TaskBotRead = { epoch: string; readers: number; unsupported?: boolean }
+export const taskBotReads = new Map<string, TaskBotRead>()
+export const queuedTaskBotReads = new Map<string, () => void>()
+
 const entries = new Map<string, HostBotsEntry>()
 // The listing key each published bot object came from, so its upload reads only from that host.
 const botHostKeys = new WeakMap<object, string>()
 const indexForBots = sender.createSameHostBotIndexCache<PhoneBot>()
 const byIdForBots = new WeakMap<readonly PhoneBot[], ReadonlyMap<string, PhoneBot>>()
 const listeners = createListenerSet()
+const keyedBots = createKeyedUpdateListeners()
 const botsListeners = new Set<(changedKey?: string) => void>()
 const statusListeners = new Set<(changedKey?: string) => void>()
 
@@ -28,6 +34,7 @@ function notifyBots(changedKey?: string): void {
   botsVersion += 1
   listeners.notify()
   botsListeners.forEach((listener) => listener(changedKey))
+  keyedBots.notifyKey(changedKey)
 }
 
 const once = (fn: () => void) => {
@@ -37,8 +44,16 @@ const once = (fn: () => void) => {
 
 /** Subscribes only to bot catalog edits, skipping status and othersWork ticks. */
 export function subscribeHostBots(l: (changedKey?: string) => void, key?: string): () => void {
-  void (botsListeners.add(l), key && bumpKey(key, 1))
-  return once(() => (botsListeners.delete(l), void (key && bumpKey(key, -1))))
+  if (key === undefined) {
+    botsListeners.add(l)
+    return once(() => void botsListeners.delete(l))
+  }
+  bumpKey(key, 1)
+  const off = keyedBots.subscribeKey(key, l)
+  return once(() => {
+    off()
+    bumpKey(key, -1)
+  })
 }
 
 const keyWatchers = new Map<string, number>()
@@ -75,7 +90,7 @@ export function forgetHostBots(pairedHostId: string): void {
   const prefix = `${pairedHostId}\n`
   const before = entries.size
   // Drop pending owners too, so a late list can't restore the removed host.
-  for (const store of [pendingHostBotReads, entries]) {
+  for (const store of [pendingHostBotReads, taskBotReads, queuedTaskBotReads, entries]) {
     for (const key of store.keys()) {
       if (key === pairedHostId || key.startsWith(prefix)) {
         store.delete(key)
@@ -126,7 +141,10 @@ export function useListedHostBots(
   source?: number
 ): readonly PhoneBot[] | undefined {
   return useSyncExternalStore(
-    useWatchSub(key, subscribeHostBots),
+    useCallback(
+      (l: () => void) => (key === null ? subscribeToNothing() : subscribeHostBots(l, key)),
+      [key]
+    ),
     () => (key === null ? undefined : readListedHostBotsForSource(key, source)),
     () => undefined
   )
@@ -160,7 +178,10 @@ export function publishHostBots(
   key: string,
   read: Pick<HostBotsEntry, 'bots' | 'hideBotCreated'> &
     Partial<
-      Pick<HostBotsEntry, 'needsYou' | 'connectorStatus' | 'threadReplies' | 'connectorAccess'>
+      Pick<
+        HostBotsEntry,
+        'needsYou' | 'connectorStatus' | 'threadReplies' | 'connectorAccess' | 'teams'
+      >
     >,
   source?: number,
   installationId?: string | null,
@@ -168,7 +189,7 @@ export function publishHostBots(
 ): void {
   pendingEvict.delete(key)
   const { bots, hideBotCreated, needsYou = {}, connectorAccess } = read
-  const { connectorStatus, threadReplies = false } = read
+  const { connectorStatus, threadReplies = false, teams } = read
   setBotHostKeys(key, bots)
   entries.set(key, {
     listedUpdatedAt: Date.now(),
@@ -181,6 +202,7 @@ export function publishHostBots(
     connectorStatus,
     threadReplies,
     ...(connectorAccess ? { connectorAccess } : {}),
+    ...(teams === undefined ? {} : { teams }),
     statusByBotId: entries.get(key)?.statusByBotId ?? new Map(),
     ...(entries.get(key)?.othersWork ? { othersWork: entries.get(key)?.othersWork } : {})
   })

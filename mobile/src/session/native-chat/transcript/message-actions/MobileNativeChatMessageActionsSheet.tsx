@@ -1,13 +1,44 @@
-import { useContext, useRef, useState, useSyncExternalStore, type Dispatch, type RefObject, type SetStateAction } from 'react'
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, type TextInstance } from 'react-native'
-import { Copy, GitFork, MessageSquarePlus, Pencil, TextSelect, Trash2, X, Reply } from '../../../../components/icons/app-icons'
-import { Quote } from 'lucide-react-native'
+import {
+  useContext,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction
+} from 'react'
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type TextInstance
+} from 'react-native'
+import {
+  Copy,
+  GitFork,
+  MessageSquarePlus,
+  Pencil,
+  TextSelect,
+  Trash2,
+  X,
+  Reply
+} from '../../../../components/icons/app-icons'
+import { Quote } from '../../../../components/icons/app-icons'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
-import { appendNativeChatQuote, formatNativeChatQuote } from '../../../../../../src/shared/native-chat/input/quotes/native-chat-quote-selection'
+import {
+  appendNativeChatQuote,
+  formatNativeChatQuote
+} from '../../../../../../src/shared/native-chat/input/quotes/native-chat-quote-selection'
 import { stripHiddenCharactersFromEdit } from '../../../../../../src/shared/text/prompt-hidden-characters'
 import { KEEP_SELECTION_PROPS } from '../../composer/quotes/MobileNativeChatQuoteTab'
 import { useMobileNativeChatSelectedTextIn } from '../../composer/quotes/use-mobile-native-chat-selection-quote'
-import { ActionSheetContent, type ActionSheetAction } from '../../../../components/sheets/ActionSheetModal'
+import {
+  ActionSheetContent,
+  type ActionSheetAction
+} from '../../../../components/sheets/ActionSheetModal'
 import { paddedIconButton } from '../../../../components/code-presentation/MobileSourceCopyButton'
 import { BottomDrawer } from '../../../../components/bottom-drawer/BottomDrawer'
 import { useClipboardWriter } from '../../../../platform/clipboard/clipboard'

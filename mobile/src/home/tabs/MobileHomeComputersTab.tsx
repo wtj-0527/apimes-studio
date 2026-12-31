@@ -1,6 +1,6 @@
 import { Animated as ScrollAnimated, View } from 'react-native'
 import { ComputerToConnectRow } from '../../account/screens/AccountComputers'
-import { Ellipsis, Plus, Wifi } from '../../components/icons/app-icons'
+import { Ellipsis, Folder, Plus, Wifi } from '../../components/icons/app-icons'
 import { TransientToast } from '../../components/feedback/TransientToast'
 import { ListRow } from '../../components/list/ListRow'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
@@ -40,6 +40,7 @@ export function MobileHomeComputersTab(props: {
   onPairDesktop: () => void
   onPastePairingCode: (code: string) => void
   onOpenAccounts: (hostId: string) => void
+  onOpenWorkspaces: () => void
 }) {
   const { data } = props
   const t = useMobileTranslation()
@@ -112,6 +113,7 @@ export function MobileHomeComputersTab(props: {
               onOpenHost={props.onOpenHost}
               onOpenHostActions={props.onOpenHostActions}
               onOpenAccounts={props.onOpenAccounts}
+              onOpenWorkspaces={props.onOpenWorkspaces}
             />
           ) : (
             <ComputerCards
@@ -120,6 +122,7 @@ export function MobileHomeComputersTab(props: {
               onPick={(picked) => chrome?.scope.pick(picked.id)}
               onOpenHostActions={props.onOpenHostActions}
               onPairDesktop={props.onPairDesktop}
+              onOpenWorkspaces={props.onOpenWorkspaces}
             />
           )}
         </View>
@@ -147,6 +150,7 @@ function ComputerCards(props: {
   onPick: (host: HostCatalogEntry) => void
   onOpenHostActions: (host: HostCatalogEntry) => void
   onPairDesktop: () => void
+  onOpenWorkspaces: () => void
 }) {
   const { data } = props
   const t = useMobileTranslation()
@@ -184,6 +188,8 @@ function ComputerCards(props: {
         </View>
       ))}
       <View style={[list.group, styles.cardGap]}>
+        <WorkspacesRow onPress={props.onOpenWorkspaces} />
+        <View style={list.separator} />
         <ListRow
           title={t('home.computers.pairComputer', 'Pair a computer')}
           accent
@@ -192,6 +198,19 @@ function ComputerCards(props: {
         />
       </View>
     </>
+  )
+}
+
+function WorkspacesRow(props: { onPress: () => void }) {
+  const t = useMobileTranslation()
+  const colors = useMobileColors()
+  return (
+    <ListRow
+      title={t('homeSessions.segments.workspaces', 'Workspaces')}
+      leading={<Folder size={18} color={colors.textSecondary} />}
+      navigates
+      onPress={props.onPress}
+    />
   )
 }
 
@@ -204,6 +223,7 @@ function ScopedComputer(props: {
   onOpenHost: (host: HostCatalogEntry) => void
   onOpenHostActions: (host: HostCatalogEntry) => void
   onOpenAccounts: (hostId: string) => void
+  onOpenWorkspaces: () => void
 }) {
   const { data, entry } = props
   const t = useMobileTranslation()
@@ -234,6 +254,8 @@ function ScopedComputer(props: {
             <View style={list.separator} />
           </>
         ) : null}
+        <WorkspacesRow onPress={props.onOpenWorkspaces} />
+        <View style={list.separator} />
         <ListRow
           title={t('home.computers.actions', 'Computer actions')}
           leading={<Ellipsis size={18} color={colors.textSecondary} />}

@@ -25,6 +25,7 @@ import {
 } from '../../terminal/preferences/settings/TerminalFontSettings'
 import { terminalFontPxForScale } from '../../terminal/preferences/terminal-text-scales'
 import { SettingsEmptyRow, SettingsScreen, SettingsSection } from '../settings-screen-frame'
+import { useSettingsHostOrder } from '../use-settings-host-order'
 
 type RestoreValue = 'indefinite' | '60s' | '5m' | '30m'
 
@@ -123,6 +124,7 @@ export default function TerminalSettingsScreen() {
   const t = useMobileTranslation()
   const router = useRouteHandoff()
   const hosts = useShownHosts() ?? NO_HOSTS
+  const displayHosts = useSettingsHostOrder(hosts)
   const hostIds = useMemo(() => hosts.map((h) => h.id), [hosts])
   const { clients: hostClients } = useFocusedSettingsHostClients(hostIds)
   const hostClientsById = useMemo(
@@ -243,7 +245,7 @@ export default function TerminalSettingsScreen() {
             {t('app.terminalSettings.noComputers', 'No computers paired yet.')}
           </SettingsEmptyRow>
         ) : (
-          hosts.map((host) => (
+          displayHosts.map((host) => (
             <HostFitRow
               key={host.id}
               host={host}

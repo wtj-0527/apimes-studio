@@ -1,7 +1,8 @@
 {
   "platforms": ["ios", "android"],
   "ios": {
-    "modules": ["ApimesMobileWebShellModule", "BackgroundTimeModule", "IncomingShareModule"]
+    "modules": ["ApimesMobileWebShellModule", "BackgroundTimeModule", "IncomingShareModule"],
+    "appDelegateSubscribers": ["ApimesMobileWebShellLaunchSubscriber"]
   },
   "android": {
     "modules": [

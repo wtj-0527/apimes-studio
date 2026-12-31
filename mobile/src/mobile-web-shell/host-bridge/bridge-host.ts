@@ -1,5 +1,4 @@
 import { BridgePageReaders } from './bridge-page-readers'
-
 import { BridgeCapExceededError } from './bridge-host-errors'
 import { createNativeVerbServer } from '../native-capabilities/bridge-host-native-verbs'
 import { BridgeHostRequests } from './bridge-host-requests'
@@ -11,17 +10,18 @@ import {
   type BridgeClientMessage
 } from '../bridge/protocol/bridge-envelope'
 import { BridgePageRouteGrantsSchema } from '../bridge/protocol/bridge-page-route-grants'
+import type { BridgeInitRoute } from '../bridge/protocol/bridge-init-route'
 import { createBridgeInitFrame } from '../bridge/protocol/bridge-init-frame'
 import { createBridgeHostReplySender } from './bridge-host-reply-sender'
 import { createBridgeHostFrames } from './bridge-host-frames'
 import { createBridgeHostBack } from './bridge-host-back'
 import { createBridgeHostConnectorReturn } from './bridge-host-connector-return'
 import { createBridgeHostTerminalKeyRail } from './bridge-host-terminal-key-rail'
-import { bridgeHostConnection } from './bridge-host-connection'
 import { createBridgeNotifyForwarder } from '../host-streams/bridge-host-notify'
 import { createBridgeHostRoute } from './bridge-host-route'
 import { createBridgeVerdictHold, isDesktopBound } from './bridge-host-verdict-hold'
 import type { BridgeHost, BridgeHostOptions } from './bridge-host-contract'
+import { bridgeHostConnection } from './bridge-host-connection'
 
 // Bind the host structurally to one RPC client; the protocol lets pages name no other host. Native origin checks reject expired sessions, and init caps are enforced here.
 export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
@@ -72,6 +72,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
   const verdict = createBridgeVerdictHold(readHostStatus, sendError, bypassesVerdict)
   void options.bypassesVerdictSettled?.then(() => !closed && verdict.releaseBypassing(dispatch))
   const subscriptions = new BridgeHostSubscriptions({
+    hostId: host?.id ?? '',
     client,
     holdReplay: verdict.holdReplay,
     post: sendJson,
@@ -86,6 +87,28 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
   })
 
   const { snapshot, subscribe } = bridgeHostConnection(client, host, verdict)
+
+  const initJson = (forSession: string, route: BridgeInitRoute, refreshTerminalShortcuts = false) =>
+    JSON.stringify(
+      createBridgeInitFrame({
+        sessionId: forSession,
+        buildId,
+        connection: snapshot(),
+        route,
+        ...routes.shown(),
+        appVersion: options.appVersion,
+        pageRoutes,
+        ...(parsedRouteGrants?.success === true ? { pageRouteGrants: parsedRouteGrants.data } : {}),
+        granted,
+        ...(host === undefined ? {} : { host }),
+        ...(options.readAppFacts === undefined ? {} : { app: options.readAppFacts() }),
+        ownsHostArea: options.ownsHostArea === true,
+        hostStatus: options.readHostStatus?.() ?? null,
+        ...pageReaders.storageForInit(options.readStorage(), refreshTerminalShortcuts),
+        refreshTerminalShortcuts
+      })
+    )
+
   /**
    * Posts `init`, and answers nothing.
    *
@@ -95,9 +118,8 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
    * one mount — which the fault path produces — would otherwise be primed from before its own
    * writes, and `publishPageStorage` clears the page's cache to match.
    *
-   * The frame is built synchronously, because the page refuses every member until `init` lands and
-   * the golden recorder mounts its screen in the same turn it drains one; a frame whose contents
-   * waited on a promise would change what the first render of every replay sees.
+   * The frame is built synchronously, because the page refuses every member until `init` lands; a
+   * frame whose contents waited on a promise would delay the first render.
    *
    * A refused route sends nothing at all, and a post the view would not take is one diagnostic and
    * no further attempt: nothing here holds a frame, and nothing retries one.
@@ -112,37 +134,10 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     }
     initSent = true
     verdict.noteInit()
-    void postJson(
-      JSON.stringify(
-        createBridgeInitFrame({
-          sessionId,
-          buildId,
-          connection: snapshot(),
-          route,
-          safeAreaInsets: routes.safeAreaInsets(),
-          keyboardInset: routes.keyboardInset(),
-          pageGeometry: routes.pageGeometry(),
-          foldDivision: routes.foldDivision(),
-          terminalKeyRail: routes.terminalKeyRail(),
-          colorScheme: routes.colorScheme(),
-          uiLocale: routes.uiLocale(),
-          appVersion: options.appVersion,
-          pageRoutes,
-          ...(parsedRouteGrants?.success === true
-            ? { pageRouteGrants: parsedRouteGrants.data }
-            : {}),
-          granted,
-          host,
-          ownsHostArea: options.ownsHostArea === true,
-          hostStatus: options.readHostStatus?.() ?? null,
-          ...pageReaders.storageForInit(options.readStorage(), refreshTerminalShortcuts),
-          refreshTerminalShortcuts
-        })
-      )
-    )
+    void postJson(initJson(sessionId, route, refreshTerminalShortcuts))
   }
 
-  const sendReply = createBridgeHostReplySender(sendJson, sendError)
+  const sendReply = createBridgeHostReplySender(sendJson, sendError, options.frameOverheadBytes)
 
   const requests = new BridgeHostRequests({
     client,
@@ -315,6 +310,12 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
     publishSafeAreaInsets: (next) => routes.publishSafeAreaInsets(next, deliverable()),
     publishKeyboardInset: (next) => routes.publishKeyboardInset(next, deliverable()),
     publishStorage: () => sendInit(true),
+    initFor: (nextSessionId, route) => (deliverable() ? initJson(nextSessionId, route) : null),
+    publishAppFacts: () => {
+      if (deliverable()) {
+        sendInit()
+      }
+    },
     publishHostStatus: () => verdict.publish(() => deliverable() && sendInit(), dispatch),
     publishPageGeometry: (next) => routes.publishPageGeometry(next, deliverable()),
     publishFoldDivision: (next) => routes.publishFoldDivision(next, deliverable()),

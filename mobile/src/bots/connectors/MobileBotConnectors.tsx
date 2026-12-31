@@ -23,6 +23,7 @@ import type { BotAccessRequests } from '../access/use-bot-access-requests'
 import { useMobileBotWebhookSettings } from '../webhooks/MobileBotWebhooks'
 import { MobileBotConnectorsAddPage } from './MobileBotConnectorsAddPage'
 import { connectorPageDepth, connectorPageLevel, type ConnectorPage } from './connector-pages'
+import { useTeammateConnection } from './use-teammate-connection'
 import type { SettingsFeature } from '../settings/MobileBotSettingsRoot'
 import { MobileBotConnectorAccountPage } from './MobileBotConnectorAccountPages'
 import { usePhoneGoogleStatus } from './phone-google-accounts'
@@ -114,6 +115,7 @@ function ConnectorsPage(
   const t = useMobileTranslation()
   const { bot, reads, hostKey } = props.routeBot
   const [page, setPage] = useState<Page>(props.initialPage ?? { kind: 'list' })
+  const setConnection = useTeammateConnection(props)
   const chatApps = useRouteCapability(BOTS_CHAT_APP_PEOPLE_RUNTIME_CAPABILITY)
   const iMessage = usePhoneIMessage(props.client, hostKey, chatApps, reads)
   const list = () => setPage({ kind: 'list' })
@@ -158,9 +160,9 @@ function ConnectorsPage(
   const composio = useMobileComposio(props.client, hostKey, bot.id)
   // Only the apps' URL servers are checked, as the desktop's Connectors does.
   const tools = useBotToolsPage(props.client, bot.id, 'apps', reads, hostKey)
-  const hostEntry = useHostBotsEntry(hostKey)
-  const hostBots = hostEntry?.bots ?? []
-  const connectorAccess = hostEntry?.connectorAccess
+  const host = useHostBotsEntry(hostKey)
+  const hostBots = host?.bots ?? []
+  const connectorAccess = host?.connectorAccess
   const githubState = github.view.status === 'ready' ? github.view.value : null
   const githubInstallUrl = githubState?.installUrl ?? null
 
@@ -257,6 +259,7 @@ function ConnectorsPage(
           banner={props.banner}
           showToast={props.showToast}
           save={props.save}
+          setConnection={setConnection}
           removeMember={(member) => void props.save(memberRemoval(member))}
           onAskInChat={props.onAskInChat}
           linear={linear}
@@ -298,9 +301,11 @@ function ConnectorsPage(
       webhooksRow: props.webhooksRow,
       rereadComposio: () => rereadMobileComposio(hostKey, bot.id),
       hostName: props.hostName,
+      teamsOff: host?.teams === false,
       online: props.online,
       setPage,
       save: props.online ? props.save : null,
+      setConnection,
       t,
       colors
     })

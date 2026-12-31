@@ -1,6 +1,6 @@
 import { LAUNCH_PICTURE_TARGETS_KEY } from '../bridge/app-page/launch-picture-targets-key'
 import { DOCUMENT_OPEN_FAULTS_KEY } from '../../diagnostics/document-open-fault'
-import { appKey } from '../../storage/app-storage-names'
+import { appItem, appKey } from '../../storage/app-storage-names'
 
 /**
  * Which of the app's stored keys the page may read and write, and how much of each.
@@ -89,15 +89,15 @@ export const PAGE_STORAGE_EXACT_KEYS = [
 /** What the app's own pages (Home) keep. Only a page opened on an app route is sent or may write these. */
 const APP_PAGE_STORAGE_KEYS = [
   LAUNCH_PICTURE_TARGETS_KEY,
-  'orca:homeTabOrder:v1',
-  'orca:homeBotPins:v1',
-  'orca:feedPreviewLayout:v1',
-  'orca:homeTabHost:usage',
-  'orca:homeTabHost:automations',
-  'orca:homeWorkspaceView',
-  'orca:agentListView',
-  'orca:activityItemClears:v1',
-  'orca.bots.chatFolds',
+  appKey('homeTabOrder:v2'),
+  appKey('homeBotPins:v1'),
+  appKey('feedPreviewLayout:v1'),
+  appKey('homeTabHost:usage'),
+  appKey('homeTabHost:automations'),
+  appKey('homeWorkspaceView'),
+  appKey('agentListView'),
+  appKey('activityItemClears:v1'),
+  appItem('bots.chatFolds'),
   ...TERMINAL_SETTINGS_STORAGE_KEYS
 ] as const
 

@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react-native'
+import { ChevronRight, type AppIcon } from '../components/icons/app-icons'
 import type { Ref } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
 import { CountBadge } from '../components/feedback/CountBadge'
@@ -6,7 +6,6 @@ import { SectionHeader } from '../components/list/ListGroup'
 import { pressedStyle, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import type { AppIcon } from '../components/icons/app-icons'
 
 /** A Home section's header, Settings' SectionHeader: a count after the title, and a muted note or a link at its end. */
 export function MobileHomeSectionHeading(props: {

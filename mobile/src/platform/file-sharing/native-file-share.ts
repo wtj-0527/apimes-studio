@@ -1,27 +1,32 @@
+import { getMediaLibraryPermissionsAsync, PermissionStatus } from 'expo-image-picker'
 import { useMemo } from 'react'
-import { mobileFileMediaMime } from '../../files/media/mobile-file-media'
-import type { AttachmentTextChunk } from '../../../../src/shared/attachment-text/attachment-text-source'
-import type { FileProgress } from './file-sharer-contract'
-import { launchFailureType, traceSavedFile } from '../../diagnostics/transfer-failures'
-import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
-import { createDownloadScreenLock } from './download-screen-lock'
 import { Platform } from 'react-native'
-import { downloadFolderLabels, isAndroidPackage } from './download-folder-labels'
-import { showUnopenedFolder } from './unopened-folder'
-import { saveAndroidAttachment, type SavedAndroidAttachment } from './save-android-attachment'
 import {
+  saveImageToPhotos,
+  shareFile,
   openSavedFolder,
   openSavedFile,
   canOpenFolders,
-  type SavedFolderSource,
-  saveImageToPhotos,
-  shareFile
+  type SavedFolderSource
 } from '../../../modules/apimes-mobile-web-shell/src/index'
+import {
+  filePreviewExtension,
+  filePreviewForPath
+} from '../../../../src/shared/file-preview/file-preview-kind'
+import { mobileFileMediaMime } from '../../files/media/mobile-file-media'
 import { fileShareParamsSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import { videoSaveParamsSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-video-save-verb'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-file-handoff'
+import type { AttachmentTextChunk } from '../../../../src/shared/attachment-text/attachment-text-source'
+import type { FileProgress } from './file-sharer-contract'
+import { launchFailureType, traceSavedFile } from '../../diagnostics/transfer-failures'
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
+import { createDownloadScreenLock } from './download-screen-lock'
+import { downloadFolderLabels, isAndroidPackage } from './download-folder-labels'
+import { showUnopenedFolder } from './unopened-folder'
+import { saveAndroidAttachment, type SavedAndroidAttachment } from './save-android-attachment'
 
 const holdDownload = createDownloadScreenLock({
   activate: activateKeepAwakeAsync,
@@ -71,6 +76,41 @@ async function openSaved(
   }
 }
 
+// Types the preview and media tables lack.
+const OTHER_SHARED_FILE_MIME_TYPES: Readonly<Record<string, string>> = {
+  '.txt': 'text/plain',
+  '.log': 'text/plain',
+  '.md': 'text/markdown',
+  '.markdown': 'text/markdown',
+  '.csv': 'text/csv',
+  '.json': 'application/json',
+  '.html': 'text/html',
+  '.htm': 'text/html',
+  '.xml': 'application/xml',
+  '.yaml': 'text/yaml',
+  '.yml': 'text/yaml',
+  '.zip': 'application/zip',
+  '.gz': 'application/gzip',
+  '.tar': 'application/x-tar',
+  '.7z': 'application/x-7z-compressed',
+  '.rar': 'application/vnd.rar',
+  '.heic': 'image/heic',
+  '.heif': 'image/heif',
+  '.tif': 'image/tiff',
+  '.tiff': 'image/tiff'
+}
+
+// Expo's file.type is empty on Android when the name has spaces or non-ASCII characters.
+function sharedFileMimeType(file: { type: string; name: string }): string {
+  return (
+    file.type ||
+    filePreviewForPath(file.name)?.mimeType ||
+    mobileFileMediaMime(file.name) ||
+    OTHER_SHARED_FILE_MIME_TYPES[filePreviewExtension(file.name)] ||
+    UNKNOWN_FILE_MIME
+  )
+}
+
 // Serves native.file.share: the system share sheet (Save to Files on iOS) for any workspace file up to the download cap.
 export function createNativeFileSharer(
   readClient: () => RpcClient | null,
@@ -101,7 +141,7 @@ export function createNativeFileSharer(
         savedFiles.set(key, saved)
       }
     },
-    present: (uri, file) => shareFile(uri, file.type || UNKNOWN_FILE_MIME)
+    present: (uri, file) => shareFile(uri, sharedFileMimeType(file))
   })
   return {
     serve: async (
@@ -202,9 +242,20 @@ export function createNativeFileSharer(
   }
 }
 
-// From Android 10 the gallery takes a video without storage access, which Orca does not ask for.
+// iOS asks for add-only access. From Android 10 the gallery takes a video without storage access, which Orca does not ask for.
 function phoneSavesVideos(): boolean {
-  return Platform.OS === 'android' && Number(Platform.Version) >= 29
+  return Platform.OS === 'ios' || (Platform.OS === 'android' && Number(Platform.Version) >= 29)
+}
+
+// Only reads the setting: asking here would make the app inactive, which cancels the save.
+async function refuseDeniedPhotosAccess(): Promise<void> {
+  const { status } = await getMediaLibraryPermissionsAsync(true)
+  if (status === PermissionStatus.DENIED) {
+    throw new BridgeNativeVerbRefusedError(
+      'native_image_permission_denied',
+      'Orca is not allowed to add to Photos'
+    )
+  }
 }
 
 type ShellGrants = {
@@ -250,6 +301,7 @@ export function createNativeVideoSaver(
     allowEmpty: false,
     readClient,
     isFocused,
+    beforeDownload: Platform.OS === 'ios' ? refuseDeniedPhotosAccess : undefined,
     // The image save's native code picks the video gallery from the type.
     present: (uri, file) => saveImageToPhotos(uri, mobileFileMediaMime(file.name) ?? file.type)
   })

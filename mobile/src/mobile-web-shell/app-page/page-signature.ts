@@ -9,14 +9,13 @@ import type { MobileWebBundleManifestRead } from '../../transport/web-bundle/mob
 type PageKey = { readonly id: string; readonly publicKey: string }
 
 /**
+ * APIMes signs no pages yet, so none is trusted.
  * Public halves of the keys the release workflow signs pages with. To change keys, ship the new one here first and
  * sign with both until every phone has it. Taking one out makes phones drop the pages only it signed.
  */
-const RELEASE_KEYS: readonly PageKey[] = [
-  { id: 'orca-2026', publicKey: 'hslIizOuJ08jcgJpbJ1txz89gn52aLY6fDqC5oe6FZI=' }
-]
+const RELEASE_KEYS: readonly PageKey[] = []
 
-const testKey = process.env.EXPO_PUBLIC_ORCA_PAGE_TEST_KEY ?? ''
+const testKey = process.env.EXPO_PUBLIC_APIMES_PAGE_TEST_KEY ?? ''
 
 const pageKeys: readonly PageKey[] =
   testKey === '' ? RELEASE_KEYS : [...RELEASE_KEYS, { id: 'test', publicKey: testKey }]
@@ -59,7 +58,7 @@ export function validSignatures(
   })
 }
 
-/** Whether Orca's own release made this page. A page without that may draw only its own computer's screens. */
+/** Whether APIMes's own release made this page. A page without that may draw only its own computer's screens. */
 export function isPageSigned(
   manifest: MobileWebBundleManifestRead,
   keys: readonly PageKey[] = pageKeys
