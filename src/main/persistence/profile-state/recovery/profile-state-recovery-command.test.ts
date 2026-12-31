@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import * as durableFileWrite from '../../../filesystem/durable-file-write'
 import {
   acquireProfileStateMaintenance,
   type ProfileStateMaintenance
@@ -83,6 +84,39 @@ it.each([
   const { revision } = rollbackProfileState(root, { kind: 'sqlite', backupId }, maintenance)
   expect(saved('settings')).toEqual({ kind: 'value', value: { ...OFF, theme: 'light' } })
   expect(revision).toBe(2)
+})
+
+it.each(['before', 'after'])(
+  'never turns it on when a restore is cut off right %s the backup takes its place',
+  async (moment) => {
+    const backupId = await backUp({ settings: { theme: 'light' } })
+    save({ settings: OFF })
+    const rename = durableFileWrite.renameDurableSync
+    const cut = vi.spyOn(durableFileWrite, 'renameDurableSync').mockImplementation((from, to) => {
+      if (to !== profile.databaseFile || moment === 'after') {
+        rename(from, to)
+      }
+      if (to === profile.databaseFile) {
+        throw new Error('power loss')
+      }
+    })
+    const restore = () => rollbackProfileState(root, { kind: 'sqlite', backupId }, maintenance)
+    expect(restore).toThrow('power loss')
+    const off = { kind: 'value', value: { ...OFF, theme: 'light' } }
+    expect(saved('settings')).toEqual(
+      moment === 'after' ? off : expect.objectContaining({ kind: 'unreadable' })
+    )
+    cut.mockRestore()
+    restore()
+    expect(saved('settings')).toEqual(off)
+  }
+)
+
+it.each([1, 'on', null, {}])('takes a saved %j for off', async (apimesSameAccountComputers) => {
+  const backupId = await backUp({ settings: { theme: 'light' } })
+  save({ settings: { theme: 'dark', apimesSameAccountComputers } })
+  rollbackProfileState(root, { kind: 'sqlite', backupId }, maintenance)
+  expect(saved('settings')).toEqual({ kind: 'value', value: { ...OFF, theme: 'light' } })
 })
 
 it('leaves it on where the settings were readable and on', async () => {

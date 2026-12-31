@@ -9,5 +9,6 @@ export type ApimesGlobalSettings = {
 }
 
 /** Only unset or true: any other stored value is damage, which lets nobody in. */
-export const letsSameAccountIn = (settings: ApimesGlobalSettings): boolean =>
-  (settings.apimesSameAccountComputers ?? true) === true
+export const letsSameAccountIn = ({
+  apimesSameAccountComputers: isOn = true
+}: ApimesGlobalSettings): boolean => isOn === true

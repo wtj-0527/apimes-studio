@@ -179,23 +179,24 @@ function restoreDatabaseBackup(
       'Profile-state backup is unavailable. Use profile state exports to inspect retained backups.'
     )
   }
-  const staysOff = wasSameAccountOff(result)
   const recovered = restoreProfileStateDatabaseBackup({
     maintenance,
     databasePath: result.databaseFile,
     dataFile: result.dataFile,
     backupPath: backup.path,
     profileId: result.profileId,
+    ...(wasSameAccountOff(result)
+      ? { edit: (databaseFile) => turnSameAccountOff({ ...result, databaseFile }) }
+      : {}),
     beforeRestore: () => invalidateActiveProfileMarker(userDataPath, result.profileId)
   })
-  const revision = staysOff ? turnSameAccountOff(result) : recovered.revision
   syncHttp1CompatibilityMarkerFromDatabase(userDataPath, result)
   return {
     ...result,
     storage: 'sqlite',
     restoredPath: result.databaseFile,
     backupId: backup.id,
-    revision,
+    revision: recovered.revision,
     quarantineDirectory: recovered.quarantine.directory,
     removedDatabaseFiles: recovered.removedDatabaseFiles
   }

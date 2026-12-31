@@ -29,7 +29,7 @@ export function withSameAccountOffInJson(rawJson: string): string {
   return JSON.stringify({ ...state, settings: withSameAccountOff(state.settings) })
 }
 
-/** The revision it was written at. */
+/** In a database that isn't in use yet, which stays one file. Returns the revision it was written at. */
 export function turnSameAccountOff({ profileId, databaseFile }: ProfileDatabase): number {
   const { db } = openWritableProfileStateDatabase(databaseFile, profileId)
   try {
@@ -40,7 +40,9 @@ export function turnSameAccountOff({ profileId, databaseFile }: ProfileDatabase)
     const payload = JSON.stringify(withSameAccountOff(read.values.get('settings')))
     const expectedRevision = read.revision
     const replacements = [{ domain: 'settings', payload, expectedRevision }]
-    return writeProfileStateDomains(db, { expectedRevision, replacements }).revision
+    const { revision } = writeProfileStateDomains(db, { expectedRevision, replacements })
+    db.pragma('journal_mode = DELETE')
+    return revision
   } finally {
     db.close()
   }

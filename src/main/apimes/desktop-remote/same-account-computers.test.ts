@@ -524,6 +524,23 @@ it.each(['before', 'after'])(
   }
 )
 
+it('checks again who was removed once the account tells the installs', async () => {
+  const earlier = computer('laptop', 4, MARK.laptop, 'key-earlier')
+  const asker = computer('laptop', 5, MARK.laptop, 'key-asker')
+  const entry = { deviceKey: laptop.api.publicKey, name: 'laptop', state: 'removed' as const }
+  tower.local.removed = [
+    { ...entry, deviceKey: earlier.api.publicKey, mark: MARK.laptop, state: 'allowed' },
+    { ...entry, deviceKey: asker.api.publicKey, state: 'unsure' },
+    entry
+  ]
+  connect([laptop, { ...asker, name: 'asker' }, tower])
+  await tower.service.command({ action: 'computers' })
+  expect(await answered(earlier)).toEqual(refusal('computer_removed'))
+  expect((await tower.service.command({ action: 'list' })).removed).toEqual([
+    { id: laptop.api.publicKey, name: 'laptop' }
+  ])
+})
+
 it('checks again after the website approved', async () => {
   const ask = asks(laptop, tower)
   const code = codeIn(await tower.service.answerComputer(ask), ask.requestId)

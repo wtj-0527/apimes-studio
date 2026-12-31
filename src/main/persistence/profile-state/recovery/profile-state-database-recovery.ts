@@ -38,6 +38,8 @@ export type ProfileStateDatabaseRecoveryOptions = {
   quarantineRoot?: string
   reason?: string
   beforeRestore?: () => void
+  /** Changes the restored copy before it takes the profile's place, and returns its new revision. */
+  edit?: (stagingPath: string) => number
 }
 
 export type ProfileStateDatabaseRecovery = {
@@ -67,7 +69,8 @@ export function restoreProfileStateDatabaseBackup(
   try {
     copyProfileStateRecoveryFile(options.backupPath, stagingPath)
     hardenSqliteDatabaseFiles(stagingPath)
-    const revision = validateRecoverySnapshot(stagingPath, options.profileId)
+    const validated = validateRecoverySnapshot(stagingPath, options.profileId)
+    const revision = options.edit?.(stagingPath) ?? validated
     fsyncFileSync(stagingPath)
     const recoveryFiles = [
       ...profileStateDatabaseBackupFiles(options.databasePath),
