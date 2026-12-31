@@ -3,7 +3,7 @@ import { dirname, basename } from '@/lib/path'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { useAppStore } from '@/store/index'
 import {
-  noteChatOriginalImages,
+  noteChatOriginalImage,
   removeUnusedChatOriginalImages
 } from '../../save/originals/chat-original-added-images'
 import { importExternalPathsToRuntime } from '@/runtime/files/imports/runtime-file-import-client'
@@ -141,7 +141,7 @@ export async function insertRichMarkdownImageFromPath({
     )
     const imported = results.find((result) => result.status === 'imported')
     if (imported) {
-      noteChatOriginalImages(filePath, [imported.destPath])
+      noteChatOriginalImage(filePath, imported)
       // The tab may have closed while the image was copied.
       removeUnusedChatOriginalImages(useAppStore.getState())
     }

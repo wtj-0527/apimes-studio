@@ -8,6 +8,7 @@ import {
 import { DropdownMenuPointAnchor } from '@/components/ui/dropdown-menu-point-anchor'
 import { useTranslate } from '@/i18n/use-translate'
 import type { FileOpenWith } from '@/store/plugins/file-editors/file-open-with'
+import type { OpenWithAnchor } from '@/store/plugins/file-editors/open-with-ask'
 import { OpenWithRows } from './OpenWithRows'
 
 const DOUBLE_CLICK_MS = 500
@@ -22,7 +23,7 @@ export function OpenWithMenu({
   restoreFocus
 }: {
   openWith: FileOpenWith
-  anchor: HTMLElement
+  anchor: OpenWithAnchor
   onPick: (choice: string) => void
   onClose: () => void
   /** The press that opened this was the first of a double click. */

@@ -28195,7 +28195,10 @@
       },
       "chatOriginal": {
         "unsaved": "Suas alterações ainda não foram salvas, e o arquivo no chat não mudará.",
-        "saveCopy": "Salvar uma cópia…"
+        "saveCopy": "Salvar uma cópia…",
+        "imagesNotCopied": "Algumas imagens não foram salvas com a cópia: {{names}}",
+        "remoteReadOnly": "Este arquivo do chat está em outro computador, então não pode ser editado aqui.",
+        "downloadCopy": "Baixar uma cópia para editar…"
       }
     },
     "tabGroup": {

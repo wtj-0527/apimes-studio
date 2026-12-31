@@ -11,6 +11,7 @@ import type {
 } from '../../../shared/file-watch/filesystem-change-event'
 import type { MarkdownDocument } from '../../../shared/file-listing/file-document'
 import type {
+  ImportedFileVersion,
   ImportItemResult,
   ResolveDroppedPathsResult
 } from '../../../shared/file-import/filesystem-import-result'
@@ -130,8 +131,12 @@ export type FilesystemApi = {
           besideNames?: Record<string, string>
         }
     >
-    /** Removes images added beside a chat's original while editing it; the original stays. */
-    removeChatOriginalImages: (args: { originalPath: string; images: string[] }) => Promise<void>
+    /** Removes images edits put beside a chat's original, unless one changed or another window is open. */
+    removeChatOriginalImages: (args: {
+      images: { path: string; version: ImportedFileVersion }[]
+    }) => Promise<void>
+    /** Whether a path that looks like a chat's stored file is one, not a folder that is just named alike. */
+    isChatAttachmentStoreFile: (args: { filePath: string }) => Promise<boolean>
     appendDownloadedFileChunk: (args: {
       transferId: string
       contentBase64: string

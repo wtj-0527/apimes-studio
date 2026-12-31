@@ -5,7 +5,7 @@ import { findFirstIndexedWorktree } from '@/lib/workspace/ownership/worktree-run
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { EditableMonacoProvider } from '../monaco/editable-monaco-context'
 import { EditorContent } from '../EditorContent'
-import { UnsavedChatOriginalNotice } from '../save/originals/UnsavedChatOriginalNotice'
+import { ChatOriginalNotice } from '../save/originals/ChatOriginalNotice'
 import { EditorPanelHeader } from './header/EditorPanelHeader'
 import { NotesViewTabContext } from '../review-note-delivery/notes-placement-workspace'
 import { UntitledFileRenameDialog } from './untitled-rename/UntitledFileRenameDialog'
@@ -144,7 +144,7 @@ export function EditorPanelShell({
           onReloadFromDisk={onReloadFromDisk}
         />
       )}
-      <UnsavedChatOriginalNotice
+      <ChatOriginalNotice
         key={activeFile.id}
         file={activeFile}
         onSaveCopy={() => onSaveForFile(activeFile, editorDrafts[activeFile.id] ?? '')}

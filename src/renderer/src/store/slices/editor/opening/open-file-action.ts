@@ -21,6 +21,8 @@ import type { EditorOpenLinkIntent, EditorOpenResult } from '../types/editor-ope
 import { resolveEditorPreviewIntent } from '../tabs/editor-preview-tab-setting'
 import { resolveEditorOpenTargetGroupId } from '../tabs/editor-open-target-group'
 import { editorFileAliasCandidates, findEditorFileAlias } from './local-editor-file-alias'
+import { askBeforeOpen } from '@/store/plugins/file-editors/open-file-question'
+import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
 import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
 import type { AppStoreGet, AppStoreSet } from '../../../types'
 
@@ -169,6 +171,22 @@ export function createOpenFileAction(
   const pendingOpens = new Map<string, symbol>()
   return {
     openFile: (file, options) => {
+      const asked =
+        options?.askOpenWith && file.mode === 'edit' && options.customEditor === undefined
+          ? askBeforeOpen(file.filePath, file.readOnly === true)
+          : undefined
+      if (asked) {
+        return asked.then(async (customEditor) => {
+          if (customEditor === OPEN_WITH_DEFAULT_APP) {
+            const { openTabFileWithDefaultApp } =
+              await import('@/components/file-actions/open-with/open-tab-file-default-app')
+            openTabFileWithDefaultApp(file)
+          }
+          return customEditor === null || customEditor === OPEN_WITH_DEFAULT_APP
+            ? undefined
+            : get().openFile(file, { ...options, askOpenWith: false, customEditor })
+        })
+      }
       const workspaceId = options?.placementWorkspaceId ?? file.worktreeId
       const selects = options?.selection !== 'none'
       if (selects) {

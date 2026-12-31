@@ -27007,7 +27007,10 @@
       },
       "chatOriginal": {
         "unsaved": "Deine Änderungen sind noch nicht gespeichert, und die Datei im Chat ändert sich nicht.",
-        "saveCopy": "Kopie speichern…"
+        "saveCopy": "Kopie speichern…",
+        "imagesNotCopied": "Einige Bilder wurden nicht mit der Kopie gespeichert: {{names}}",
+        "remoteReadOnly": "Diese Chat-Datei liegt auf einem anderen Computer und kann hier nicht bearbeitet werden.",
+        "downloadCopy": "Kopie zum Bearbeiten herunterladen …"
       }
     },
     "tabGroup": {

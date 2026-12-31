@@ -4,12 +4,17 @@ import { randomUUID } from 'node:crypto'
 import { open, writeFile } from 'node:fs/promises'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
 import { downloadDialogPath, rememberDownloadFolder } from './last-download-folder'
-import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { translateMain } from '../../../i18n/main-i18n'
 import { sanitizeLocalDownloadFilename } from './local-download-filename'
 import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
 import { cleanupDownloadSession, type DownloadSessionContext } from '../filesystem-handler-context'
-import { placeImagesBesideCopy, removeChatOriginalImages } from './chat-original-images'
+import {
+  keepPlacedImages,
+  placeImagesBesideCopy,
+  removeChatOriginalImages,
+  type PlacedImage
+} from './chat-original-images'
+import { isChatAttachmentStoreFile } from '../../../native-chat/agent-session-attachments/chat-attachment-store-file'
 import {
   cleanupLocalTransferPath,
   decodeDownloadedFileContent,
@@ -51,7 +56,7 @@ export function registerFilesystemDownloadHandlers(
       return null
     }
     // Everyone in a chat reads its stored files, so nothing is saved over one.
-    if (isCommittedAgentSessionAttachmentPath(result.filePath)) {
+    if (await isChatAttachmentStoreFile(result.filePath)) {
       throw new Error(
         translateMain(
           'native.dialog.chatAttachmentsFolder',
@@ -142,7 +147,7 @@ export function registerFilesystemDownloadHandlers(
       let admitted = false
       let tempPath: string | null = null
       let handle: Awaited<ReturnType<typeof open>> | null = null
-      const besideFiles: string[] = []
+      const besideFiles: PlacedImage[] = []
       try {
         const destinationPath = await pickDestination(event.sender, suggestedName)
         if (lifetime.signal.aborted || !destinationPath) {
@@ -156,7 +161,7 @@ export function registerFilesystemDownloadHandlers(
         tempPath = createSiblingTransferPath(destinationPath, 'download')
         handle = await open(tempPath, 'wx')
         const images = requestedPaths(args?.besideImages)
-        const beside =
+        const besideNames =
           images.length > 0
             ? await placeImagesBesideCopy(images, destinationPath, besideFiles)
             : undefined
@@ -183,13 +188,13 @@ export function registerFilesystemDownloadHandlers(
           canceled: false,
           transferId,
           destinationPath,
-          ...(beside ? { besideNames: beside.names } : {})
+          ...(besideNames ? { besideNames } : {})
         }
       } finally {
         if (!admitted) {
           disposeRendererLifetime()
           await handle?.close().catch(() => {})
-          await Promise.all([tempPath, ...besideFiles].map(cleanupLocalTransferPath))
+          await cleanupDownloadSession({ tempPath, besideFiles })
         }
       }
     }
@@ -232,10 +237,11 @@ export function registerFilesystemDownloadHandlers(
           session.destinationVersion
         )
         promoted = true
+        keepPlacedImages(session.besideFiles ?? [])
         return { canceled: false, destinationPath: session.destinationPath }
       } finally {
         if (!promoted) {
-          await cleanupDownloadSession(session, cleanupLocalTransferPath)
+          await cleanupDownloadSession(session)
         }
       }
     }
@@ -252,9 +258,17 @@ export function registerFilesystemDownloadHandlers(
 
   ipc.handle(
     'fs:removeChatOriginalImages',
-    async (_event, args: { originalPath?: string; images?: unknown }): Promise<void> => {
-      const originalPath = validateRequiredString(args?.originalPath, 'originalPath')
-      await removeChatOriginalImages(originalPath, requestedPaths(args?.images))
+    async (_event, args: { images?: PlacedImage[] }): Promise<void> => {
+      // Another window's drafts can't be seen from the one asking.
+      if (BrowserWindow.getAllWindows().length <= 1) {
+        await removeChatOriginalImages(args?.images ?? [])
+      }
     }
+  )
+
+  ipc.handle(
+    'fs:isChatAttachmentStoreFile',
+    (_event, args: { filePath?: string }): Promise<boolean> =>
+      isChatAttachmentStoreFile(validateRequiredString(args?.filePath, 'filePath'))
   )
 }

@@ -25868,7 +25868,10 @@
       },
       "chatOriginal": {
         "unsaved": "변경 사항이 아직 저장되지 않았으며 채팅의 원본 파일은 바뀌지 않습니다.",
-        "saveCopy": "사본 저장…"
+        "saveCopy": "사본 저장…",
+        "imagesNotCopied": "일부 이미지가 사본과 함께 저장되지 않았습니다: {{names}}",
+        "remoteReadOnly": "이 채팅 파일은 다른 컴퓨터에 있어 여기에서 편집할 수 없습니다.",
+        "downloadCopy": "사본을 다운로드하여 편집…"
       }
     },
     "tabGroup": {

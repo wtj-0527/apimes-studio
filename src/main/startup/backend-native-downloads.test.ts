@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join, win32 } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const { appPaths, ipcHandles, showSaveDialog, windowBySender } = vi.hoisted(() => ({
@@ -43,6 +43,8 @@ vi.mock('electron', () => ({
 }))
 
 import { createDetachedNativeSettingsProjection } from '../core-desktop/native-settings-projection'
+import { chatOriginalImagePath } from '../ipc/filesystem/downloads/chat-original-images'
+import { importOneSource } from '../ipc/filesystem/imports/filesystem-import-local'
 import { registerBackendNativeIpc } from './backend-native-ipc'
 
 function makeSender(id: number) {
@@ -220,12 +222,100 @@ it('saves an edited chat document with its images, and leaves nothing behind whe
   }
   expect(await fs.readFile(join(outDir, 'sent.png'), 'utf8')).toBe('someone else')
   expect(await fs.readFile(join(outDir, '截图 1.png'), 'utf8')).toBe('NEW')
+})
 
-  await invoke('fs:removeChatOriginalImages', {
+const CHAT_FOLDER = ['agent-session-attachments', '0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f']
+
+it('keeps the images another save relies on, and any the user changed, when a save is undone', async () => {
+  const folder = join(root, ...CHAT_FOLDER)
+  const outDir = join(root, 'saved')
+  await fs.mkdir(folder, { recursive: true })
+  await fs.mkdir(outDir)
+  const images = ['a.png', 'b.png', 'c.png'].map((name) => join(folder, name))
+  for (const image of images) {
+    await fs.writeFile(image, `bytes of ${basename(image)}`)
+  }
+  const { event } = makeSender(60)
+  const invoke = (channel: string, args: object) => ipcHandles.get(channel)!(event, args)
+  const start = async (name: string) => {
+    showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: join(outDir, name) })
+    const started = await invoke('fs:startDownloadedFile', {
+      suggestedName: 'notes.md',
+      besideImages: images
+    })
+    if (typeof started !== 'object' || !started || !('transferId' in started)) {
+      throw new Error('the save did not start')
+    }
+    return {
+      transferId: started.transferId,
+      names: Object.values(('besideNames' in started && started.besideNames) || {}).map(String)
+    }
+  }
+  const first = await start('A.md')
+  const second = await start('B.md')
+  await invoke('fs:finishDownloadedFile', { transferId: second.transferId })
+
+  // While the first save waits, the user edits one of its images and replaces another.
+  await fs.writeFile(join(outDir, first.names[1]!), 'edited by the user')
+  await fs.rm(join(outDir, first.names[2]!))
+  await fs.writeFile(join(outDir, first.names[2]!), 'bytes of c.png')
+  await fs.writeFile(join(outDir, 'A.md'), 'saved by another app')
+  await expect(
+    invoke('fs:finishDownloadedFile', { transferId: first.transferId })
+  ).rejects.toThrow()
+
+  const left = await Promise.all(
+    second.names.map((name) => fs.readFile(join(outDir, name), 'utf8').catch(() => 'missing'))
+  )
+  expect(left).toEqual(['bytes of a.png', 'bytes of b.png', 'bytes of c.png'])
+  expect((await fs.readdir(outDir)).sort()).toEqual(
+    [...second.names, 'b.png', 'c.png', 'A.md', 'B.md'].sort()
+  )
+  expect(await fs.readFile(join(outDir, 'b.png'), 'utf8')).toBe('edited by the user')
+  expect(await fs.readFile(join(outDir, 'A.md'), 'utf8')).toBe('saved by another app')
+})
+
+it("removes only images an edit put beside a chat's file, and only while they are unchanged", async () => {
+  const folder = join(root, ...CHAT_FOLDER)
+  const picked = join(root, 'picked')
+  await fs.mkdir(folder, { recursive: true })
+  await fs.mkdir(picked)
+  const original = join(folder, 'notes.md')
+  await fs.writeFile(original, 'as sent ![](%70hoto.png)')
+  await fs.writeFile(join(folder, 'photo.png'), 'the user’s own')
+  const added = []
+  for (const name of ['photo.png', 'edited.png', 'replaced.png']) {
+    await fs.writeFile(join(picked, name), 'picked')
+    const result = await importOneSource(join(picked, name), folder, new Set())
+    if (result.status !== 'imported') {
+      throw new Error('the image was not added')
+    }
+    added.push({ path: result.destPath, version: result.version })
+  }
+  await fs.writeFile(join(folder, 'edited.png'), 'edited')
+  await fs.rename(join(picked, 'replaced.png'), join(folder, 'replaced.png'))
+  const { event } = makeSender(70)
+  await ipcHandles.get('fs:removeChatOriginalImages')!(event, {
     originalPath: original,
-    images: [image, sent, original, join(outDir, 'sent.png')]
+    images: [...added, { path: join(folder, 'photo.png'), version: added[0]!.version }]
   })
-  expect((await fs.readdir(folder)).sort()).toEqual(['notes.md', 'sent.png'])
-  expect(await fs.readFile(original, 'utf8')).toBe('as sent ![](sent.png)')
-  expect(await saved()).toContain('sent.png')
+  expect((await fs.readdir(folder)).sort()).toEqual([
+    'edited.png',
+    'notes.md',
+    'photo.png',
+    'replaced.png'
+  ])
+  expect(await fs.readFile(join(folder, 'photo.png'), 'utf8')).toBe('the user’s own')
+  expect(await fs.readFile(join(folder, 'edited.png'), 'utf8')).toBe('edited')
+})
+
+it('finds the images of a chat document from the paths a Windows page names', () => {
+  const store = 'agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f'
+  const at = (path: string) => chatOriginalImagePath(path, win32)
+  const back = store.replaceAll('/', '\\')
+  expect(at(`C:/Users/me/${store}/图 1.png`)).toBe(`C:\\Users\\me\\${back}\\图 1.png`)
+  expect(at(`//server/share/${store}/a.png`)).toBe(`\\\\server\\share\\${back}\\a.png`)
+  expect(at(`C:/Users/me/${store}/../a.png`)).toBeNull()
+  expect(at(`${store}/a.png`)).toBeNull()
+  expect(at('C:/Users/me/a.png')).toBeNull()
 })

@@ -235,7 +235,11 @@ async function openEditorFileDropPaths(
             language: detectLanguage(result.destPath),
             mode: 'edit'
           },
-          { suppressActiveRuntimeFallback: runtimeEnvironmentId === null, ...groupOptions }
+          {
+            askOpenWith: true,
+            suppressActiveRuntimeFallback: runtimeEnvironmentId === null,
+            ...groupOptions
+          }
         )
       }
       const rejected = results.filter((result) => result.status !== 'imported')
@@ -295,6 +299,7 @@ async function openEditorFileDropPaths(
       }
       if (!clientLocalPaths || groupOptions) {
         openFile(file, {
+          askOpenWith: true,
           ...groupOptions,
           ...(!clientLocalPaths
             ? { suppressActiveRuntimeFallback: runtimeEnvironmentId === null, focusEditor: true }
@@ -302,7 +307,7 @@ async function openEditorFileDropPaths(
           ...(floating ? { preview: false, suppressActiveRuntimeFallback: true } : {})
         })
       } else {
-        openFile(file)
+        openFile(file, { askOpenWith: true })
       }
     } catch {
       if (!clientLocalPaths) {

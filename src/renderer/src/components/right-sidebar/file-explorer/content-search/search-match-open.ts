@@ -29,7 +29,11 @@ export function openMatchResult(params: {
       mode: 'edit'
       runtimeEnvironmentId: string | null
     },
-    options: { suppressActiveRuntimeFallback: boolean; requireSelectionForResult: boolean }
+    options: {
+      askOpenWith: boolean
+      suppressActiveRuntimeFallback: boolean
+      requireSelectionForResult: boolean
+    }
   ) => string | Promise<string | undefined>
   setMarkdownViewMode: (fileId: string, mode: 'source') => void
   setPendingEditorReveal: (
@@ -71,6 +75,7 @@ export function openMatchResult(params: {
       mode: 'edit'
     },
     {
+      askOpenWith: true,
       suppressActiveRuntimeFallback: resultOwner.runtimeEnvironmentId === null,
       requireSelectionForResult: true
     }

@@ -21,7 +21,7 @@ type AbsoluteFileOperations = {
   assertAbsolutePathAllowed: () => void
   openFile: (
     file: Omit<OpenFile, 'id' | 'isDirty'>,
-    options?: { preview?: boolean; targetGroupId?: string }
+    options?: { askOpenWith?: boolean; preview?: boolean; targetGroupId?: string }
   ) => void
   statUserOpenedPath: typeof statUserOpenedPath
 }
@@ -64,6 +64,6 @@ export async function openAbsoluteTabEntryFile(args: {
       language: detectLanguage(filePath),
       mode: 'edit'
     },
-    { preview: false, targetGroupId: args.groupId }
+    { askOpenWith: true, preview: false, targetGroupId: args.groupId }
   )
 }

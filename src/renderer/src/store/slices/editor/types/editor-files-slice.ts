@@ -56,6 +56,8 @@ export type OpenFileOptions = {
   groupIndex?: number
   /** The plugin editor (or `source`) picked for this open; an open tab switches to it. */
   customEditor?: string
+  /** The user opened this file, so ask what opens it when several plugins can. */
+  askOpenWith?: boolean
 }
 
 export type EditorFilesSlice = {

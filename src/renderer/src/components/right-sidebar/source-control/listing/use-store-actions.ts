@@ -146,6 +146,7 @@ export function useSourceControlStoreActions() {
         },
         {
           ...options,
+          askOpenWith: true,
           targetGroupId: groupId,
           preview: false
         }

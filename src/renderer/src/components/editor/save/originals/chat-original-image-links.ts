@@ -10,8 +10,18 @@ import { basename, dirname } from '@/lib/path'
 import { MARKDOWN_FRONT_MATTER_FORMATS } from '../../markdown/source-scanning/markdown-frontmatter'
 import { resolveImageAbsolutePath } from '../../markdown/link-routing/markdown-preview-links'
 
-/** Where the text names an image file that sits beside the document. */
-type ImageLink = { start: number; end: number; path: string; relative: boolean }
+/** Where the text names an image file on this computer. */
+type ImageLink = {
+  start: number
+  end: number
+  path: string
+  /** The file sits in the document's own folder. */
+  beside: boolean
+  /** The link starts from the document's folder, so it breaks when only the document moves. */
+  relative: boolean
+}
+
+const LEAVES_FOLDER = /(?:\.|%2e){2}/i
 
 type SyntaxNode = {
   type: string
@@ -28,12 +38,17 @@ function imageLinksIn(text: string, documentPath: string): ImageLink[] {
   const links: ImageLink[] = []
   const add = (url: string, start: number, end: number): void => {
     const path = resolveImageAbsolutePath(url, documentPath)
-    if (
-      path &&
-      filePreviewForPath(path)?.kind === 'image' &&
-      normalizeRuntimePathForComparison(dirname(path)) === folder
-    ) {
-      links.push({ start, end, path, relative: !/^(?:[a-z][a-z\d+.-]*:|[\\/])/i.test(url) })
+    if (path && filePreviewForPath(path)?.kind === 'image') {
+      const beside = normalizeRuntimePathForComparison(dirname(path)) === folder
+      const relative = !/^(?:[a-z][a-z\d+.-]*:|[\\/])/i.test(url)
+      // Out of the folder and back in names the folder itself, which a copy is not in.
+      links.push({
+        start,
+        end,
+        path,
+        beside,
+        relative: relative && !(beside && LEAVES_FOLDER.test(url))
+      })
     }
   }
   const scan = (from: number, to: number): void => {
@@ -83,9 +98,17 @@ function filePreviewMentioned(text: string): boolean {
   return /\]\(|\]:|<img\b/i.test(text)
 }
 
-/** The image files beside `documentPath` that its text shows or links to. */
-export function imagesBesideDocument(text: string, documentPath: string): string[] {
-  return [...new Set(imageLinksIn(text, documentPath).map((link) => link.path))]
+/** The image files `documentPath` shows: those in its folder, and others a copy elsewhere loses. */
+export function imagesOfDocument(
+  text: string,
+  documentPath: string
+): { beside: string[]; elsewhere: string[] } {
+  const links = imageLinksIn(text, documentPath)
+  const paths = (kept: ImageLink[]): string[] => [...new Set(kept.map(({ path }) => path))]
+  return {
+    beside: paths(links.filter(({ beside }) => beside)),
+    elsewhere: paths(links.filter(({ beside, relative }) => !beside && relative))
+  }
 }
 
 /** The text for a copy whose images got `names`; every link that already works stays as written. */

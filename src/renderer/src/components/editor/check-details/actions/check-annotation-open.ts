@@ -30,7 +30,7 @@ export function openAnnotationLocation(params: {
 
   const fileId = store.openFile(
     { filePath: absolutePath, relativePath, worktreeId, language, mode: 'edit' },
-    { forceContentReload: true, requireSelectionForResult: true }
+    { askOpenWith: true, forceContentReload: true, requireSelectionForResult: true }
   )
   const reveal = (id: string) => {
     if (line === undefined) {

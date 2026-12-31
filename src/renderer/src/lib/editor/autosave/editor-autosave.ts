@@ -12,7 +12,7 @@ import { isAutosavePausedForNonUtf8File, type PausedFile } from './editor-non-ut
 import type { WorktreeOperationRouteState } from '@/lib/workspace/ownership/worktree-operation-route'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
-import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 
 export const APIMES_STUDIO_EDITOR_QUIESCE_FILE_SAVES_EVENT = `${orcaIdPrefix()}editor-quiesce-file-saves`
@@ -133,7 +133,7 @@ export function isAutosaveSuspendedForFile(
     file.pendingOwnerMigration === true ||
     isEditDroppedOnClose(file.id) ||
     // Its first save asks where the copy goes, so it waits for the user.
-    isCommittedAgentSessionAttachmentPath(file.filePath) ||
+    isChatStoreFile(file) ||
     isAutosavePausedForNonUtf8File(file, state)
   )
 }

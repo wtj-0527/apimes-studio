@@ -7,7 +7,7 @@ import { TabRenameInput } from '../strip/TabRenameInput'
 import { TabHoverCard } from '../strip/TabHoverCard'
 import { basename } from '@/lib/path'
 import { getEditorDisplayLabel } from '@/store/slices/editor/presentation/editor-labels'
-import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
 import { renameFileOnDisk } from '@/lib/editor/file-operations/rename-file'
 import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
@@ -113,7 +113,7 @@ export default function EditorFileTab({
     !file.conflict &&
     !file.readOnly &&
     // The chat finds its file by this path.
-    !isCommittedAgentSessionAttachmentPath(file.filePath)
+    !isChatStoreFile(file)
 
   const openRenameInput = (): void => {
     if (!canRename) {

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { blobToBase64, convertImageBlobToPng } from '@/lib/clipboard/images/image-blob-png'
 import {
-  noteChatOriginalImages,
+  noteChatOriginalImage,
   removeUnusedChatOriginalImages
 } from '../../save/originals/chat-original-added-images'
 import { useAppStore } from '@/store/index'
@@ -119,7 +119,7 @@ export function scheduleRichMarkdownBlobImageImport({
         )
         const imported = results.find((result) => result.status === 'imported')
         if (imported) {
-          noteChatOriginalImages(filePath, [imported.destPath])
+          noteChatOriginalImage(filePath, imported)
           // The tab may have closed while the image was copied.
           removeUnusedChatOriginalImages(useAppStore.getState())
         }

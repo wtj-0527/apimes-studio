@@ -163,6 +163,7 @@ export async function openQuickOpenFile(
       mode: 'edit'
     },
     {
+      askOpenWith: true,
       focusEditor: true,
       requireSelectionForResult: !literalSelected && navigation.line !== undefined
     }

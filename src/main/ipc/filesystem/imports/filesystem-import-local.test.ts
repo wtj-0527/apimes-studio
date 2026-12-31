@@ -1,4 +1,4 @@
-import { Readable, Writable } from 'node:stream'
+import { Readable } from 'node:stream'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as NodePath from 'node:path'
 import { importOneSource } from './filesystem-import-local'
@@ -64,7 +64,8 @@ vi.mock('../../../filesystem/asar-transparent-fs', () => ({
       createdPaths.push(path)
       destEntries.add(path)
       return {
-        createWriteStream: () => new Writable({ write: (_chunk, _encoding, done) => done() }),
+        writeFile: async () => {},
+        stat: async () => fakeStat(false),
         close: async () => {}
       }
     }

@@ -27151,7 +27151,10 @@
       },
       "chatOriginal": {
         "unsaved": "Your changes aren’t saved yet, and the file in the chat won’t change.",
-        "saveCopy": "Save a copy…"
+        "saveCopy": "Save a copy…",
+        "imagesNotCopied": "Some images weren’t saved with the copy: {{names}}",
+        "remoteReadOnly": "This chat file is on another computer, so it can’t be edited here.",
+        "downloadCopy": "Download a copy to edit…"
       }
     },
     "contextualTours": {

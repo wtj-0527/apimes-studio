@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { link, lstat, open, rename, rm, stat, type FileHandle } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import type { ImportedFileVersion } from '#shared/file-import/filesystem-import-result'
 import { FileWriteRefusedError } from '#shared/file-write/file-write-disk-precondition'
 import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
 import { errorMessage } from '../../../../shared/errors/error-message'
@@ -32,10 +33,13 @@ export async function cleanupLocalTransferPath(filePath: string | null): Promise
   await rm(filePath, { force: true }).catch(() => {})
 }
 
-export type DownloadDestinationVersion = { fileIds: string; content: string }
+export type DownloadDestinationVersion = ImportedFileVersion
 
 // No ctime: tags, chmod and sync tools change it without touching the content.
-function destinationVersionOf(entry: BigIntStats, file: BigIntStats): DownloadDestinationVersion {
+export function fileVersionOf(
+  entry: BigIntStats,
+  file: BigIntStats = entry
+): DownloadDestinationVersion {
   return {
     fileIds: [entry.dev, entry.ino, file.dev, file.ino].join(':'),
     content: [entry.size, entry.mtimeNs, file.size, file.mtimeNs].join(':')
@@ -52,7 +56,7 @@ export async function inspectDownloadDestination(
     if (file.isDirectory()) {
       throw new Error('Cannot download to a directory')
     }
-    return destinationVersionOf(entry, file)
+    return fileVersionOf(entry, file)
   } catch (error) {
     if (isENOENT(error)) {
       return null
@@ -87,6 +91,34 @@ async function moveWithoutReplacing(from: string, to: string): Promise<void> {
     throw new FileWriteRefusedError()
   }
   await cleanupLocalTransferPath(from)
+}
+
+/** Removes the file only while it is the one `version` describes; anything else there stays. */
+export async function removeFileIfUnchanged(
+  filePath: string,
+  version: DownloadDestinationVersion
+): Promise<void> {
+  const isSame = async (path: string): Promise<boolean> => {
+    const current = await inspectDownloadDestination(path).catch(() => null)
+    return current?.fileIds === version.fileIds && current.content === version.content
+  }
+  if (!(await isSame(filePath))) {
+    return
+  }
+  // Another app can replace the file after the check, so it is checked again under a name only we use.
+  const movedPath = createSiblingTransferPath(filePath, 'removing')
+  try {
+    await rename(filePath, movedPath)
+  } catch {
+    return
+  }
+  if (await isSame(movedPath)) {
+    await cleanupLocalTransferPath(movedPath)
+    return
+  }
+  await moveWithoutReplacing(movedPath, filePath).catch((error: unknown) =>
+    console.warn(`[downloads] Kept a changed file at ${movedPath}:`, error)
+  )
 }
 
 export async function promoteDownloadedFile(

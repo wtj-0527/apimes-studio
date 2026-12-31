@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
-import type { PluginHostListEntry } from '#shared/plugins/plugin-list-entry'
+import { documentPlugin } from '@/store/plugins/file-editors/document-plugin.test-fixture'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import type { TreeNode } from '@/lib/files/explorer/file-explorer-types'
 import { useFileExplorerHandlers } from './useFileExplorerHandlers'
@@ -22,34 +22,6 @@ const node = (name: string): TreeNode => ({
   depth: 0,
   operationOwner: { kind: 'local' }
 })
-const plugin = (id: string): PluginHostListEntry => ({
-  pluginKey: `acme.${id}`,
-  name: id,
-  publisher: 'acme',
-  version: '1.0.0',
-  consentFingerprint: null,
-  needsReconsent: false,
-  isDev: false,
-  official: false,
-  bundled: false,
-  capabilities: [],
-  hasWorker: false,
-  restarts: 0,
-  status: 'idle',
-  panels: [],
-  commands: [],
-  customEditors: [
-    {
-      id,
-      title: id,
-      extensions: ['.docx', '.png'],
-      filenames: [],
-      priority: 'default',
-      contentKind: 'bytes'
-    }
-  ]
-})
-
 function renderHandlers(openFile: (file: unknown, options?: object) => string) {
   return renderHook(() =>
     useFileExplorerHandlers({
@@ -71,7 +43,7 @@ it('asks on every open once two plugins take a listed file, and opens only with 
   const openFile = vi.fn((_file: unknown, _options?: object) => 'tab')
   const list = renderHandlers(openFile)
   const setPlugins = (...ids: string[]) =>
-    act(() => usePluginPanelsStore.getState().setPlugins(ids.map(plugin)))
+    act(() => usePluginPanelsStore.getState().setPlugins(ids.map(documentPlugin)))
 
   setPlugins('word')
   act(() => list.current.handleClick(node('plan.docx')))

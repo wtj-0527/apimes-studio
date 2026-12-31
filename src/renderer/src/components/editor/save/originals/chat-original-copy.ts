@@ -7,11 +7,13 @@ import { flushPendingEditorBuffer } from '@/store/slices/editor/buffers/editor-p
 import { editorMoveOwnerFromContext } from '@/lib/editor/file-operations/open-editor-move-owner'
 import { remapOpenEditorTabsForPathChange } from '@/lib/editor/file-operations/remap-open-editor-tabs-for-path-change'
 import { saveEditedBotFile } from '@/components/native-chat/media/files/bot-file-download-store'
-import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
 import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
-import { imagesBesideDocument, withCopiedImageNames } from './chat-original-image-links'
-import { noteChatOriginalImages } from './chat-original-added-images'
+import { imagesOfDocument, withCopiedImageNames } from './chat-original-image-links'
+import { basename } from '@/lib/path'
+import { translate } from '@/i18n/i18n'
+import { toast } from 'sonner'
 
 /** The user backed out of choosing where the copy goes; their edits stay in the tab. */
 export class EditorSaveCanceledError extends Error {
@@ -21,22 +23,31 @@ export class EditorSaveCanceledError extends Error {
   }
 }
 
-/** A file kept with a chat message, which everyone in the chat reads: it is never written. */
-export function isChatOriginal(file: Pick<OpenFile, 'filePath'>): boolean {
-  return isCommittedAgentSessionAttachmentPath(file.filePath)
-}
-
 /** Whether to say this tab's edits are only a draft: autosave never writes a chat's original. */
 export function hasUnsavedChatOriginalEdits(
-  file: Pick<OpenFile, 'filePath' | 'mode' | 'isDirty' | 'readOnly'>
+  file: Pick<OpenFile, 'filePath' | 'mode' | 'isDirty' | 'readOnly' | 'runtimeEnvironmentId'>
 ): boolean {
-  return file.mode === 'edit' && file.isDirty && !file.readOnly && isChatOriginal(file)
+  return file.mode === 'edit' && file.isDirty && !file.readOnly && isChatStoreFile(file)
+}
+
+/** Whether to say why this tab can't be edited: its chat's file is on another computer. */
+export function isRemoteChatOriginal(
+  file: Pick<OpenFile, 'filePath' | 'mode' | 'readOnly' | 'runtimeEnvironmentId'>
+): boolean {
+  return (
+    file.mode === 'edit' &&
+    file.readOnly === true &&
+    Boolean(file.runtimeEnvironmentId?.trim()) &&
+    isChatStoreFile(file)
+  )
 }
 
 type RenamedImages = { names: Readonly<Record<string, string>>; content: string }
 type SavedCopy = {
   path: string
   context: RuntimeFileOperationArgs
+  /** The images beside the original that the saved text showed. */
+  images: string[]
   /** Set when images got other names beside the copy, so its text differs from the tab's. */
   renamed?: RenamedImages
 }
@@ -52,12 +63,13 @@ export async function saveChatOriginalCopy(
     throw new Error('A chat file on another computer cannot be saved from here.')
   }
   const text = typeof content === 'string' ? content : null
-  const images =
-    text !== null && file.language === 'markdown' ? imagesBesideDocument(text, file.filePath) : []
+  const { beside: images, elsewhere } = imagesShownBy(file, text)
   let renamed: SavedCopy['renamed']
+  let missing: string[] = []
   const path = await saveEditedBotFile(
     file.filePath,
     (names) => {
+      missing = [...images.filter((image) => names[image] === undefined), ...elsewhere]
       if (typeof content !== 'string') {
         return content
       }
@@ -70,8 +82,34 @@ export async function saveChatOriginalCopy(
   if (path === null) {
     throw new EditorSaveCanceledError()
   }
-  noteChatOriginalImages(file.filePath, images)
-  copies.set(file.id, { path, context, renamed })
+  warnImagesNotCopied(missing)
+  copies.set(file.id, { path, context, images, renamed })
+}
+
+function imagesShownBy(
+  file: OpenFile,
+  text: string | null | undefined
+): ReturnType<typeof imagesOfDocument> {
+  return text && file.language === 'markdown'
+    ? imagesOfDocument(text, file.filePath)
+    : { beside: [], elsewhere: [] }
+}
+
+/** Images edits added since the saved text was read, which its copy doesn't have. */
+function imagesAddedSince(file: OpenFile, saved: readonly string[], draft?: string): string[] {
+  return imagesShownBy(file, draft).beside.filter((image) => !saved.includes(image))
+}
+
+function warnImagesNotCopied(images: readonly string[]): void {
+  if (images.length > 0) {
+    toast.warning(
+      translate(
+        'components.editor.chatOriginal.imagesNotCopied',
+        'Some images weren’t saved with the copy: {{names}}',
+        { names: images.map((image) => basename(image)).join(', ') }
+      )
+    )
+  }
 }
 
 /** Points the tab at the copy its save made. Runs after the save settled, so nothing unsaved moves. */
@@ -81,7 +119,13 @@ export function showSavedChatCopy(getState: () => AppState, file: OpenFile): voi
     return
   }
   copies.delete(file.id)
-  const stopWaiting = copy.renamed && renameImagesOnceMoved(file, copy.path, copy.renamed)
+  flushPendingEditorBuffer(getState(), file.id)
+  // An image added while the copy was written is only beside the original, so the tab stays to save again.
+  if (imagesAddedSince(file, copy.images, getState().editorDrafts[file.id]).length > 0) {
+    getState().setLastKnownDiskSignature(file.id, file.lastKnownDiskSignature)
+    return
+  }
+  const stopWaiting = file.language === 'markdown' ? fixImagesOnceMoved(file, copy) : undefined
   const moved = remapOpenEditorTabsForPathChange({
     fromPath: file.filePath,
     toPath: copy.path,
@@ -106,11 +150,7 @@ export function showSavedChatCopy(getState: () => AppState, file: OpenFile): voi
 }
 
 /** The tab moves with the text it had, once main answers; the copy names its images differently. */
-function renameImagesOnceMoved(
-  file: OpenFile,
-  copyPath: string,
-  renamed: RenamedImages
-): () => void {
+function fixImagesOnceMoved(file: OpenFile, copy: SavedCopy): () => void {
   let before = useAppStore.getState().openFiles
   const stop = subscribeAppStoreKeys(['openFiles'], () => {
     const { openFiles } = useAppStore.getState()
@@ -120,9 +160,18 @@ function renameImagesOnceMoved(
     }
     stop()
     const known = new Set(before.map(({ id }) => id))
-    const moved = openFiles.filter((tab) => tab.filePath === copyPath && !known.has(tab.id))
+    const moved = openFiles.filter((tab) => tab.filePath === copy.path && !known.has(tab.id))
     // Why later: main's frame is still being applied here.
-    queueMicrotask(() => moved.forEach(({ id }) => showRenamedImages(id, file.filePath, renamed)))
+    queueMicrotask(() =>
+      moved.forEach(({ id }) => {
+        flushPendingEditorBuffer(useAppStore.getState(), id)
+        const draft = useAppStore.getState().editorDrafts[id]
+        warnImagesNotCopied(imagesAddedSince(file, copy.images, draft))
+        if (copy.renamed) {
+          showRenamedImages(id, file.filePath, copy.renamed)
+        }
+      })
+    )
   })
   return stop
 }
@@ -133,8 +182,7 @@ function showRenamedImages(
   { names, content }: RenamedImages
 ): void {
   const state = useAppStore.getState()
-  flushPendingEditorBuffer(state, fileId)
-  const draft = useAppStore.getState().editorDrafts[fileId]
+  const draft = state.editorDrafts[fileId]
   state.setLastKnownDiskSignature(fileId, getWrittenContentDiskSignature(content))
   if (draft === undefined) {
     notifyEditorFileCacheStale(fileId, content)

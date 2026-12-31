@@ -26977,7 +26977,10 @@
       },
       "chatOriginal": {
         "unsaved": "Vos modifications ne sont pas encore enregistrées et le fichier du chat ne changera pas.",
-        "saveCopy": "Enregistrer une copie…"
+        "saveCopy": "Enregistrer une copie…",
+        "imagesNotCopied": "Certaines images n’ont pas été enregistrées avec la copie : {{names}}",
+        "remoteReadOnly": "Ce fichier du chat se trouve sur un autre ordinateur ; il n’est pas modifiable ici.",
+        "downloadCopy": "Télécharger une copie à modifier…"
       }
     },
     "tabGroup": {

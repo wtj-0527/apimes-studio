@@ -3,7 +3,10 @@ import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { useAppStore } from '@/store/index'
 import { requestEditorFileSave } from '@/lib/editor/autosave/editor-autosave'
 import { attachEditorAutosaveController } from '../../autosave/editor-autosave-controller'
-import { removeUnusedChatOriginalImages } from '../originals/chat-original-added-images'
+import {
+  noteChatOriginalImage,
+  removeUnusedChatOriginalImages
+} from '../originals/chat-original-added-images'
 import { hasUnsavedChatOriginalEdits } from '../originals/chat-original-copy'
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
 import { createEditorSaveQueue } from './editor-save-queue'
@@ -177,6 +180,7 @@ describe('editor save queue: a file kept with a chat message', () => {
     disk = createFakeEditorDisk({ [ORIGINAL]: 'as sent' })
     let received = ''
     Object.assign(disk.fs, {
+      isChatAttachmentStoreFile: async () => true,
       startDownloadedFile,
       appendDownloadedFileChunk: async ({ contentBase64 }: { contentBase64: string }) => {
         received += atob(contentBase64)
@@ -205,6 +209,8 @@ describe('editor save queue: a file kept with a chat message', () => {
   })
 
   it('saves edits to a copy and leaves the original as it was sent', async () => {
+    // A draft restored after a restart may not know what was on disk.
+    store.getState().setLastKnownDiskSignature('n', undefined)
     expect(await queue.queueSave(file(), 'edited')).toBe('written')
     expect(disk.files.get(COPY)).toBe('edited')
     expect(disk.files.get(ORIGINAL)).toBe('as sent')
@@ -308,12 +314,8 @@ describe('editor save queue: a file kept with a chat message', () => {
         expect(Object.values(useAppStore.getState().editorDrafts)).toEqual(
           typing ? [`more ${written}`] : []
         )
-        // Text not saved yet may still need the chat's images.
-        const removed = {
-          originalPath: ORIGINAL,
-          images: [`${folder}shot 1.png`, `${folder}图.png`]
-        }
-        expect(removeChatOriginalImages.mock.calls).toEqual(typing ? [] : [[removed]])
+        // Nothing shows that an edit put these images there, so they stay.
+        expect(removeChatOriginalImages).not.toHaveBeenCalled()
       } finally {
         detach()
         main.close()
@@ -322,10 +324,11 @@ describe('editor save queue: a file kept with a chat message', () => {
     }
   )
 
-  it('clears images of a discarded draft from the chat, unless its text can still come back', () => {
+  it('clears only images its own edits added, once no draft can show them', () => {
     const removeChatOriginalImages = vi.fn<(args: object) => Promise<void>>(async () => {})
     Object.assign(disk.fs, { removeChatOriginalImages })
-    const image = ORIGINAL.replace('notes.md', '图 1.png')
+    const version = { fileIds: '1:2:1:2', content: '3:4:3:4' }
+    const added = { path: ORIGINAL.replace('notes.md', '图 1.png'), version }
     const draft = '![](%E5%9B%BE%201.png)'
     const show = (patch: Partial<Parameters<typeof removeUnusedChatOriginalImages>[0]>): void =>
       removeUnusedChatOriginalImages({
@@ -334,15 +337,89 @@ describe('editor save queue: a file kept with a chat message', () => {
         editorBufferKept: {},
         ...patch
       })
-    // As a restart restores it: only the draft names the image.
+    // A restart brings back the draft, but not which images it added.
     show({ openFiles: [{ ...file(), isDirty: true }], editorDrafts: { n: draft } })
-    show({ openFiles: [file()].map((open) => ({ ...open, isDirty: false })) })
+    show({ openFiles: [{ ...file(), isDirty: false }] })
+    show({})
+    expect(removeChatOriginalImages).not.toHaveBeenCalled()
+
+    noteChatOriginalImage(ORIGINAL, {
+      sourcePath: '/pick/图 1.png',
+      status: 'imported',
+      destPath: added.path,
+      kind: 'file',
+      renamed: false,
+      version
+    })
+    show({ openFiles: [{ ...file(), isDirty: false }] })
     show({ editorBufferKept: { n: { draft } } })
+    show({ editorDrafts: { other: `![](<${added.path}>)` } })
     expect(removeChatOriginalImages).not.toHaveBeenCalled()
     show({})
-    expect(removeChatOriginalImages.mock.calls).toEqual([
-      [{ originalPath: ORIGINAL, images: [image] }]
-    ])
+    expect(removeChatOriginalImages.mock.calls).toEqual([[{ images: [added] }]])
+  })
+
+  it('keeps the tab on the original when an image was added while the copy was written', async () => {
+    queue.dispose()
+    const { worktreesByRepo, runtimeEnvironmentCatalogHydrated } = store.getState()
+    useAppStore.setState({ worktreesByRepo, runtimeEnvironmentCatalogHydrated })
+    const main = await drawTabsFromMain(useAppStore)
+    const id = String(
+      useAppStore.getState().openFile({
+        filePath: ORIGINAL,
+        relativePath: ORIGINAL,
+        worktreeId: 'wt-1',
+        language: 'markdown',
+        mode: 'edit'
+      })
+    )
+    await main.settle()
+    withLoadedBaselines(useAppStore, disk)
+    const type = (text: string): void => {
+      useAppStore.getState().setEditorDraft(id, text)
+      useAppStore.getState().markFileDirty(id, true)
+    }
+    const { finishDownloadedFile } = window.api.fs
+    const later = '![](a.png) ![](later.png)'
+    const names = { 'a.png': 'a.png', 'later.png': 'later copy.png' }
+    startDownloadedFile.mockImplementation(async ({ besideImages = [] }) => ({
+      canceled: false,
+      transferId: 't',
+      besideNames: Object.fromEntries(
+        besideImages.map((path: string) => [
+          path,
+          path.endsWith('later.png') ? names['later.png'] : names['a.png']
+        ])
+      )
+    }))
+    Object.assign(disk.fs, {
+      finishDownloadedFile: (args: { transferId: string }) => {
+        type(later)
+        return finishDownloadedFile(args)
+      }
+    })
+    const detach = attachEditorAutosaveController(useAppStore)
+    try {
+      type('![](a.png)')
+      await requestEditorFileSave({ fileId: id })
+      await main.settle()
+      expect(disk.files.get(COPY)).toBe('![](a.png)')
+      expect(useAppStore.getState().openFiles).toMatchObject([
+        { filePath: ORIGINAL, isDirty: true }
+      ])
+      expect(Object.values(useAppStore.getState().editorDrafts)).toEqual([later])
+
+      Object.assign(disk.fs, { finishDownloadedFile })
+      await requestEditorFileSave({ fileId: id })
+      await main.settle()
+      expect(disk.files.get(COPY)).toBe('![](a.png) ![](later%20copy.png)')
+      expect(useAppStore.getState().openFiles).toMatchObject([{ filePath: COPY, isDirty: false }])
+      expect(disk.files.get(ORIGINAL)).toBe('as sent')
+    } finally {
+      detach()
+      main.close()
+      useAppStore.setState(useAppStore.getInitialState(), true)
+    }
   })
 
   it('asks before a copy replaces characters it could not read', async () => {

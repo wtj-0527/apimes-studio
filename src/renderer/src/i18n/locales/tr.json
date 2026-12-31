@@ -26841,7 +26841,10 @@
       },
       "chatOriginal": {
         "unsaved": "Değişiklikleriniz henüz kaydedilmedi ve sohbetteki dosya değişmeyecek.",
-        "saveCopy": "Kopyasını kaydet…"
+        "saveCopy": "Kopyasını kaydet…",
+        "imagesNotCopied": "Bazı görseller kopyayla birlikte kaydedilmedi: {{names}}",
+        "remoteReadOnly": "Bu sohbet dosyası başka bir bilgisayarda olduğu için burada düzenlenemez.",
+        "downloadCopy": "Düzenlemek için bir kopya indir…"
       }
     },
     "tabGroup": {

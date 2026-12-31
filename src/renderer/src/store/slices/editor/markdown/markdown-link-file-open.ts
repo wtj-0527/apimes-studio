@@ -50,6 +50,7 @@ function openLinkedFile({ get, target, isCurrent }: MarkdownFileLinkClick, file:
       ...(file.readOnly ? { readOnly: file.readOnly } : {})
     },
     {
+      askOpenWith: true,
       preview: true,
       targetGroupId: get().activeGroupIdByWorktree?.[file.worktreeId],
       recordReplacedPreview: true,

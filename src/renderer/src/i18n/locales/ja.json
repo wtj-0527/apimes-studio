@@ -25860,7 +25860,10 @@
       },
       "chatOriginal": {
         "unsaved": "変更はまだ保存されていません。チャット内の元のファイルは変わりません。",
-        "saveCopy": "コピーを保存…"
+        "saveCopy": "コピーを保存…",
+        "imagesNotCopied": "一部の画像をコピーと一緒に保存できませんでした：{{names}}",
+        "remoteReadOnly": "このチャットのファイルは別のコンピューターにあるため、ここでは編集できません。",
+        "downloadCopy": "コピーをダウンロードして編集…"
       }
     },
     "tabGroup": {

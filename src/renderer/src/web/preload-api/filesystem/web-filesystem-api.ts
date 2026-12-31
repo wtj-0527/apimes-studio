@@ -94,6 +94,7 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     },
     // Chat originals are read-only in the browser, so no image is ever added beside one.
     removeChatOriginalImages: async () => {},
+    isChatAttachmentStoreFile: async () => true,
     startDownloadedFile: async () => {
       throw new Error('Remote file download is unavailable in paired web clients.')
     },

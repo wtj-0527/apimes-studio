@@ -2,6 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createEditorTabsStore } from '../editor-slice-test-harness'
 import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
 import { mayShareEditorBackingFile } from '../file-ids/editor-file-ids'
+import { documentPlugin } from '@/store/plugins/file-editors/document-plugin.test-fixture'
+import { useOpenWithAskStore } from '@/store/plugins/file-editors/open-with-ask'
+import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import type { OpenFile } from '../types/open-file'
 import type { OpenFileOptions } from '../types/editor-files-slice'
 
@@ -133,4 +136,40 @@ it("gives a plugin pick to that one open tab, never to the file's next one", () 
   expect(pick(id)).toBe('other.word/word')
   store.setState({ openFiles: [] })
   expect(pick(openEdit(store, '/repo/a.docx'))).toBeUndefined()
+})
+
+it('asks on every open the user makes once two plugins take the file, and never on a restore', async () => {
+  vi.stubGlobal('window', { location: new URL('file:///index.html'), api: {} })
+  const store = createEditorTabsStore()
+  const setPlugins = (...ids: string[]) =>
+    usePluginPanelsStore.getState().setPlugins(ids.map(documentPlugin))
+  const open = () =>
+    store.getState().openFile(
+      {
+        filePath: '/repo/plan.docx',
+        relativePath: 'plan.docx',
+        worktreeId: 'wt-1',
+        language: 'plaintext',
+        mode: 'edit'
+      },
+      { askOpenWith: true }
+    )
+  const answer = (choice: string | null) => useOpenWithAskStore.getState().asks[0]?.answer(choice)
+  setPlugins('word')
+  expect(typeof open()).toBe('string')
+  store.setState({ openFiles: [] })
+
+  setPlugins('word', 'office')
+  const canceled = open()
+  answer(null)
+  expect(await canceled).toBeUndefined()
+  expect(store.getState().openFiles).toEqual([])
+  for (const choice of ['acme.word/word', 'acme.office/office']) {
+    const opened = open()
+    answer(choice)
+    const id = String(await opened)
+    expect(useCustomEditorViewStore.getState().choices[id]).toBe(choice)
+  }
+  openEdit(store, '/repo/other.docx')
+  expect(useOpenWithAskStore.getState().asks).toEqual([])
 })

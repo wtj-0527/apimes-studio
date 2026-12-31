@@ -1,24 +1,34 @@
-import { lstat, readFile, rm } from 'node:fs/promises'
-import { basename, dirname, join, resolve } from 'node:path'
+import nodePath from 'node:path'
+import { lstat, readFile } from 'node:fs/promises'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
-import { deconflictCopyName } from '#shared/file-import/import-copy-name'
+import { copyNameCandidate } from '#shared/file-import/import-copy-name'
+import type { ImportedFileVersion } from '#shared/file-import/filesystem-import-result'
 import { filePreviewForPath } from '#shared/file-preview/file-preview-kind'
+import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
 import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-containment'
 import { copyLocalFileNoFollow } from '../imports/filesystem-import-local-tree-copy'
+import { fileVersionOf, removeFileIfUnchanged } from './filesystem-download-promotion'
 
-/** An image added beside a file kept with a chat message; nothing else in that store is touched. */
-function isChatOriginalImage(path: string): boolean {
-  return (
-    isCommittedAgentSessionAttachmentPath(path) &&
-    path === resolve(path) &&
-    filePreviewForPath(path)?.kind === 'image'
-  )
+/**
+ * This host's path of an image beside a file kept with a chat message, or null for anything else.
+ * Pages name Windows files with forward slashes.
+ */
+export function chatOriginalImagePath(
+  requested: string,
+  path: Pick<typeof nodePath, 'isAbsolute' | 'resolve'> = nodePath
+): string | null {
+  const image = path.isAbsolute(requested) ? path.resolve(requested) : null
+  return image &&
+    isCommittedAgentSessionAttachmentPath(image) &&
+    filePreviewForPath(image)?.kind === 'image'
+    ? image
+    : null
 }
 
-async function fileSize(path: string): Promise<number | null> {
+async function fileAt(path: string): Promise<{ size: bigint; fileIds: string } | 'other' | null> {
   try {
-    const entry = await lstat(path)
-    return entry.isFile() ? entry.size : -1
+    const entry = await lstat(path, { bigint: true })
+    return entry.isFile() ? { size: entry.size, fileIds: fileVersionOf(entry).fileIds } : 'other'
   } catch (error) {
     if (isENOENT(error)) {
       return null
@@ -27,74 +37,97 @@ async function fileSize(path: string): Promise<number | null> {
   }
 }
 
-async function holdsSameFile(path: string, size: number, source: string): Promise<boolean> {
-  if ((await fileSize(path)) !== size) {
-    return false
-  }
-  const [held, wanted] = await Promise.all([readFile(path), readFile(source)])
-  return held.equals(wanted)
-}
+export type PlacedImage = { path: string; version: ImportedFileVersion }
 
-export type ImagesBesideCopy = {
-  /** Each image's name beside the copy; one that was gone is left out. */
-  names: Record<string, string>
-  /** The files this wrote, which go again when the copy itself is not saved. */
-  created: string[]
-}
+/** Files written by saves that may still be undone, so no other save may rely on them. */
+const undoable = new Set<string>()
+let placing: Promise<unknown> = Promise.resolve()
 
-/** Puts a chat document's images beside its copy, never over another file. */
-export async function placeImagesBesideCopy(
-  images: readonly string[],
+async function placeImage(
+  image: string,
   destinationPath: string,
-  created: string[]
-): Promise<ImagesBesideCopy> {
-  const directory = dirname(destinationPath)
-  const names: Record<string, string> = {}
-  for (const image of new Set(images)) {
-    const size = isChatOriginalImage(image) ? await fileSize(image) : null
-    if (size === null || size < 0) {
+  created: PlacedImage[]
+): Promise<string | null> {
+  const source = await fileAt(image)
+  if (source === null || source === 'other') {
+    return null
+  }
+  const wanted = nodePath.basename(image)
+  for (let copy = 0; copy < 1000; copy += 1) {
+    const name = copy === 0 ? wanted : copyNameCandidate(wanted, copy)
+    const path = nodePath.join(nodePath.dirname(destinationPath), name)
+    if (path === destinationPath) {
       continue
     }
-    const isTaken = async (name: string): Promise<boolean> => {
-      const path = join(directory, name)
-      return (
-        path === destinationPath ||
-        ((await fileSize(path)) !== null && !(await holdsSameFile(path, size, image)))
-      )
+    const held = await fileAt(path)
+    if (held === null) {
+      try {
+        const version = fileVersionOf(await copyLocalFileNoFollow(image, path))
+        undoable.add(version.fileIds)
+        created.push({ path, version })
+        return name
+      } catch (error) {
+        // Another app took the name since the look above.
+        if (errnoCodeOrUnknown(error) === 'EEXIST') {
+          continue
+        }
+        throw error
+      }
     }
-    const name = await deconflictCopyName(basename(image), isTaken)
-    const path = join(directory, name)
-    if ((await fileSize(path)) === null) {
-      await copyLocalFileNoFollow(image, path)
-      created.push(path)
+    if (
+      held !== 'other' &&
+      held.size === source.size &&
+      !undoable.has(held.fileIds) &&
+      (await readFile(path)).equals(await readFile(image))
+    ) {
+      return name
     }
-    names[image] = name
   }
-  return { names, created }
+  throw new Error(`Could not choose a unique name for '${wanted}'`)
 }
 
-/** Removes images added beside a chat's original while editing it, once no draft shows them. */
-export async function removeChatOriginalImages(
-  originalPath: string,
-  images: readonly string[]
-): Promise<void> {
-  if (!isCommittedAgentSessionAttachmentPath(originalPath)) {
-    return
-  }
-  const original = resolve(originalPath)
-  const added = images.filter(
-    (image) =>
-      isChatOriginalImage(image) && image !== original && dirname(image) === dirname(original)
-  )
-  if (added.length === 0) {
-    return
-  }
-  // Why: an image the chat's own text shows was not added by an edit. Unread, nothing is removed.
-  const text = await readFile(original, 'utf8')
-  for (const image of added) {
-    const name = basename(image)
-    if (!text.includes(name) && !text.includes(encodeURIComponent(name))) {
-      await rm(image, { force: true })
+/**
+ * Puts a chat document's images beside its copy, never over another file, and returns each one's
+ * name there; an image that was gone has none. `created` lists what this wrote, even when it fails.
+ */
+export function placeImagesBesideCopy(
+  images: readonly string[],
+  destinationPath: string,
+  created: PlacedImage[]
+): Promise<Record<string, string>> {
+  // Why one save at a time: a file another save is still writing isn't known as undoable yet.
+  const placed = placing.then(async () => {
+    const names: Record<string, string> = {}
+    for (const requested of new Set(images)) {
+      const image = chatOriginalImagePath(requested)
+      const name = image && (await placeImage(image, destinationPath, created))
+      if (name) {
+        names[requested] = name
+      }
+    }
+    return names
+  })
+  placing = placed.catch(() => {})
+  return placed
+}
+
+/** The copy was saved: its images stay, and later saves may use them too. */
+export function keepPlacedImages(images: readonly PlacedImage[]): void {
+  images.forEach(({ version }) => undoable.delete(version.fileIds))
+}
+
+/** The copy was not saved: its images go, except one the user has changed or replaced since. */
+export async function undoPlacedImages(images: readonly PlacedImage[]): Promise<void> {
+  await Promise.all(images.map(({ path, version }) => removeFileIfUnchanged(path, version)))
+  keepPlacedImages(images)
+}
+
+/** Removes images an edit put beside a chat's original, while each is still the file it made. */
+export async function removeChatOriginalImages(images: readonly PlacedImage[]): Promise<void> {
+  for (const { path, version } of images) {
+    const image = chatOriginalImagePath(path)
+    if (image) {
+      await removeFileIfUnchanged(image, version)
     }
   }
 }

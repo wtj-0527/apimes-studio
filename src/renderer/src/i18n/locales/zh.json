@@ -25958,7 +25958,10 @@
       },
       "chatOriginal": {
         "unsaved": "改动还没保存，聊天里的原件不会变。",
-        "saveCopy": "另存副本…"
+        "saveCopy": "另存副本…",
+        "imagesNotCopied": "有图片没能随副本一起保存：{{names}}",
+        "remoteReadOnly": "这个聊天文件在另一台电脑上，不能在这里编辑。",
+        "downloadCopy": "下载副本后编辑…"
       }
     },
     "tabGroup": {

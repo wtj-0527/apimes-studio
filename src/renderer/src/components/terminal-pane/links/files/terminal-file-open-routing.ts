@@ -23,6 +23,8 @@ import {
   getConnectionExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type { HostWorkspaceFile } from '@/lib/files/open/terminal-host-workspace-file'
+import { askOpenWith, openWithAnchorHere } from '@/store/plugins/file-editors/open-with-ask'
+import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
 import { captureEditorOpenLinkIntent } from '@/store/slices/editor/tabs/editor-open-target-group'
 import { beginLinkOpenRequest as reserveDetectedFilePathOpenTurn } from '@/lib/links/link-open-request'
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
@@ -58,6 +60,7 @@ export function openDetectedFilePath(
     terminalLinkWslDistro(deps.wslDistro, runtimeEnvironmentId)
   )
   const isCurrentRequest = reserveDetectedFilePathOpenTurn()
+  const askAt = openWithAnchorHere()
   const explicitGroupRequest =
     deps.openInSourceGroup === true || deps.openInSourceGroupSurface !== undefined
   // Why: capture at activation; focus may move while the host resolves the path.
@@ -299,6 +302,20 @@ export function openDetectedFilePath(
       return
     }
 
+    const readOnlyTab =
+      hostGrant?.readOnly === true || (clientLocal && targetWorktreeId === worktreeId)
+    const customEditor =
+      deps.customEditor ?? (await askOpenWith(mappedFilePath, readOnlyTab, askAt))
+    if (customEditor === null || !isCurrentRequest()) {
+      return
+    }
+    if (customEditor === OPEN_WITH_DEFAULT_APP) {
+      const download = { ...(hostGrant ? { grant: hostGrant } : {}), isCurrent: isCurrentRequest }
+      if (await downloadAndOpenRemoteTerminalFile(fileContext, mappedFilePath, download)) {
+        return
+      }
+    }
+
     if (targetWorktreeId) {
       // Route by workspace shape and resolved host: folder keys are valid and worktree ids can repeat across hosts.
       activateAndRevealWorkspace(targetWorktreeId, {
@@ -324,7 +341,11 @@ export function openDetectedFilePath(
           : {})
       },
       linkIntent,
-      { line, column, customEditor: deps.customEditor },
+      {
+        line,
+        column,
+        customEditor: customEditor === OPEN_WITH_DEFAULT_APP ? undefined : customEditor
+      },
       isCurrentRequest
     )
     if (opened === null) {
