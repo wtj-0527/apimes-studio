@@ -144,6 +144,8 @@ const ListedComputerSchema = lazyZodSchema(() =>
     publicKey: PublicKey,
     unavailable: Reason.optional(),
     online: z.boolean(),
+    // It holds a connection now; `online` alone may only mean that it was active minutes ago.
+    connected: z.literal(true).optional().catch(undefined),
     lastActiveAt: Time,
     installMark: InstallMark.optional().catch(undefined),
     deviceKey: DeviceKey.optional().catch(undefined),

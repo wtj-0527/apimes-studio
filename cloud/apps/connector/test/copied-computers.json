@@ -10,6 +10,7 @@
         "publicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
         "installMark": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         "online": true,
+        "connected": true,
         "lastActiveAt": 1
       },
       {
@@ -34,6 +35,7 @@
         "publicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
         "copied": true,
         "online": true,
+        "connected": true,
         "lastActiveAt": 1
       },
       {
@@ -43,6 +45,7 @@
         "publicKey": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=",
         "copied": true,
         "online": true,
+        "connected": true,
         "lastActiveAt": 1
       }
     ]
@@ -58,6 +61,7 @@
         "publicKey": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=",
         "copied": true,
         "online": true,
+        "connected": true,
         "lastActiveAt": 1
       },
       {

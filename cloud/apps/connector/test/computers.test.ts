@@ -219,6 +219,26 @@ it("passes a computer's ask to its own account's updated computers only, and nev
   }
 })
 
+/** The phone's list once so many are online. Ids and times differ in every run. */
+async function listedAs(
+  phone: string,
+  t: Awaited<ReturnType<typeof accounts>>,
+  online: number
+) {
+  const read = async () => (await t.call(phone, 'GET', '/v1/computers')).body
+  type Row = { publicKey: string; online: boolean }
+  const on = (rows: Row[]) => rows.filter((row) => row.online).length
+  await vi.waitFor(async () => expect(on((await read()).computers)).toBe(online))
+  const { computers, ...rest } = await read()
+  const rows = computers.map((row: Row) => ({
+    ...row,
+    computerId: row.publicKey === key32(1) ? 'computer-1' : 'computer-2',
+    lastActiveAt: 1
+  }))
+  const byId = (a: { computerId: string }, b: typeof a) => a.computerId.localeCompare(b.computerId)
+  return { ...rest, serverNow: 1, computers: rows.toSorted(byId) }
+}
+
 it('says for good that two copies of one machine are two, as the phone’s tests read it', async () => {
   const t = await accounts()
   const sockets: WebSocket[] = []
@@ -245,21 +265,7 @@ it('says for good that two copies of one machine are two, as the phone’s tests
         await once(socket, 'close')
       }
     }
-    // Ids and times differ in every run.
-    const listed = async (online: number) => {
-      const read = async () => (await t.call(phone, 'GET', '/v1/computers')).body
-      type Row = { publicKey: string; online: boolean }
-      const on = (rows: Row[]) => rows.filter((row) => row.online).length
-      await vi.waitFor(async () => expect(on((await read()).computers)).toBe(online))
-      const { computers, ...rest } = await read()
-      const rows = computers.map((row: Row) => ({
-        ...row,
-        computerId: row.publicKey === key32(1) ? 'computer-1' : 'computer-2',
-        lastActiveAt: 1
-      }))
-      const byId = (a: { computerId: string }, b: typeof a) => a.computerId.localeCompare(b.computerId)
-      return { ...rest, serverNow: 1, computers: rows.toSorted(byId) }
-    }
+    const listed = (online: number) => listedAs(phone, t, online)
     const stop = await start(2)
     await stop()
     await start(1)
@@ -271,6 +277,39 @@ it('says for good that two copies of one machine are two, as the phone’s tests
     await expect(`${JSON.stringify(lists, null, 2)}\n`).toMatchFileSnapshot('./copied-computers.json')
   } finally {
     sockets.forEach((socket) => socket.terminate())
+    t.close()
+  }
+})
+
+it('only guesses that a wiped computer still runs where nothing holds a connection', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const t = await accounts(false, '')
+  try {
+    const phone = t.signIn({ id: '9', user: '7', kind: 'phone', email: null, key: key32(5) })
+    const register = (n: number) =>
+      t.call(
+        t.signIn({ id: String(n), user: '7', kind: 'desktop', email: null }),
+        'PUT',
+        '/v1/computers/this',
+        {
+          v: 1,
+          name: 'Studio Mac',
+          platform: 'darwin',
+          publicKey: key32(n),
+          installMark: 'a'.repeat(64)
+        },
+        { 'x-apimes-studio-machine-id': machine(n) }
+      )
+    await register(2)
+    vi.advanceTimersByTime(60_000)
+    await register(1)
+    const justWiped = await listedAs(phone, t, 2)
+    vi.advanceTimersByTime(310_000)
+    await register(1)
+    const lists = { justWiped, later: await listedAs(phone, t, 1) }
+    await expect(`${JSON.stringify(lists, null, 2)}\n`).toMatchFileSnapshot('./guessed-computers.json')
+  } finally {
+    vi.useRealTimers()
     t.close()
   }
 })

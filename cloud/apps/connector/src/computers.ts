@@ -69,12 +69,12 @@ export class Computers {
       .prepare('SELECT * FROM computers WHERE account=? AND machine=?')
       .get(...owner)
   }
-  private online(row: Record<string, unknown>) {
-    const owner: Owner = [String(row.account), String(row.machine)]
-    return (
-      this.hub.isOnline(owner) ||
-      (!this.hub.url && Number(row.last_active) > Date.now() - RECENT_MS)
-    )
+  private presence(row: Record<string, unknown>) {
+    if (this.hub.isOnline([String(row.account), String(row.machine)])) {
+      return { online: true, connected: true }
+    }
+    // Without a wake address nothing tells whether it left in the last minutes.
+    return { online: !this.hub.url && Number(row.last_active) > Date.now() - RECENT_MS }
   }
 
   async register(owner: Owner, session: string, input: unknown): Promise<Reply> {
@@ -252,7 +252,7 @@ export class Computers {
           ...(row.apart ? { copied: true } : {}),
           ...(row.device_key ? { deviceKey: row.device_key } : {}),
           ...(row.opens ? { opensToComputers: true } : {}),
-          online: this.online(row),
+          ...this.presence(row),
           lastActiveAt: row.last_active
         }))
       }
@@ -374,7 +374,7 @@ export class Computers {
     return this.db
       .prepare('SELECT DISTINCT c.id,c.account,c.machine,c.last_active FROM computers c JOIN computer_phones p ON p.computer=c.id WHERE p.ended IS NULL')
       .all()
-      .filter((row) => this.online(row))
+      .filter((row) => this.presence(row).online)
       .flatMap((row) => this.phones(String(row.id)))
   }
   /** Tells each computer these sign-ins opened that they ended, so it cuts them off. */

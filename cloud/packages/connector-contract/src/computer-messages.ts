@@ -143,6 +143,8 @@ export const ListedComputerSchema = z.object({
   // Set then, so a reader never takes one for the other by its name either.
   copied: z.literal(true).optional().catch(undefined),
   online: z.boolean(),
+  // Set while it holds a connection; `online` without it is only a guess from when it was last active.
+  connected: z.literal(true).optional().catch(undefined),
   lastActiveAt: Time
 })
 
