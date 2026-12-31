@@ -40,6 +40,26 @@ export function useHomeTabLabels(): Record<HomeBarItemId, string> {
   }
 }
 
+/** A destination's count beside `shown`: Activity lists the same asks as Agents and Bots, so it counts only the rest. */
+export function homeTabBadge(
+  id: HomeBarItemId,
+  shown: readonly HomeBarItemId[],
+  badges: HomeTabBadges
+): number {
+  if (id === 'feed') {
+    return 0
+  }
+  const own = badges[id] ?? 0
+  if (id !== 'activity') {
+    return own
+  }
+  const elsewhere = (['agents', 'bots'] as const).filter((other) => shown.includes(other))
+  return Math.max(
+    0,
+    elsewhere.reduce((left, other) => left - (badges[other] ?? 0), own)
+  )
+}
+
 /** What needs you and shows on no tab of the bar. Activity counts the same asks as Agents and Bots. */
 export function homeMoreBadge(order: readonly HomeDestinationId[], badges: HomeTabBadges): number {
   const inBar = order.slice(0, HOME_BAR_SLOTS)
@@ -88,7 +108,7 @@ export function MobileHomeTabBar(props: {
           label={labels[tab]}
           selected={tab === props.active}
           rail={rail}
-          badge={tab === 'feed' ? 0 : (props.badges[tab] ?? 0)}
+          badge={homeTabBadge(tab, tabs, props.badges)}
           onPress={() => props.onSelect(tab)}
           onLongPress={props.openMore}
         />

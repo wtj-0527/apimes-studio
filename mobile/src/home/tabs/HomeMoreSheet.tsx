@@ -26,7 +26,12 @@ import {
   type HomeDestinationId
 } from './home-tab-order'
 import type { HomeBarItemId, HomeTabId } from './home-tabs'
-import { MobileHomeTabBar, useHomeTabLabels, type HomeTabBadges } from './MobileHomeTabBar'
+import {
+  homeTabBadge,
+  MobileHomeTabBar,
+  useHomeTabLabels,
+  type HomeTabBadges
+} from './MobileHomeTabBar'
 
 // The row that splits the list: what sits above it has a slot in the bar.
 const IN_MORE = 'in-more'
@@ -175,7 +180,7 @@ const DestinationList = memo(function DestinationList({
   )
   const row = (id: HomeBarItemId, locked = false) => {
     const Icon = HOME_TAB_ICONS[id]
-    const badge = id === 'feed' ? 0 : (badges[id] ?? 0)
+    const badge = homeTabBadge(id, order, badges)
     return (
       <ListRow
         key={id}
