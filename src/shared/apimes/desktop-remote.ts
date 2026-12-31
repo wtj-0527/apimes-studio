@@ -33,6 +33,25 @@ export type DesktopCommand =
   /** `environmentId` re-pairs that saved computer, and refuses a code from any other. */
   | { action: 'claim'; code: string; environmentId?: string }
   | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
+  | { action: 'computers' }
+  /** Opens another computer of the account. `trial`: the user was told that this starts the trial. */
+  | { action: 'open'; computerId: string; trial: boolean; token: string }
+  | { action: 'cancelOpen'; token: string }
+  /** Lets a computer that was removed here connect directly again. `id` is its device key. */
+  | { action: 'allowComputer'; id: string }
+/** Another computer of the account that isn't among the saved ones. */
+export type OtherComputer = {
+  id: string
+  name: string
+  platform: string
+  online: boolean
+  /** Its app is from before computers opened each other. */
+  outdated?: true
+  /** The saved computer it was before its data was wiped. */
+  replaces?: string
+}
+/** A computer that may not connect directly: removed here, or possibly one that was. */
+export type RemovedComputer = { id: string; name: string; unsure?: true }
 export type DesktopView = {
   enabled: boolean
   preferences?: DesktopPreferences
@@ -46,6 +65,9 @@ export type DesktopView = {
   repaired?: true
   /** The first connection failed, so the computer has its earlier access link back. */
   restored?: true
+  /** Absent when the account's computers can't connect directly, or the list can't be had. */
+  computers?: OtherComputer[]
+  removed?: RemovedComputer[]
   invite?: DesktopInvite
   state?: DesktopPairing['state']
   claim?: { id: string }
@@ -75,3 +97,7 @@ export function desktopOffer(desktop: { id: string; grantId: string; hostPublicK
 }
 
 export type ProbeResult = { ms: number; mbps: number } | 'upgrade' | 'failed' | 'busy'
+
+/** Sent to every window once a computer that connected directly is on. */
+export const COMPUTER_CONNECTED_CHANNEL = 'desktopRemote:computerConnected'
+export type ConnectedComputer = { id: string; name: string }

@@ -14,6 +14,8 @@ import { DesktopRevocations } from './desktop-revocations'
 import { LoginHold } from './desktop-login'
 
 export class DesktopSession {
+  /** Tells the user that a computer connected directly. */
+  announce?: (g: Grant) => void
   protected changes = new RouteChanges()
   protected get preferences() {
     return readPreferences(this.api.local.routes)
@@ -129,6 +131,11 @@ export class DesktopSession {
     if (g?.replacedLink && !this.restoring.has(g)) {
       delete g.replacedLink
       void this.api.save().catch(() => {})
+    }
+    if (g?.announce) {
+      delete g.announce
+      void this.api.save().catch(() => {})
+      this.announce?.(g)
     }
     this.changes.connected(id, route, this.preferences)
     this.routes.set(id, route)

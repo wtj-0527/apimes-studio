@@ -4,6 +4,8 @@ import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopGrants } from './desktop-grants'
 import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
+import type { PendingComputerAsk } from '../../../shared/connector-computer-contract'
+import { SameAccountComputers, type OpenedComputer } from './same-account-computers'
 import { randomUUID } from 'node:crypto'
 import type {
   DesktopCommand,
@@ -29,6 +31,11 @@ export const errors = new Set([
   'revoked',
   'rate_limited',
   'peer_offline',
+  'computer_outdated',
+  'computer_removed',
+  'direct_off',
+  'too_many',
+  'trial_needed',
   'storage'
 ])
 export class DesktopService extends DesktopInvitations {
@@ -45,9 +52,27 @@ export class DesktopService extends DesktopInvitations {
     startFirst: (g) => this.startFirst(g)
   })
   private joining = false
+  readonly computers = new SameAccountComputers({
+    api: this.api,
+    publicKey: () => this.server.getE2EEPublicKey(),
+    computerName: () => this.server.publishedComputerName(),
+    online: (environmentId) =>
+      this.api.local.grants.some(
+        (g) => g.environmentId === environmentId && this.routes.has(g.grantId)
+      ),
+    reserve: (reservation) => this.reserve(reservation)
+  })
+  /** Another computer of the account asks to open this one. */
+  async answerComputer(ask: PendingComputerAsk) {
+    return this.stopped || this.suspended ? 'later' : this.computers.answer(ask)
+  }
+  protected override knownMark(deviceKey: string) {
+    return this.computers.mark(deviceKey)
+  }
   private measurement = new DesktopMeasurement()
   protected override invalidate() {
     this.grants.invalidate()
+    this.computers.stop()
     super.invalidate()
   }
   private async measure({
@@ -75,6 +100,7 @@ export class DesktopService extends DesktopInvitations {
       result.preferences = this.preferences
       result.trial = getActiveCloudCapabilities()?.desktopTrial
       result.account = api.userId
+      result.removed = this.computers.removed()
       result.devices = local.grants
         .filter((g) => !g.pending)
         .map((g) => ({
@@ -101,6 +127,18 @@ export class DesktopService extends DesktopInvitations {
     }
     if (this.stopped || this.suspended || !api.current()) {
       throw new Error('forbidden')
+    }
+    if (cmd.action === 'computers') {
+      result.computers = await this.computers.others()
+      return result
+    }
+    if (cmd.action === 'cancelOpen') {
+      this.computers.cancel(cmd.token)
+      return result
+    }
+    if (cmd.action === 'allowComputer') {
+      await this.computers.allow(cmd.id)
+      return result
     }
     if (cmd.action === 'retryPath') {
       const grant = local.grants.find(
@@ -194,9 +232,11 @@ export class DesktopService extends DesktopInvitations {
       return result
     }
     if (cmd.action === 'revoke') {
-      this.grants.claims.delete(cmd.id)
-      this.grants.repairs.delete(cmd.id)
+      this.grants.drop(cmd.id)
       const g = local.grants.find((g) => g.grantId === cmd.id)
+      if (g && !g.environmentId) {
+        this.computers.keepOut(g)
+      }
       local.revocations.push({ claimId: cmd.id })
       if (g && !g.environmentId && local.inviteId) {
         local.revocations.push({ inviteId: local.inviteId })
@@ -206,19 +246,21 @@ export class DesktopService extends DesktopInvitations {
       this.drain()
       return result
     }
+    const epoch = this.epoch
+    const opened = cmd.action === 'open' ? await this.computers.open(cmd) : undefined
     if (this.joining) {
       throw new Error('conflict')
     }
     this.joining = true
-    const epoch = this.epoch
     try {
       let p: DesktopPairing
-      if (cmd.action === 'claim') {
+      if (cmd.action === 'claim' || opened) {
+        const code = opened?.code ?? (cmd.action === 'claim' ? cmd.code : '')
         const operation = randomUUID()
         try {
           p = await api.call<DesktopPairing>(
             'claim',
-            { code: cmd.code, name: await this.server.publishedComputerName() },
+            { code, name: await this.server.publishedComputerName() },
             operation
           )
         } catch (e) {
@@ -251,7 +293,13 @@ export class DesktopService extends DesktopInvitations {
         ) {
           throw new Error('invalid_proof')
         }
+        if (opened && !(await this.isFrom(opened, p))) {
+          throw new Error('invalid_proof')
+        }
         this.grants.claims.set(p.claimId, p)
+        if (opened?.replaces) {
+          this.grants.replacements.set(p.claimId, opened.replaces)
+        }
         if (cmd.action === 'claim' && cmd.environmentId) {
           this.grants.repairs.set(p.claimId, cmd.environmentId)
         }
@@ -267,11 +315,20 @@ export class DesktopService extends DesktopInvitations {
           throw e
         }
       }
-      this.grants.claims.delete(p.claimId)
-      this.grants.repairs.delete(p.claimId)
+      this.grants.drop(p.claimId)
       return result
     } finally {
       this.joining = false
     }
+  }
+  /** Whether a code came from the computer that was chosen; any other claim is given up. */
+  private async isFrom({ publicKey }: OpenedComputer, p: DesktopPairing) {
+    if (p.hostPublicKeyB64 === publicKey) {
+      return true
+    }
+    this.api.local.revocations.push({ claimId: p.claimId })
+    await this.api.save()
+    this.drain()
+    return false
   }
 }

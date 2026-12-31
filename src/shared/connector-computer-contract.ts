@@ -38,6 +38,23 @@ export type ComputerRefusal =
   | 'phones_full'
   // Only from an older computer, whose own switch for phones is off.
   | 'phone_access_off'
+  // Only to another computer of the account.
+  | 'direct_off'
+  | 'computer_removed'
+  | 'too_many'
+  | 'trial_needed'
+  | 'studio_plan_required'
+
+// Merges rows and never authorizes: the same for one install's data folder after it is wiped.
+const InstallMark = lazyZodSchema(() => z.string().regex(/^[a-f0-9]{64}$/))
+// Ed25519, base64url: what the website's computer pairing knows a computer by.
+const DeviceKey = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9_-]{43}$/))
+
+export type ComputerDetails = {
+  installMark?: string
+  deviceKey?: string
+  opensToComputers?: true
+}
 
 /** PUT `${computers}/this`: this computer, as the account's phones list it. */
 export type ComputerRegisterRequest = {
@@ -46,7 +63,7 @@ export type ComputerRegisterRequest = {
   platform: string
   publicKey: string
   unavailable?: ComputerRefusal
-}
+} & ComputerDetails
 
 export const PendingComputerOpenSchema = lazyZodSchema(() =>
   z.object({
@@ -61,6 +78,28 @@ export const PendingComputerOpenSchema = lazyZodSchema(() =>
 )
 export type PendingComputerOpen = z.infer<typeof PendingComputerOpenSchema>
 
+const SignedComputerAskSchema = lazyZodSchema(() =>
+  z.object({
+    payload: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]+$/)
+      .max(4096),
+    deviceKey: DeviceKey,
+    signature: z.string().regex(/^[A-Za-z0-9_-]{86}$/)
+  })
+)
+export type SignedComputerAsk = z.infer<typeof SignedComputerAskSchema>
+
+const PendingComputerAskSchema = lazyZodSchema(() =>
+  z.object({
+    requestId: Id,
+    accountId: z.string().min(1).max(128),
+    ask: SignedComputerAskSchema,
+    expiresAt: Time
+  })
+)
+export type PendingComputerAsk = z.infer<typeof PendingComputerAskSchema>
+
 export const ComputerRegisterSchema = lazyZodSchema(() =>
   z.object({
     v: z.literal(1),
@@ -72,6 +111,15 @@ export const ComputerRegisterSchema = lazyZodSchema(() =>
       .transform((asks) =>
         asks.flatMap((ask) => PendingComputerOpenSchema.safeParse(ask).data ?? [])
       ),
+    // Other computers' asks, apart from the phones'.
+    computerAsks: z
+      .array(z.unknown())
+      .max(MAX_OPEN_REQUESTS)
+      .transform((asks) =>
+        asks.flatMap((ask) => PendingComputerAskSchema.safeParse(ask).data ?? [])
+      )
+      .optional()
+      .catch(undefined),
     removedSessionIds: z.array(SessionId).max(MAX_REMOVED_SESSIONS),
     // Teammates' phones, let into a shared agent; an older cloud leaves it out, which is not empty. Read
     // by its own reader (teammate-phones.ts), so a broken one never costs the rest of the answer.
@@ -94,13 +142,16 @@ const ListedComputerSchema = lazyZodSchema(() =>
     publicKey: PublicKey,
     unavailable: Reason.optional(),
     online: z.boolean(),
-    lastActiveAt: Time
+    lastActiveAt: Time,
+    installMark: InstallMark.optional().catch(undefined),
+    deviceKey: DeviceKey.optional().catch(undefined),
+    opensToComputers: z.literal(true).optional().catch(undefined)
   })
 )
 
 export type ListedComputer = z.infer<typeof ListedComputerSchema>
 
-/** GET `${computers}`, by a phone. Rows that are all unreadable are refused, never read as none. */
+/** GET `${computers}`, by a phone or a computer. Rows that are all unreadable are refused, never read as none. */
 export const ComputersSchema = lazyZodSchema(() =>
   z.object({
     v: z.literal(1),
@@ -117,6 +168,8 @@ export const ComputersSchema = lazyZodSchema(() =>
 
 /** POST `${computers}/<computer id>/open`, by a phone. */
 export type ComputerOpenAsk = { v: 1; sealKey: string; phonePass?: string; deviceName?: string }
+/** The same POST by another computer of the account. */
+export type ComputerAsk = { v: 1; ask: SignedComputerAsk }
 export const ComputerOpenAskedSchema = lazyZodSchema(() =>
   z.object({ requestId: Id, serverNow: Time, expiresAt: Time.optional() })
 )
@@ -126,7 +179,7 @@ export type ComputerOpenAnswer =
   | { v: 1; state: 'opened'; sealedCode: string }
   | { v: 1; state: 'refused'; reason: ComputerRefusal }
 
-/** GET the same path, by the phone that asked. */
+/** GET the same path, by whoever asked. */
 export const ComputerOpenStateSchema = lazyZodSchema(() =>
   z.discriminatedUnion('state', [
     z.object({ v: z.literal(1), state: z.literal('waiting') }),
@@ -146,4 +199,8 @@ export const THIS_COMPUTER_PATH = `${CONNECTOR_PATHS.computers}/this`
 
 export function computerOpenPath(requestId: string): string {
   return `${CONNECTOR_PATHS.computers}/opens/${encodeURIComponent(requestId)}`
+}
+
+export function computerAskPath(computerId: string): string {
+  return `${CONNECTOR_PATHS.computers}/${encodeURIComponent(computerId)}/open`
 }

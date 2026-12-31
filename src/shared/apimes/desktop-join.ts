@@ -1,5 +1,7 @@
 import type { DesktopCommand, DesktopView } from './desktop-remote'
 
+type OpenComputer = Extract<DesktopCommand, { action: 'open' }>
+
 export class DesktopJoin {
   private active?: AbortController
   private saved?: { id: string; claimId?: string }
@@ -13,13 +15,14 @@ export class DesktopJoin {
     this.saved = undefined
   }
 
+  /** `target` is a pairing code, or another computer of the account. */
   async submit(
-    code: string,
+    target: string | OpenComputer,
     request: (command: DesktopCommand) => Promise<DesktopView>,
     connect: (id: string, signal: AbortSignal) => Promise<boolean>,
     done: (error?: string) => void
   ) {
-    if (this.active || !code) {
+    if (this.active || !target) {
       return
     }
     const attempt = new AbortController()
@@ -40,10 +43,18 @@ export class DesktopJoin {
       return result
     }
     signal.addEventListener('abort', finish, { once: true })
+    if (typeof target !== 'string') {
+      const cancel = () => void request({ action: 'cancelOpen', token: target.token })
+      signal.addEventListener('abort', cancel, { once: true })
+    }
     let error: string | undefined
     try {
       if (!this.saved) {
-        let r = await request({ action: 'claim', code, environmentId: this.environmentId })
+        let r = await request(
+          typeof target === 'string'
+            ? { action: 'claim', code: target, environmentId: this.environmentId }
+            : target
+        )
         while (!signal.aborted && !r.error && r.state === 'pending' && r.claim) {
           claimId = r.claim.id
           await new Promise((resolve) => setTimeout(resolve, 1500))

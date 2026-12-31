@@ -302,3 +302,8 @@ export function displayText(text: string): string {
   const cut = text.slice(0, max)
   return /[\uD800-\uDBFF]$/.test(cut) ? cut.slice(0, -1) : cut
 }
+
+/** A name another device gave, which must not reorder or hide the words around it. */
+export function readableName(name = ''): string {
+  return displayText(name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ').trim())
+}

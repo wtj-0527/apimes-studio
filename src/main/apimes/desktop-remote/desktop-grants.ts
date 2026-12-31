@@ -28,6 +28,8 @@ export class DesktopGrants {
   readonly claims = new Map<string, DesktopPairing>()
   /** Claims the user started with Re-pair, by the saved computer they chose. */
   readonly repairs = new Map<string, string>()
+  /** Claims of a computer whose data was wiped, by the saved computer it was. */
+  readonly replacements = new Map<string, string>()
   constructor(private session: GrantSession) {}
   invalidate() {
     for (const claimId of this.claims.keys()) {
@@ -38,6 +40,12 @@ export class DesktopGrants {
     }
     this.claims.clear()
     this.repairs.clear()
+    this.replacements.clear()
+  }
+  drop(claimId: string) {
+    this.claims.delete(claimId)
+    this.repairs.delete(claimId)
+    this.replacements.delete(claimId)
   }
   async save(p: DesktopPairing) {
     const { grantId, hostId, deviceKey, hostPublicKeyB64, hostKey, deviceId } = p
@@ -60,7 +68,11 @@ export class DesktopGrants {
         throw new Error('forbidden')
       }
     }
-    const saved = await savedComputer(hostPublicKeyB64, this.repairs.get(grantId))
+    const saved = await savedComputer(
+      hostPublicKeyB64,
+      this.repairs.get(grantId),
+      this.replacements.get(grantId)
+    )
     const link = saved && !usesAccount(saved) ? saved : undefined
     if (link) {
       // Saved with the grant before the computer changes, so a quit in between can still undo it.

@@ -5,7 +5,10 @@ import {
   computerOpenPath,
   ComputerRegisterSchema,
   THIS_COMPUTER_PATH,
+  type ComputerDetails,
+  type ComputerOpenAnswer,
   type ComputerRegisterRequest,
+  type PendingComputerAsk,
   type PendingComputerOpen
 } from '../../shared/connector-computer-contract'
 import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
@@ -14,7 +17,7 @@ import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import type { ConnectorFailure } from '../connector-cloud/connector-cloud-request'
 import type { InviteWakeEvent } from '../connector-cloud/connector-invite-wake'
 import type { ConnectorRuntimeKind } from '../connector-cloud/connector-machine'
-import { displayText } from '../connector-cloud/connector-places'
+import { readableName } from '../connector-cloud/connector-places'
 import { connectorRetryDelayMs } from '../connector-cloud/connector-outbox'
 import {
   getActiveCloudCapabilities,
@@ -40,6 +43,8 @@ const RETRY_DOUBLINGS = 6
 const RETRY_MAX_MS = 10 * 60_000
 // An answer that didn't reach the cloud goes again while its request lives (two minutes).
 const ANSWER_RETRY_MS = 10_000
+// Another computer waits while this one makes a code, so a busy moment is short.
+const COMPUTER_RETRY_MS = 2_000
 // A reopened wake socket may have missed an ask; reconnect waves reopen thousands together.
 const REOPENED_SPREAD_MS = 30_000
 // A phone that may have got a code whose reply was lost has this long past its request to use it.
@@ -50,6 +55,10 @@ export type PhoneAccountAccessDeps = {
   kind: ConnectorRuntimeKind
   /** Null until this computer has its pairing key. */
   computer: () => Pick<ComputerRegisterRequest, 'name' | 'platform' | 'publicKey'> | null
+  /** What the account's other computers know this one by. */
+  details?: () => Promise<ComputerDetails>
+  /** Answers another computer of the account; 'later' to be asked again soon, null for no answer. */
+  answerComputer?: (ask: PendingComputerAsk) => Promise<ComputerOpenAnswer | 'later' | null>
   onComputerReady: (listener: () => void) => () => void
   passes: Pick<PhonePassVerifier, 'verify'>
   mintCode: (
@@ -67,9 +76,6 @@ export type PhoneAccountAccessDeps = {
   linkedAccount: () => string | null
   random?: () => number
 }
-
-// A name must not reorder or hide the words around it.
-const readableName = (name = '') => name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()
 
 const relayBlocked = () => isTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.mobileRelay)
 
@@ -100,6 +106,9 @@ export class PhoneAccountAccess {
   get teammates(): TeammatePhones {
     return this.deps.teammates
   }
+
+  /** Registers again now, as what the account knows about this computer changed. */
+  readonly detailsChanged = (): void => this.schedule(0)
 
   start(): void {
     if (this.deps.kind !== 'desktop' || this.stops.length > 0) {
@@ -221,7 +230,8 @@ export class PhoneAccountAccess {
     }
     this.phones.retrySave()
     const unavailable: PhoneOpenRefusal | null = relayBlocked() ? 'company_rule' : null
-    const body = { v: 1, ...computer, ...(unavailable ? { unavailable } : {}) }
+    const details = await this.deps.details?.()
+    const body = { v: 1, ...computer, ...details, ...(unavailable ? { unavailable } : {}) }
     const result = await invites.callComputers(THIS_COMPUTER_PATH, body, ComputerRegisterSchema)
     if (this.serving !== serving) {
       return 0
@@ -230,7 +240,7 @@ export class PhoneAccountAccess {
       return this.failed(result)
     }
     this.failures = 0
-    const { openRequests, removedSessionIds, serverNow, wake } = result.value
+    const { openRequests, computerAsks = [], removedSessionIds, serverNow, wake } = result.value
     void invites.offerComputers(wake?.wakeUrl ?? null)
     this.phones.heard(removedSessionIds)
     this.teammates.heard(result.value.removedShareSessionIds)
@@ -240,6 +250,12 @@ export class PhoneAccountAccess {
     for (const request of openRequests) {
       if (request.expiresAt > serverNow && this.serving === serving) {
         resendMs = Math.max(resendMs, await this.answer(request, request.expiresAt - serverNow))
+      }
+    }
+    for (const ask of computerAsks) {
+      if (ask.expiresAt > serverNow && this.serving === serving) {
+        const againMs = await this.answerComputer(ask)
+        resendMs = againMs && resendMs ? Math.min(resendMs, againMs) : againMs || resendMs
       }
     }
     // Within a sixth either way, so computers that started together drift apart.
@@ -308,6 +324,21 @@ export class PhoneAccountAccess {
     })
   }
 
+  /** As `answer`, for another computer of the account. */
+  private async answerComputer(ask: PendingComputerAsk): Promise<number> {
+    const answer = (await this.deps.answerComputer?.(ask)) ?? null
+    if (answer === null) {
+      return 0
+    }
+    if (answer === 'later') {
+      return COMPUTER_RETRY_MS
+    }
+    const path = computerOpenPath(ask.requestId)
+    const sent = await this.deps.cloud.invites.callComputers(path, answer, z.undefined())
+    const lost = !sent.ok && (sent.status === null || sent.status >= 500 || sent.status === 429)
+    return lost ? Math.max(COMPUTER_RETRY_MS, sent.retryAfterMs ?? 0) : 0
+  }
+
   /** How soon the answer should go again; 0 once the cloud took or settled it, or while a person decides. */
   private async answer(request: PendingComputerOpen, leftMs: number): Promise<number> {
     const { cloud, discardCode, passes } = this.deps
@@ -329,7 +360,7 @@ export class PhoneAccountAccess {
     }
     let reason: PhoneOpenRefusal | null = refusal()
     if (!reason && typeof pass !== 'string') {
-      const phoneName = displayText(readableName(request.deviceName)) || null
+      const phoneName = readableName(request.deviceName) || null
       const verdict = this.approvals.verdict({ requestId, phoneName, leftMs }, pass)
       if (verdict === 'waiting') {
         return 0

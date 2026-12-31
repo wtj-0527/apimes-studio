@@ -148,12 +148,13 @@ export class InviteWake {
     return result
   }
 
-  /** PUTs to a computers route as the sign-in itself, which those routes require even beside a
-   *  running connector. */
+  /** PUTs to a computers route, or as `options` say, as the sign-in itself, which those routes
+   *  require even beside a running connector. */
   async callComputers<TSchema extends z.ZodType>(
     path: string,
     body: unknown,
-    schema: TSchema
+    schema: TSchema,
+    options: ShareReadOptions & { method?: 'GET' | 'PUT' | 'POST' } = {}
   ): Promise<ConnectorResult<z.infer<TSchema>>> {
     const { signIn } = this.deps
     const account = this.deps.account()
@@ -163,6 +164,7 @@ export class InviteWake {
     }
     const { result } = await requestWithSignIn({
       method: 'PUT',
+      ...options,
       body,
       call: signIn.call,
       url: `${this.deps.origin}${path}`,

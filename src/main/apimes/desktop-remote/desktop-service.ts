@@ -5,6 +5,7 @@ import {
 } from '../../network/system-proxy-lookup-cache'
 import { app, ipcMain, powerMonitor } from 'electron'
 import { recordDesktopLink } from '../../observability/desktop-link-history'
+import { announceComputer } from './computer-connected-notice'
 import { NetworkWatch } from './desktop-network-watch'
 import { DesktopApi, enabled } from './desktop-api'
 import { desktopLinks } from './desktop-links'
@@ -17,7 +18,15 @@ import { isFullTrustRendererSender } from '../../ipc/renderer-requests/main-rend
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { DesktopCommand, DesktopView } from '../../../shared/apimes/desktop-remote'
 import { DesktopService, errors } from './desktop-pairing'
-export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string) {
+type DesktopRemoteOptions = {
+  /** The user's switch for computers of the account connecting without a code. */
+  allowsDirect?: () => boolean
+}
+export function installDesktopRemote(
+  server: OrcaRuntimeRpcServer,
+  root: string,
+  { allowsDirect }: DesktopRemoteOptions = {}
+) {
   desktopLinks.shutdown?.()
   let service: DesktopService | undefined
   let opening: Promise<void> | undefined
@@ -56,6 +65,8 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
                 checkProxy()
               }
             })
+            service.announce = announceComputer
+            desktopLinks.readyChanged?.()
             if (sleeping) {
               service.suspend()
             } else {
@@ -80,6 +91,12 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     return service?.connect(...args)
   }
   desktopLinks.ungranted = (...args) => service?.ungranted(...args) ?? false
+  desktopLinks.allowsDirect = allowsDirect
+  desktopLinks.deviceKey = () => (service?.api.current() ? service.api.publicKey : undefined)
+  desktopLinks.answerComputer = async (ask) => {
+    await refresh()
+    return service ? service.answerComputer(ask) : 'later'
+  }
   desktopLinks.remove = (id) => service?.removed(id)
   // Without the service there is no choice to read, and a guest's account never has one.
   desktopLinks.allowsPeer = () => !opening && (service?.allowsPeer ?? true)
@@ -193,6 +210,9 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     delete desktopLinks.open
     delete desktopLinks.ungranted
     delete desktopLinks.remove
+    delete desktopLinks.allowsDirect
+    delete desktopLinks.deviceKey
+    delete desktopLinks.answerComputer
     delete desktopLinks.allowsPeer
     unsubscribe()
     delete desktopLinks.checkProxy

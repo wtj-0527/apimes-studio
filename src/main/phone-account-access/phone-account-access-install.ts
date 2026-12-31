@@ -5,6 +5,8 @@ import { requestWithSignIn, type SignInCall } from '../connector-cloud/connector
 import { mainSessionFetch } from '../network/main-session-fetch'
 import type { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { desktopLinks } from '../apimes/desktop-remote/desktop-links'
+import { installMark } from './install-mark'
 import { AccountPhonesStore } from './account-phones-store'
 import { SignedInPhones } from './signed-in-phones'
 import { PhoneAccountAccess } from './phone-account-access'
@@ -47,7 +49,9 @@ export function createPhoneAccountAccess(
     (await runtime.botCloudAuth?.((token) => operation(token))) ?? { status: 'reconnect-required' }
   const phonesStore = new AccountPhonesStore(userDataPath)
   const passes = new PhonePassVerifier({ origin, fetchImpl: mainSessionFetch })
-  return new PhoneAccountAccess({
+  let mark: Promise<string | null> | undefined
+  const thisInstall = () => (mark ??= installMark(userDataPath))
+  const access = new PhoneAccountAccess({
     cloud,
     kind,
     computer: () => {
@@ -55,6 +59,15 @@ export function createPhoneAccountAccess(
       const name = displayText(runtime.readMachineName())
       return publicKey && name ? { name, platform: process.platform, publicKey } : null
     },
+    details: async () => {
+      const installed = await thisInstall()
+      const deviceKey = desktopLinks.deviceKey?.()
+      return {
+        ...(installed ? { installMark: installed } : {}),
+        ...(deviceKey ? { deviceKey, opensToComputers: true } : {})
+      }
+    },
+    answerComputer: async (ask) => (await desktopLinks.answerComputer?.(ask)) ?? null,
     onComputerReady: (listener) => runtime.onBotShareHostKeyReady(listener),
     passes,
     teammates: new TeammatePhones({
@@ -82,4 +95,10 @@ export function createPhoneAccountAccess(
     endPhones: () => runtime.botShareDevices?.endAccountPhones(),
     discardCode: (deviceId) => runtime.botShareDevices?.discardPendingMobilePairingDevice(deviceId)
   })
+  if (kind === 'desktop') {
+    desktopLinks.callComputers = (...request) => cloud.invites.callComputers(...request)
+    desktopLinks.installMark = thisInstall
+    desktopLinks.readyChanged = access.detailsChanged
+  }
+  return access
 }

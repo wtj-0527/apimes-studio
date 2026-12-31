@@ -34,7 +34,9 @@ export function startMainProcessRelayService(runtimeRpc: OrcaRuntimeRpcServer): 
   void state.initialProxyApplicationReady.then(async () => {
     if (!isMainProcessCloudFenced()) {
       const { installDesktopRemote } = await import('../../apimes/desktop-remote/desktop-service')
-      installDesktopRemote(runtimeRpc, getProfileUserDataPath())
+      installDesktopRemote(runtimeRpc, getProfileUserDataPath(), {
+        allowsDirect: () => state.store?.getSettings().apimesSameAccountComputers !== false
+      })
     }
   })
 }

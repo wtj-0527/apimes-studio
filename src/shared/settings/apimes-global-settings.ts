@@ -4,4 +4,6 @@ export type ApimesGlobalSettings = {
   apimesChinaMirrors?: boolean
   /** Start the app when the user logs in (src/main/apimes/login-item); unset = never touched. */
   apimesOpenAtLogin?: boolean
+  /** Let the account's other computers connect here without a pairing code; unset = on. */
+  apimesSameAccountComputers?: boolean
 }
