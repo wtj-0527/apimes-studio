@@ -28,14 +28,14 @@ import {
 
 export type LostDraft = {
   id: string
-  /** The workspace it was typed in, and the document where it was one. */
+  /** The workspace it was typed in, and the document where it was one; empty when that isn't known. */
   title: string
   text: string
   attachments: number
   /** `changed`: it, an attachment or a queued message is no longer as shown, so all of it stays. */
   remove: () => Promise<'removed' | 'changed' | 'failed'>
 }
-type FormerWorkspace = NonNullable<StoredHostProfile['formerWorkspaces']>[number]
+export type FormerWorkspace = NonNullable<StoredHostProfile['formerWorkspaces']>[number]
 /** `whole`: all that is stored of it. */
 type Found = { text: string; attachments: number; whole: string }
 type Kind = {
@@ -45,9 +45,10 @@ type Kind = {
 }
 /** One place a draft is stored in, and what was there. */
 type Copy = { place: Place; part: string; whole: string }
+type Known = Omit<Place, 'title'> & { document: string }
 type Place = { key: string; isSealed: boolean; kind: Kind; title: string; workspace: string }
-type Store = Pick<DeviceStore, 'read' | 'write'>
-type MergedHost = Pick<StoredHostProfile, 'mergedFrom' | 'formerWorkspaces'>
+type Store = Pick<DeviceStore, 'read' | 'write' | 'draftKeys'>
+type MergedHost = Pick<StoredHostProfile, 'id' | 'mergedFrom' | 'formerWorkspaces'>
 
 const only = (value: unknown, text: string) =>
   new Map<string, Found>(
@@ -81,9 +82,60 @@ const FIELDS: Kind = {
     only(value, Object.values(fieldsSchema.safeParse(value).data ?? {}).join('\n\n')),
   without: () => null
 }
+/** Some of a form's fields; the others say what it is about. */
+const fieldsNamed = (...names: string[]): Kind => ({
+  ...FIELDS,
+  found: (value) => {
+    const fields = fieldsSchema.safeParse(value).data ?? {}
+    return only(value, names.flatMap((name) => fields[name] || []).join('\n\n'))
+  }
+})
 const DOCUMENT: Kind = {
   found: (value) => only(value, documentEditDraftSchema.safeParse(value).data?.content ?? ''),
   without: () => null
+}
+
+/** What is listed of the drafts the phone has the key of. */
+const KINDS: Readonly<Record<string, Kind>> = {
+  chat: CHAT,
+  commit: FIELDS,
+  reviewNote: FIELDS,
+  fileNote: FIELDS,
+  prComment: FIELDS,
+  taskComment: FIELDS,
+  prCreate: fieldsNamed('title', 'body'),
+  prEdit: fieldsNamed('text'),
+  markdownTab: DOCUMENT,
+  fileEdit: DOCUMENT
+}
+
+const TABS = 'draft:markdownTab:'
+const TAB_INDEX = 'draft:markdownTabIndex:'
+
+/** What a draft's key says of its place (durable-draft-rows.ts); a hashed one says only its kind. */
+function placeOf(key: string, hostId: string): Known | null {
+  const [, name = ''] = key.split(':', 2)
+  const kind = Object.hasOwn(KINDS, name) ? KINDS[name] : undefined
+  if (!kind) {
+    return null
+  }
+  const rest = key.slice(`draft:${name}:`.length)
+  const own = { key, isSealed: true, kind, document: '' }
+  if (name === 'chat') {
+    return { ...own, workspace: rest.startsWith('#') ? '' : rest.slice(0, -1) }
+  }
+  const at = rest.indexOf(`:${hostId}:`)
+  if (at === -1) {
+    return { ...own, workspace: '' }
+  }
+  const isFile = name === 'fileEdit' || name === 'fileNote'
+  const document = isFile
+    ? rest
+        .slice(at)
+        .split(/[\\/:]/)
+        .pop()!
+    : ''
+  return { ...own, workspace: rest.slice(0, at), document }
 }
 
 function workspaceName({ id, name }: FormerWorkspace): string {
@@ -96,34 +148,49 @@ function scopesOf(hostId: string, { id, executionHost }: FormerWorkspace): Works
 }
 
 /** The drafts still kept under the hosts merged into this one, where nothing else writes. Only `remove`
- *  changes any. Rejects while they can't be read. Edits to files, pull request texts and comments are
- *  stored by names it can't tell. */
+ *  changes any. Rejects while they can't be read. Those saved by versions that kept no list of them are
+ *  looked for in the workspaces that are known, `seen` being the ones the host has now. */
 export async function findLostDrafts(
   store: Store,
-  { mergedFrom = [], formerWorkspaces = [] }: MergedHost
+  { id, mergedFrom = [], formerWorkspaces = [] }: MergedHost,
+  seen: readonly FormerWorkspace[] = []
 ): Promise<LostDraft[]> {
-  const found = await Promise.all(
-    mergedFrom.map((hostId) => draftsUnder(store, hostId, formerWorkspaces))
-  )
+  const kept = (await hostWorkspaceIds(id)).map((workspace) => ({ id: workspace }))
+  const known = [...formerWorkspaces, ...seen, ...kept]
+  const found = await Promise.all(mergedFrom.map((hostId) => draftsUnder(store, hostId, known)))
   return found.flat()
 }
+
+// Everything else that is stored waits for a read, so a long one is split.
+const KEYS_PER_READ = 64
 
 async function draftsUnder(
   store: Store,
   hostId: string,
-  named: readonly FormerWorkspace[]
+  known: readonly FormerWorkspace[]
 ): Promise<LostDraft[]> {
-  const others = new Set(await hostWorkspaceIds(hostId))
-  named.forEach(({ id }) => others.delete(id))
-  const workspaces = [...named, ...[...others].map((id): FormerWorkspace => ({ id }))]
+  const byId = new Map<string, FormerWorkspace>()
+  for (const workspace of [...known, ...(await hostWorkspaceIds(hostId)).map((id) => ({ id }))]) {
+    byId.set(workspace.id, { ...workspace, ...byId.get(workspace.id) })
+  }
+  const workspaces = [...byId.values()]
+
+  async function readSealed(keys: readonly string[]): Promise<Map<string, string | null>> {
+    const values = new Map<string, string | null>()
+    for (let from = 0; from < keys.length; from += KEYS_PER_READ) {
+      const some = keys.slice(from, from + KEYS_PER_READ)
+      const read = await store.read(hostId, 'draft', some)
+      if (read.status !== 'ok') {
+        throw new Error('the drafts can not be read now')
+      }
+      some.forEach((key, at) => values.set(key, read.values[at] ?? null))
+    }
+    return values
+  }
 
   async function readAll(places: readonly Pick<Place, 'key' | 'isSealed'>[]): Promise<unknown[]> {
     const sealedKeys = places.flatMap(({ key, isSealed }) => (isSealed ? [key] : []))
-    const read = await store.read(hostId, 'draft', sealedKeys)
-    if (read.status !== 'ok') {
-      throw new Error('the drafts can not be read now')
-    }
-    const sealed = new Map(sealedKeys.map((key, at) => [key, read.values[at] ?? null]))
+    const sealed = await readSealed(sealedKeys)
     const others = places.flatMap(({ key, isSealed }) => (isSealed ? [] : [key]))
     const plain = new Map(others.length > 0 ? await AsyncStorage.multiGet(others) : [])
     return places.map(({ key, isSealed }) => {
@@ -196,13 +263,36 @@ async function draftsUnder(
     })
   )
   const all = [...places, ...documents]
+  const listed = new Set(all.map(({ key }) => key))
+  const keys = await store.draftKeys(hostId)
+  if (!keys) {
+    throw new Error('the drafts can not be read now')
+  }
+  const tabIndexes = keys.filter((key) => key.startsWith(TAB_INDEX))
+  const tabs = new Map(
+    (await readAll(tabIndexes.map((key) => ({ key, isSealed: true })))).flatMap((index, at) =>
+      parseIndexEntries(index).map((entry) => [
+        `${TABS}${tabIndexes[at]!.slice(TAB_INDEX.length)}${entry.tabId}`,
+        entry.title || entry.relativePath
+      ])
+    )
+  )
+  for (const key of keys) {
+    const place = listed.has(key) ? null : placeOf(key, hostId)
+    if (place) {
+      const { workspace: id, document } = place
+      const workspace = id ? workspaceName(byId.get(id) ?? { id }) : ''
+      const name = tabs.get(key) ?? document
+      all.push({ ...place, title: [workspace, name].filter(Boolean).join(' · ') })
+    }
+  }
   const values = await readAll(all)
 
   const drafts = new Map<string, LostDraft & { copies: Copy[] }>()
   all.forEach((place, at) => {
     for (const [part, { text, attachments, whole }] of place.kind.found(values[at])) {
       // The same chat may be in the older slot too, as one draft.
-      const chat = place.kind === CHAT ? '' : place.key
+      const chat = place.kind === CHAT && place.workspace ? '' : place.key
       const id = JSON.stringify([hostId, place.workspace, chat, part, whole])
       const copies = [...(drafts.get(id)?.copies ?? []), { place, part, whole }]
       const remove = () => removeCopies(copies)

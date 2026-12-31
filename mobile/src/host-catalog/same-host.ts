@@ -4,17 +4,27 @@ import type { StoredHostProfile } from './host-profile'
 
 /** Two hosts as their person is asked about them. */
 export type HostPair = {
-  kept: { hostId: string; publicKey: string }
-  old: { hostId: string; publicKey: string }
+  kept: OneOfPair
+  old: OneOfPair
+  /** Who was signed in as it was found; null for nobody. */
+  signIn: string | null
 }
+type OneOfPair = { hostId: string; publicKey: string; openedBy?: string }
 /** What the account and the connections say right now. */
 export type HostFacts = {
+  /** Undefined while it can't be told. */
+  signIn: string | null | undefined
   /** Null while signed in and the account's list can't be had. */
   listed: readonly ListedComputer[] | null
   isConnected: (hostId: string) => boolean
   /** Tried, and not reached. */
   isAway: (hostId: string) => boolean
 }
+
+/** What a sign-in brought goes with it, so it may only join what goes with the same one. What was paired
+ *  by code is the phone's own and may join either; it then goes with that sign-in too. */
+const mayJoin = (old: StoredHostProfile, kept: StoredHostProfile) =>
+  old.openedBy === undefined || old.openedBy === kept.openedBy
 
 const systemName = (host: StoredHostProfile) => host.lastKnownMachineName ?? host.name
 
@@ -40,14 +50,30 @@ function onlyAlike(
   return alike.length === 1 ? alike[0]! : null
 }
 
+const oneOf = ({ id, publicKeyB64, openedBy }: StoredHostProfile): OneOfPair => ({
+  hostId: id,
+  publicKey: publicKeyB64,
+  openedBy
+})
+const isSameOne = (a: OneOfPair, b: OneOfPair) =>
+  a.hostId === b.hostId && a.publicKey === b.publicKey && a.openedBy === b.openedBy
+
+/** Whether nothing a person was asked about has changed, who is signed in included. */
+export const isSamePair = (a: HostPair, b: HostPair): boolean =>
+  a.signIn === b.signIn && isSameOne(a.kept, b.kept) && isSameOne(a.old, b.old)
+
+/** Whether the merge makes what the phone had by itself end with the sign-in. */
+export const joinsSignIn = ({ kept, old }: HostPair): boolean =>
+  kept.openedBy !== undefined && old.openedBy === undefined
+
 /** The only place that says whether two hosts may be one computer: before its person is asked, on their
  *  yes, and again as the merge is written. Null whenever something speaks against it or can't be told. */
 export function mayBeSame(
   stored: readonly StoredHostProfile[],
   keptId: string,
-  { listed, isConnected, isAway }: HostFacts
+  { signIn, listed, isConnected, isAway }: HostFacts
 ): HostPair | null {
-  if (!listed || !isConnected(keptId)) {
+  if (signIn === undefined || !listed || !isConnected(keptId)) {
     return null
   }
   const rows = new Map(listed.map((row) => [row.publicKey, row]))
@@ -60,10 +86,7 @@ export function mayBeSame(
     return null
   }
   const isGone = isAway(old.id) && !isConnected(old.id) && !rows.get(old.publicKeyB64)?.online
-  return isGone && !old.userDisconnected
-    ? {
-        kept: { hostId: kept.id, publicKey: kept.publicKeyB64 },
-        old: { hostId: old.id, publicKey: old.publicKeyB64 }
-      }
+  return isGone && !old.userDisconnected && mayJoin(old, kept)
+    ? { kept: oneOf(kept), old: oneOf(old), signIn }
     : null
 }

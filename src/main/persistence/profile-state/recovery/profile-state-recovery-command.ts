@@ -30,7 +30,8 @@ import {
 } from '../legacy-json/profile-state-authority-exports'
 import { writeVersionedProfileStateExport } from '../legacy-json/profile-state-versioned-export'
 import { readProfileStateDomain } from '../documents/profile-state-domain-reader'
-import { cutOffJsonRestore } from './cut-off-json-restore'
+import { clearJsonRestoreRecord } from '../database/profile-state-authority-marker'
+import { cutOffJsonRestore, recordJsonRestore } from './cut-off-json-restore'
 import { repairProfileStateSections } from './profile-state-section-repair'
 import {
   turnSameAccountOff,
@@ -88,7 +89,7 @@ export function rollbackProfileState(
       maintenance,
       location: { ...result, userDataPath },
       approved: selector.sections,
-      beforeRepair: () => invalidateActiveProfileMarker(userDataPath, result.profileId)
+      beforeRepair: () => beginAnotherRecovery(userDataPath, result)
     })
     syncHttp1CompatibilityMarkerFromDatabase(userDataPath, result)
     return {
@@ -112,9 +113,12 @@ export function rollbackProfileState(
   if (selector.kind === 'latest-json') {
     result = getProfileStateExports(userDataPath, profileId)
   }
-  const exportPath =
-    revision === null ? result.dataFile : profileStateJsonExportPath(result.dataFile, revision)
-  if (revision !== null && !result.exportPaths.includes(exportPath)) {
+  const exportPath = cutOff
+    ? cutOff.exportPath
+    : revision === null
+      ? result.dataFile
+      : profileStateJsonExportPath(result.dataFile, revision)
+  if (!cutOff && revision !== null && !result.exportPaths.includes(exportPath)) {
     throw new ProfileStateRecoveryCommandError(
       'invalid_argument',
       `Profile-state export revision ${revision} is unavailable. Use profile state exports to inspect retained revisions.`
@@ -132,9 +136,16 @@ export function rollbackProfileState(
         ? { edit: withSameAccountOffInJson }
         : {}),
     ...(revision === null ? { reason: 'profile-state-adopt-current-json' } : {}),
-    beforeRestore: () => invalidateActiveProfileMarker(userDataPath, result.profileId)
+    ...(selector.kind === 'latest-json' && revision !== null
+      ? {
+          beforeRestore: () => invalidateActiveProfileMarker(userDataPath, result.profileId),
+          beforeRemoval: (json) => recordJsonRestore(result.databaseFile, revision, json)
+        }
+      : { beforeRestore: () => beginAnotherRecovery(userDataPath, result) })
   })
   syncHttp1CompatibilityMarkerAfterRollback(userDataPath, result.dataFile, result.profileId)
+  // Last, so a cut anywhere before leaves what the next try goes on from.
+  clearJsonRestoreRecord(result.databaseFile)
   return {
     ...result,
     storage: 'json',
@@ -195,7 +206,7 @@ function restoreDatabaseBackup(
     ...(wasSameAccountOff(result)
       ? { edit: (databaseFile) => turnSameAccountOff({ ...result, databaseFile }) }
       : {}),
-    beforeRestore: () => invalidateActiveProfileMarker(userDataPath, result.profileId)
+    beforeRestore: () => beginAnotherRecovery(userDataPath, result)
   })
   syncHttp1CompatibilityMarkerFromDatabase(userDataPath, result)
   return {
@@ -233,7 +244,7 @@ function adoptCurrentDatabase(
       'profile-state-adopt-current-sqlite',
       existsSync(result.dataFile) ? [result.dataFile] : []
     )
-    invalidateActiveProfileMarker(userDataPath, result.profileId)
+    beginAnotherRecovery(userDataPath, result)
     // Unaccepted retained JSON would fail the compatibility export fence.
     const divergedJson = existsSync(result.dataFile) ? readFileSync(result.dataFile) : undefined
     rmSync(result.dataFile, { force: true })
@@ -296,6 +307,12 @@ function syncHttp1CompatibilityMarkerAfterRollback(
     return
   }
   writeHttp1CompatibilityMarker(userDataPath, enabled, profileId)
+}
+
+/** A restore of the latest JSON that was cut off is not gone on with after another choice was made. */
+function beginAnotherRecovery(userDataPath: string, result: ProfileStateExportsResult): void {
+  clearJsonRestoreRecord(result.databaseFile)
+  invalidateActiveProfileMarker(userDataPath, result.profileId)
 }
 
 function invalidateActiveProfileMarker(userDataPath: string, profileId: string): void {

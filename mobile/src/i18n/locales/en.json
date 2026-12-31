@@ -1166,9 +1166,10 @@
       "changed": "This draft has changed, so it was kept. Check it before you delete it.",
       "title": "Drafts",
       "copyFailed": "Couldn’t copy the draft",
-      "note": "These are from an old entry you merged into this computer. Closing this list doesn’t delete them. Before you remove the computer, copy the text you need. Attachments can’t be copied here.",
+      "note": "These are from old entries you merged. Some saved before the app was updated may be missing. Before you remove a computer, copy the text you need. Attachments can’t be copied here.",
       "notice_one": "{{count}} draft from a merged computer",
-      "notice_other": "{{count}} drafts from a merged computer"
+      "notice_other": "{{count}} drafts from a merged computer",
+      "untitled": "Draft"
     }
   },
   "hooks": {
@@ -11070,7 +11071,8 @@
       "sameNot": "No",
       "sameOld": "Old entry: {{name}} (offline)",
       "sameKept": "Entry to keep: {{name}} (connected)",
-      "sameMoves": "If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. The old entry’s drafts go to a drafts list on Home, where you can copy or delete them. Unfinished file edits and comments may not be listed. Drafts in the entry to keep stay as they are. Pinned bots move over."
+      "sameMoves": "If you gave the entry to keep a name, that name stays. Otherwise the old entry’s is used. The old entry’s drafts are listed on Home, where you can copy or delete them. Some saved before the app was updated, such as file edits, pull request titles and descriptions, and comments, may not be listed, and may be lost if their workspace is gone. Pinned bots move over.",
+      "sameSignIn": "The entry to keep came with your APIMes sign-in. When you sign out, this computer and the old entry’s drafts are removed from this phone."
     },
     "delete": {
       "confirmEmail": "Type your email to confirm",

@@ -33,7 +33,8 @@
       "sameNot": "Nein",
       "sameOld": "Alter Eintrag: {{name}} (offline)",
       "sameKept": "Bleibt: {{name}} (verbunden)",
-      "sameMoves": "Hast du dem bleibenden Eintrag einen Namen gegeben, gilt dieser, sonst der des alten Eintrags. Die Entwürfe des alten Eintrags findest du auf der Startseite in einer Liste, wo du sie kopieren oder löschen kannst. Nicht abgeschlossene Dateiänderungen und Kommentare fehlen dort eventuell. Entwürfe im bleibenden Eintrag ändern sich nicht. Angeheftete Bots ziehen um."
+      "sameMoves": "Hast du dem bleibenden Eintrag einen Namen gegeben, gilt dieser, sonst der des alten Eintrags. Die Entwürfe des alten Eintrags stehen auf der Startseite, wo du sie kopieren oder löschen kannst. Manche, die vor dem App-Update gespeichert wurden, etwa Dateiänderungen, PR-Titel und -Beschreibungen sowie Kommentare, fehlen dort eventuell und können verloren sein, wenn ihr Arbeitsbereich nicht mehr existiert. Angeheftete Bots ziehen um.",
+      "sameSignIn": "Der bleibende Eintrag kam mit deiner APIMes-Anmeldung. Wenn du dich abmeldest, werden dieser Computer und die Entwürfe des alten Eintrags von diesem Smartphone entfernt."
     },
     "delete": {
       "confirmEmail": "Gib zur Bestätigung deine E-Mail-Adresse ein",
@@ -3535,7 +3536,7 @@
       "notice_one": "{{count}} Entwurf von einem zusammengeführten Computer",
       "notice_other": "{{count}} Entwürfe von einem zusammengeführten Computer",
       "title": "Entwürfe",
-      "note": "Sie stammen aus einem alten Eintrag, den du mit diesem Computer zusammengeführt hast. Das Schließen dieser Liste löscht keine Entwürfe. Kopiere den benötigten Text, bevor du den Computer entfernst. Anhänge lassen sich hier nicht kopieren.",
+      "note": "Sie stammen aus alten Einträgen, die du zusammengeführt hast. Manche, die vor dem App-Update gespeichert wurden, fehlen eventuell. Kopiere den benötigten Text, bevor du einen Computer entfernst. Anhänge lassen sich hier nicht kopieren.",
       "actions": "Aktionen für den Entwurf aus {{name}}",
       "attachments_one": "{{count}} Anhang",
       "attachments_other": "{{count}} Anhänge",
@@ -3543,7 +3544,8 @@
       "deleteMessage": "Das lässt sich nicht rückgängig machen.",
       "deleteFailed": "Der Entwurf konnte nicht gelöscht werden",
       "changed": "Dieser Entwurf hat sich geändert und wurde behalten. Sieh ihn dir an, bevor du ihn löschst.",
-      "copyFailed": "Der Entwurf konnte nicht kopiert werden"
+      "copyFailed": "Der Entwurf konnte nicht kopiert werden",
+      "untitled": "Entwurf"
     }
   },
   "hooks": {

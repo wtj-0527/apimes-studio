@@ -1,4 +1,4 @@
-import { lstatSync } from 'node:fs'
+import { lstatSync, rmSync } from 'node:fs'
 import { durableWriteTempPath, writeFileDurableSync } from '../../../filesystem/durable-file-write'
 
 export function profileStateAuthorityMarkerPath(databaseFile: string): string {
@@ -18,8 +18,19 @@ export function hasProfileStateAuthorityMarker(databaseFile: string): boolean {
   }
 }
 
+/** Says that the restore of a JSON export has begun to take this database away (cut-off-json-restore.ts). */
+export function jsonRestoreRecordPath(databaseFile: string): string {
+  return `${databaseFile}.restoring`
+}
+
+export function clearJsonRestoreRecord(databaseFile: string): void {
+  rmSync(jsonRestoreRecordPath(databaseFile), { force: true })
+}
+
 /** Establish once before admitting SQLite writes; the marker carries no mutable state. */
 export function ensureProfileStateAuthorityMarker(databaseFile: string): void {
+  // Left by a restore that was given up on: this database, if lost later, was not taken away by it.
+  clearJsonRestoreRecord(databaseFile)
   if (hasProfileStateAuthorityMarker(databaseFile)) {
     return
   }

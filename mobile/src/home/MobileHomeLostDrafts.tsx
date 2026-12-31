@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ScrollView, View, type HostInstance } from 'react-native'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { TransientToast, useTransientToast } from '../components/feedback/TransientToast'
@@ -9,8 +10,9 @@ import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { ConfirmContent } from '../components/sheets/ConfirmModal'
 import { processDeviceStore } from '../device-store/device-store'
-import { findLostDrafts, type LostDraft } from '../drafts/lost-drafts'
+import { findLostDrafts, type FormerWorkspace, type LostDraft } from '../drafts/lost-drafts'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
+import { seenWorkspaces, subscribeSeenWorkspaces } from '../host-screen/catalog/seen-workspaces'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { SettingsNote, SettingsSection } from '../settings/settings-screen-frame'
@@ -22,21 +24,42 @@ type Props = {
   states: Readonly<Record<string, ConnectionState>>
 }
 
+type Asked = Pick<HostCatalogEntry, 'id' | 'mergedFrom' | 'formerWorkspaces'> & {
+  seen: FormerWorkspace[]
+}
+/** The drafts kept for one computer, by the name it has here. */
+export type ComputerDrafts = { id: string; name: string; drafts: readonly LostDraft[] }
+
 function useLostDrafts({ hosts, states }: Props) {
   const [found, setFound] = useState<Readonly<Record<string, readonly LostDraft[]>>>({})
   const [round, setRound] = useState(0)
-  // By value: the catalog changes far more often than what was merged. A new state reads again.
-  const wanted = JSON.stringify(
-    hosts.flatMap(({ id, mergedFrom, formerWorkspaces, merging }) =>
-      mergedFrom ? [{ id, mergedFrom, formerWorkspaces, merging, state: states[id] }] : []
-    )
+  const queryClient = useQueryClient()
+  // By value: the catalog changes far more often than what was merged. A new state or workspace reads again.
+  const wanted = useSyncExternalStore(
+    (onChange) => subscribeSeenWorkspaces(queryClient, onChange),
+    () =>
+      JSON.stringify(
+        hosts.flatMap(({ id, mergedFrom, formerWorkspaces, merging }) =>
+          mergedFrom
+            ? [
+                {
+                  id,
+                  mergedFrom,
+                  formerWorkspaces,
+                  merging,
+                  state: states[id],
+                  seen: seenWorkspaces(queryClient, id)
+                }
+              ]
+            : []
+        )
+      )
   )
   useEffect(() => {
     let isStale = false
-    const asked: Pick<HostCatalogEntry, 'id' | 'mergedFrom' | 'formerWorkspaces'>[] =
-      JSON.parse(wanted)
+    const asked: Asked[] = JSON.parse(wanted)
     for (const host of asked) {
-      findLostDrafts(processDeviceStore(), host)
+      findLostDrafts(processDeviceStore(), host, host.seen)
         .then((drafts) => {
           if (!isStale) {
             setFound((all) => ({ ...all, [host.id]: drafts }))
@@ -48,8 +71,14 @@ function useLostDrafts({ hosts, states }: Props) {
       isStale = true
     }
   }, [wanted, round])
-  const drafts = useMemo(() => hosts.flatMap(({ id }) => found[id] ?? []), [found, hosts])
-  return { drafts, reload: () => setRound((before) => before + 1) }
+  const computers = useMemo(
+    () =>
+      hosts.flatMap(({ id, name }): ComputerDrafts[] =>
+        found[id]?.length ? [{ id, name, drafts: found[id] }] : []
+      ),
+    [found, hosts]
+  )
+  return { computers, reload: () => setRound((before) => before + 1) }
 }
 
 function attachmentsText(count: number, t: ReturnType<typeof useMobileTranslation>): string {
@@ -60,6 +89,9 @@ function attachmentsText(count: number, t: ReturnType<typeof useMobileTranslatio
     ? t('home.lostDrafts.attachments_one', '{{count}} attachment', { count })
     : t('home.lostDrafts.attachments_other', '{{count}} attachments', { count })
 }
+
+const titleOf = (draft: LostDraft, t: ReturnType<typeof useMobileTranslation>) =>
+  draft.title || t('home.lostDrafts.untitled', 'Draft')
 
 const SHOWN_CHARACTERS = 120
 
@@ -85,7 +117,8 @@ function LostDraftRow({
   const anchor = useRef<HostInstance>(null)
   const [menu, setMenu] = useState(false)
   const [open, setOpen] = useState(false)
-  const { title, attachments } = draft
+  const { attachments } = draft
+  const title = titleOf(draft, t)
   const text = [draft.text, attachmentsText(attachments, t)].filter(Boolean).join('\n')
   return (
     <>
@@ -136,32 +169,35 @@ function LostDraftRow({
 
 /** The list itself, inside its sheet. */
 export function LostDraftsContent({
-  drafts,
+  computers,
   onChanged,
   onClose
 }: {
-  drafts: readonly LostDraft[]
+  computers: readonly ComputerDrafts[]
   onChanged: () => void
   onClose: () => void
 }) {
   const t = useMobileTranslation()
   const clipboard = useClipboardWriter()
   const { message, showToast } = useTransientToast()
-  const [deleting, setDeleting] = useState<LostDraft | null>(null)
+  const [deleting, setDeleting] = useState<{ draft: LostDraft; computer: string } | null>(null)
+  // One computer needs no telling.
+  const nameShown = (name: string) => (computers.length > 1 ? name : '')
   if (deleting) {
+    const { draft, computer } = deleting
     return (
       <ConfirmContent
         title={t('home.lostDrafts.deleteTitle', 'Delete this draft?')}
         message={[
-          deleting.title,
-          deleting.text ? shortened(deleting.text) : attachmentsText(deleting.attachments, t),
+          [computer, titleOf(draft, t)].filter(Boolean).join(' · '),
+          draft.text ? shortened(draft.text) : attachmentsText(draft.attachments, t),
           t('home.lostDrafts.deleteMessage', 'It can’t be brought back.')
         ]}
         confirmLabel={t('common.delete', 'Delete')}
         destructive
         onCancel={() => setDeleting(null)}
         onConfirm={() =>
-          void deleting
+          void draft
             .remove()
             .catch(() => 'failed' as const)
             .then((end) => {
@@ -187,25 +223,27 @@ export function LostDraftsContent({
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: layout.screenInset, paddingBottom: spacing.lg }}
       >
-        <SettingsSection first>
-          {drafts.map((draft) => (
-            <LostDraftRow
-              key={draft.id}
-              draft={draft}
-              onCopy={() =>
-                void clipboard.writeText(draft.text).then(
-                  () => showToast(t('common.copied', 'Copied')),
-                  () => showToast(t('home.lostDrafts.copyFailed', 'Couldn’t copy the draft'))
-                )
-              }
-              onDelete={() => setDeleting(draft)}
-            />
-          ))}
-        </SettingsSection>
+        {computers.map(({ id, name, drafts }, at) => (
+          <SettingsSection key={id} first={at === 0} title={nameShown(name) || undefined}>
+            {drafts.map((draft) => (
+              <LostDraftRow
+                key={draft.id}
+                draft={draft}
+                onCopy={() =>
+                  void clipboard.writeText(draft.text).then(
+                    () => showToast(t('common.copied', 'Copied')),
+                    () => showToast(t('home.lostDrafts.copyFailed', 'Couldn’t copy the draft'))
+                  )
+                }
+                onDelete={() => setDeleting({ draft, computer: nameShown(name) })}
+              />
+            ))}
+          </SettingsSection>
+        ))}
         <SettingsNote>
           {t(
             'home.lostDrafts.note',
-            'These are from an old entry you merged into this computer. Closing this list doesn’t delete them. Before you remove the computer, copy the text you need. Attachments can’t be copied here.'
+            'These are from old entries you merged. Some saved before the app was updated may be missing. Before you remove a computer, copy the text you need. Attachments can’t be copied here.'
           )}
         </SettingsNote>
       </ScrollView>
@@ -238,9 +276,9 @@ export function LostDraftsNotice({ count, onOpen }: { count: number; onOpen: () 
 
 /** The drafts of merged entries, until their person has dealt with them. */
 export function MobileHomeLostDrafts(props: Props) {
-  const { drafts, reload } = useLostDrafts(props)
+  const { computers, reload } = useLostDrafts(props)
   const [open, setOpen] = useState(false)
-  const count = drafts.length
+  const count = computers.reduce((sum, { drafts }) => sum + drafts.length, 0)
   const isShown = open && count > 0
   const show = () => {
     reload()
@@ -250,7 +288,11 @@ export function MobileHomeLostDrafts(props: Props) {
     <>
       {count > 0 ? <LostDraftsNotice count={count} onOpen={show} /> : null}
       <BottomDrawer visible={isShown} onClose={() => setOpen(false)}>
-        <LostDraftsContent drafts={drafts} onChanged={reload} onClose={() => setOpen(false)} />
+        <LostDraftsContent
+          computers={computers}
+          onChanged={reload}
+          onClose={() => setOpen(false)}
+        />
       </BottomDrawer>
     </>
   )

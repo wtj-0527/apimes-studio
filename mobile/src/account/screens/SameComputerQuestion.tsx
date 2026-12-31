@@ -3,21 +3,24 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { KeyedBottomDrawer } from '../../components/bottom-drawer/keyed-bottom-drawer'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import type { StoredHostProfile } from '../../host-catalog/host-profile'
-import { cachedHostWorktrees } from '../../host-screen/catalog/host-list-queries'
+import { joinsSignIn } from '../../host-catalog/same-host'
+import { seenWorkspaces } from '../../host-screen/catalog/seen-workspaces'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { ConnectionState } from '../../transport/connection/connection-state'
-import { routeExecutionHostOf } from '../../worktree/row-presentation/host-list-highlight'
 import { phoneComputers, type HostsSeen, type SameQuestion } from '../computers/phone-computers'
 
 /** Asks whether an old offline entry and one that connects are the same computer. */
 export function SameComputerContent({
   old,
   kept,
+  joinsSignIn,
   onAnswer,
   onClose
 }: {
   old: string
   kept: string
+  /** The old entry was paired by code, and the one to keep came with the sign-in. */
+  joinsSignIn: boolean
   onAnswer: (yes: boolean) => void
   /** Runs after either answer too. */
   onClose: () => void
@@ -31,8 +34,14 @@ export function SameComputerContent({
         t('account.open.sameKept', 'Entry to keep: {{name}} (connected)', { name: kept }),
         t(
           'account.open.sameMoves',
-          'If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. The old entry’s drafts go to a drafts list on Home, where you can copy or delete them. Unfinished file edits and comments may not be listed. Drafts in the entry to keep stay as they are. Pinned bots move over.'
-        )
+          'If you gave the entry to keep a name, that name stays. Otherwise the old entry’s is used. The old entry’s drafts are listed on Home, where you can copy or delete them. Some saved before the app was updated, such as file edits, pull request titles and descriptions, and comments, may not be listed, and may be lost if their workspace is gone. Pinned bots move over.'
+        ),
+        joinsSignIn
+          ? t(
+              'account.open.sameSignIn',
+              'The entry to keep came with your APIMes sign-in. When you sign out, this computer and the old entry’s drafts are removed from this phone.'
+            )
+          : ''
       ]}
       confirmLabel={t('account.open.sameMerge', 'Yes, merge')}
       cancelLabel={t('account.open.sameNot', 'No')}
@@ -45,7 +54,9 @@ export function SameComputerContent({
 
 // Put away without an answer, a question waits for the next launch.
 const putAway = new Set<string>()
-const pairOf = ({ kept, old }: SameQuestion) => `${kept.hostId}\n${old.hostId}`
+// Who is signed in and how each came here decide what is asked.
+const pairOf = ({ kept, old, signIn }: SameQuestion) =>
+  JSON.stringify([kept.hostId, kept.openedBy, old.hostId, old.openedBy, signIn])
 
 /** Asks once about two entries on this phone that may be one computer, as its rows show them, and goes
  *  on with a merge that was broken off. */
@@ -66,12 +77,7 @@ export function useSameComputerQuestion(
     (): HostsSeen => ({
       isConnected: (id) => latest.current[id] === 'connected',
       isAway: (id) => latest.current[id] === 'disconnected' || latest.current[id] === 'auth-failed',
-      workspacesOf: (id) =>
-        (cachedHostWorktrees(queryClient, id) ?? []).map((row) => ({
-          id: row.worktreeId,
-          name: row.displayName || row.branch || undefined,
-          executionHost: routeExecutionHostOf(row.hostId)
-        }))
+      workspacesOf: (id) => seenWorkspaces(queryClient, id)
     }),
     [queryClient]
   )
@@ -115,6 +121,7 @@ export function useSameComputerQuestion(
         <SameComputerContent
           old={shown.old.name}
           kept={shown.kept.name}
+          joinsSignIn={joinsSignIn(shown)}
           onAnswer={(yes) => void answer(shown, yes).catch(() => {})}
           onClose={() => close(shown)}
         />

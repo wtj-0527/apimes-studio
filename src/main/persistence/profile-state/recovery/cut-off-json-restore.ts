@@ -1,39 +1,77 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
+import * as z from 'zod'
 import type { ProfileStateExportsResult } from '#shared/orca-profiles/profile-state-recovery-command'
-import { hasProfileStateAuthorityMarker } from '../database/profile-state-authority-marker'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
+import { durableWriteTempPath, writeFileDurableSync } from '../../../filesystem/durable-file-write'
+import {
+  hasProfileStateAuthorityMarker,
+  jsonRestoreRecordPath
+} from '../database/profile-state-authority-marker'
 import { hasProfileStateDatabaseFiles } from '../database/profile-state-storage-classification'
-import { withSameAccountOffInJson } from './same-account-switch-recovery'
+import { profileStateJsonExportPath } from '../legacy-json/profile-state-export-path'
+
+const recordSchema = lazyZodSchema(() =>
+  z.object({
+    v: z.literal(1),
+    revision: z.number().int().positive(),
+    /** Of the JSON that took the profile's place. */
+    sha256: z.string().regex(/^[0-9a-f]{64}$/)
+  })
+)
+
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex')
+
+/** Written whole or not at all, once the JSON is in place and before the database goes. */
+export function recordJsonRestore(databaseFile: string, revision: number, json: string): void {
+  const path = jsonRestoreRecordPath(databaseFile)
+  const record: z.infer<typeof recordSchema> = { v: 1, revision, sha256: sha256(json) }
+  writeFileDurableSync(durableWriteTempPath(path), path, JSON.stringify(record))
+}
 
 export type CutOffJsonRestore = {
   /** What it had already put back. */
   json: string
-  /** Null once only that is left. */
-  revision: number | null
+  revision: number
+  /** Where to go on from: the export, or the restored JSON once only that is left. */
+  exportPath: string
 }
 
-/** The restore of a JSON export that was cut off after the database went, which is only after the JSON
- *  took its place. Null when there is none, so a database lost another way still stops the command. */
+/** The restore that was cut off after it began to take the database away, as its record says. Null
+ *  without a record that fits what is there, so a database lost another way still stops the command. */
 export function cutOffJsonRestore({
   dataFile,
   databaseFile,
   exportPaths,
   backups
 }: ProfileStateExportsResult): CutOffJsonRestore | null {
-  if (existsSync(databaseFile) || !existsSync(dataFile)) {
+  const recordPath = jsonRestoreRecordPath(databaseFile)
+  if (existsSync(databaseFile) || !existsSync(recordPath) || !existsSync(dataFile)) {
     return null
   }
+  const record = readRecord(recordPath)
   const json = readFileSync(dataFile, 'utf8')
-  // The restored export goes last.
-  const exportPath = exportPaths[0]
-  if (exportPath === undefined) {
-    const isDone =
-      backups.length === 0 &&
-      !hasProfileStateDatabaseFiles(databaseFile) &&
-      !hasProfileStateAuthorityMarker(databaseFile)
-    return isDone ? { json, revision: null } : null
+  if (!record || record.sha256 !== sha256(json)) {
+    return null
   }
-  const exported = readFileSync(exportPath, 'utf8')
-  return json === exported || json === withSameAccountOffInJson(exported)
-    ? { json, revision: Number(/(\d+)\.json$/.exec(exportPath)?.[1]) }
-    : null
+  const { revision } = record
+  const exportPath = profileStateJsonExportPath(dataFile, revision)
+  if (exportPaths.includes(exportPath)) {
+    return { json, revision, exportPath }
+  }
+  // Its export goes last, so nothing else may be left.
+  const isRestored =
+    exportPaths.length === 0 &&
+    backups.length === 0 &&
+    !hasProfileStateDatabaseFiles(databaseFile) &&
+    !hasProfileStateAuthorityMarker(databaseFile)
+  return isRestored ? { json, revision, exportPath: dataFile } : null
+}
+
+function readRecord(path: string): z.infer<typeof recordSchema> | null {
+  try {
+    return recordSchema.safeParse(JSON.parse(readFileSync(path, 'utf8'))).data ?? null
+  } catch {
+    return null
+  }
 }

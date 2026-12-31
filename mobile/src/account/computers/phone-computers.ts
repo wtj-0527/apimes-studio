@@ -36,7 +36,8 @@ export type KnownHost = Opened & { bySignIn: boolean }
 /** A host that connects and an offline one that may be the same computer, which its person decides. */
 export type SameQuestion = HostPair & { kept: { name: string }; old: { name: string } }
 /** What Home sees of the hosts right now. */
-export type HostsSeen = Omit<HostFacts, 'listed'> & Pick<MergeContext, 'workspacesOf'>
+export type HostsSeen = Pick<HostFacts, 'isConnected' | 'isAway'> &
+  Pick<MergeContext, 'workspacesOf'>
 
 type OnHost = (hostId: string) => Promise<void>
 type OnMerged = (hostId: string) => Promise<void>
@@ -184,12 +185,14 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       : null
   }
 
-  const factsOf = ({ isConnected, isAway }: HostsSeen): HostFacts => ({
-    isConnected,
-    isAway,
+  const factsOf = ({ isConnected, isAway }: HostsSeen): HostFacts => {
+    const current = account.signInKey()
+    // `state` is of the sign-in last followed.
+    const isListed = state.list === 'listed' && current === signIn
     // Signed in, the account may know two for copies of one machine.
-    listed: account.signInKey() === null ? [] : state.list === 'listed' ? state.computers : null
-  })
+    const listed = current === null ? [] : isListed ? state.computers : null
+    return { isConnected, isAway, signIn: current, listed }
+  }
 
   const mergeContext = (seen: HostsSeen): MergeContext => ({
     refresh,
@@ -209,7 +212,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     for (const { id } of hosts) {
       const pair = mayBeSame(hosts, id, factsOf(seen))
       if (pair) {
-        return { kept: named(pair.kept), old: named(pair.old) }
+        return { ...pair, kept: named(pair.kept), old: named(pair.old) }
       }
     }
     return null

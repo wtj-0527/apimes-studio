@@ -14,6 +14,11 @@ export async function formerHostIds(hostId: string): Promise<readonly string[]> 
   return (await loadStoredHostProfiles())?.find(({ id }) => id === hostId)?.mergedFrom ?? []
 }
 
+/** The host whose merge into this one is not finished. */
+export async function mergingHostId(hostId: string): Promise<string | undefined> {
+  return (await loadStoredHostProfiles())?.find(({ id }) => id === hostId)?.merging?.hostId
+}
+
 type Origin = Pick<HostProfile, 'openedBy' | 'publicKeyB64'>
 
 /** Whether what a sign-in brought is over: that sign-in ended, or the computer was paired by code since. */

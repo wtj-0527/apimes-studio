@@ -15,6 +15,8 @@ export type DeviceStoreRoots = Readonly<Record<DeviceStoreTable, string>>
 
 export const DEVICE_STORE_TABLES: readonly DeviceStoreTable[] = ['cache', 'draft']
 export const DRAFT_TMP_SUFFIX = '.tmp'
+/** The draft row that lists its host's other ones (draft-key-index.ts). */
+export const DRAFT_KEY_INDEX = 'draft-keys'
 
 export type DeviceStoreRow = DeviceStoreValueBinding & { readonly uri: string }
 
@@ -35,6 +37,9 @@ export const DEVICE_STORE_BUCKETS: readonly string[] = Array.from({ length: 256 
   at.toString(16).padStart(BUCKET_HEX_CHARS, '0')
 )
 
+const fileNameOf = (key: string) => bytesToHex(sha256(key))
+export const DRAFT_KEY_INDEX_FILE = fileNameOf(DRAFT_KEY_INDEX)
+
 export function deviceStoreRows(
   roots: DeviceStoreRoots,
   hostId: string,
@@ -43,7 +48,7 @@ export function deviceStoreRows(
 ): DeviceStoreRow[] {
   const hostUri = hostDirectoryUri(roots, table, hostId)
   return keys.map((key) => {
-    const name = bytesToHex(sha256(key))
+    const name = fileNameOf(key)
     return { hostId, table, key, uri: joinUri(hostUri, name.slice(0, BUCKET_HEX_CHARS), name) }
   })
 }

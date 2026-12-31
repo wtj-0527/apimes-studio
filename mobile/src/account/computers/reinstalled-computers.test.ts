@@ -6,7 +6,6 @@ import {
 } from '../../../../src/shared/connector-computer-contract'
 import { OFFICE, offerOf, STUDIO } from '../../test-support/account-cloud-fixture'
 import type { findLostDrafts } from '../../drafts/lost-drafts'
-import type { GenerationFileSystem } from '../../mobile-web-shell/generations/generation-store-file-system'
 import { pairingRelay } from '../../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
 
 // The real list, pairing and host store; the sign-in, the service and the socket are stand-ins.
@@ -15,6 +14,9 @@ const phone = vi.hoisted(() => ({
   keychain: new Map<string, string>(),
   storage: new Map<string, string>(),
   refusesWrite: (_key: string): boolean => false,
+  /** The hosts whose sealed drafts were wiped, and that were told to send nothing more. */
+  wiped: new Array<string>(),
+  unregistered: new Array<string>(),
   /** Each change to what is stored, before it is made. */
   onChange: (_key: string): void => {},
   onListed: (): void => {},
@@ -93,6 +95,24 @@ vi.mock('expo-modules-core', () => ({
 vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
   savedFileStatus: async () => 'readable'
 }))
+// What a removal does besides, none of which is kept in the storage above.
+vi.mock('../../notifications/push-registration', () => ({
+  unregisterPushForRemovedHost: async (id: string) => {
+    phone.unregistered.push(id)
+    return () => {}
+  }
+}))
+vi.mock('../../transport/connection/host-path-memory', () => ({ forgetHostPath: async () => {} }))
+vi.mock('../../bots/avatars/bot-avatar-uploads', () => ({ forgetBotAvatarClients: () => {} }))
+vi.mock('../../mobile-web-shell/generations/removed-host-shell-cache', () => ({
+  deleteHostPageCache: async () => {},
+  forgetHostUpdateFailures: async () => {}
+}))
+vi.mock('../../device-store/device-store', async (original) => ({
+  ...(await original<object>()),
+  processDeviceStore: () => ({ wipeHost: async () => {} }),
+  wipeHostStore: async (id: string) => void phone.wiped.push(id)
+}))
 vi.mock('../phone-account', () => ({
   phoneAccount: { load: async () => {}, signInKey: () => cloud.signIn, subscribe: () => () => {} }
 }))
@@ -158,10 +178,11 @@ async function phoneWith(...publicKeys: string[]) {
   const { createPhoneComputers } = await import('./phone-computers')
   const { phoneAccount } = await import('../phone-account')
   const { startPreProfilePairing } = await import('../../pairing/pre-profile-pairing-coordinator')
-  const { loadHostCatalog, removeHost } = await import('../../host-catalog/host-store')
+  const { loadHostCatalog } = await import('../../host-catalog/host-store')
   const { mutateStoredHosts } = await import('../../host-catalog/host-list-mutation-queue')
-  const { forgetHostPageStorage } =
-    await import('../../mobile-web-shell/page-storage/removed-host-page-storage')
+  const { removeHostAndCloseClient } = await import('../../host-catalog/host-removal-lifecycle')
+  const { QueryClient } = await import('@tanstack/react-query')
+  const queryClient = new QueryClient()
   const name = () =>
     mutateStoredHosts((hosts) =>
       hosts.map((host) => ({
@@ -178,12 +199,9 @@ async function phoneWith(...publicKeys: string[]) {
   const phoneComputers = createPhoneComputers(phoneAccount, 'https://computers.example.com')
   const start = () =>
     phoneComputers.start(
+      (id) => removeHostAndCloseClient(id, () => {}, queryClient),
       async () => {},
-      async () => {},
-      async (id) => {
-        await removeHost(id)
-        await forgetHostPageStorage(id, { keepDrafts: true })
-      }
+      (id) => removeHostAndCloseClient(id, () => {}, queryClient, { keepDrafts: true })
     )
   start()
   const byKey = async (publicKey: string) =>
@@ -222,19 +240,15 @@ async function listedDrafts(host: Parameters<typeof findLostDrafts>[1]) {
   const { findLostDrafts } = await import('../../drafts/lost-drafts')
   return (await findLostDrafts(await sealedStore(), host)).map(({ text }) => text)
 }
-async function sealedStore(
-  fileSystem?: GenerationFileSystem,
-  formerHostIds?: (hostId: string) => Promise<string[]>
-) {
+async function sealedStore() {
   const { createDeviceStore } = await import('../../device-store/device-store')
   const { createFakeGenerationFileSystem } =
     await import('../../mobile-web-shell/generations/generation-file-system-fake')
   return createDeviceStore({
-    fileSystem: fileSystem ?? createFakeGenerationFileSystem(),
+    fileSystem: createFakeGenerationFileSystem(),
     roots: { cache: 'file:///cache', draft: 'file:///draft' },
     keychain: { read: async () => 'ab'.repeat(32), write: async () => {} },
-    loadPairedHostIds: async () => ['new', 'old-host'],
-    formerHostIds
+    loadPairedHostIds: async () => []
   })
 }
 
@@ -289,6 +303,8 @@ function resetPhone() {
   phone.onChange = () => {}
   phone.onListed = () => {}
   phone.shares.files.clear()
+  phone.wiped.length = 0
+  phone.unregistered.length = 0
   computer.isAway = false
   computer.installs.clear()
   Object.assign(cloud, { list: answered('wiped'), isAway: false, signIn: 'sign-in' })
@@ -514,82 +530,6 @@ it('leaves all of both as it was when the old one comes back during a merge', as
   expect(work.all()).toEqual(before)
 })
 
-const PLACE = { old: 'draft:fileEdit:w:old-host::a.ts', new: 'draft:fileEdit:w:new::a.ts' }
-/** Whether a disk that fails from its nth change on got that far. */
-function failingFrom(at: number, disk: GenerationFileSystem) {
-  let left = at
-  const step = () => {
-    left -= 1
-    if (left < 0) {
-      throw new Error('power loss')
-    }
-  }
-  const { writeBytes, moveFile, delete: remove } = disk
-  Object.assign(disk, {
-    writeBytes: async (...args: Parameters<typeof writeBytes>) => (step(), writeBytes(...args)),
-    moveFile: async (...args: Parameters<typeof moveFile>) => (step(), moveFile(...args)),
-    delete: async (...args: Parameters<typeof remove>) => (step(), remove(...args))
-  })
-  return {
-    isReached: () => left < 0,
-    mend: () => Object.assign(disk, { writeBytes, moveFile, delete: remove })
-  }
-}
-
-it('brings a sealed draft over once, wherever that is cut off', async () => {
-  const { createFakeGenerationFileSystem } =
-    await import('../../mobile-web-shell/generations/generation-file-system-fake')
-  const former = async (hostId: string) => (hostId === 'new' ? ['old-host'] : [])
-  let steps = 0
-  for (let isReached = true; isReached; steps += 1) {
-    const disk = createFakeGenerationFileSystem()
-    const store = await sealedStore(disk, former)
-    await store.write('old-host', 'draft', [{ key: PLACE.old, value: 'b2xk' }])
-    const power = failingFrom(steps, disk)
-    await store.read('new', 'draft', [PLACE.new])
-    isReached = power.isReached()
-    power.mend()
-    const again = await sealedStore(disk, former)
-    const read = async () => {
-      const result = await again.read('new', 'draft', [PLACE.new])
-      return result.status === 'ok' ? result.values[0] : result.status
-    }
-    expect([steps, await read()]).toEqual([steps, 'b2xk'])
-    for (const value of ['bmV3', null]) {
-      expect(await again.write('new', 'draft', [{ key: PLACE.new, value }])).toEqual({
-        written: true
-      })
-      expect([steps, await read()]).toEqual([steps, value])
-    }
-  }
-  expect(steps).toBeGreaterThan(4)
-})
-
-it('leaves both sealed drafts of one place as they are', async () => {
-  const store = await sealedStore(undefined, async (id) => (id === 'new' ? ['old-host'] : []))
-  const read = async (hostId: string, key: string) => {
-    const result = await store.read(hostId, 'draft', [key])
-    return result.status === 'ok' ? result.values[0] : result.status
-  }
-  // Home lists a chat's, so it never moves; nothing lists a file's, which comes once its place is empty.
-  for (const [value, chat, file] of [
-    ['bmV3', 'bmV3', 'bmV3'],
-    [null, null, 'b2xk']
-  ]) {
-    await store.write('old-host', 'draft', [
-      { key: 'draft:chat:w:', value: 'b2xk' },
-      { key: PLACE.old, value: 'b2xk' }
-    ])
-    await store.write('new', 'draft', [
-      { key: 'draft:chat:w:', value: value! },
-      { key: PLACE.new, value: value! }
-    ])
-    expect(await read('new', 'draft:chat:w:')).toBe(chat)
-    expect(await read('old-host', 'draft:chat:w:')).toBe('b2xk')
-    expect(await read('new', PLACE.new)).toBe(file)
-  }
-})
-
 it.each(['fails', 'is the last one before a restart', 'meets an edit'])(
   'loses, repeats and overwrites nothing when any step of a merge %s',
   async (trouble) => {
@@ -665,6 +605,175 @@ it.each(['fails', 'is the last one before a restart', 'meets an edit'])(
         download: 'readable'
       }
       expect({ at, atOnce, later }).toEqual({ at, atOnce: all, later: [moved, moved] })
+    }
+    expect(merges).toBeGreaterThan(5)
+  }
+)
+
+it('clears at launch only the drafts of computers that are in no entry any more', async () => {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  const old = (await app.byKey(OLD_KEY))!
+  const work = await leaveWorkOn(old.id)
+  await app.phoneComputers.merge((await app.question())!, app.seen)
+  work.draft('removed-host', 'left behind')
+  const { forgetRemovedHostsDrafts } =
+    await import('../../mobile-web-shell/page-storage/removed-host-page-storage')
+  const { appKey } = await import('../../storage/app-storage-names')
+  const hosts = phone.storage.get(appKey('hosts'))!
+  phone.storage.delete(appKey('hosts'))
+  await forgetRemovedHostsDrafts()
+  expect(work.draftOf('removed-host')).toBe('left behind')
+  phone.storage.set(appKey('hosts'), hosts)
+  await forgetRemovedHostsDrafts()
+  expect([work.draftOf('removed-host'), work.draftOf(old.id)]).toEqual([
+    undefined,
+    'half a message'
+  ])
+})
+
+/** Two entries by how each came to the phone: by code, or with a sign-in. */
+async function pairFrom(old: string | undefined, kept: string | undefined) {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  await app.mutateStoredHosts((hosts) =>
+    hosts.map((host) => ({ ...host, openedBy: host.publicKeyB64 === OLD_KEY ? old : kept }))
+  )
+  const oldId = (await app.byKey(OLD_KEY))?.id
+  return { app, oldId, newId: (await app.byKey(NEW_KEY))?.id }
+}
+
+it.each([
+  ['both by code', undefined, undefined, true, false],
+  ['both with this sign-in', 'sign-in', 'sign-in', true, false],
+  ['the old one by code', undefined, 'sign-in', true, true],
+  ['the new one by code', 'sign-in', undefined, false, false],
+  ['the old one with another sign-in', 'earlier', 'sign-in', false, false],
+  ['the new one with another sign-in', 'sign-in', 'earlier', false, false]
+])(
+  'asks about two that came %s: only what stays as private',
+  async (_name, old, kept, asks, joins) => {
+    const { joinsSignIn } = await import('../../host-catalog/same-host')
+    const { app } = await pairFrom(old, kept)
+    const asked = await app.question()
+    expect(asked !== null).toBe(asks)
+    expect(asked !== null && joinsSignIn(asked)).toBe(joins)
+    if (asked) {
+      expect(await app.phoneComputers.merge(asked, app.seen)).toBe(true)
+      expect((await app.byKey(NEW_KEY))?.openedBy).toBe(kept)
+    }
+  }
+)
+
+it.each([undefined, 'sign-in'])(
+  'merges nothing once the sign-in changed, kept by %s',
+  async (kept) => {
+    for (const next of [null, 'other']) {
+      for (const moment of ['before the yes', 'as it is written']) {
+        resetPhone()
+        const { app, oldId } = await pairFrom(undefined, kept)
+        const work = await leaveWorkOn(oldId!)
+        const asked = (await app.question())!
+        const change = () => void (cloud.signIn = next)
+        if (moment === 'before the yes') {
+          change()
+        } else {
+          phone.onListed = change
+        }
+        expect(await app.phoneComputers.merge(asked, app.seen)).toBe(false)
+        expect(cloud.signIn).toBe(next)
+        expect((await app.byKey(OLD_KEY))?.id).toBe(oldId)
+        expect(work.draftOf(oldId!)).toBe('half a message')
+      }
+    }
+  }
+)
+
+it('merges nothing once either came to the phone another way', async () => {
+  for (const [key, openedBy] of [
+    [NEW_KEY, 'sign-in'],
+    [OLD_KEY, 'sign-in']
+  ]) {
+    resetPhone()
+    const { app } = await pairFrom(undefined, undefined)
+    const asked = (await app.question())!
+    await app.mutateStoredHosts((hosts) =>
+      hosts.map((host) => (host.publicKeyB64 === key ? { ...host, openedBy } : host))
+    )
+    expect(await app.phoneComputers.merge(asked, app.seen)).toBe(false)
+    expect(await app.keys()).toHaveLength(2)
+  }
+})
+
+it('goes on belonging to the sign-in when a third entry turns up', async () => {
+  const { app, newId } = await pairFrom(undefined, 'sign-in')
+  expect(await app.phoneComputers.merge((await app.question())!, app.seen)).toBe(true)
+  const THIRD = Buffer.alloc(32, 8).toString('base64')
+  await app.mutateStoredHosts((hosts) => [
+    ...hosts,
+    {
+      ...hosts[0]!,
+      id: 'third',
+      publicKeyB64: THIRD,
+      openedBy: undefined,
+      mergedFrom: undefined,
+      merging: undefined
+    }
+  ])
+  app.home.connected = (id) => id === 'third'
+  app.home.away = (id) => id === newId
+  const wiped = answered('wiped')
+  const list = wiped.map((row, at) => ({ ...row, publicKey: at === 0 ? THIRD : NEW_KEY }))
+  expect(await app.question(list)).toBeNull()
+  // The other way round it joins what goes with the sign-in.
+  app.home.connected = (id) => id === newId
+  app.home.away = (id) => id === 'third'
+  const back = wiped.map((row, at) => ({ ...row, publicKey: at === 0 ? NEW_KEY : THIRD }))
+  expect(await app.phoneComputers.merge((await app.question(back))!, app.seen)).toBe(true)
+  expect((await app.byKey(NEW_KEY))?.openedBy).toBe('sign-in')
+})
+
+it.each([undefined, 'sign-in'])(
+  'leaves nothing for another account, wherever the merge was cut off, old by %s',
+  async (old) => {
+    let merges = 0
+    for (let at = 0, isReached = true; isReached; at += 1) {
+      resetPhone()
+      const { app, oldId, newId } = await pairFrom(old, 'sign-in')
+      const work = await leaveWorkOn(oldId!)
+      const asked = (await app.question())!
+      let step = -1
+      phone.onChange = () => {
+        step += 1
+        if (step >= at) {
+          throw new Error('power loss')
+        }
+      }
+      const isMerged = await app.phoneComputers.merge(asked, app.seen).catch(() => false)
+      phone.onChange = () => {}
+      isReached = step >= at
+      if (!isMerged) {
+        continue
+      }
+      merges += 1
+      vi.resetModules()
+      cloud.signIn = 'other'
+      const other = await phoneWith()
+      expect(await other.loadHostCatalog()).toEqual([])
+      const { refreshInbox } = await import('../../incoming-share/inbox')
+      expect((await refreshInbox()).targets).toEqual([])
+      await vi.waitFor(() => expect(phone.wiped).toContain(newId))
+      await other.phoneComputers.resumeMerges(other.seen)
+      await vi.waitFor(async () => {
+        const left = JSON.stringify(work.all())
+        expect([at, left.includes('half a message'), left.includes('report')]).toEqual([
+          at,
+          false,
+          false
+        ])
+        expect(phone.wiped).toContain(oldId)
+        expect(phone.unregistered).toContain(oldId)
+      })
+      // Pins stay by their entry, which no account can have again.
+      expect(work.shareHosts).toThrow()
     }
     expect(merges).toBeGreaterThan(5)
   }

@@ -33,7 +33,8 @@
       "sameNot": "Não",
       "sameOld": "Entrada antiga: {{name}} (offline)",
       "sameKept": "Entrada mantida: {{name}} (conectada)",
-      "sameMoves": "Se você deu um nome à entrada mantida, ele continua; caso contrário, é usado o da entrada antiga. Os rascunhos da entrada antiga ficam em uma lista no Início, onde você pode copiá-los ou excluí-los. Edições de arquivos e comentários não concluídos podem não aparecer. Os rascunhos da entrada mantida não mudam. Os bots fixados são movidos."
+      "sameMoves": "Se você deu um nome à entrada mantida, ele continua; caso contrário, é usado o da antiga. Os rascunhos da entrada antiga aparecem no Início, onde você pode copiá-los ou excluí-los. Alguns salvos antes da atualização do app, como edições de arquivos, títulos e descrições de PR e comentários, podem não aparecer e se perder se o espaço de trabalho não existir mais. Os bots fixados são movidos.",
+      "sameSignIn": "A entrada mantida veio com seu login no APIMes. Quando você sair, este computador e os rascunhos da entrada antiga serão removidos deste telefone."
     },
     "delete": {
       "confirmEmail": "Digite seu e-mail para confirmar",
@@ -3621,7 +3622,7 @@
       "notice_many": "{{count}} rascunhos de um computador mesclado",
       "notice_other": "{{count}} rascunhos de um computador mesclado",
       "title": "Rascunhos",
-      "note": "Eles são de uma entrada antiga que você mesclou com este computador. Fechar esta lista não exclui os rascunhos. Antes de remover o computador, copie o texto de que precisa. Os anexos não podem ser copiados aqui.",
+      "note": "Eles são de entradas antigas que você mesclou. Alguns salvos antes da atualização do app podem faltar. Antes de remover um computador, copie o texto de que precisa. Os anexos não podem ser copiados aqui.",
       "actions": "Ações do rascunho de {{name}}",
       "attachments_one": "{{count}} anexo",
       "attachments_many": "{{count}} anexos",
@@ -3630,7 +3631,8 @@
       "deleteMessage": "Não é possível recuperá-lo.",
       "deleteFailed": "Não foi possível excluir o rascunho",
       "changed": "Este rascunho mudou, por isso foi mantido. Confira-o antes de excluir.",
-      "copyFailed": "Não foi possível copiar o rascunho"
+      "copyFailed": "Não foi possível copiar o rascunho",
+      "untitled": "Rascunho"
     }
   },
   "hooks": {

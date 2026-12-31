@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -21,9 +22,11 @@ import {
   createProfileStateDatabaseBackupId,
   profileStateDatabaseBackupPath
 } from '../backup/profile-state-backup-path'
+import { ensureProfileStateAuthorityMarker } from '../database/profile-state-authority-marker'
 import { openWritableProfileStateDatabase } from '../database/profile-state-database'
 import { readProfileStateDomain } from '../documents/profile-state-domain-reader'
 import { importProfileStateJson } from '../documents/profile-state-documents'
+import { recordJsonRestore } from './cut-off-json-restore'
 import { getProfileStateExports, rollbackProfileState } from './profile-state-recovery-command'
 
 /** Runs before each change to the disk. */
@@ -191,15 +194,19 @@ it.each([
           throw new Error('power loss')
         }
       }
+      let end: object | null = null
       try {
-        restore()
+        end = restore()
       } catch {
         // Not every step it takes ends the command.
       }
       isCut = left < 0
       disk.onChange = () => {}
-      expect([cuts, restore()]).toEqual([cuts, expect.objectContaining({ storage: 'json' })])
+      expect([cuts, end ?? restore()]).toEqual([cuts, expect.objectContaining({ storage: 'json' })])
       const { exportPaths, backups } = getProfileStateExports(root)
+      expect(
+        readdirSync(dirname(profile.databaseFile)).filter((n) => n.endsWith('.restoring'))
+      ).toEqual([])
       expect([JSON.parse(readFileSync(profile.dataFile, 'utf8')), exportPaths, backups]).toEqual([
         { settings: expected, ui: {} },
         [],
@@ -211,11 +218,69 @@ it.each([
   }
 )
 
-it('puts no older JSON in place of a database that was lost another way', async () => {
-  save({ settings: OFF })
+const files = () =>
+  Object.fromEntries(
+    readdirSync(dirname(profile.databaseFile), { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map(({ name }) => [name, readFileSync(join(dirname(profile.databaseFile), name), 'hex')])
+  )
+const latest = () => rollbackProfileState(root, { kind: 'latest-json' }, maintenance)
+const RECORD = () => `${profile.databaseFile}.restoring`
+/** A finished restore whose record is all that could not be removed. */
+function restoredButForItsRecord() {
+  save({ settings: { theme: 'light' }, ui: {} })
+  latest()
+  const json = readFileSync(profile.dataFile, 'utf8')
+  recordJsonRestore(profile.databaseFile, 1, json)
+}
+
+// Both files are the same then too, from long ago, with other computers still let in.
+it('takes no JSON kept from an earlier recovery for a restore that was cut off', async () => {
+  await backUp({ settings: { theme: 'light' }, ui: {} })
+  rollbackProfileState(root, { kind: 'current-sqlite' }, maintenance)
+  expect(getProfileStateExports(root).exportPaths).toHaveLength(1)
+  save({ settings: OFF, ui: {} })
   rmSync(profile.databaseFile)
-  writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, '{"settings":{"theme":"light"}}')
-  writeFileSync(profile.dataFile, '{"settings":{"theme":"dark"}}')
-  expect(() => rollbackProfileState(root, { kind: 'latest-json' }, maintenance)).toThrow()
-  expect(readFileSync(profile.dataFile, 'utf8')).toBe('{"settings":{"theme":"dark"}}')
+  const before = files()
+  expect(latest).toThrow('does not exist')
+  expect(files()).toEqual(before)
+})
+
+it.each([
+  ['cut short', () => writeFileSync(RECORD(), readFileSync(RECORD(), 'utf8').slice(0, 40))],
+  ['empty', () => writeFileSync(RECORD(), '')],
+  ['for other content', () => writeFileSync(profile.dataFile, '{"settings":{"theme":"dark"}}')],
+  [
+    'for an export that is not there',
+    () => writeFileSync(`${profile.dataFile}.sqlite-export.7.json`, '{"settings":{}}')
+  ],
+  [
+    'beside a backup',
+    () =>
+      writeFileSync(
+        profileStateDatabaseBackupPath(profile.databaseFile, createProfileStateDatabaseBackupId()),
+        ''
+      )
+  ]
+])('goes on from no record that is %s', (_name, change) => {
+  restoredButForItsRecord()
+  expect(latest()).toMatchObject({ storage: 'json', revision: 1 })
+  restoredButForItsRecord()
+  change()
+  const before = files()
+  expect(latest).toThrow('does not exist')
+  expect(files()).toEqual(before)
+})
+
+it.each([
+  ['the profile was opened again', () => ensureProfileStateAuthorityMarker(profile.databaseFile)],
+  [
+    'another recovery was chosen',
+    () => rollbackProfileState(root, { kind: 'current-json' }, maintenance)
+  ]
+])('forgets a restore that was given up on once %s', (_name, goOn) => {
+  restoredButForItsRecord()
+  expect(existsSync(RECORD())).toBe(true)
+  goOn()
+  expect(existsSync(RECORD())).toBe(false)
 })

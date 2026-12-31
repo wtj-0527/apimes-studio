@@ -30,6 +30,8 @@ export type ProfileStateJsonRecoveryOptions = {
   beforeRestore?: () => void
   /** What to change in the restored JSON; the export itself is archived as it was. */
   edit?: (rawJson: string) => string
+  /** Runs with that JSON in place, before anything of the database is removed. */
+  beforeRemoval?: (restoredJson: string) => void
 }
 
 export type ProfileStateJsonRecovery = {
@@ -65,11 +67,9 @@ export function restoreProfileStateJsonExport(
   // Invalidate caches before removing database/export evidence.
   options.beforeRestore?.()
   mkdirSync(dirname(options.dataFile), { recursive: true })
-  writeFileDurableSync(
-    durableWriteTempPath(options.dataFile),
-    options.dataFile,
-    options.edit?.(rawJson) ?? rawJson
-  )
+  const restoredJson = options.edit?.(rawJson) ?? rawJson
+  writeFileDurableSync(durableWriteTempPath(options.dataFile), options.dataFile, restoredJson)
+  options.beforeRemoval?.(restoredJson)
 
   const removedDatabaseFiles = profileStateDatabaseFiles(options.databasePath).filter((path) =>
     existsSync(path)

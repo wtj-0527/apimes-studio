@@ -29,7 +29,8 @@
       "sameNot": "Hayır",
       "sameOld": "Eski kayıt: {{name}} (çevrimdışı)",
       "sameKept": "Kalacak kayıt: {{name}} (bağlı)",
-      "sameMoves": "Kalacak kayda bir ad verdiyseniz o ad korunur, yoksa eski kayda verdiğiniz ad kullanılır. Eski kaydın taslakları Ana sayfa’daki listede görünür; oradan kopyalayabilir veya silebilirsiniz. Tamamlanmamış dosya düzenlemeleri ve yorumlar listelenmeyebilir. Kalacak kaydın taslakları değişmez. Sabitlenen botlar taşınır."
+      "sameMoves": "Kalacak kayda bir ad verdiyseniz o ad korunur, yoksa eski kaydınki kullanılır. Eski kaydın taslakları Ana sayfa’da listelenir; oradan kopyalayabilir veya silebilirsiniz. Uygulama güncellenmeden önce kaydedilen bazıları (dosya düzenlemeleri, PR başlıkları ve açıklamaları, yorumlar gibi) listelenmeyebilir ve çalışma alanları artık yoksa kaybolabilir. Sabitlenen botlar taşınır.",
+      "sameSignIn": "Kalacak kayıt APIMes oturumunuzla geldi. Oturumu kapattığınızda bu bilgisayar ve eski kaydın taslakları bu telefondan kaldırılır."
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",
@@ -3373,7 +3374,7 @@
       "notice_one": "Birleştirilen bilgisayardan {{count}} taslak",
       "notice_other": "Birleştirilen bilgisayardan {{count}} taslak",
       "title": "Taslaklar",
-      "note": "Bunlar, bu bilgisayarla birleştirdiğiniz eski kayıttan. Bu listeyi kapatmak taslakları silmez. Bilgisayarı kaldırmadan önce ihtiyacınız olan metni kopyalayın. Ekler burada kopyalanamaz.",
+      "note": "Bunlar, birleştirdiğiniz eski kayıtlardan. Uygulama güncellenmeden önce kaydedilen bazıları eksik olabilir. Bir bilgisayarı kaldırmadan önce ihtiyacınız olan metni kopyalayın. Ekler burada kopyalanamaz.",
       "actions": "{{name}} taslağı için işlemler",
       "attachments_one": "{{count}} ek",
       "attachments_other": "{{count}} ek",
@@ -3381,7 +3382,8 @@
       "deleteMessage": "Geri getirilemez.",
       "deleteFailed": "Taslak silinemedi",
       "changed": "Bu taslak değiştiği için saklandı. Silmeden önce kontrol edin.",
-      "copyFailed": "Taslak kopyalanamadı"
+      "copyFailed": "Taslak kopyalanamadı",
+      "untitled": "Taslak"
     }
   },
   "hooks": {

@@ -6,7 +6,7 @@ import { readStoredHostProfilesForMutation, withoutOtherSignIns } from './host-m
 import { withPersonalName } from './host-name-identity'
 import type { StoredHostProfile } from './host-profile'
 import { loadKeptHosts } from './host-store'
-import { mayBeSame, type HostFacts, type HostPair } from './same-host'
+import { isSamePair, mayBeSame, type HostFacts, type HostPair } from './same-host'
 
 /** What a merge asks of the app. */
 export type MergeContext = {
@@ -77,7 +77,8 @@ function merged(
  *  under the old host; pinned workspaces are the computer's own and are read from it. */
 async function moveData(hostId: string, context: MergeContext): Promise<void> {
   const hosts = await readStoredHostProfilesForMutation()
-  const merging = hosts.find(({ id }) => id === hostId)?.merging
+  // Not for a sign-in that is over: what it left is only to be removed.
+  const merging = (await loadKeptHosts()).find(({ id }) => id === hostId)?.merging
   if (!merging) {
     return
   }
@@ -125,11 +126,7 @@ export function mergeHosts(asked: HostPair, context: MergeContext): Promise<bool
     await context.refresh()
     const isAsAsked = (hosts: readonly StoredHostProfile[]) => {
       const now = mayBeSame(hosts, asked.kept.hostId, context.facts())
-      return (
-        now?.kept.publicKey === asked.kept.publicKey &&
-        now.old.hostId === asked.old.hostId &&
-        now.old.publicKey === asked.old.publicKey
-      )
+      return now !== null && isSamePair(now, asked)
     }
     if (!isAsAsked(await loadKeptHosts())) {
       return false
@@ -155,7 +152,7 @@ export function mergeHosts(asked: HostPair, context: MergeContext): Promise<bool
 /** Goes on moving what merges have left. Merges nothing by itself. */
 export function resumeHostMerges(context: MergeContext): Promise<void> {
   return inTurn(async () => {
-    for (const { id, merging } of await readStoredHostProfilesForMutation()) {
+    for (const { id, merging } of await loadKeptHosts()) {
       if (merging) {
         await moveData(id, context).catch(() => undefined)
       }

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { STORED_HOST_PROFILES_STORAGE_KEY } from '../../host-catalog/host-metadata-store'
 import { appKey } from '../../storage/app-storage-names'
 import { persistMirrored } from '../../storage/mirrored-storage-keys'
 import { isHostWorkspaceStorageKey, workspaceOfStorageKey } from './page-storage-keys'
@@ -22,4 +23,20 @@ export async function forgetHostPageStorage(
 export async function hostWorkspaceIds(hostId: string): Promise<string[]> {
   const keys = await AsyncStorage.getAllKeys()
   return keys.flatMap((key) => workspaceOfStorageKey(key, hostId) ?? [])
+}
+
+/** The drafts a removal left behind when it was cut off, which nothing shows any more. */
+export async function forgetRemovedHostsDrafts(): Promise<void> {
+  const prefix = appKey('terminalDrafts:')
+  // Read before the hosts, so the drafts of one that is added meanwhile are never taken for left behind.
+  const keys = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith(prefix))
+  const hosts =
+    keys.length > 0 ? await AsyncStorage.getItem(STORED_HOST_PROFILES_STORAGE_KEY) : null
+  for (const key of hosts ? keys : []) {
+    const hostId = decodeURIComponent(key.slice(prefix.length).split(':', 1)[0]!)
+    // Named anywhere in the list, even by an entry this version can't read, is still there.
+    if (!hosts!.includes(JSON.stringify(hostId))) {
+      await persistMirrored(key, null)
+    }
+  }
 }

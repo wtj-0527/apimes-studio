@@ -13,7 +13,7 @@ import { forgetNativeHostQueries } from '../query/native-query-persistence'
 import { forgetHostAppVersion } from '../host-descriptors/host-app-version-store'
 import { forgetHostDescriptor } from '../host-descriptors/host-descriptor-store'
 import { forgetHostPath } from '../transport/connection/host-path-memory'
-import { formerHostIds } from './host-metadata-store'
+import { formerHostIds, mergingHostId } from './host-metadata-store'
 import { forgetHostPairing, removeHost } from './host-store'
 import { forgetKeptBots } from '../bots/hosts/kept-server-bot-listings'
 import { forgetBotAvatarClients } from '../bots/avatars/bot-avatar-uploads'
@@ -30,6 +30,7 @@ export async function removeHostAndCloseClient(
   { keepDrafts = false }: { keepDrafts?: boolean } = {}
 ): Promise<void> {
   const former = keepDrafts ? [] : await formerHostIds(hostId).catch(() => [])
+  const unfinished = keepDrafts ? undefined : await mergingHostId(hostId).catch(() => undefined)
   // Unregister before removal while the client is authenticated; desktop revocation covers undelivered requests.
   const restorePushRegistration = await unregisterPushForRemovedHost(hostId)
   // Close only after metadata commits so storage failure cannot strand a still-paired host.
@@ -61,6 +62,10 @@ export async function removeHostAndCloseClient(
     void wipeHostStore(id).catch(() => undefined)
     void forgetHostPageStorage(id).catch(() => undefined)
     removeHostDownloads(id)
+  }
+  if (unfinished !== undefined) {
+    // Its merge was broken off before it was cleared itself: its keys and push registration are still here.
+    void removeHostAndCloseClient(unfinished, forgetHostClient, queryClient).catch(() => undefined)
   }
   void discardConnectionLogs(hostId).catch(() => undefined)
   void forgetHostAppVersion(hostId).catch(() => undefined)
