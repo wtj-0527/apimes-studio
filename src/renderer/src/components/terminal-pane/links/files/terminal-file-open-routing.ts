@@ -23,13 +23,13 @@ import {
   getConnectionExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type { HostWorkspaceFile } from '@/lib/files/open/terminal-host-workspace-file'
-import { askOpenWith, openWithAnchorHere } from '@/store/plugins/file-editors/open-with-ask'
-import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
+import { openWithAnchorHere } from '@/store/plugins/file-editors/open-with-ask'
 import { captureEditorOpenLinkIntent } from '@/store/slices/editor/tabs/editor-open-target-group'
 import { beginLinkOpenRequest as reserveDetectedFilePathOpenTurn } from '@/lib/links/link-open-request'
 import { openTerminalHtmlFileInBrowser } from './terminal-file-link-browser-open'
 import { refuseOpenInGroupRequest } from '@/lib/files/open/terminal-file-open-in-group-toast'
 import { isExplicitEditorScopeKept, openLinkedFileInEditor } from './terminal-file-link-editor-open'
+import { chooseLinkedFileEditor } from './terminal-file-link-open-with'
 import { resolveLinkedFileEditorTarget } from '../../host-files/terminal-file-editor-target'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { htmlPageDestination, isHtmlFilePath } from '@/lib/files/open/local-html-file-destinations'
@@ -302,18 +302,19 @@ export function openDetectedFilePath(
       return
     }
 
-    const readOnlyTab =
-      hostGrant?.readOnly === true || (clientLocal && targetWorktreeId === worktreeId)
-    const customEditor =
-      deps.customEditor ?? (await askOpenWith(mappedFilePath, readOnlyTab, askAt))
-    if (customEditor === null || !isCurrentRequest()) {
+    // Why: a tab's owner must match its workspace's to be editable; this one is this computer's.
+    const readOnlyTab = clientLocal && targetWorktreeId === worktreeId
+    const openWith = await chooseLinkedFileEditor({
+      filePath: mappedFilePath,
+      fileContext,
+      hostGrant,
+      readOnlyTab,
+      picked: deps.customEditor,
+      askAt,
+      isCurrentRequest
+    })
+    if (!openWith) {
       return
-    }
-    if (customEditor === OPEN_WITH_DEFAULT_APP) {
-      const download = { ...(hostGrant ? { grant: hostGrant } : {}), isCurrent: isCurrentRequest }
-      if (await downloadAndOpenRemoteTerminalFile(fileContext, mappedFilePath, download)) {
-        return
-      }
     }
 
     if (targetWorktreeId) {
@@ -330,8 +331,7 @@ export function openDetectedFilePath(
         relativePath,
         worktreeId: targetWorktreeId || '',
         runtimeEnvironmentId: clientLocal ? null : runtimeEnvironmentId,
-        // Why: a tab's owner must match its workspace's to be editable; this one is this computer's.
-        ...(clientLocal && targetWorktreeId === worktreeId ? { readOnly: true } : {}),
+        ...(readOnlyTab ? { readOnly: true } : {}),
         ...hostGrant,
         // Retain SSH owner or restored absolute remote paths become indistinguishable from client-local external files.
         ...(relativePath === filePath &&
@@ -344,7 +344,7 @@ export function openDetectedFilePath(
       {
         line,
         column,
-        customEditor: customEditor === OPEN_WITH_DEFAULT_APP ? undefined : customEditor
+        customEditor: openWith.customEditor
       },
       isCurrentRequest
     )
