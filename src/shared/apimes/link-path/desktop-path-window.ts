@@ -24,7 +24,11 @@ export class DesktopPathWindow {
   private measured = -Infinity
   private draining = false
   private last = 0
-  constructor(private ping: (id: string) => void) {}
+  private growAfter = 0
+  constructor(
+    private ping: (id: string) => void,
+    private peer = false
+  ) {}
   get waiting() {
     return this.marks.length > 0
   }
@@ -34,6 +38,10 @@ export class DesktopPathWindow {
   }
   wrote(bytes: number) {
     const at = performance.now()
+    // Early WebRTC bursts can fill an ordered channel ahead of pongs before congestion shows up.
+    if (this.peer && !this.sent) {
+      this.growAfter = at + queue
+    }
     if (at - this.last > 2000) {
       // The link may have changed while idle.
       this.limit = Math.min(this.limit, restart)
@@ -70,9 +78,9 @@ export class DesktopPathWindow {
     this.measure(elapsed, inflight, now)
     const target = queue + Math.min(slowest, this.rtt)
     const fit = (inflight * target) / elapsed
-    if (elapsed <= target) {
+    if (elapsed <= target && at >= this.growAfter) {
       this.limit = Math.min(ceiling, Math.max(this.limit, Math.min(2 * inflight, fit)))
-    } else if (inflight > this.limit / 2) {
+    } else if (elapsed > target && inflight > this.limit / 2) {
       this.limit = Math.max(floor, Math.min(this.limit, fit))
     }
     this.settle()

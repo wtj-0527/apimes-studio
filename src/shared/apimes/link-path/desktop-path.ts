@@ -200,7 +200,10 @@ export class DesktopPath {
     this.epoch = epoch
     this.hooks.active(path, this.heartbeat.suspected ? 'route_silent' : 'preferred_route')
     const window = desktopFeature('heartbeat')
-      ? new DesktopPathWindow((id) => path.send(JSON.stringify({ type: 'ping', id })))
+      ? new DesktopPathWindow(
+          (id) => path.send(JSON.stringify({ type: 'ping', id })),
+          path.route === 'peer'
+        )
       : undefined
     this.window = window
     this.delivery.attach(
