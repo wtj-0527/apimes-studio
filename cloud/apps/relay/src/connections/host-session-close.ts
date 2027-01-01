@@ -45,16 +45,22 @@ export function connectedAccounts(sessions: Iterable<Session>): ConnectedAccount
   return { computers, named, sessionIds: [...ids] }
 }
 
-/** Ends the computers whose current token names one of these. Returns how many. */
-export function endSignedOutSessions<S extends Session>(
+/** Picks the computers whose current token names one of these account sessions. */
+export function signedOut(ended: ReadonlySet<string>): (session: Session) => HostSessionClose | null {
+  return ({ identity }) => (identity.sid && ended.has(identity.sid) ? SIGNED_OUT : null)
+}
+
+/** Ends the computers `decide` answers for. Returns how many. */
+export function endDecidedSessions<S extends Session>(
   sessions: Iterable<S>,
-  ended: ReadonlySet<string>,
+  decide: (session: S) => HostSessionClose | null,
   end: (session: S, how: HostSessionClose) => void
 ): number {
   let closed = 0
   for (const session of [...sessions]) {
-    if (session.state !== 'closed' && session.identity.sid && ended.has(session.identity.sid)) {
-      end(session, SIGNED_OUT)
+    const how = session.state === 'closed' ? null : decide(session)
+    if (how) {
+      end(session, how)
       closed++
     }
   }

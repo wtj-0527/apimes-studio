@@ -1,0 +1,67 @@
+# A forwarder: carries phone and computer traffic for the relay named in forwarder.env.
+# It has no database, and no key but its own.
+name: apimes-forwarder
+x-hard: &hard
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  pids_limit: 200
+  ulimits: {nofile: {soft: 65536, hard: 65536}}
+  logging: {driver: json-file, options: {max-size: 5m, max-file: "3"}}
+
+services:
+  caddy:
+    <<: *hard
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    user: "1000:1000"
+    # The binary carries this file capability and will not start without it.
+    cap_add: [NET_BIND_SERVICE]
+    ports: ["0.0.0.0:80:80/tcp", "0.0.0.0:443:443/tcp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/data
+    environment:
+      XDG_CONFIG_HOME: /data/config
+      GOMEMLIMIT: 100MiB
+      FORWARDER_DOMAIN: ${FORWARDER_DOMAIN:?}
+    networks: [web, front]
+    mem_limit: 160m
+  relay:
+    <<: *hard
+    image: node:24.22.2-alpine@sha256:a34ab6d7f6f4813f4d0c5469d74685604b962fbdbf5793a7bc7b4998ecb867c8
+    user: "1000:1000"
+    working_dir: /app
+    command: node dist/index.js
+    stop_grace_period: 15s
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    volumes:
+      - ./app:/app:ro
+      # All of the machine's traffic, which is what its plan counts.
+      - /sys/class/net/${FORWARDER_INTERFACE:-eth0}/statistics:/traffic:ro
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=640
+      PORT: "8080"
+      APIMES_STUDIO_RELAY_ROLE: combined
+      APIMES_STUDIO_RELAY_CELL_ID: hk
+      APIMES_STUDIO_RELAY_PUBLIC_URL: https://${FORWARDER_DOMAIN:?}
+      APIMES_STUDIO_RELAY_CELL_URL: https://${FORWARDER_DOMAIN:?}
+      APIMES_STUDIO_RELAY_AUTH_ISSUER: ${APIMES_STUDIO_RELAY_AUTH_ISSUER:?}
+      APIMES_STUDIO_RELAY_JWKS_URL: ${APIMES_STUDIO_RELAY_JWKS_URL:?}
+      APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY: ${APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY:?}
+      # Admin routes answer 404 here; the relay only wants these set.
+      APIMES_STUDIO_RELAY_ADMIN_AUDIENCE: https://${FORWARDER_DOMAIN:?}/v1/admin/drain
+      APIMES_STUDIO_RELAY_DEPLOY_SERVICE_ACCOUNT: disabled@forwarder.invalid
+      APIMES_STUDIO_RELAY_DATA_DIR: /tmp/relay
+      APIMES_STUDIO_RELAY_FORWARD_TO: ${APIMES_STUDIO_RELAY_FORWARD_TO:?}
+      APIMES_STUDIO_RELAY_FORWARD_KEY: ${APIMES_STUDIO_RELAY_FORWARD_KEY:?}
+      APIMES_STUDIO_RELAY_FORWARD_TRAFFIC_DIR: /traffic
+    networks: [front, out]
+    healthcheck: {test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health"], interval: 15s, start_period: 30s}
+    mem_limit: 900m
+
+networks:
+  web: {}
+  out: {}
+  front: {internal: true}

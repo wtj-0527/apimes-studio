@@ -49,9 +49,9 @@ import { EndedSessions } from './accounts/ended-sessions.js'
 import { RelayAccountMeter } from './accounts/relay-account-meter.js'
 import { desktopRelay } from './desktop/desktop-relay.js'
 import { startRelayAccountLink } from './accounts/relay-account-link.js'
-import { RelayAssignmentStore } from './assignment/assignment-store.js'
+import { createForwarding } from './forwarder/forwarding.js'
+import type { ForwardingConfig } from './forwarder/forwarding-config.js'
 import type { RelayConfig } from './config.js'
-import { RelayCredentialStore } from './credentials/credential-store.js'
 import {
   readRelayDatabasePoolOldestWaitMs,
   readRelayDatabasePoolPressure,
@@ -131,6 +131,12 @@ function guardSocketErrors(socket: WebSocket, kind: string): void {
   })
 }
 
+function refusePhone(webSocket: WebSocket, reason: string): void {
+  const code = RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL
+  webSocket.send(JSON.stringify({ type: 'relay-hello', ok: false, code }))
+  closeRelayWebSocket(webSocket, code, reason)
+}
+
 function firstHeader(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value
 }
@@ -168,6 +174,7 @@ export function createRelayServer(
     cellFlags?: () => AppliedControlFlags<CellFlags>
     // Runtime edge control (director/edge.json); absent, the edge runs on its boot config.
     edgeControl?: EdgeControl
+    forwarding?: ForwardingConfig
   } = {}
 ) {
   const cellIncarnation = options.cellIncarnation ?? randomUUID()
@@ -187,10 +194,9 @@ export function createRelayServer(
   const endedSessions = new EndedSessions(options.now)
   const verifyRelayToken = endedSessions.guard(createRelayTokenVerifier(config, relayJwks))
   const readAppTokenSubject = createAppTokenSubjectReader(config, relayJwks)
-  const store = new RelayCredentialStore(observedDatabase, options.now)
   // Bound once the poller below exists; without one, no poll ever reads as dead.
   const pollEvidence: { deadCellVerdict?: ShadowSeatPoller['deadCellVerdict'] } = {}
-  const assignments = new RelayAssignmentStore(observedDatabase, options.now, {
+  const forwarding = createForwarding(config, options.forwarding, observedDatabase, options.now, {
     requireLiveCells: config.role === 'director',
     placementLoadBand: config.role === 'director' ? new PlacementLoadBand(options.random) : undefined,
     regionalRehomeCohortPercent: config.regionCorrectionCohortPercent ?? 0,
@@ -201,6 +207,7 @@ export function createRelayServer(
       observability.recordControlRenewal?.(durationMs, outcome),
     deadCellVerdict: (cellId, now) => pollEvidence.deadCellVerdict?.(cellId, now) ?? null
   })
+  const { store, assignments } = forwarding
   // Relay edge: directors with an edge URL seed the edge cell and then answer the cohort there.
   // Until the seed lands (or if it fails) the override answers nothing and today's path runs.
   const edgeAdmin =
@@ -478,7 +485,8 @@ export function createRelayServer(
       stopAccountLink = startRelayAccountLink(config.cellId, config.accountReport, sessions, endedSessions, {
         meter: accountMeter,
         desktop,
-        health: observability.reportHealth
+        health: observability.reportHealth,
+        route: forwarding.route
       })
     }
   }
@@ -589,7 +597,7 @@ export function createRelayServer(
   const observedFetch: typeof app.fetch = async (...args) => {
     const startedAt = performance.now()
     try {
-      return await app.fetch(...args)
+      return (await forwarding.handle(args[0])) ?? (await app.fetch(...args))
     } finally {
       observability.recordHttp(performance.now() - startedAt)
     }
@@ -726,7 +734,7 @@ export function createRelayServer(
 
   server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url ?? '/', config.publicUrl)
-    const source = admissionSource(request)
+    const source = forwarding.sourceOf(request.headers) ?? admissionSource(request)
     if (url.search) {
       rejectUpgrade(socket, 400, 'Bad Request')
       return
@@ -785,18 +793,7 @@ export function createRelayServer(
         if (!auth.success) {
           phoneAdmission?.hostData.release()
           observability.recordAuth(false)
-          webSocket.send(
-            JSON.stringify({
-              type: 'relay-hello',
-              ok: false,
-              code: RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL
-            })
-          )
-          closeRelayWebSocket(
-            webSocket,
-            RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL,
-            'invalid relay auth'
-          )
+          refusePhone(webSocket, 'invalid relay auth')
           return
         }
         if (config.role === 'director') {
@@ -812,18 +809,7 @@ export function createRelayServer(
           if (!invite || !assignment) {
             phoneAdmission?.hostData.release()
             observability.recordAuth(false)
-            webSocket.send(
-              JSON.stringify({
-                type: 'relay-hello',
-                ok: false,
-                code: RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL
-              })
-            )
-            closeRelayWebSocket(
-              webSocket,
-              RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL,
-              'invalid invite'
-            )
+            refusePhone(webSocket, 'invalid invite')
             return
           }
           phoneAdmission?.hostData.release()
@@ -839,7 +825,13 @@ export function createRelayServer(
           closeRelayWebSocket(webSocket, RELAY_CLOSE_CODE.DRAINING, 'connect to assigned cell')
           return
         }
-        await sessions.acceptClient(webSocket, hostId, auth.data.credential, phoneAdmission?.hostData, {
+        const { credential } = auth.data
+        const arrival = { phone: webSocket, relayHostId: hostId, credential, source, headers: request.headers }
+        const dropLeadingFrame = early?.consumeLeadingClientFrame
+        if (await forwarding.takePhone({ ...arrival, budget: queuedBytes, dropLeadingFrame })) {
+          return
+        }
+        await sessions.acceptClient(webSocket, hostId, credential, phoneAdmission?.hostData, {
           ...early,
           ...(await appKeyOf(appSubject, phoneInstall))
         })
@@ -1123,7 +1115,9 @@ export function createRelayServer(
     })
   })
 
+  forwarding.start(sessions)
   server.on('close', () => {
+    forwarding.stop()
     controls.close()
     clients.close()
     dataSockets.close()

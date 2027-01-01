@@ -6,6 +6,8 @@ import {
 import { readRegionCorrectionOutcomes } from './assignment/regional-rehome/region-correction-outcomes.js'
 import { RelayAssignmentStore } from './assignment/assignment-store.js'
 import { loadRelayConfig } from './config.js'
+import { withForwardedReports } from './forwarder/forwarding.js'
+import { readForwardingConfig } from './forwarder/forwarding-config.js'
 import { startCellHeartbeat } from './cell/cell-heartbeat-client.js'
 import {
   CELL_FLAG_DEFAULTS,
@@ -47,7 +49,8 @@ let cellFlagsApplied: (() => CellFlags) | null = null
 process.on('unhandledRejection', (reason) =>
   handleRelayUnhandledRejection(reason, cellFlagsApplied?.().rejectionFence ?? true)
 )
-const config = loadRelayConfig()
+const forwarding = readForwardingConfig(process.env)
+const config = withForwardedReports(loadRelayConfig(), forwarding)
 const database = await openRelayDatabaseAtBoot({
   databaseUrl: config.databaseUrl,
   dataDir: config.dataDir,
@@ -82,7 +85,11 @@ const {
   ready,
   cellIncarnation,
   shadowSeatPoller
-} = createRelayServer(config, database, { cellFlags: cellFlagChannel?.applied, edgeControl })
+} = createRelayServer(config, database, {
+  cellFlags: cellFlagChannel?.applied,
+  edgeControl,
+  forwarding
+})
 // Cloud Run sets K_SERVICE; GCE cells and local runs skip the metadata read.
 if (process.env.K_SERVICE) {
   void readCloudRunInstanceZone().then((zone) => observability.setInstanceZone(zone))

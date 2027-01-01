@@ -1,0 +1,89 @@
+import type { RelayDatabase } from '../database/database.js'
+import { RelayAssignmentStore } from '../assignment/assignment-store.js'
+import { RelayStoreError } from '../credentials/relay-store-error.js'
+import { FORWARDER_CELL_ID } from './forwarder-protocol.js'
+import type { RelayRoute } from './relay-route.js'
+
+type Identity = { userId: string; relayHostId: string }
+
+/**
+ * The assignments of a relay with a forwarder. A computer's row always names this relay, two epochs
+ * on from its last one when it goes to the forwarder, which gets the epoch between. So coming back
+ * is always the newer answer, even from a relay that lost the route file or predates it.
+ */
+export class SchedulerAssignments extends RelayAssignmentStore {
+  constructor(
+    private readonly rows: RelayDatabase,
+    private readonly route: RelayRoute,
+    ...rest: ConstructorParameters<typeof RelayAssignmentStore> extends [unknown, ...infer Rest]
+      ? Rest
+      : never
+  ) {
+    super(rows, ...rest)
+  }
+
+  override async assign(
+    ...args: Parameters<RelayAssignmentStore['assign']>
+  ): ReturnType<RelayAssignmentStore['assign']> {
+    const own = await super.assign(...args)
+    // Only the computer's own question moves it; a phone's is answered as things stand.
+    if (!args[4]?.hostRequested) {
+      return this.seen(own)
+    }
+    let epoch = own.assignmentEpoch
+    await this.route.place(own, async () => {
+      epoch = await this.advance(own)
+    })
+    return this.seen({ ...own, assignmentEpoch: epoch })
+  }
+
+  override async resolve(
+    ...args: Parameters<RelayAssignmentStore['resolve']>
+  ): ReturnType<RelayAssignmentStore['resolve']> {
+    const own = await super.resolve(...args)
+    return own && this.seen(own)
+  }
+
+  override async verifyCellAssignment(
+    input: Parameters<RelayAssignmentStore['verifyCellAssignment']>[0]
+  ): Promise<boolean> {
+    return !this.route.isPlaced(input) && (await super.verifyCellAssignment(input))
+  }
+
+  async verifyForwarded(identity: Identity, assignmentEpoch: number): Promise<boolean> {
+    return this.route.isPlaced(identity) && (await this.epochOf(identity)) === assignmentEpoch + 1
+  }
+
+  async epochOf({ userId, relayHostId }: Identity): Promise<number> {
+    const rows = await this.rows.query(
+      `SELECT assignment_epoch FROM relay_assignments WHERE user_id = ? AND relay_host_id = ?`,
+      [userId, relayHostId]
+    )
+    return Number(rows[0]?.assignment_epoch ?? 0)
+  }
+
+  private async advance({ userId, relayHostId }: Identity): Promise<number> {
+    const rows = await this.rows.query(
+      `UPDATE relay_assignments SET assignment_epoch = assignment_epoch + 2
+       WHERE user_id = ? AND relay_host_id = ? RETURNING assignment_epoch`,
+      [userId, relayHostId]
+    )
+    if (!rows[0]) {
+      throw new RelayStoreError('assignment_not_found')
+    }
+    return Number(rows[0].assignment_epoch)
+  }
+
+  private seen<T extends Identity & { cellId: string; cellUrl: string; assignmentEpoch: number }>(
+    own: T
+  ): T {
+    return this.route.isPlaced(own)
+      ? {
+          ...own,
+          cellId: FORWARDER_CELL_ID,
+          cellUrl: this.route.forwarderUrl,
+          assignmentEpoch: own.assignmentEpoch - 1
+        }
+      : own
+  }
+}
