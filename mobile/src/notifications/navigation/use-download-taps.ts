@@ -1,5 +1,6 @@
+import { recordDownloadTap } from '../../diagnostics/download-tap'
 import { useEffect, useEffectEvent } from 'react'
-import { DeviceEventEmitter } from 'react-native'
+import { AppState, DeviceEventEmitter } from 'react-native'
 import { loadHostCatalog } from '../../host-catalog/host-store'
 import { androidJobs } from '../../platform/downloads/android-jobs'
 import {
@@ -14,24 +15,54 @@ export function useDownloadTaps(open: (target: NotificationNavigationTarget) => 
   useEffect(() => {
     let disposed = false
     async function follow(): Promise<void> {
-      const source = androidJobs?.opened(true)
-      if (!source) {
+      if (!androidJobs?.opened(false)) {
         return
       }
+      recordDownloadTap('received')
       const hosts = await loadHostCatalog().catch(() => null)
-      const target = getNotificationNavigationTarget(
-        JSON.parse(source),
-        notificationNavigationOptions(hosts)
-      )
-      if (target && !disposed) {
-        onTarget(target)
+      // Keep the tap for a replacement listener until this one can actually route it.
+      if (disposed) {
+        return
       }
+      const source = androidJobs.opened(true)
+      if (source === null) {
+        return
+      }
+      let data: unknown
+      try {
+        data = JSON.parse(source)
+      } catch {
+        return recordDownloadTap('invalid-source')
+      }
+      if (!data) {
+        return recordDownloadTap('no-source')
+      }
+      const target = getNotificationNavigationTarget(data, notificationNavigationOptions(hosts))
+      if (!target) {
+        return recordDownloadTap('unknown-host')
+      }
+      recordDownloadTap(
+        target.credentialRecovery
+          ? 'credentials'
+          : target.sessionTarget?.params.botItem
+            ? 'message'
+            : target.sessionTarget
+              ? 'chat'
+              : 'host'
+      )
+      onTarget(target)
     }
-    void follow()
     const taps = DeviceEventEmitter.addListener('ApimesDownloadOpened', () => void follow())
+    const resume = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void follow()
+      }
+    })
+    void follow()
     return () => {
       disposed = true
       taps.remove()
+      resume.remove()
     }
   }, [])
 }
