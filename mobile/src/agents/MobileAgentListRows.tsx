@@ -57,6 +57,8 @@ export function MobileAgentListRows(props: {
   hosts: readonly HostProfile[]
   /** Stored rows draw no state, so their dots fade in when the live read lands (Feed's Active). */
   staleStateEmpty?: boolean
+  /** Sessions' two-line rows, led by the chat's name over the last thing said. */
+  lastSaid?: boolean
   /** Each top-level row's drawn height, by row key; workers shown under it are not included. */
   onRowLayout?: (key: string, height: number) => void
 }) {
@@ -105,6 +107,8 @@ export function MobileAgentListRows(props: {
             onToggleWorkers={toggle}
             handlers={props.handlers}
             staleStateEmpty={props.staleStateEmpty}
+            simple={props.lastSaid}
+            lastSaid={props.lastSaid}
           />
         </View>
       </Fragment>
@@ -127,6 +131,8 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   visibilityKey?: string
   /** The one-line rows Sessions shares with Workspaces. */
   simple?: boolean
+  /** On Home's cards a Simple row leads with the chat's name over the last thing said. */
+  lastSaid?: boolean
   /** On Feed a Simple row says which project it works in, led by this name. */
   feedLead?: FeedRowLead
 }) {
@@ -194,7 +200,13 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   const computer = props.nameDesktop ? desktop : null
   // A Simple row with nothing under its name centres it; the state dot follows.
   const lines = props.simple
-    ? simpleSessionLines(row, props.footer, computer, props.feedLead)
+    ? simpleSessionLines(
+        row,
+        props.footer,
+        computer,
+        props.feedLead,
+        props.lastSaid ? preview : undefined
+      )
     : null
   const lone =
     !!lines && !shared && props.workersOpen === undefined && !lines.detail && !lines.place
@@ -222,14 +234,12 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                 largeQuestion
               />
             </View>
-            {props.simple ? (
+            {lines ? (
               <MobileAgentSimpleRowContent
                 row={row}
-                footer={props.footer}
                 workersOpen={props.workersOpen}
                 onToggleWorkers={guardPress(() => props.onToggleWorkers(workersKey(row)))}
-                computer={computer}
-                feedLead={props.feedLead}
+                lines={lines}
                 shared={shared}
               />
             ) : (
@@ -339,7 +349,9 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
             }}
             style={[
               homeListStyles.row,
-              props.simple ? { backgroundColor: colors.groupedPage } : styles.row,
+              props.simple && !props.lastSaid
+                ? { backgroundColor: colors.groupedPage }
+                : styles.row,
               row.depth > 0 && { paddingLeft: spacing.lg + row.depth * WORKER_INDENT }
             ]}
             onPress={guardPress(open)}

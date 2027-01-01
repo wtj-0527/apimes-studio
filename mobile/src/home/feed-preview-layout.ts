@@ -2,13 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { appKey } from '../storage/app-storage-names'
 
-/** Feed's last settled shape on this phone: counts and Active row heights only, never names or content. */
+/** Feed's last settled shape on this phone: counts and chat row heights only, never names or content. */
 export const FEED_PREVIEW_LAYOUT_KEY = appKey('feedPreviewLayout:v1')
-const MAX_ROWS = 3
+const MAX_ROWS = { active: 3, recent: 5 } as const
+type RowsField = keyof typeof MAX_ROWS
 
-export type FeedActiveLayout = {
+export type FeedRowsLayout = {
   count: number
-  /** Measured heights of the first rows shown, in order (at most three). */
+  /** Measured heights of the first rows shown, in order (at most MAX_ROWS). */
   heights: readonly number[]
   width: number
   fontScale: number
@@ -16,17 +17,18 @@ export type FeedActiveLayout = {
 export type FeedPreviewLayout = {
   botsTotal?: number
   computerCount?: number
-  active?: FeedActiveLayout
+  active?: FeedRowsLayout
+  recent?: FeedRowsLayout
 }
 type Field = keyof FeedPreviewLayout
-const FIELDS: readonly Field[] = ['botsTotal', 'computerCount', 'active']
+const FIELDS: readonly Field[] = ['botsTotal', 'computerCount', 'active', 'recent']
 
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0
 const isPositive = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0
 
-function decodeActive(value: unknown): FeedActiveLayout | undefined {
+function decodeRows(value: unknown, maxRows: number): FeedRowsLayout | undefined {
   if (typeof value !== 'object' || value === null) {
     return undefined
   }
@@ -37,14 +39,14 @@ function decodeActive(value: unknown): FeedActiveLayout | undefined {
   if (
     !isCount(count) ||
     !Array.isArray(heights) ||
-    heights.length !== Math.min(count, MAX_ROWS) ||
+    heights.length !== Math.min(count, maxRows) ||
     !heights.every(isPositive) ||
     !isPositive(width) ||
     !isPositive(fontScale)
   ) {
     return undefined
   }
-  return { count: Math.min(count, MAX_ROWS), heights, width, fontScale }
+  return { count: Math.min(count, maxRows), heights, width, fontScale }
 }
 
 /** Each field stands alone: a missing or corrupt one falls back without dropping the others. */
@@ -60,11 +62,13 @@ export function decodeFeedPreviewLayout(raw: string | null): FeedPreviewLayout {
   }
   const botsTotal: unknown = Reflect.get(parsed, 'botsTotal')
   const computerCount: unknown = Reflect.get(parsed, 'computerCount')
-  const active = decodeActive(Reflect.get(parsed, 'active'))
+  const active = decodeRows(Reflect.get(parsed, 'active'), MAX_ROWS.active)
+  const recent = decodeRows(Reflect.get(parsed, 'recent'), MAX_ROWS.recent)
   return {
     ...(isCount(botsTotal) ? { botsTotal } : {}),
     ...(isCount(computerCount) ? { computerCount } : {}),
-    ...(active ? { active } : {})
+    ...(active ? { active } : {}),
+    ...(recent ? { recent } : {})
   }
 }
 
@@ -129,7 +133,7 @@ export function seedFeedPreviewLayout(read: Promise<string | null>): void {
   )
 }
 
-function sameActive(a: FeedActiveLayout | undefined, b: FeedActiveLayout | undefined): boolean {
+function sameRows(a: FeedRowsLayout | undefined, b: FeedRowsLayout | undefined): boolean {
   return (
     a === b ||
     (a !== undefined &&
@@ -142,8 +146,8 @@ function sameActive(a: FeedActiveLayout | undefined, b: FeedActiveLayout | undef
   )
 }
 
-function normalizeActive(value: FeedActiveLayout | undefined): FeedActiveLayout | undefined {
-  return value ? { ...value, count: Math.min(value.count, MAX_ROWS) } : undefined
+function capRows(field: RowsField, value: FeedRowsLayout | undefined): FeedRowsLayout | undefined {
+  return value ? { ...value, count: Math.min(value.count, MAX_ROWS[field]) } : undefined
 }
 
 /** Records a settled section's shape for the next cold open; never redraws the Feed that settled it. */
@@ -155,11 +159,11 @@ export function recordFeedPreviewLayout(patch: FeedPreviewLayout): void {
       continue
     }
     written.add(field)
-    if (field === 'active') {
-      const active = normalizeActive(patch.active)
-      if (!sameActive(layout.active, active)) {
+    if (field === 'active' || field === 'recent') {
+      const rows = capRows(field, patch[field])
+      if (!sameRows(layout[field], rows)) {
         changed = true
-        next.active = active
+        next[field] = rows
       }
       continue
     }

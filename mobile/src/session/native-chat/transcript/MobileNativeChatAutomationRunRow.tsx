@@ -10,7 +10,6 @@ import {
   automationRunFacts,
   automationRunLabel,
   automationRunQuoteAuthor,
-  sayAutomationRunEnglish,
   type AutomationRunResend,
   type AutomationRunRowState,
   type AutomationRunWording
@@ -36,6 +35,7 @@ import { stylesSheet } from './mobile-automation-run-row-styles'
 import { MobileNativeChatBotIdentityContext } from '../mobile-native-chat-bot-identity'
 import { mobileAgentSessionRefusalText } from '../agent-session/mobile-agent-session-refusal-text'
 import { useBotPanelOpener } from '../../../bots/items/bot-item-open'
+import { mobileAutomationRunSay } from '../../../automations/mobile-automation-run-say'
 import { intlLocaleFor } from '../../../i18n/ui-intl-locale'
 import type { Translate } from '../../../i18n/mobile-i18n'
 import { useMobileTranslation, useMobileUiLocale } from '../../../i18n/use-mobile-translation'
@@ -45,7 +45,7 @@ import { useMobileMessageTime } from './messages/use-mobile-message-time'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../../theme/themed-styles'
 
-/** An automation's row wording, in English: a run's as saved when it ran, or the automation's own. */
+/** An automation's row wording: a run's as saved when it ran, or the automation's own. */
 export function useMobileAutomationRowWording(
   automation: Pick<AutomationRunMessage['automation'], 'dtstart' | 'rrule' | 'on'>
 ): AutomationRunWording {
@@ -54,7 +54,7 @@ export function useMobileAutomationRowWording(
   return useMemo(() => {
     const schedule = botAutomationWhenParts(automation).find((part) => part.kind === 'schedule')
     return {
-      say: sayAutomationRunEnglish,
+      say: mobileAutomationRunSay(t),
       formatTime: (at) => mobileAutomationWordingTime(at, locale),
       schedule:
         schedule?.kind === 'schedule'

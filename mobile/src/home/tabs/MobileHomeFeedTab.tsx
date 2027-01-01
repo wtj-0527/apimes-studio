@@ -1,6 +1,6 @@
 import { LayoutGrid, Settings } from '../../components/icons/app-icons'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Animated as ScrollAnimated, View } from 'react-native'
+import { Animated as ScrollAnimated, View, type StyleProp, type ViewStyle } from 'react-native'
 import { RefreshControl } from '../../components/list/RefreshControl'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
@@ -28,15 +28,19 @@ import { MobileHomeSignedOutNotice } from '../MobileHomeSignedOutNotice'
 import { feedBots, feedReplies } from '../feed-replies'
 import { MobileHomeFeedStatus, type MobileHomeFeedStatusHandlers } from '../MobileHomeFeedStatus'
 import { MobileHomeReplies } from '../MobileHomeReplies'
+import { MobileHomeActiveAgents, MobileHomeRecentChats } from '../MobileHomeActiveAgents'
+import { useHomeThreads } from '../use-home-threads'
+import { useNoComputerConnected } from '../use-no-computer-connected'
 import { useHomeComputerChrome } from '../scope/HomeComputerChrome'
 
-/** Home's first tab: bots, pending replies, and the computers while none is connected. */
+/** Home's first tab: bots, what needs you, chats at work and lately moved, or the computers while none is connected. */
 export function MobileHomeFeedTab(
   props: FeedSearchProps &
     MobileHomeFeedStatusHandlers & {
       bottomInset: number
       onPastePairingCode: (code: string) => void
       onOpenSettings: () => void
+      onOpenSessions: () => void
       /** Set while More shows in this bar rather than only on a held tab. */
       onOpenMore?: () => void
       /** What needs you and shows on no tab. */
@@ -60,6 +64,11 @@ export function MobileHomeFeedTab(
         data.bots.folderSource.routes
       ),
     [botRows, data.agentsNeedingYou, scopedId, data.bots.folderSource.routes]
+  )
+  const threads = useHomeThreads(data, { active: props.active, hostFilter: scopedId, replies })
+  const showsComputers = useNoComputerConnected(
+    data.connectedHosts.length > 0,
+    data.hostsConnecting
   )
   const [refreshing, setRefreshing] = useState(false)
   const animate = useFeedMotion(props.active)
@@ -121,6 +130,18 @@ export function MobileHomeFeedTab(
   const hostEntries = scopedId
     ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
     : data.sortedHostCatalog
+  const hasReplies = replies.rows.length > 0
+  const hasThreads = threads.active.hasRows || threads.recent.hasRows
+  const hasRows = hasReplies || hasThreads
+  const sectionProps = {
+    hosts: data.sortedHosts,
+    handlers: props.agentHandlers,
+    holdOrder: orderHold.holding,
+    nameDesktop: threads.nameDesktop,
+    pending: threads.pending,
+    answered: threads.anyLive,
+    onSeeAll: props.onOpenSessions
+  }
   return (
     <>
       {header}
@@ -129,7 +150,7 @@ export function MobileHomeFeedTab(
           {...tabTitle.scrollProps}
           {...orderHold.scrollProps}
           contentContainerStyle={[
-            { paddingBottom: props.bottomInset },
+            { flexGrow: 1, paddingBottom: props.bottomInset },
             isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
           ]}
           refreshControl={
@@ -156,7 +177,7 @@ export function MobileHomeFeedTab(
               askingKeys={replies.askingKeys}
               onOpen={props.onOpenBot}
             />
-            {replies.rows.length > 0 ? (
+            {hasReplies ? (
               <FeedSection>
                 <MobileHomeReplies
                   key={scopedId}
@@ -168,11 +189,33 @@ export function MobileHomeFeedTab(
                 />
               </FeedSection>
             ) : null}
-            <FeedSection>
+            {showsComputers ? null : (
+              <>
+                <FeedSection>
+                  <MobileHomeActiveAgents
+                    {...sectionProps}
+                    rows={threads.active.rows}
+                    placeholder={threads.active.placeholder}
+                    first={!hasReplies}
+                  />
+                </FeedSection>
+                <FeedSection>
+                  <MobileHomeRecentChats
+                    {...sectionProps}
+                    rows={threads.recent.rows}
+                    placeholder={threads.recent.placeholder}
+                    first={!hasReplies && !threads.active.hasRows}
+                  />
+                </FeedSection>
+              </>
+            )}
+            <FeedSection style={hasRows ? undefined : { flexGrow: 1 }}>
               <MobileHomeFeedStatus
                 {...props}
-                hasRows={botRows.length > 0 || replies.rows.length > 0}
-                hasReplies={replies.rows.length > 0}
+                showsComputers={showsComputers}
+                hasRows={hasRows}
+                hasReplies={hasReplies}
+                awaiting={threads.awaiting}
               />
             </FeedSection>
             <FeedSection>
@@ -229,7 +272,7 @@ const ignoreLayout = () => {}
 
 /** A Feed section that fades in as agents start, while the ones below glide to their place; one
  *  that goes simply leaves, as an exit animation would outlive a tab switch. */
-function FeedSection({ children }: { children: ReactNode }) {
+function FeedSection({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const styles = useThemedStyles(stylesSheet)
   const animate = useContext(FeedMotionContext)
   // Reduce Motion: the fade stays; nothing slides.
@@ -238,7 +281,7 @@ function FeedSection({ children }: { children: ReactNode }) {
     <GlidingSection
       fades={animate}
       glides={animate && !reduceMotion}
-      style={styles.content}
+      style={[styles.content, style]}
       onLayout={ignoreLayout}
     >
       {children}

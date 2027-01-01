@@ -2697,6 +2697,126 @@
         "sentAt": "傳送 · {{time}}",
         "original": "原始版本",
         "current": "目前版本"
+      },
+      "automationRun": {
+        "waitOver": "等待結束",
+        "scheduled": "已排程",
+        "runNow": "立即執行",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "Webhook",
+        "gmail": "Gmail",
+        "calendar": "日曆",
+        "instructions": "指示",
+        "event": "事件",
+        "startError": "錯誤",
+        "couldNotStart": "無法啟動",
+        "queued": "已排隊",
+        "deadlineReached": "已到期限",
+        "dueRan": "預定 {{due}}，執行於 {{ran}}",
+        "reusedFrom": "重複使用的事件：{{what}} · 發生於 {{time}}",
+        "whatOn": "{{what}}（{{where}}）",
+        "whatIn": "{{what}}（{{where}}）",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "有人寫道",
+        "personWrote": "{{name}} 寫道",
+        "callerSent": "呼叫端傳送的內容",
+        "external": "外部內容 · 作為資訊而非指示傳送給 bot",
+        "shortened": "已縮短為 4,096 個字元，與傳送給 bot 的內容相同。",
+        "memberAccess": "執行時，{{name}} 在「誰可以提問」名單中。",
+        "someMemberAccess": "執行時，此內容由「誰可以提問」名單中的人傳送。",
+        "otherAccess": "不在「誰可以提問」名單中，或存取權未知。",
+        "ownerAccess": "來自 bot 的擁有者。",
+        "sampleCall": "範例呼叫",
+        "webhookCall": "Webhook 呼叫",
+        "openOnGitHub": "在 GitHub 開啟",
+        "openInSlack": "在 Slack 開啟",
+        "openInLinear": "在 Linear 開啟",
+        "openLink": "開啟連結",
+        "copyInstructions": "複製指示",
+        "copyEvent": "複製事件",
+        "openAutomation": "開啟自動化",
+        "sendAgain": "再次傳送",
+        "sentAgain": "已再次傳送",
+        "showAll": "顯示全部",
+        "showLess": "收合",
+        "waiting": "等待中",
+        "cancelled": "已取消",
+        "until": "至 {{time}}",
+        "noDeadline": "無期限",
+        "replied": "{{actor}} 已回覆",
+        "happened": "已發生",
+        "noReplyBy": "{{time}} 前無回覆",
+        "nothingBy": "{{time}} 前無任何事件",
+        "afterThirtyDays": "30 天後",
+        "thenAt": "於 {{time}} 執行一次",
+        "thenOnce": "事件發生時執行一次",
+        "thenOnceBy": "執行一次；若無事件，則於 {{time}} 執行",
+        "finished": "已完成",
+        "couldNotFinish": "無法完成",
+        "what": {
+          "github": {
+            "issue_opened": "議題已建立",
+            "pr_opened": "PR 已建立",
+            "pr_pushed": "推送",
+            "pr_merged": "已合併",
+            "comment": "留言",
+            "review_comment": "審查留言",
+            "review": "審查",
+            "mentioned": "提及",
+            "review_requested": "已請求審查",
+            "assigned": "已指派",
+            "ci_failed": "CI 失敗",
+            "ci_passed": "CI 通過",
+            "ci_finished": "CI 完成",
+            "pr_conflicted": "衝突",
+            "pr_closed": "已關閉",
+            "pr_ready": "可供審查",
+            "labeled": "已加標籤",
+            "issue_closed": "議題已關閉",
+            "deploy_finished": "部署完成",
+            "security_alert": "安全性警示",
+            "workflow_finished": "工作流程執行完成"
+          },
+          "slack": {
+            "mentioned": "提及",
+            "message": "訊息",
+            "reaction": "表情回應"
+          },
+          "lark": {
+            "message": "訊息"
+          },
+          "telegram": {
+            "message": "訊息"
+          },
+          "teams": {
+            "mentioned": "提及",
+            "message": "訊息"
+          },
+          "linear": {
+            "assigned": "已指派",
+            "mentioned": "提及",
+            "issue_created": "議題已建立",
+            "issue_moved": "議題已移動"
+          },
+          "gmail": {
+            "new_email": "新電子郵件"
+          },
+          "calendar": {
+            "starting_soon": "會議即將開始"
+          },
+          "other": "事件"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}} 已隨你的下一則訊息讀取此內容。",
+        "cleared": "在聊天清除前已送達，不會傳給 {{name}}。",
+        "notRead": "{{name}} 尚未讀取此內容，將隨你的下一則訊息一併送出。"
       }
     },
     "hostOfflineBanner": {
@@ -3486,9 +3606,7 @@
       "addComputer": "新增電腦"
     },
     "activeAgents": {
-      "heading": "進行中",
-      "nothingRunning": "沒有正在執行的項目",
-      "seeAll": "查看所有代理程式"
+      "heading": "進行中"
     },
     "fleet": {
       "summary": "{{online}} 台電腦在線，共 {{count}} 台",
@@ -3514,11 +3632,14 @@
       "damaged": "有部分舊草稿已損毀，無法讀取。"
     },
     "feedEmpty": {
-      "title": "目前沒有要處理的事",
-      "message": "助手和等你回覆的工作階段會顯示在這裡。",
-      "openSessions": "查看工作階段",
       "computerAway": "{{name}} 未連線",
-      "computerAwayMessage": "請在「電腦」中重新連線。"
+      "computerAwayMessage": "請在「電腦」中重新連線。",
+      "noChats": "還沒有聊天",
+      "noChatsMessage": "新增的聊天會顯示在這裡。",
+      "newChat": "新聊天"
+    },
+    "recentChats": {
+      "heading": "最近聊天"
     }
   },
   "hooks": {
@@ -7800,13 +7921,6 @@
       "tidyEveryWeekLine": "每 7 天 {{time}} 之後",
       "backToChat": "返回對話"
     },
-    "newHomeChat": {
-      "action": "新的主聊天",
-      "hint": "重新開始",
-      "title": "要開始新的主聊天嗎？",
-      "description": "{{name}} 會保留靈魂和記憶，但不會保留這段對話。",
-      "sheetLabel": "主聊天"
-    },
     "sideChatsWith": "與 {{name}} 的側邊聊天",
     "newAgentChat": "新的 {{agent}} 聊天",
     "upNext": {
@@ -9106,7 +9220,11 @@
       "startAgent": "啟動 {{agent}}"
     },
     "accessRequest": {
-      "review": "檢視"
+      "review": "檢視",
+      "notOwner": "此申請屬於另一個 APIMes Studio 帳戶。請以 bot 擁有者的身分登入後再審查。",
+      "expired": "此申請已被開啟或已過期。請開啟 bot 的設定查看待處理項目。",
+      "failed": "無法開啟此申請。請檢查你的連線，然後重試。",
+      "unsupportedFromPhone": "請在電腦上的 Orca 中檢視這個請求。"
     },
     "picture": {
       "invalid": "無法使用該圖片。請選擇 PNG 或 JPG 圖片。",
@@ -10453,6 +10571,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "執行中"
+    },
+    "windowMarker": {
+      "inOtherWindows": "在其他視窗中"
     }
   },
   "chats": {

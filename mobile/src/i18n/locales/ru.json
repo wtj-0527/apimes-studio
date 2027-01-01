@@ -2835,6 +2835,126 @@
         "sentAt": "Отправлено · {{time}}",
         "original": "Исходная версия",
         "current": "Текущая версия"
+      },
+      "automationRun": {
+        "waitOver": "Ожидание закончилось",
+        "scheduled": "По расписанию",
+        "runNow": "Запустить сейчас",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "Вебхук",
+        "gmail": "Gmail",
+        "calendar": "Календарь",
+        "instructions": "Инструкции",
+        "event": "Событие",
+        "startError": "Ошибка",
+        "couldNotStart": "Не удалось запустить",
+        "queued": "В очереди",
+        "deadlineReached": "Срок истёк",
+        "dueRan": "по плану {{due}}, запуск {{ran}}",
+        "reusedFrom": "Повторно использовано событие: {{what}} · от {{time}}",
+        "whatOn": "{{what}} в {{where}}",
+        "whatIn": "{{what}} в {{where}}",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "Кто-то написал",
+        "personWrote": "Сообщение от {{name}}",
+        "callerSent": "Отправлено вызывающей стороной",
+        "external": "Внешнее содержимое · передано боту как информация, а не как инструкции",
+        "shortened": "Сокращено до 4 096 символов, как передано боту.",
+        "memberAccess": "{{name}}: в списке «Кто может обращаться» на момент запуска.",
+        "someMemberAccess": "Отправитель из списка «Кто может обращаться» на момент запуска.",
+        "otherAccess": "Не в списке «Кто может обращаться» или доступ неизвестен.",
+        "ownerAccess": "От владельца бота.",
+        "sampleCall": "Пример вызова",
+        "webhookCall": "Вызов вебхука",
+        "openOnGitHub": "Открыть на GitHub",
+        "openInSlack": "Открыть в Slack",
+        "openInLinear": "Открыть в Linear",
+        "openLink": "Открыть ссылку",
+        "copyInstructions": "Копировать инструкции",
+        "copyEvent": "Копировать событие",
+        "openAutomation": "Открыть автоматизацию",
+        "sendAgain": "Отправить снова",
+        "sentAgain": "Отправлено снова",
+        "showAll": "Показать все",
+        "showLess": "Свернуть",
+        "waiting": "Ожидание",
+        "cancelled": "Отменено",
+        "until": "До {{time}}",
+        "noDeadline": "Без срока",
+        "replied": "Ответ: {{actor}}",
+        "happened": "Произошло",
+        "noReplyBy": "Нет ответа до {{time}}",
+        "nothingBy": "Ничего до {{time}}",
+        "afterThirtyDays": "Через 30 дней",
+        "thenAt": "Выполняется один раз: {{time}}",
+        "thenOnce": "Выполняется один раз, когда это произойдёт",
+        "thenOnceBy": "Выполняется один раз; если ничего не придёт — {{time}}",
+        "finished": "Завершено",
+        "couldNotFinish": "Не удалось завершить",
+        "what": {
+          "github": {
+            "issue_opened": "Задача создана",
+            "pr_opened": "Пул-реквест открыт",
+            "pr_pushed": "Отправка коммитов",
+            "pr_merged": "Слит",
+            "comment": "Комментарий",
+            "review_comment": "Комментарий к проверке",
+            "review": "Проверка",
+            "mentioned": "Упоминание",
+            "review_requested": "Запрошена проверка",
+            "assigned": "Назначено",
+            "ci_failed": "Сбой CI",
+            "ci_passed": "CI пройден",
+            "ci_finished": "CI завершён",
+            "pr_conflicted": "Конфликты",
+            "pr_closed": "Закрыт",
+            "pr_ready": "Готов к проверке",
+            "labeled": "Добавлена метка",
+            "issue_closed": "Задача закрыта",
+            "deploy_finished": "Развёртывание завершено",
+            "security_alert": "Оповещение о безопасности",
+            "workflow_finished": "Запуск рабочего процесса завершён"
+          },
+          "slack": {
+            "mentioned": "Упоминание",
+            "message": "Сообщение",
+            "reaction": "Реакция"
+          },
+          "lark": {
+            "message": "Сообщение"
+          },
+          "telegram": {
+            "message": "Сообщение"
+          },
+          "teams": {
+            "mentioned": "Упоминание",
+            "message": "Сообщение"
+          },
+          "linear": {
+            "assigned": "Назначено",
+            "mentioned": "Упоминание",
+            "issue_created": "Задача создана",
+            "issue_moved": "Задача перемещена"
+          },
+          "gmail": {
+            "new_email": "Новое письмо"
+          },
+          "calendar": {
+            "starting_soon": "Скоро начнётся встреча"
+          },
+          "other": "Событие"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}}: прочитано с вашим следующим сообщением.",
+        "cleared": "Поступило до очистки чата. {{name}} не получит этот результат.",
+        "notRead": "{{name}} ещё не видит этот результат. Он будет передан с вашим следующим сообщением."
       }
     },
     "pullDownMenu": {
@@ -3683,9 +3803,7 @@
       "addComputer": "Добавить компьютер"
     },
     "activeAgents": {
-      "heading": "Активные",
-      "nothingRunning": "Ничего не запущено",
-      "seeAll": "Показать всех агентов"
+      "heading": "В работе"
     },
     "fleet": {
       "summary": "В сети {{online}} из {{count}}",
@@ -3715,11 +3833,14 @@
       "damaged": "Некоторые старые черновики повреждены, их не удаётся прочитать."
     },
     "feedEmpty": {
-      "title": "Ничего не ждёт вашего ответа",
-      "message": "Здесь появятся ваши боты и сеансы, ожидающие ответа.",
-      "openSessions": "Показать сеансы",
       "computerAway": "{{name}} не подключён",
-      "computerAwayMessage": "Подключите его снова в разделе «Компьютеры»."
+      "computerAwayMessage": "Подключите его снова в разделе «Компьютеры».",
+      "noChats": "Чатов пока нет",
+      "noChatsMessage": "Начните новый, и он появится здесь.",
+      "newChat": "Новый чат"
+    },
+    "recentChats": {
+      "heading": "Недавние чаты"
     }
   },
   "hooks": {
@@ -8105,13 +8226,6 @@
       "tidyEveryWeekLine": "Каждые 7 дней после {{time}}",
       "backToChat": "Вернуться в чат"
     },
-    "newHomeChat": {
-      "action": "Новый главный чат",
-      "hint": "начинает заново",
-      "title": "Начать новый главный чат?",
-      "description": "{{name}} сохранит душу и память, но не этот разговор.",
-      "sheetLabel": "Главный чат"
-    },
     "sideChatsWith": "Побочные чаты с {{name}}",
     "newAgentChat": "Новый чат {{agent}}",
     "lookAround": {
@@ -9259,7 +9373,11 @@
       "startAgent": "Запустить {{agent}}"
     },
     "accessRequest": {
-      "review": "Проверка"
+      "review": "Проверка",
+      "notOwner": "Этот запрос относится к другой учётной записи Orca. Войдите как владелец бота, чтобы его проверить.",
+      "expired": "Этот запрос уже был открыт, или срок его действия истёк. Откройте настройки бота, чтобы увидеть ожидающие запросы.",
+      "failed": "Не удалось открыть этот запрос. Проверьте подключение и повторите попытку.",
+      "unsupportedFromPhone": "Проверьте этот запрос в Orca на компьютере."
     },
     "picture": {
       "invalid": "Не удалось использовать это изображение. Выберите PNG или JPG.",
@@ -10833,6 +10951,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "В работе"
+    },
+    "windowMarker": {
+      "inOtherWindows": "В других окнах"
     }
   },
   "hostMutation": {

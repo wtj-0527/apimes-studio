@@ -77,7 +77,7 @@ export function normalizeMobileFilePreviewRouteParams(
   if (!hostId || !worktreeId) {
     return {
       ok: false,
-      message: 'Unable to load preview'
+      message: t('files.filePreviewScreen.loadFailed', 'Unable to load preview')
     }
   }
   if (source === 'chatAttachment') {
@@ -102,7 +102,7 @@ export function normalizeMobileFilePreviewRouteParams(
     if (!absolutePath || !grantId) {
       return {
         ok: false,
-        message: 'Unable to load preview'
+        message: t('files.filePreviewScreen.loadFailed', 'Unable to load preview')
       }
     }
     return {
@@ -130,7 +130,7 @@ export function normalizeMobileFilePreviewRouteParams(
   if (!relativePath) {
     return {
       ok: false,
-      message: 'Unable to load preview'
+      message: t('files.filePreviewScreen.loadFailed', 'Unable to load preview')
     }
   }
   return {

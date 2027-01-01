@@ -103,11 +103,23 @@ export function SessionRowText({
   )
 }
 
-/** One part of the line under the name; a capped one stops well short of the age. */
-export function SessionRowLine({ text, capped = false }: { text: string; capped?: boolean }) {
+/** One part of the line under the name; a capped one stops well short of the age, and a firm one
+ *  keeps its words while the part before it shortens. */
+export function SessionRowLine({
+  text,
+  capped = false,
+  firm = false
+}: {
+  text: string
+  capped?: boolean
+  firm?: boolean
+}) {
   const styles = useThemedStyles(stylesSheet)
   return (
-    <Text style={[styles.where, capped && styles.whereCapped]} numberOfLines={1}>
+    <Text
+      style={[styles.where, capped && styles.whereCapped, firm && styles.whereFirm]}
+      numberOfLines={1}
+    >
       {text}
     </Text>
   )
@@ -139,6 +151,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   line: { flexDirection: 'row', alignItems: 'baseline', minWidth: 0 },
   where: { ...type.rowSubtitle, flexShrink: 1, minWidth: 0, color: colors.textMuted },
   whereCapped: { maxWidth: '80%' },
+  whereFirm: { flexShrink: 0, maxWidth: '34%' },
   age: {
     ...type.meta,
     marginLeft: 'auto',

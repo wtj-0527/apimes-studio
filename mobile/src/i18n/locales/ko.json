@@ -2789,6 +2789,126 @@
         "sentAt": "보냄 · {{time}}",
         "original": "원본",
         "current": "현재 버전"
+      },
+      "automationRun": {
+        "waitOver": "대기 종료",
+        "scheduled": "예약됨",
+        "runNow": "지금 실행",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "웹훅",
+        "gmail": "Gmail",
+        "calendar": "캘린더",
+        "instructions": "지침",
+        "event": "이벤트",
+        "startError": "오류",
+        "couldNotStart": "시작하지 못함",
+        "queued": "대기 중",
+        "deadlineReached": "기한 도달",
+        "dueRan": "기한 {{due}}, 실행 {{ran}}",
+        "reusedFrom": "재사용한 이벤트: {{what}} · {{time}} 발생",
+        "whatOn": "{{where}}의 {{what}}",
+        "whatIn": "{{where}}의 {{what}}",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "누군가 작성함",
+        "personWrote": "{{name}}이(가) 작성함",
+        "callerSent": "호출한 쪽이 보냄",
+        "external": "외부 콘텐츠 · 지시가 아닌 정보로 봇에 전달됨",
+        "shortened": "봇에 보낸 그대로 4,096자로 줄였습니다.",
+        "memberAccess": "실행 당시 {{name}}이(가) ‘요청할 수 있는 사람’에 포함되어 있었습니다.",
+        "someMemberAccess": "실행 당시 ‘요청할 수 있는 사람’에 포함된 누군가가 보냈습니다.",
+        "otherAccess": "‘요청할 수 있는 사람’에 없거나 접근 권한을 알 수 없습니다.",
+        "ownerAccess": "봇 소유자가 보냈습니다.",
+        "sampleCall": "샘플 호출",
+        "webhookCall": "웹훅 호출",
+        "openOnGitHub": "GitHub에서 열기",
+        "openInSlack": "Slack에서 열기",
+        "openInLinear": "Linear에서 열기",
+        "openLink": "링크 열기",
+        "copyInstructions": "지침 복사",
+        "copyEvent": "이벤트 복사",
+        "openAutomation": "자동화 열기",
+        "sendAgain": "다시 보내기",
+        "sentAgain": "다시 보냄",
+        "showAll": "모두 표시",
+        "showLess": "접기",
+        "waiting": "대기 중",
+        "cancelled": "취소됨",
+        "until": "{{time}}까지",
+        "noDeadline": "기한 없음",
+        "replied": "{{actor}}이(가) 답변함",
+        "happened": "발생함",
+        "noReplyBy": "{{time}}까지 답변 없음",
+        "nothingBy": "{{time}}까지 아무것도 없음",
+        "afterThirtyDays": "30일 후",
+        "thenAt": "{{time}}에 한 번 실행",
+        "thenOnce": "발생하면 한 번 실행",
+        "thenOnceBy": "한 번 실행. 아무것도 오지 않으면 {{time}}에 실행",
+        "finished": "완료",
+        "couldNotFinish": "끝내지 못함",
+        "what": {
+          "github": {
+            "issue_opened": "이슈 열림",
+            "pr_opened": "PR 열림",
+            "pr_pushed": "푸시",
+            "pr_merged": "병합됨",
+            "comment": "댓글",
+            "review_comment": "리뷰 댓글",
+            "review": "리뷰",
+            "mentioned": "멘션",
+            "review_requested": "리뷰 요청됨",
+            "assigned": "할당됨",
+            "ci_failed": "CI 실패",
+            "ci_passed": "CI 통과",
+            "ci_finished": "CI 완료",
+            "pr_conflicted": "충돌",
+            "pr_closed": "닫힘",
+            "pr_ready": "리뷰 준비 완료",
+            "labeled": "라벨 지정됨",
+            "issue_closed": "이슈 닫힘",
+            "deploy_finished": "배포 완료",
+            "security_alert": "보안 경고",
+            "workflow_finished": "워크플로 실행 완료"
+          },
+          "slack": {
+            "mentioned": "멘션",
+            "message": "메시지",
+            "reaction": "리액션"
+          },
+          "lark": {
+            "message": "메시지"
+          },
+          "telegram": {
+            "message": "메시지"
+          },
+          "teams": {
+            "mentioned": "멘션",
+            "message": "메시지"
+          },
+          "linear": {
+            "assigned": "할당됨",
+            "mentioned": "멘션",
+            "issue_created": "이슈 생성됨",
+            "issue_moved": "이슈 이동됨"
+          },
+          "gmail": {
+            "new_email": "새 이메일"
+          },
+          "calendar": {
+            "starting_soon": "회의 곧 시작"
+          },
+          "other": "이벤트"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}}이(가) 다음 메시지와 함께 이 내용을 읽었습니다.",
+        "cleared": "채팅을 지우기 전에 도착했습니다. {{name}}에게는 전달되지 않습니다.",
+        "notRead": "{{name}}이(가) 아직 이 내용을 읽지 않았습니다. 다음 메시지와 함께 전달됩니다."
       }
     },
     "hostOfflineBanner": {
@@ -3591,9 +3711,7 @@
       "addComputer": "컴퓨터 추가"
     },
     "activeAgents": {
-      "heading": "활성",
-      "nothingRunning": "실행 중인 항목 없음",
-      "seeAll": "모든 에이전트 보기"
+      "heading": "진행 중"
     },
     "fleet": {
       "summary": "{{count}}대 중 {{online}}대 온라인",
@@ -3619,11 +3737,14 @@
       "damaged": "일부 이전 초안이 손상되어 읽을 수 없습니다."
     },
     "feedEmpty": {
-      "title": "처리할 항목이 없습니다",
-      "message": "봇과 답변을 기다리는 세션이 여기에 표시됩니다.",
-      "openSessions": "세션 보기",
       "computerAway": "{{name}}에 연결되어 있지 않습니다",
-      "computerAwayMessage": "컴퓨터 탭에서 다시 연결하세요."
+      "computerAwayMessage": "컴퓨터 탭에서 다시 연결하세요.",
+      "noChats": "아직 채팅이 없습니다",
+      "noChatsMessage": "새로 시작하면 여기에 표시됩니다.",
+      "newChat": "새 채팅"
+    },
+    "recentChats": {
+      "heading": "최근 채팅"
     }
   },
   "hooks": {
@@ -8427,13 +8548,6 @@
       "tidyEveryWeekLine": "7일마다 {{time}} 이후",
       "backToChat": "채팅으로 돌아가기"
     },
-    "newHomeChat": {
-      "action": "새 홈 채팅",
-      "hint": "새로 시작",
-      "title": "새 홈 채팅을 시작할까요?",
-      "description": "{{name}}은(는) 소울과 메모리는 유지하지만 이 대화는 유지하지 않습니다.",
-      "sheetLabel": "홈 채팅"
-    },
     "sideChatsWith": "{{name}}과(와) 사이드 채팅",
     "newAgentChat": "새 {{agent}} 채팅",
     "upNext": {
@@ -9690,7 +9804,11 @@
       "startAgent": "{{agent}} 시작"
     },
     "accessRequest": {
-      "review": "리뷰"
+      "review": "리뷰",
+      "notOwner": "이 요청은 다른 Orca 계정에 대한 것입니다. 검토하려면 봇 소유자 계정으로 로그인하세요.",
+      "expired": "이 요청은 이미 열렸거나 만료되었습니다. 대기 중인 항목을 보려면 봇 설정을 여세요.",
+      "failed": "이 요청을 열지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+      "unsupportedFromPhone": "이 요청은 컴퓨터의 Orca에서 검토하세요."
     },
     "picture": {
       "invalid": "그 사진을 사용할 수 없습니다. PNG 또는 JPG 이미지를 선택하세요.",
@@ -10584,6 +10702,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "작업 중"
+    },
+    "windowMarker": {
+      "inOtherWindows": "다른 창들에 있음"
     }
   },
   "chats": {

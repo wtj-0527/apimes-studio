@@ -11,7 +11,6 @@ import { HomeComputersNoticeRow, useHomeComputersNotice } from './MobileHomeComp
 import { MobileHomeHostList } from './MobileHomeHostList'
 import { MobileHomeTabEmpty } from './tabs/MobileHomeTabEmpty'
 import type { MobileHomeData } from './use-mobile-home-data'
-import { useNoComputerConnected } from './use-no-computer-connected'
 
 export type MobileHomeFeedStatusHandlers = {
   onOpenHost: (host: HostCatalogEntry) => void
@@ -20,29 +19,33 @@ export type MobileHomeFeedStatusHandlers = {
   onReconnectAll: () => void
   onPairAgain: () => void
   onOpenComputers: () => void
-  onOpenSessions: () => void
 }
 
 /** The end of Home: the computers while none is connected, else what to do when nothing is listed above. */
 export function MobileHomeFeedStatus(
   props: MobileHomeFeedStatusHandlers & {
     data: MobileHomeData
-    /** Bots or replies are listed above. */
+    /** No computer is connected, so they stand in for the chats. */
+    showsComputers: boolean
+    /** Chats, or their placeholders, are listed above. */
     hasRows: boolean
     hasReplies: boolean
+    /** A computer that may answer hasn't yet. */
+    awaiting: boolean
+    /** Absent while no computer is connected to start one on. */
+    onNewWorkspace?: () => void
   }
 ) {
   const { data } = props
   const t = useMobileTranslation()
   const chrome = useHomeComputerChrome()
   const isConnected = data.connectedHosts.length > 0
-  const showsComputers = useNoComputerConnected(isConnected, data.hostsConnecting)
   const notice = useHomeComputersNotice({
     hosts: data.sortedHostCatalog,
     hostStates: data.hostStates,
     now: data.agentList.now
   })
-  if (showsComputers) {
+  if (props.showsComputers) {
     return (
       <MobileHomeHostList
         autoConnectHostIds={data.autoConnectHostIds}
@@ -81,20 +84,20 @@ export function MobileHomeFeedStatus(
         />
       ) : scoped && data.hostStates[scoped.id] !== 'connected' ? (
         <ScopedComputerAway host={scoped} onOpenComputers={props.onOpenComputers} />
-      ) : !data.bots.firstListed ? (
+      ) : props.awaiting || !data.bots.firstListed ? (
         <MobileStateView loading title={t('common.loading', 'Loading…')} />
       ) : (
         <MobileHomeTabEmpty
           icon={MessagesSquare}
-          title={t('home.feedEmpty.title', 'Nothing needs you')}
-          message={t(
-            'home.feedEmpty.message',
-            'Your bots and sessions waiting for a reply show here.'
-          )}
-          action={{
-            label: t('home.feedEmpty.openSessions', 'View sessions'),
-            onPress: props.onOpenSessions
-          }}
+          centred
+          title={t('home.feedEmpty.noChats', 'No chats yet')}
+          message={t('home.feedEmpty.noChatsMessage', 'Start one and it shows up here.')}
+          action={
+            props.onNewWorkspace && {
+              label: t('home.feedEmpty.newChat', 'New chat'),
+              onPress: props.onNewWorkspace
+            }
+          }
         />
       )}
     </>

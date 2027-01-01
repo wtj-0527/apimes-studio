@@ -2794,6 +2794,126 @@
         "sentAt": "送信 · {{time}}",
         "original": "元のバージョン",
         "current": "現在のバージョン"
+      },
+      "automationRun": {
+        "waitOver": "待機終了",
+        "scheduled": "スケジュール実行",
+        "runNow": "今すぐ実行",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "Webhook",
+        "gmail": "Gmail",
+        "calendar": "カレンダー",
+        "instructions": "指示",
+        "event": "イベント",
+        "startError": "エラー",
+        "couldNotStart": "開始に失敗",
+        "queued": "キュー待ち",
+        "deadlineReached": "期限に到達",
+        "dueRan": "予定 {{due}}、実行 {{ran}}",
+        "reusedFrom": "再利用したイベント: {{what}} · {{time}} に発生",
+        "whatOn": "{{where}} · {{what}}",
+        "whatIn": "{{where}} の {{what}}",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "誰かが書いた内容",
+        "personWrote": "{{name}} が書いた内容",
+        "callerSent": "呼び出し元が送信した内容",
+        "external": "外部コンテンツ · 指示ではなく情報として bot に送信されました",
+        "shortened": "bot に送信されたときと同じく、4,096 文字に短縮されています。",
+        "memberAccess": "この実行時、{{name}} は「質問できる人」に含まれていました。",
+        "someMemberAccess": "実行時に「質問できる人」に含まれていた人が送信しました。",
+        "otherAccess": "「質問できる人」に含まれていないか、アクセス権が不明です。",
+        "ownerAccess": "bot の所有者からの送信です。",
+        "sampleCall": "サンプル呼び出し",
+        "webhookCall": "Webhook 呼び出し",
+        "openOnGitHub": "GitHub で開く",
+        "openInSlack": "Slack で開く",
+        "openInLinear": "Linear で開く",
+        "openLink": "リンクを開く",
+        "copyInstructions": "指示をコピー",
+        "copyEvent": "イベントをコピー",
+        "openAutomation": "オートメーションを開く",
+        "sendAgain": "再送信",
+        "sentAgain": "再送信しました",
+        "showAll": "すべて表示",
+        "showLess": "表示を減らす",
+        "waiting": "待機中",
+        "cancelled": "キャンセル済み",
+        "until": "{{time}} まで",
+        "noDeadline": "期限なし",
+        "replied": "{{actor}} が返信しました",
+        "happened": "発生済み",
+        "noReplyBy": "{{time}} までに返信なし",
+        "nothingBy": "{{time}} までに発生なし",
+        "afterThirtyDays": "30 日後",
+        "thenAt": "{{time}} に 1 回実行します",
+        "thenOnce": "発生したときに 1 回実行します",
+        "thenOnceBy": "1 回実行します。何も届かなければ {{time}} に実行します",
+        "finished": "完了",
+        "couldNotFinish": "完了に失敗",
+        "what": {
+          "github": {
+            "issue_opened": "Issue 作成",
+            "pr_opened": "PR 作成",
+            "pr_pushed": "プッシュ",
+            "pr_merged": "マージ済み",
+            "comment": "コメント",
+            "review_comment": "レビューコメント",
+            "review": "レビュー",
+            "mentioned": "メンション",
+            "review_requested": "レビュー依頼済み",
+            "assigned": "割り当て",
+            "ci_failed": "CI 失敗",
+            "ci_passed": "CI 成功",
+            "ci_finished": "CI 完了",
+            "pr_conflicted": "競合",
+            "pr_closed": "クローズ",
+            "pr_ready": "レビュー準備完了",
+            "labeled": "ラベル付け",
+            "issue_closed": "Issue クローズ",
+            "deploy_finished": "デプロイ完了",
+            "security_alert": "セキュリティアラート",
+            "workflow_finished": "ワークフローの実行完了"
+          },
+          "slack": {
+            "mentioned": "メンション",
+            "message": "メッセージ",
+            "reaction": "絵文字の反応"
+          },
+          "lark": {
+            "message": "メッセージ"
+          },
+          "telegram": {
+            "message": "メッセージ"
+          },
+          "teams": {
+            "mentioned": "メンション",
+            "message": "メッセージ"
+          },
+          "linear": {
+            "assigned": "割り当て",
+            "mentioned": "メンション",
+            "issue_created": "Issue 作成",
+            "issue_moved": "Issue 移動"
+          },
+          "gmail": {
+            "new_email": "新着メール"
+          },
+          "calendar": {
+            "starting_soon": "まもなく会議開始"
+          },
+          "other": "イベント"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}} は次のメッセージと一緒にこれを読みました。",
+        "cleared": "チャットがクリアされる前に届きました。{{name}} には送られません。",
+        "notRead": "{{name}} はまだこれを読んでいません。次のメッセージと一緒に送られます。"
       }
     },
     "hostOfflineBanner": {
@@ -3591,9 +3711,7 @@
       "addComputer": "コンピュータを追加"
     },
     "activeAgents": {
-      "heading": "アクティブ",
-      "nothingRunning": "実行中のものはありません",
-      "seeAll": "すべての Agent を表示"
+      "heading": "進行中"
     },
     "fleet": {
       "summary": "{{count}} 台中 {{online}} 台がオンライン",
@@ -3619,11 +3737,14 @@
       "damaged": "古い下書きの一部が壊れていて、読み込めません。"
     },
     "feedEmpty": {
-      "title": "対応が必要なものはありません",
-      "message": "ボットと、返信待ちのセッションがここに表示されます。",
-      "openSessions": "セッションを見る",
       "computerAway": "{{name}} は接続されていません",
-      "computerAwayMessage": "「コンピュータ」で再接続してください。"
+      "computerAwayMessage": "「コンピュータ」で再接続してください。",
+      "noChats": "チャットはまだありません",
+      "noChatsMessage": "新しく始めると、ここに表示されます。",
+      "newChat": "新規チャット"
+    },
+    "recentChats": {
+      "heading": "最近のチャット"
     }
   },
   "hooks": {
@@ -7910,13 +8031,6 @@
       "tidyEveryWeekLine": "7 日ごと {{time}} 以降",
       "backToChat": "チャットに戻る"
     },
-    "newHomeChat": {
-      "action": "新規ホームチャット",
-      "hint": "新しく始まります",
-      "title": "新規ホームチャットを開始しますか？",
-      "description": "{{name}} はソウルとメモリーを保持しますが、この会話は保持しません。",
-      "sheetLabel": "ホームチャット"
-    },
     "sideChatsWith": "{{name}} とのサイドチャット",
     "newAgentChat": "新規 {{agent}} チャット",
     "upNext": {
@@ -9133,7 +9247,11 @@
       "toolsMany": "MCP サーバー {{count}} 件: {{names}}"
     },
     "accessRequest": {
-      "review": "レビュー"
+      "review": "レビュー",
+      "notOwner": "このリクエストは別の Orca アカウント宛てです。ボットのオーナーとしてサインインして確認してください。",
+      "expired": "このリクエストはすでに開かれたか、有効期限が切れています。ボットの設定を開いて、保留中の内容を確認してください。",
+      "failed": "このリクエストを開けませんでした。接続を確認してから、もう一度お試しください。",
+      "unsupportedFromPhone": "このリクエストは、コンピュータの Orca で確認してください。"
     },
     "picture": {
       "invalid": "その画像は使用できませんでした。PNG または JPG の画像を選んでください。",
@@ -10584,6 +10702,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "作業中"
+    },
+    "windowMarker": {
+      "inOtherWindows": "他のウィンドウで開いています"
     }
   },
   "chats": {

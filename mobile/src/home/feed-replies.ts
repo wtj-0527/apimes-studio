@@ -31,6 +31,8 @@ export function feedReplies(
   const computers = new Map(routes.map((r) => [r.key, r.installationId ?? r.key]))
   const identity = (route: string, id: string) =>
     JSON.stringify([computers.get(route) ?? route, id])
+  const botOf = ({ hostId, entry }: AgentListRow) =>
+    entry.bot && byRoute.get(identity(hostBotsKey(hostId, entry.executionHost?.id), entry.bot.id))
   const replies = new Map<string, FeedReply>()
   const byRoute = new Map<string, HomeBotRow>()
   for (const bot of bots) {
@@ -48,8 +50,8 @@ export function feedReplies(
     if (agent.stale || agent.offline) {
       continue
     }
-    const { bot, executionHost } = agent.entry
-    const owner = bot && byRoute.get(identity(hostBotsKey(agent.hostId, executionHost?.id), bot.id))
+    const { executionHost } = agent.entry
+    const owner = botOf(agent)
     if (owner) {
       const previous = replies.get(owner.key)
       if (!previous?.bot || !previous.chat || previous.chat.timeAt < agent.timeAt) {
@@ -60,7 +62,12 @@ export function feedReplies(
       replies.set(key, { key, agent })
     }
   }
-  return { rows: [...replies.values()], askingKeys: new Set(replies.keys()) }
+  return {
+    rows: [...replies.values()],
+    askingKeys: new Set(replies.keys()),
+    /** The listed bot whose chat this is. */
+    botKeyOf: (agent: AgentListRow) => botOf(agent)?.key
+  }
 }
 
 export function botFaceState(row: HomeBotRow, askingKeys: ReadonlySet<string>): BotFaceState {
