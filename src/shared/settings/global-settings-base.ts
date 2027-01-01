@@ -203,4 +203,5 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     computerAwakeMode?: ComputerAwakeMode
     /** While Keep computer awake holds, hold the display too. Off by default; Modern Standby PCs hold it regardless. */
     keepScreenOn?: boolean
+    keepWifiActive?: boolean
   }

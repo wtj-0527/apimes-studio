@@ -3216,6 +3216,11 @@
     "keepAwake": {
       "teamDisabled": "“Bilgisayarı uyanık tut” ekibiniz tarafından kapatıldı."
     },
+    "keepWifiActive": {
+      "title": "Wi-Fi’ı etkin tut",
+      "description": "Telefon bağlantılarındaki gecikmeyi azaltır. Kablolu ağlarda etkisi yoktur.",
+      "battery": "Pille çalışırken duraklatıldı"
+    },
     "keepScreenOn": {
       "title": "Ekranı açık tut",
       "description": "Orca bu bilgisayarı uyanık tutarken ekran açık kalır. Bu ayar kapalıyken ekran kapanabilir ve kilitlenebilir.",

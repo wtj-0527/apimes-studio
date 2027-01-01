@@ -88,6 +88,7 @@ export function initializeMainProcessObservers(store: Store): void {
   warmDesktopIdleMonitor(powerMonitor)
   state.agentAwakeService = new AgentAwakeService()
   state.agentAwakeService.setBlockedByTeam(isKeepAwakeBlockedByTeam())
+  state.agentAwakeService.setKeepWifiActive(store.getSettings().keepWifiActive === true)
   state.agentAwakeService.setKeepScreenOn(store.getSettings().keepScreenOn === true)
   state.agentAwakeService.setMode(
     normalizeComputerAwakeMode(

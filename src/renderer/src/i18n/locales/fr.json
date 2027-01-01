@@ -2527,6 +2527,11 @@
     "keepAwake": {
       "teamDisabled": "« Empêcher la mise en veille de l'ordinateur » est désactivé par votre équipe."
     },
+    "keepWifiActive": {
+      "title": "Garder le Wi-Fi actif",
+      "description": "Réduit la latence des connexions du téléphone. Sans effet sur un réseau filaire.",
+      "battery": "En pause sur batterie"
+    },
     "keepScreenOn": {
       "title": "Garder l’écran allumé",
       "description": "L’écran reste allumé pendant qu’Orca empêche la mise en veille de cet ordinateur. Si cette option est désactivée, l’écran peut s’éteindre et se verrouiller.",

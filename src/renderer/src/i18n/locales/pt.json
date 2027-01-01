@@ -4303,6 +4303,11 @@
     "keepAwake": {
       "teamDisabled": "“Manter o computador ativo” foi desativado pela sua equipe."
     },
+    "keepWifiActive": {
+      "title": "Manter o Wi-Fi ativo",
+      "description": "Reduz a latência das conexões do celular. Sem efeito em redes com fio.",
+      "battery": "Em pausa ao usar a bateria"
+    },
     "keepScreenOn": {
       "title": "Manter a tela ligada",
       "description": "A tela fica ligada enquanto o Orca mantém este computador ativo. Com esta opção desativada, a tela pode desligar e bloquear.",

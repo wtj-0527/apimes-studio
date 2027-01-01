@@ -176,6 +176,7 @@ export function registerBackendNativeIpc(options: RegisterBackendNativeIpcOption
   const agentAwakeService = new AgentAwakeService()
   state.agentAwakeService = agentAwakeService
   agentAwakeService.setBlockedByTeam(isKeepAwakeBlockedByTeam())
+  agentAwakeService.setKeepWifiActive(initialSettings.keepWifiActive === true)
   agentAwakeService.setKeepScreenOn(initialSettings.keepScreenOn === true)
   agentAwakeService.setMode(computerAwakeModeOf())
   agentAwakeService.setStatuses([])
@@ -229,6 +230,9 @@ export function registerBackendNativeIpc(options: RegisterBackendNativeIpcOption
     }
     const modeChanged =
       'computerAwakeMode' in updates || 'keepComputerAwakeWhileAgentsRun' in updates
+    if ('keepWifiActive' in updates) {
+      agentAwakeService.setKeepWifiActive(settings.keepWifiActive === true)
+    }
     if ('keepScreenOn' in updates || modeChanged) {
       agentAwakeService.applySettings({
         ...('keepScreenOn' in updates ? { keepScreenOn: settings.keepScreenOn === true } : {}),

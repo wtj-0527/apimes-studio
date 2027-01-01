@@ -58,6 +58,9 @@ export function registerSettingsHandlers(
     }
     const modeChanged =
       'computerAwakeMode' in updates || 'keepComputerAwakeWhileAgentsRun' in updates
+    if ('keepWifiActive' in updates) {
+      agentAwakeService?.setKeepWifiActive(settings.keepWifiActive === true)
+    }
     if ('keepScreenOn' in updates || modeChanged) {
       agentAwakeService?.applySettings({
         ...('keepScreenOn' in updates ? { keepScreenOn: updates.keepScreenOn === true } : {}),

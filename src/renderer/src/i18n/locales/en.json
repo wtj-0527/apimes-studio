@@ -3206,6 +3206,11 @@
     "keepAwake": {
       "teamDisabled": "Keep computer awake is turned off by your team."
     },
+    "keepWifiActive": {
+      "title": "Keep Wi-Fi active",
+      "description": "Lowers delay for phone connections. Does nothing on a wired network.",
+      "battery": "Paused on battery"
+    },
     "keepScreenOn": {
       "title": "Keep the screen on",
       "description": "The screen stays on while Orca keeps this computer awake. When this is off, the screen can turn off and lock.",

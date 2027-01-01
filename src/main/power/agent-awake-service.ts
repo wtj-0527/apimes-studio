@@ -1,3 +1,4 @@
+import { MacWifiActive } from './mac-wifi-active'
 import { powerMonitor } from 'electron'
 import {
   normalizeComputerAwakeMode,
@@ -47,6 +48,8 @@ type AgentAwakeServiceOptions = {
 }
 
 export class AgentAwakeService {
+  private wifi?: MacWifiActive
+  private keepWifiActive = false
   private mode: ComputerAwakeMode = 'off'
   private blockedByTeam = false
   private keepScreenOn = false
@@ -112,6 +115,20 @@ export class AgentAwakeService {
     }
   }
 
+  setKeepWifiActive(enabled: boolean): void {
+    if (this.platform !== 'darwin') {
+      return
+    }
+    if (!this.wifi) {
+      this.wifi = new MacWifiActive(powerMonitor, () =>
+        this.publishStatus(this.lastPublishedStatus?.active ?? false)
+      )
+      void this.wifi.detect()
+    }
+    this.keepWifiActive = enabled
+    this.wifi.setEnabled(enabled && !this.blockedByTeam)
+  }
+
   setEnabled(enabled: boolean): void {
     this.setMode(enabled ? 'auto' : 'off')
   }
@@ -157,6 +174,7 @@ export class AgentAwakeService {
       return
     }
     this.blockedByTeam = blocked
+    this.wifi?.setEnabled(this.keepWifiActive && !blocked)
     this.refresh('team-policy-change')
   }
 
@@ -212,7 +230,11 @@ export class AgentAwakeService {
 
   getStatus(): ComputerAwakeStatus {
     // Why: active means a sleep blocker is held, which only the last decision knows.
-    return { mode: this.effectiveMode(), active: this.lastPublishedStatus?.active ?? false }
+    return {
+      wifi: this.blockedByTeam ? undefined : this.wifi?.status,
+      mode: this.effectiveMode(),
+      active: this.lastPublishedStatus?.active ?? false
+    }
   }
 
   /** Local agents this runtime has seen working recently, independent of the awake setting.
@@ -240,6 +262,7 @@ export class AgentAwakeService {
   }
 
   dispose(): void {
+    this.wifi?.dispose()
     this.statusLease.dispose()
     this.wslHostStatusLease.dispose()
     this.unsubscribeResume?.()
@@ -289,10 +312,11 @@ export class AgentAwakeService {
   }
 
   private publishStatus(active: boolean): void {
-    const status = { mode: this.effectiveMode(), active }
+    const status = { ...this.getStatus(), active }
     if (
       this.lastPublishedStatus?.mode === status.mode &&
-      this.lastPublishedStatus.active === status.active
+      this.lastPublishedStatus.active === status.active &&
+      this.lastPublishedStatus.wifi === status.wifi
     ) {
       return
     }
