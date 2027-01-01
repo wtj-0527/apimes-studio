@@ -3693,7 +3693,11 @@
       "updatedAgo": "Обновлено {{time}} назад",
       "updatedJustNow": "Обновлено только что",
       "addAccountsOnComputer": "Добавьте учётные записи в разделе «Настройки → Учётные записи» в приложении на компьютере.",
-      "openComputerAccountsHint": "Открывает учётные записи этого компьютера"
+      "openComputerAccountsHint": "Открывает учётные записи этого компьютера",
+      "morePlans_one": "Ещё {{count}} план",
+      "morePlans_other": "Ещё {{count}} плана",
+      "morePlans_few": "Ещё {{count}} плана",
+      "morePlans_many": "Ещё {{count}} планов"
     },
     "sections": {
       "tasks": "Задачи"

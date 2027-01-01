@@ -3529,7 +3529,9 @@
       "updatedAgo": "{{time}}前更新",
       "updatedJustNow": "刚刚更新",
       "addAccountsOnComputer": "请在电脑上 APIMes 的“设置 → 账户”中添加账户",
-      "openComputerAccountsHint": "打开此电脑的账户"
+      "openComputerAccountsHint": "打开此电脑的账户",
+      "morePlans_one": "还有 {{count}} 个套餐",
+      "morePlans_other": "还有 {{count}} 个套餐"
     },
     "bots": {
       "noBotsTitle": "还没有 bots",

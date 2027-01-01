@@ -1,4 +1,6 @@
 import { botGroupRoom } from '../../../src/shared/bots/groups/bot-group'
+import { botGroupRoomPaneKey } from '../../../src/shared/bots/chats/bot-notification-pane-keys'
+import { useChatFileSource } from '../files/attachments/chat-file-source'
 import type { BotGroupRoomPlace } from './bot-group-room-host'
 import { hostBotsKey } from './core/host-bots-read'
 import { botFailureMessage } from './core/bot-failure-message'
@@ -139,6 +141,14 @@ export function MobileBotGroupRoom({
   const botFolderById = useMemo(
     () => new Map(bots.map((bot) => [bot.id, bot.folderWorkspaceId] as const)),
     [bots]
+  )
+  useChatFileSource(
+    {
+      paneKey: botGroupRoomPaneKey(groupId),
+      threadId: threads.threadId ?? undefined,
+      executionHost
+    },
+    null
   )
   const openFile = useMobileBotGroupFileOpener({
     bots,

@@ -1,6 +1,8 @@
+import type { ReactNode } from 'react'
 import { Animated as ScrollAnimated, Pressable, View } from 'react-native'
 import { canRemove } from '../../account/computers/account-computers'
 import { ComputerToConnectRow } from '../../account/screens/AccountComputers'
+import { TransientToast } from '../../components/feedback/TransientToast'
 import { Plus } from '../../components/icons/app-icons'
 import { ListRow } from '../../components/list/ListRow'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
@@ -15,14 +17,19 @@ import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostRow } from '../MobileHomeHostList'
 import { useHomeComputerChrome } from '../scope/HomeComputerChrome'
 import type { MobileHomeData } from '../use-mobile-home-data'
-import { ComputerUsageSummary } from './MobileHomeComputerUsage'
+import {
+  ComputerUsageRefreshButton,
+  ComputerUsageSummary,
+  HostUsage,
+  useComputerUsage
+} from './MobileHomeComputerUsage'
 import {
   MobileHomeTabHeader,
   MobileHomeTabTitle,
   useMobileHomeTabTitle
 } from './MobileHomeTabHeader'
 
-/** Computers: every paired computer, or the one Home is scoped to, each with its state, usage in short and actions. */
+/** Computers: every paired computer with its state, usage in short and actions; one alone shows its usage in full. */
 export function MobileHomeComputersTab(props: {
   data: MobileHomeData
   active: boolean
@@ -31,12 +38,39 @@ export function MobileHomeComputersTab(props: {
   onOpenHostActions: (host: HostCatalogEntry) => void
   onPairDesktop: () => void
   onPastePairingCode: (code: string) => void
+  onOpenAccounts: (hostId: string) => void
 }) {
   const { data } = props
+  const scope = useHomeComputerChrome()?.scope
+  // One computer draws no strip to widen the scope again with.
+  const scopedId = data.hostCatalog.length > 1 ? (scope?.hostId ?? null) : null
+  const entries = scopedId
+    ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
+    : data.sortedHostCatalog
+  const single =
+    entries.length === 1
+      ? (data.sortedHosts.find((host) => host.id === entries[0]?.id) ?? null)
+      : null
+  const connected = single !== null && data.hostStates[single.id] === 'connected'
+  const snapshot = single ? (data.accountsByHost[single.id] ?? null) : null
+  const usage = useComputerUsage({ host: single, connected, snapshot })
   const styles = useThemedStyles(stylesSheet)
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const tabTitle = useMobileHomeTabTitle()
-  const header = <MobileHomeTabHeader tabTitle={tabTitle} />
+  const header = (
+    <MobileHomeTabHeader
+      tabTitle={tabTitle}
+      trailing={
+        single ? (
+          <ComputerUsageRefreshButton
+            refreshing={usage.refreshing}
+            disabled={!usage.canRefresh}
+            onRefresh={() => void usage.refresh()}
+          />
+        ) : undefined
+      }
+    />
+  )
   if (data.hostCatalogLoaded && data.hostCatalog.length === 0) {
     return (
       <>
@@ -63,17 +97,41 @@ export function MobileHomeComputersTab(props: {
       >
         <MobileHomeTabTitle />
         <View style={styles.content}>
-          <ComputerCards {...props} />
+          <ComputerCards
+            {...props}
+            entries={entries}
+            scoped={scopedId !== null}
+            onPick={(hostId) => scope?.pick(hostId)}
+          >
+            {single ? (
+              <HostUsage
+                active={props.active}
+                host={single}
+                connected={connected}
+                snapshot={snapshot}
+                apimesCards={usage.apimesCards}
+                first={false}
+                onOpenAccounts={props.onOpenAccounts}
+                unifiedSeat={usage.unifiedSeat}
+              />
+            ) : null}
+          </ComputerCards>
         </View>
       </ScrollAnimated.ScrollView>
+      <TransientToast message={usage.toast} bottomInset={props.bottomInset} />
     </View>
   )
 }
 
-/** A computer's card: a tap opens it, ⋯ holds its actions, and its usage in short sits below. */
+/** A computer's card: a tap opens it, ⋯ holds its actions, and its usage in short sits below.
+ *  `children` is the only computer's usage in full, in place of that. */
 function ComputerCards(props: {
   data: MobileHomeData
+  entries: readonly HostCatalogEntry[]
+  scoped: boolean
   active: boolean
+  children: ReactNode
+  onPick: (hostId: string) => void
   onOpenHost: (host: HostCatalogEntry) => void
   onOpenHostActions: (host: HostCatalogEntry) => void
   onPairDesktop: () => void
@@ -89,15 +147,10 @@ function ComputerCards(props: {
     hostStates: data.hostStates,
     now: data.agentList.now
   })
-  // One computer draws no strip to widen the scope again with.
-  const scopedId = data.hostCatalog.length > 1 ? (chrome?.scope.hostId ?? null) : null
-  const entries = scopedId
-    ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
-    : data.sortedHostCatalog
   return (
     <>
       <HomeComputersNoticeLine notice={notice} />
-      {entries.map((entry, index) => {
+      {props.entries.map((entry, index) => {
         const profile = data.sortedHosts.find((host) => host.id === entry.id) ?? null
         return (
           <View key={entry.id} style={[list.group, index === 0 ? null : styles.cardGap]}>
@@ -114,7 +167,7 @@ function ComputerCards(props: {
               onOpenActions={props.onOpenHostActions}
               showsActions={profile !== null || canRemove(entry)}
             />
-            {profile ? (
+            {profile && !props.children ? (
               <Pressable
                 // The row above is its button; this only lets the rest of the card take the tap.
                 accessible={false}
@@ -126,13 +179,15 @@ function ComputerCards(props: {
                   connected={data.hostStates[entry.id] === 'connected'}
                   snapshot={data.accountsByHost[entry.id] ?? null}
                   active={props.active}
+                  onShowAll={() => props.onPick(entry.id)}
                 />
               </Pressable>
             ) : null}
           </View>
         )
       })}
-      {scopedId
+      {props.children}
+      {props.scoped
         ? null
         : chrome?.toConnect.map((computer) => (
             <View key={computer.computerId} style={[list.group, styles.cardGap]}>

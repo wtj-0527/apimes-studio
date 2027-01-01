@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications'
 import { useNavigationContainerRef, useRouter } from 'expo-router'
 import { loadStoredHostProfiles, withoutOtherSignIns } from '../../host-catalog/host-metadata-store'
 import { useOpenHostStackRoute } from '../use-open-host-stack-route'
+import { androidJobs } from '../../platform/downloads/android-jobs'
 import {
   isAtHome,
   launchPlaceToRestore,
@@ -39,8 +40,9 @@ function namesScreen(url: string | null): boolean {
 function openedByNotification(): boolean {
   try {
     return (
+      !!androidJobs?.opened(false) ||
       Notifications.getLastNotificationResponse()?.actionIdentifier ===
-      Notifications.DEFAULT_ACTION_IDENTIFIER
+        Notifications.DEFAULT_ACTION_IDENTIFIER
     )
   } catch {
     return false

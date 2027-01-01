@@ -1065,7 +1065,9 @@
       "emptyTitle": "No usage yet",
       "addAccountsOnComputer": "Add accounts in APIMes on your computer, in Settings → Accounts.",
       "openComputerAccountsHint": "Opens this computer’s accounts",
-      "pairComputer": "Add a computer to see agent account usage."
+      "pairComputer": "Add a computer to see agent account usage.",
+      "morePlans_one": "{{count}} more plan",
+      "morePlans_other": "{{count}} more plans"
     },
     "bots": {
       "noBotsTitle": "No bots yet",

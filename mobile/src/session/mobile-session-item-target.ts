@@ -3,7 +3,9 @@ import { CONNECTOR_PROMPT_LIMITS } from '../../../src/shared/connector-prompt-co
 
 const Target = z.object({
   sessionId: z.string().min(1).max(CONNECTOR_PROMPT_LIMITS.maxOpaqueIdLength),
-  itemId: z.string().min(1).max(CONNECTOR_PROMPT_LIMITS.maxOpaqueIdLength)
+  itemId: z.string().min(1).max(CONNECTOR_PROMPT_LIMITS.maxOpaqueIdLength),
+  /** Says nothing when the message can't be found. */
+  quiet: z.literal(true).optional()
 })
 
 export type MobileSessionItemTarget = z.output<typeof Target>
@@ -30,6 +32,11 @@ export function parseMobileSessionItemTarget(
   } catch {
     return null
   }
+}
+
+/** The message a downloaded file is in, for its notification's tap. */
+export function mobileSessionFileTarget(sessionId: string, itemId: string): string {
+  return JSON.stringify({ sessionId, itemId, quiet: true } satisfies MobileSessionItemTarget)
 }
 
 // The route's one-shot request param also carries an access request to review, from its push.

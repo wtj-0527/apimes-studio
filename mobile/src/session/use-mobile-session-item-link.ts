@@ -47,7 +47,7 @@ export function useMobileSessionItemLink(
             }
           : previous
       )
-      if (outcome === 'missing') {
+      if (outcome === 'missing' && !target.quiet) {
         showToast(t('session.nativeChatView.linkedMessageMissing', 'Couldn’t find that message.'))
       }
     },

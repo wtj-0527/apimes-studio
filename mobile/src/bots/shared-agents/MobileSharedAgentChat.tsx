@@ -6,6 +6,8 @@ import { View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isSharedBotNewChatId } from '../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
+import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
+import { toRuntimeExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import { TransientToast, useTransientToast } from '../../components/feedback/TransientToast'
 import { ViewerFavoritesClient } from '../../components/ModelFavorites'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -156,6 +158,10 @@ export function MobileSharedAgentChat() {
                 <MobileNativeChatOverlay
                   controller={chat.controller}
                   imageSource={{ client: page.client, worktreeId: chat.worktreeId }}
+                  filePlace={{
+                    paneKey: chatPaneKey(sessionId),
+                    executionHost: toRuntimeExecutionHostId(environmentId)
+                  }}
                   worktreePath={null}
                   connState={SHARED_AGENT_CHAT_CONNECTION}
                   images={chat.images}

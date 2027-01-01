@@ -221,12 +221,14 @@ function UsageEmpty(props: { message: string }) {
   )
 }
 
-/** A computer card's usage: its first plan's two nearest windows, or why there is none to show. */
+/** A computer card's usage: its first plan's two nearest windows, and how many more plans it has. */
 export function ComputerUsageSummary(props: {
   host: HostProfile
   connected: boolean
   snapshot: AccountsSnapshot | null
   active: boolean
+  /** Shows this computer's usage in full. */
+  onShowAll: () => void
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(mobileHomeUsageStylesSheet)
@@ -237,18 +239,35 @@ export function ComputerUsageSummary(props: {
   if (!props.connected) {
     return null
   }
-  const cards = apimes.usage ? apimesUsageCards(apimes.usage, apimes.readAt) : []
-  const card =
-    cards[0] ?? (props.snapshot ? selectHomeUsageSections(props.snapshot)[0]?.cards[0] : undefined)
+  const [card, ...others] = [
+    ...(apimes.usage ? apimesUsageCards(apimes.usage, apimes.readAt) : []),
+    ...(props.snapshot ? selectHomeUsageSections(props.snapshot) : []).flatMap(({ cards }) => cards)
+  ]
   if (!card) {
     return null
   }
+  const more = others.filter(({ metered }) => metered).length
   const windows = resolveUsageWindowRows(card.limits, t).slice(0, 2)
   return (
     <View style={styles.summary}>
-      <Text style={styles.summaryTitle} numberOfLines={1}>
-        {card.title ?? getProviderDisplayName(card.provider)}
-      </Text>
+      <View style={styles.summaryHead}>
+        <Text style={styles.summaryTitle} numberOfLines={1}>
+          {card.title ?? getProviderDisplayName(card.provider)}
+        </Text>
+        {more > 0 ? (
+          <Text
+            style={styles.summaryMore}
+            numberOfLines={1}
+            accessibilityRole="button"
+            onPress={props.onShowAll}
+          >
+            {t('home.usage.morePlans', '{{count}} more plans', {
+              count: more,
+              defaultValue_one: '{{count}} more plan'
+            })}
+          </Text>
+        ) : null}
+      </View>
       {windows.map((row) => (
         <MobileHomeUsageMeter
           key={row.key}

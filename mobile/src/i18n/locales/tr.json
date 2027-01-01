@@ -3534,7 +3534,9 @@
       "updatedJustNow": "Az önce güncellendi",
       "pairComputer": "Ajan hesabı kullanımını görmek için bir bilgisayar ekleyin.",
       "addAccountsOnComputer": "Bilgisayarınızdaki Orca’da Ayarlar → AI Sağlayıcı Hesapları bölümünden hesap ekleyin.",
-      "openComputerAccountsHint": "Bu bilgisayarın hesaplarını açar"
+      "openComputerAccountsHint": "Bu bilgisayarın hesaplarını açar",
+      "morePlans_one": "{{count}} plan daha",
+      "morePlans_other": "{{count}} plan daha"
     },
     "sections": {
       "tasks": "Görevler"
