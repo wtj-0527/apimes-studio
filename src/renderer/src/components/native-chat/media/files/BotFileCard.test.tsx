@@ -267,13 +267,13 @@ describe('a file an enabled plugin opens', () => {
     const pageIn = (upload: string): string =>
       `/data/agent-session-attachments/${upload}-1a2b-4c3d-8e9f-0a1b2c3d4e5f/手机稿 final 2.html`
     const drawn = async (): Promise<Document> => {
-      const frame = await screen.findByTitle('HTML preview')
-      const srcDoc = frame.getAttribute('srcdoc') ?? ''
-      expect(frame.getAttribute('sandbox')).toBe('')
-      // Before anything of the page's own, which could not loosen it then.
-      expect(srcDoc.indexOf("content=\"default-src 'none';")).toBeLessThan(srcDoc.indexOf('<html'))
-      expect(srcDoc).toContain("content=\"default-src 'none';")
-      return new DOMParser().parseFromString(srcDoc, 'text/html')
+      const host = await screen.findByTitle('HTML preview')
+      expect(host.getAttribute('sandbox')).toBe('allow-scripts')
+      const parse = (html: string | null | undefined): Document =>
+        new DOMParser().parseFromString(html ?? '', 'text/html')
+      const page = parse(host.getAttribute('srcdoc')).querySelector('iframe')
+      expect(page?.getAttribute('sandbox')).toBe('allow-scripts')
+      return parse(page?.getAttribute('srcdoc'))
     }
 
     beforeEach(() => {
@@ -301,13 +301,11 @@ describe('a file an enabled plugin opens', () => {
       expect(startDownloadedFile).not.toHaveBeenCalled()
     })
 
-    it('is drawn without running it where it can only be read, and says why by its code', async () => {
+    it('is shown where it can only be read, and says why by its code', async () => {
       chatFiles.refusal.mockResolvedValue('host')
       openCard(pageIn('a0000003'), { elsewhere: true })
       const page = await drawn()
       expect(page.querySelector('h1')?.textContent).toBe('活动页')
-      expect(page.querySelector('a[href="#价格"]')?.getAttribute('target')).toBe('_self')
-      expect(page.querySelector('a[href="../other.html"]')?.getAttribute('target')).toBeNull()
       expect(screen.queryByText(/to edit here/)).toBeNull()
 
       fireEvent.click(screen.getByRole('radio', { name: 'Code' }))

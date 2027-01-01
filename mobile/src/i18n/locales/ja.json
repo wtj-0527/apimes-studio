@@ -2280,6 +2280,7 @@
       "dismissNotice": "通知を閉じる"
     },
     "htmlPreview": {
+      "limits": "ページ外の画像やファイルは読み込まれません。",
       "previewRenderedHtml": "レンダリングした HTML をプレビュー",
       "title": "HTMLプレビュー",
       "viewHtmlSource": "HTML ソースを表示"

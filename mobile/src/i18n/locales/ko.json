@@ -2275,6 +2275,7 @@
       "dismissNotice": "알림 닫기"
     },
     "htmlPreview": {
+      "limits": "페이지 외부의 이미지와 파일은 불러오지 않습니다.",
       "previewRenderedHtml": "렌더링된 HTML 미리보기",
       "title": "HTML 미리보기",
       "viewHtmlSource": "HTML 소스 보기"

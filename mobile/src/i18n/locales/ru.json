@@ -2326,6 +2326,7 @@
       "dismissNotice": "Закрыть сообщение"
     },
     "htmlPreview": {
+      "limits": "Изображения и файлы извне страницы не загружаются.",
       "previewRenderedHtml": "Предпросмотр HTML-страницы",
       "title": "Предпросмотр HTML",
       "viewHtmlSource": "Показать исходный код HTML"

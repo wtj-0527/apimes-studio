@@ -368,7 +368,7 @@ export function EditorEditFileSurface({
       viewStateOwner={viewStateOwner}
     />
   ) : isChatHtml && mdViewMode === 'rich' ? (
-    <ChatHtmlPage key={activeFile.id} html={currentContent} />
+    <ChatHtmlPage key={activeFile.id} html={currentContent} isVisible={isVisible} />
   ) : isMermaid && mdViewMode === 'rich' ? (
     <MermaidViewer
       key={activeFile.id}

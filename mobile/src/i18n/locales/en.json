@@ -1806,6 +1806,7 @@
       "tapToRetry": "Tap to retry"
     },
     "htmlPreview": {
+      "limits": "Images and files from outside the page aren’t loaded.",
       "previewRenderedHtml": "Preview rendered HTML",
       "viewHtmlSource": "View HTML source",
       "title": "HTML preview"

@@ -2349,6 +2349,7 @@
       "dismissNotice": "Descartar aviso"
     },
     "htmlPreview": {
+      "limits": "Imagens e ficheiros externos à página não são carregados.",
       "previewRenderedHtml": "Pré-visualizar HTML renderizado",
       "title": "Pré-visualização de HTML",
       "viewHtmlSource": "Ver código-fonte HTML"

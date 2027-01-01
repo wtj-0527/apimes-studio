@@ -23252,7 +23252,7 @@
       "wrapLines": "줄 바꿈",
       "disableLineWrap": "줄 바꿈 끄기",
       "htmlPreview": "HTML 미리보기",
-      "htmlPreviewLimits": "이 미리보기에서는 스크립트를 실행하거나 페이지 외부의 이미지와 파일을 불러오지 않습니다.",
+      "htmlPreviewLimits": "이 미리보기에서는 페이지 외부의 이미지와 파일을 불러오지 않습니다.",
       "htmlView": "HTML 보기",
       "htmlViewCode": "코드",
       "htmlViewPreview": "미리보기",

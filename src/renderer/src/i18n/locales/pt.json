@@ -25912,7 +25912,7 @@
       "wrapLines": "Quebrar linhas",
       "disableLineWrap": "Desativar quebra de linha",
       "htmlPreview": "Pré-visualização de HTML",
-      "htmlPreviewLimits": "Esta pré-visualização não executa scripts nem carrega imagens e ficheiros externos à página.",
+      "htmlPreviewLimits": "Esta pré-visualização não carrega imagens nem ficheiros externos à página.",
       "htmlView": "Visualização de HTML",
       "htmlViewCode": "Código",
       "htmlViewPreview": "Prévia",

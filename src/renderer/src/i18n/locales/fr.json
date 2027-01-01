@@ -24319,7 +24319,7 @@
       "wrapLines": "Retour à la ligne",
       "disableLineWrap": "Désactiver le retour à la ligne",
       "htmlPreview": "Aperçu HTML",
-      "htmlPreviewLimits": "Cet aperçu n’exécute pas de scripts et ne charge ni images ni fichiers extérieurs à la page.",
+      "htmlPreviewLimits": "Cet aperçu ne charge ni images ni fichiers extérieurs à la page.",
       "htmlView": "Vue HTML",
       "htmlViewCode": "Code",
       "htmlViewPreview": "Aperçu",

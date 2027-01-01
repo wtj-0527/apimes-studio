@@ -2286,6 +2286,7 @@
       "dismissNotice": "Hinweis verwerfen"
     },
     "htmlPreview": {
+      "limits": "Bilder und Dateien von außerhalb der Seite werden nicht geladen.",
       "previewRenderedHtml": "Gerendertes HTML in der Vorschau anzeigen",
       "title": "HTML-Vorschau",
       "viewHtmlSource": "HTML-Quelltext anzeigen"

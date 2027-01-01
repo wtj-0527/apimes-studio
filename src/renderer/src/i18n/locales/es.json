@@ -23616,7 +23616,7 @@
       "wrapLines": "Ajustar líneas",
       "disableLineWrap": "Desactivar ajuste de línea",
       "htmlPreview": "Vista previa HTML",
-      "htmlPreviewLimits": "Esta vista previa no ejecuta scripts ni carga imágenes o archivos externos a la página.",
+      "htmlPreviewLimits": "Esta vista previa no carga imágenes ni archivos externos a la página.",
       "htmlView": "Vista HTML",
       "htmlViewCode": "Código",
       "htmlViewPreview": "Vista previa",

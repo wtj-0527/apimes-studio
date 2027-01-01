@@ -65,6 +65,36 @@ export const nativeChatVisualGuestTheme = (
   colorScheme: theme.colorScheme
 })
 
+// Runs inside a shell script that defines `C` (message constants) and `send` (posts to the host).
+export const NATIVE_CHAT_VISUAL_CONTAINMENT_SCRIPT = `// Containment: a visual is a document, never a browsing context. The host also refuses navigation.
+if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+  window.navigation.addEventListener('navigate', function (event) {
+    if (!event.hashChange && event.cancelable) event.preventDefault()
+  })
+}
+// Keep open configurable for visual declarations; the iframe sandbox blocks popups.
+try { window.open = function () { return null } } catch (_) {}
+// Remove WebRTC constructors from this window's top realm (isolated visuals also block child scripts via nonce CSP).
+var rtcNames = ['RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection']
+for (var r = 0; r < rtcNames.length; r++) {
+  try { Object.defineProperty(window, rtcNames[r], { value: undefined, writable: false, configurable: false }) } catch (_) {}
+}
+document.addEventListener('click', function (event) {
+  var node = event.target
+  while (node && node.nodeType !== 1) node = node.parentNode
+  var anchor = node && node.closest ? node.closest('a[href]') : null
+  if (!anchor) return
+  var href = anchor.getAttribute('href') || ''
+  if (href.charAt(0) === '#') return
+  event.preventDefault()
+  if (!event.isTrusted) return
+  var url
+  try { url = new URL(href, document.baseURI) } catch (_) { return }
+  if (url.protocol === 'http:' || url.protocol === 'https:') send({ type: C.link, url: url.href })
+}, true)
+document.addEventListener('submit', function (event) { event.preventDefault() }, true)
+`
+
 function bootstrapScript(channel: string): string {
   const constants = JSON.stringify({
     channel,
@@ -93,34 +123,7 @@ function send(message) {
   message.channel = C.channel
   try { host.postMessage(message, '*') } catch (_) {}
 }
-// Containment: a visual is a document, never a browsing context. The host also refuses navigation.
-if (window.navigation && typeof window.navigation.addEventListener === 'function') {
-  window.navigation.addEventListener('navigate', function (event) {
-    if (!event.hashChange && event.cancelable) event.preventDefault()
-  })
-}
-// Keep open configurable for visual declarations; the iframe sandbox blocks popups.
-try { window.open = function () { return null } } catch (_) {}
-// Remove WebRTC constructors from this window's top realm (isolated visuals also block child scripts via nonce CSP).
-var rtcNames = ['RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection']
-for (var r = 0; r < rtcNames.length; r++) {
-  try { Object.defineProperty(window, rtcNames[r], { value: undefined, writable: false, configurable: false }) } catch (_) {}
-}
-document.addEventListener('click', function (event) {
-  var node = event.target
-  while (node && node.nodeType !== 1) node = node.parentNode
-  var anchor = node && node.closest ? node.closest('a[href]') : null
-  if (!anchor) return
-  var href = anchor.getAttribute('href') || ''
-  if (href.charAt(0) === '#') return
-  event.preventDefault()
-  if (!event.isTrusted) return
-  var url
-  try { url = new URL(href, document.baseURI) } catch (_) { return }
-  if (url.protocol === 'http:' || url.protocol === 'https:') send({ type: C.link, url: url.href })
-}, true)
-document.addEventListener('submit', function (event) { event.preventDefault() }, true)
-// Only the host window may restyle the visual, or ask whether this document still runs the shell.
+${NATIVE_CHAT_VISUAL_CONTAINMENT_SCRIPT}// Only the host window may restyle the visual, or ask whether this document still runs the shell.
 var themeStyle = document.getElementById('${THEME_STYLE_ID}')
 window.addEventListener('message', function (event) {
   var data = event.data
