@@ -243,7 +243,9 @@ const shutdown = (): void => {
   cellFlagChannel?.stop()
   edgeControl?.stop()
   const flush = beginShutdown()
-  if (!flush) backstop.unref()
+  if (!flush) {
+    backstop.unref()
+  }
   sessions.drain(0)
   server.close(async () => {
     if (flush) {

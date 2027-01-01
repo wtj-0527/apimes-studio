@@ -186,7 +186,9 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => (de
   const controller = new AbortController()
   let inFlight: Promise<void> | undefined
   const tick = (): void => {
-    if (stopped) return
+    if (stopped) {
+      return
+    }
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(REPORT_TIMEOUT_MS)])
     inFlight = reportRelayAccounts({ ...deps, log }, signal)
       .then((next) => {
@@ -229,8 +231,12 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => (de
         }
       }
       let total = 0
-      for (const bytes of deps.meter.takeBytes().values()) total += Math.round(bytes)
-      for (const bytes of deps.desktop?.take().bytes.values() ?? []) total += bytes
+      for (const bytes of deps.meter.takeBytes().values()) {
+        total += Math.round(bytes)
+      }
+      for (const bytes of deps.desktop?.take().bytes.values() ?? []) {
+        total += bytes
+      }
       log(`[apimes-relay] unconfirmed usage: ${total} bytes`)
     }
   }
