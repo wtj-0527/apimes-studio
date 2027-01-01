@@ -41,12 +41,11 @@ export function pluginCatalogDisplayName(
   }
 }
 
-/** A registered catalog's shown name: its display name once read, else its URL. */
+/** A registered catalog's shown name: its display name, else its URL until it is first read. */
 export function pluginCatalogSourceDisplayName(
   source: { source: { url: string }; marketplace: { name: string } | null },
   t: Translate = translate
 ): string {
-  return source.marketplace
-    ? pluginCatalogDisplayName(source.marketplace.name, source.source.url, t)
-    : source.source.url
+  const { url } = source.source
+  return pluginCatalogDisplayName(source.marketplace?.name ?? url, url, t)
 }

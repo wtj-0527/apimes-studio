@@ -129,7 +129,7 @@ const APIMES_STUDIO_CLI_MARKDOWN = [
   "",
   "An APIMes Studio worktree is APIMes Studio's tracked view of a repo checkout, its metadata, terminals, browser tabs, and UI state.",
   "",
-  "Its id is a two-part address, `<repoId>::<worktreePath>`, such as `repo-123::/Users/me/orca/fix-login`. Copy the whole `id` field from `STUDIO worktree create --json` or `STUDIO worktree list --json`. `repo-123` alone names only the repo.",
+  "Its id is a two-part address, `<repoId>::<worktreePath>`, such as `repo-123::/Users/me/web/fix-login`. Copy the whole `id` field from `STUDIO worktree create --json` or `STUDIO worktree list --json`. `repo-123` alone names only the repo.",
   "",
   "For local creation, omit `--repo` and `--project` to stay in the caller's project. Use `--parent-worktree active` for a child of the current workspace. Project selection and parent selection are separate: a native folder parent supplies lineage, not a Git destination, so pass an explicit Git target when creating from a folder outside any managed checkout. Otherwise, pass `--repo` or `--project` only when deliberately creating in another project, or when APIMes Studio asks you to disambiguate. Outside any APIMes Studio-managed project, pass an explicit target. With a paired server, discover and use that server's exact target instead of the local cwd.",
   "",

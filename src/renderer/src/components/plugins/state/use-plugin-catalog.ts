@@ -6,7 +6,8 @@ import type {
 } from '../../../../../preload/api/plugins/plugin-host-api'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { translate } from '@/i18n/i18n'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { pluginCatalogGitCopy } from '../presentation/plugin-catalog-git-copy'
 import { usePluginPreviewRequestStore } from '@/store/plugins/navigation/plugin-preview-request'
 import { PluginPreviewCache } from './plugin-preview-cache'
 import { requestPluginInstallCounts } from '@/store/plugins/installation/plugin-install-counts'
@@ -21,9 +22,9 @@ export type PluginPagePreview =
   | { ok: true; preview: PluginMarketplaceHostInstallPreview }
   | { ok: false }
 
-function marketplaceError(cause: unknown, fallback: string): string {
+function marketplaceError(cause: unknown, fallback: string, t: Translate = translate): string {
   console.warn('[plugins] marketplace action failed:', cause)
-  return fallback
+  return pluginCatalogGitCopy(cause, t) ?? fallback
 }
 
 function watchCatalogRefresh(
@@ -234,7 +235,8 @@ export function usePluginCatalog({
             t(
               'auto.components.settings.PluginMarketplaceBrowser.refreshFailed',
               "Couldn't refresh catalogs. Try again."
-            )
+            ),
+            t
           )
         )
       }

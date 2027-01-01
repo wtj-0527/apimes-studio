@@ -10926,19 +10926,19 @@
       "message": "Bu işlem {{email}} ve bulut verilerini kalıcı olarak siler. Bilgisayarlarınızdaki projeler ve dosyalar kalır.",
       "action": "Hesabı sil",
       "manualTitle": "Bu hesabı otomatik olarak silemiyoruz",
-      "manualMessage": "help@stably.ai adresine e-posta gönderin, hesabınızı silelim.",
+      "manualMessage": "APIMes destek ekibiyle iletişime geçin, hesabınızı silelim.",
       "unnamedTeam": "bir ekip",
       "ownerTitle": "Sahibi olduğunuz ekip: {{name}}",
       "ownerMessage": "Başka birini sahip yapıp sizi ekipten çıkarmasını isteyin veya ekibi silin.",
       "memberTitle": "{{name}} içindesiniz",
       "memberMessage": "Sizi ekipten çıkarmasını bir ekip yöneticisinden isteyin, ardından hesabınızı silin.",
       "startedTitle": "Silme işlemi başladı, ancak bir sorunla karşılaşıldı",
-      "startedMessage": "Yardıma ihtiyacınız varsa help@stably.ai adresine e-posta gönderin.",
+      "startedMessage": "Yardıma ihtiyacınız varsa APIMes destek ekibiyle iletişime geçin.",
       "unsureTitle": "Silme işlemi doğrulanamadı",
-      "unsureMessage": "İnternet bağlantınızı kontrol edip yeniden deneyin veya help@stably.ai adresine e-posta gönderin.",
+      "unsureMessage": "İnternet bağlantınızı kontrol edip yeniden deneyin veya APIMes destek ekibiyle iletişime geçin.",
       "failedTitle": "Hesabınız silinemedi",
       "failedMessage": "Yeniden deneyin veya APIMes destek ekibiyle iletişime geçin.",
-      "failed": "Hesabınız silinemedi. Hiçbir şey değiştirilmedi. Yeniden deneyin veya help@stably.ai adresine e-posta gönderin."
+      "failed": "Hesabınız silinemedi. Hiçbir şey değiştirilmedi. Yeniden deneyin veya APIMes destek ekibiyle iletişime geçin."
     },
     "noComputer": {
       "message": "Orada {{email}} ile oturum açın, burada görünecektir.",

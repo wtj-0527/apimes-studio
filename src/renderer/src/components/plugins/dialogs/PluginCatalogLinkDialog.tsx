@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { verbatim } from '#shared/branding/apimes-brand'
 import { gitRepositoryOwnerLabel } from '../../../../../shared/plugins/catalog/plugin-marketplace'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
@@ -70,7 +71,7 @@ export function PluginCatalogLinkDialog({
         <DialogHeader>
           <DialogTitle>
             {t('auto.components.plugins.PluginCatalogLinkDialog.title', 'Add catalog {{value0}}?', {
-              value0: gitRepositoryOwnerLabel(url) ?? url
+              value0: verbatim(gitRepositoryOwnerLabel(url) ?? url)
             })}
           </DialogTitle>
           <DialogDescription asChild>
@@ -79,7 +80,7 @@ export function PluginCatalogLinkDialog({
                 {t(
                   'auto.components.plugins.PluginCatalogLinkDialog.body',
                   'A link asked to show {{value0}} from this catalog. Add catalogs only from people you trust.',
-                  { value0: catalog?.pluginKey ?? '' }
+                  { value0: verbatim(catalog?.pluginKey ?? '') }
                 )}
               </p>
               <p className="break-all font-mono text-xs">{url}</p>

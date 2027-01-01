@@ -2,9 +2,10 @@ import { auditWindowTitles } from './audit-window-titles.mjs'
 import { isWorkerMetadataProbe, runtimeNameFindings } from './audit-runtime-names.mjs'
 import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 import { reportAgentText } from './agent-text-names.mjs'
+import { communityGuarded } from './community-guard.mjs'
 import { appSentenceFindings } from './app-sentences.mjs'
-import { inAppMail, stale, unapprovedPluginCopy } from './brand-copy-policy.mjs'
-export { stale } from './brand-copy-policy.mjs'
+import { inAppMail, stale, unapprovedPluginCopy, upstreamExample } from './brand-copy-policy.mjs'
+export { stale, upstreamExample } from './brand-copy-policy.mjs'
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import './register-product-ts.mjs'
@@ -36,41 +37,6 @@ export function translation(key, value) {
     result = result.replace('orca-catalog.json', '')
   }
   return result
-}
-
-function communityGuarded(node) {
-  const gate = 'apimesShowsUpstreamCommunity()'
-  const and = (expr) =>
-    ts.isBinaryExpression(expr) && expr.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
-  const gated = (expr) =>
-    and(expr) ? gated(expr.left) || gated(expr.right) : expr.getText() === gate
-  for (let child = node; child.parent; child = child.parent) {
-    const parent = child.parent
-    if (
-      ts.isConditionalExpression(parent) &&
-      parent.whenTrue === child &&
-      gated(parent.condition)
-    ) {
-      return true
-    }
-    if (and(parent) && parent.right === child && gated(parent.left)) {
-      return true
-    }
-    if (
-      ts.isBlock(parent) &&
-      parent.statements.some(
-        (statement) =>
-          statement.end <= child.pos &&
-          ts.isIfStatement(statement) &&
-          statement.expression.getText() === `!${gate}` &&
-          ts.isBlock(statement.thenStatement) &&
-          statement.thenStatement.statements[0]?.kind === ts.SyntaxKind.ReturnStatement
-      )
-    ) {
-      return true
-    }
-  }
-  return false
 }
 
 export function outputs(file, source, check, report) {
@@ -251,6 +217,10 @@ export function outputs(file, source, check, report) {
     }
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const value = string(node)
+      // CLI help prints its examples as written here.
+      if (file.startsWith('src/cli/specs/')) {
+        emit(node, (text) => upstreamExample(brand.process(text)))
+      }
       if (unapprovedPluginCopy(file, value)) {
         emit(node, undefined, true)
       }
@@ -408,6 +378,10 @@ export function outputs(file, source, check, report) {
     ) {
       emit(node.initializer)
     }
+    // <Trans defaults>, shown renamed like any translation.
+    if (ts.isJsxAttribute(node) && node.name.getText() === 'defaults') {
+      emit(node.initializer, (value) => brand.process(value))
+    }
     if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
       const target = node.expression.getText()
       const name = target.split('.').pop()
@@ -523,7 +497,13 @@ function audit() {
       console.error(file, line, value.slice(0, 130))
     }
     const check = (line, value, identity) => {
-      if (stale(value, identity)) {
+      if (stale(value, identity) || upstreamExample(value)) {
+        report(line, value)
+      }
+    }
+    // Guides and docs name real folders and repositories in prose.
+    const checkProse = (line, value) => {
+      if (stale(value)) {
         report(line, value)
       }
     }
@@ -584,7 +564,7 @@ function audit() {
           /\borca\.[a-zA-Z]\w*|\borca-(?:plugin|catalog)\.json|\bactivate\(orca\b|['"`]orca['"`]|--external:orca\b|\borca: OrcaFrameApi/g,
           ''
         )
-        check(i + 1, prose)
+        checkProse(i + 1, prose)
       })
     }
   }

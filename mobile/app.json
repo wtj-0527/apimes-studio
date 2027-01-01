@@ -167,7 +167,7 @@
         }
       ],
       "googleServicesFile": "./google-services.json",
-      "versionCode": 802
+      "versionCode": 803
     },
     "plugins": [
       "expo-router",

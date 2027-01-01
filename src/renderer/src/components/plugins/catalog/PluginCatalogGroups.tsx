@@ -1,4 +1,4 @@
-import { pluginCatalogGitCopy } from '../presentation/plugin-catalog-git-copy'
+import { pluginCatalogSourceErrorCopy } from '../presentation/plugin-catalog-git-copy'
 import { memo } from 'react'
 import { pluginBlockCopy } from '../presentation/plugin-block-copy'
 import { AlertTriangle, CircleAlert } from 'lucide-react'
@@ -19,6 +19,7 @@ import type { usePluginCatalog } from '../state/use-plugin-catalog'
 import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 import { pluginCatalogSourceDisplayName } from '@/store/plugins/installation/apimes-plugin-catalog-name'
+import { verbatim } from '#shared/branding/apimes-brand'
 
 function catalogAge(timestamp: number, locale: string, now = Date.now()): string {
   const formatter = getUiRelativeTimeFormatter(locale)
@@ -244,8 +245,8 @@ export function PluginCatalogSourceNotices({
     if (source.refreshing) {
       return []
     }
-    const gitHelp = pluginCatalogGitCopy(source.error, t)
-    const name = pluginCatalogSourceDisplayName(source, t)
+    const reason = pluginCatalogSourceErrorCopy(source.error, t)
+    const name = verbatim(pluginCatalogSourceDisplayName(source, t))
     if (source.error && !listedSources.has(source.id)) {
       return [
         <CatalogNotice
@@ -256,13 +257,13 @@ export function PluginCatalogSourceNotices({
             'Couldn’t load {{value0}}.',
             { value0: name }
           )}
-          body={
-            gitHelp ??
+          body={[
+            reason,
             t(
               'auto.components.settings.PluginManager.sourceFailedBody',
               'Your installed plugins keep working.'
             )
-          }
+          ].join(' ')}
           actions={
             <>
               <Button variant="ghost" size="xs" onClick={() => void catalog.refresh(source.id)}>
@@ -286,9 +287,9 @@ export function PluginCatalogSourceNotices({
             'Couldn’t refresh {{value0}}.',
             { value0: name }
           )}
-          body={
-            gitHelp ??
-            (source.marketplace
+          body={[
+            reason,
+            source.marketplace
               ? t(
                   'auto.components.settings.PluginManager.sourceStaleBody',
                   'Showing the copy from {{value0}}.',
@@ -296,8 +297,10 @@ export function PluginCatalogSourceNotices({
                     value0: catalogAge(source.marketplace.fetchedAt, intlLocale)
                   }
                 )
-              : '')
-          }
+              : undefined
+          ]
+            .filter(Boolean)
+            .join(' ')}
           actions={
             <Button variant="ghost" size="xs" onClick={() => void catalog.refresh(source.id)}>
               {t('auto.components.settings.PluginManager.retry', 'Retry')}

@@ -5,6 +5,9 @@ import { PLUGIN_GIT_TIMEOUT_CODE } from '../../../shared/plugins/installation/pl
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { readGitCommandFailureText } from '../../../shared/git/commands/git-command-failure-text'
 const PLUGIN_GIT_TIMEOUT_MS = 120_000
+export const PLUGIN_GIT_PROXY_UNSUPPORTED = 'Unsupported system proxy for Git download'
+/** Stands in for Git output that could hold proxy credentials, when the connection itself failed. */
+export const PLUGIN_GIT_PROXY_FAILED = 'Git download failed: could not connect'
 
 /** Overrides any user `protocol.<helper>.allow`, so an insteadOf rewrite cannot reach a custom
  *  git-remote-* helper; a stricter inherited allowlist still narrows it. */
@@ -70,7 +73,7 @@ export async function runPluginGit(
       signal: options.signal
     })
     if (resolved.source === 'unsupported-system-proxy') {
-      throw new Error('Unsupported system proxy for Git download')
+      throw new Error(PLUGIN_GIT_PROXY_UNSUPPORTED)
     }
     const routes = [resolved.env ?? base, ...resolved.fallbackEnvs]
     const deadline = Date.now() + PLUGIN_GIT_TIMEOUT_MS
@@ -97,7 +100,7 @@ export async function runPluginGit(
     } else if (
       /proxy.*@|:\/\/[^/\s]+@|proxy-authorization:/i.test(readGitCommandFailureText(error))
     ) {
-      throw new Error('Git download failed')
+      throw new Error(retryPluginGitProxy(error) ? PLUGIN_GIT_PROXY_FAILED : 'Git download failed')
     }
     throw error
   }

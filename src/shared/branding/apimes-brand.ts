@@ -66,8 +66,9 @@ const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
   // The page that links the installers (APIMES_STUDIO_DOWNLOAD_PAGE_URL).
   [/\borca\.dev\/download\b/g, 'www.apimes.com/#download']
 ]
-// The stats share card's footer link names the product's site, not Orca's repo.
-const UPSTREAM_SITE = /\bgithub\.com\/stablyai\/orca\b/g
+// The stats share card's footer link names the product's site, not Orca's repo. Only that repo's bare
+// address: other repos (`orca-plugins`), clone URLs (`orca.git`) and pages (`orca/issues`) stay.
+const UPSTREAM_SITE = /\bgithub\.com\/stablyai\/orca(?![\w/-]|[.?#]\w)/g
 
 // The cloud account is the APIMes account (apimes-cloud.ts): "Orca account", "Orca Cloud", "Sign in to
 // Orca" and their Chinese forms name APIMes, not the app. Applied before the product name.

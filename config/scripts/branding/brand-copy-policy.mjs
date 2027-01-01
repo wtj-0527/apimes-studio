@@ -18,9 +18,22 @@ export function stale(text, identity = false) {
   if (identity && /orca/i.test(text)) {
     return true
   }
-  return /(?<![\w./-])orcas?(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|\borca-(?:plugin|catalog)\.json\b/i.test(
+  return /(?<![\w./-])orcas?(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|@stably\.ai\b|\borca-(?:plugin|catalog)\.json\b/i.test(
     // `orca.chat` is the plugin SDK's own object name, which plugin authors type.
     text.replace('export default function activate(orca)', '').replace(/\borca\.chat\b/g, '')
+  )
+}
+
+/** An example address, folder or repository named after Orca (`https://github.com/acme/orca-notes`,
+ *  `~/orca`) in shown text, else ''. stale() lets names inside a path through, since most are real
+ *  files. Dot folders, the plugin SDK's `types/orca` and links to one upstream issue are real too. */
+export function upstreamExample(text) {
+  return (
+    /[\\/](?!\.)[\w.-]*(?<![a-z0-9])orca(?![a-z0-9])[\w.-]*/i.exec(
+      text
+        .replaceAll('/types/orca/', '/types/')
+        .replace(/github\.com\/stablyai\/orca\/(?:issues|pull)\/\d+/g, '')
+    )?.[0] ?? ''
   )
 }
 

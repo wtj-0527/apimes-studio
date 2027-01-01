@@ -12,7 +12,6 @@
       "src/renderer/src/components/link-actions/link-routing-preference-dialog.tsx stablyai/orca",
       "src/shared/plugins/manifest/plugin-schema-policy-notes.ts orca.dev x2"
     ],
-    "Example project in CLI help": ["src/cli/specs/* stablyai/orca"],
     "Upstream mode only; the fork takes its own address from apimes-cloud.ts": [
       "src/main/artifacts/artifact-cloud-config.ts onorca.dev",
       "src/main/artifacts/artifact-cloud-config.ts orca.dev",
@@ -41,9 +40,8 @@
       "src/shared/updater/release-channel.ts stablyai/orca-adhoc",
       "src/shared/updater/release-channel.ts stablyai/orca-hourly"
     ],
-    "Support address: the text is rewritten when shown, and apimes-links.ts opens no mail to it": [
-      "src/main/window/security/privileged-window-navigation.ts stably.ai",
-      "src/renderer/src/components/settings/advanced/account-deletion/DeleteAccountErrorNotices.tsx stably.ai x6"
+    "Upstream's support mailbox in the list of links a window may open: never shown, and apimes-links.ts opens no mail to it": [
+      "src/main/window/security/privileged-window-navigation.ts stably.ai"
     ],
     "Pages on Orca's own site: apimes-links.ts never opens them, and hides what only leads there": [
       "src/renderer/src/components/macos-update-requirement/MacosUpdateRequirementDialog.tsx stablyai/orca",

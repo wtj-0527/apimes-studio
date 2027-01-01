@@ -41,6 +41,7 @@ import {
   readPluginGitCommit
 } from '../installation/plugin-git-repository'
 import type { PluginGitObjectFetcher } from '../installation/plugin-git-tree'
+import { PluginCatalogContentError } from './plugin-catalog-content-error'
 import type { PluginImageCache } from '../media/plugin-image-cache'
 import { allSnapshotImagesCached } from './plugin-marketplace-provenance'
 import type {
@@ -133,7 +134,7 @@ async function readMarketplaceAtCommit(
     : PLUGIN_MARKETPLACE_FILENAME
   const object = indexes.get(filename)
   if (!object) {
-    throw new Error(`${PLUGIN_MARKETPLACE_FILENAME} not found`)
+    throw new PluginCatalogContentError(`${PLUGIN_MARKETPLACE_FILENAME} not found`)
   }
   // Why: a host that ignores the filter already sent every blob, and can't serve single images later.
   const blobFetcher = (await fetcher?.fetchObjects([object])) === 0 ? fetcher : undefined
@@ -141,7 +142,9 @@ async function readMarketplaceAtCommit(
     ...options,
     maxBuffer: MARKETPLACE_INDEX_MAX_BYTES
   }).catch((error: unknown) => {
-    throw isMaxBufferOverflowError(error) ? new Error(`${filename} exceeds its size limit`) : error
+    throw isMaxBufferOverflowError(error)
+      ? new PluginCatalogContentError(`${filename} exceeds its size limit`)
+      : error
   })
   const index = parsePluginMarketplaceIndex(filename, bytes.stdout)
   if (
@@ -221,23 +224,27 @@ export function parsePluginMarketplaceIndex(filename: string, bytes: Buffer): Pl
   try {
     raw = parseJsonWithoutByteOrderMark(bytes.toString('utf8'))
   } catch (error) {
-    throw new Error(`invalid ${filename}: ${errorMessage(error)}`)
+    throw new PluginCatalogContentError(`invalid ${filename}: ${errorMessage(error)}`)
   }
   if (filename === PLUGIN_CATALOG_FILENAME) {
     const tooNew = pluginCatalogVersionError(raw)
     if (tooNew) {
-      throw new Error(`${filename} ${tooNew}`)
+      throw new PluginCatalogContentError(`${filename} ${tooNew}`)
     }
     const parsed = pluginCatalogSchema.safeParse(raw)
     if (!parsed.success) {
-      throw new Error(`invalid ${filename}: ${formatPluginSchemaIssues(parsed.error.issues, raw)}`)
+      throw new PluginCatalogContentError(
+        `invalid ${filename}: ${formatPluginSchemaIssues(parsed.error.issues, raw)}`
+      )
     }
     const { name, owner, plugins } = parsed.data
     return { name, owner, plugins }
   }
   const parsed = pluginMarketplaceSchema.safeParse(raw)
   if (!parsed.success) {
-    throw new Error(`invalid ${filename}: ${formatPluginSchemaIssues(parsed.error.issues, raw)}`)
+    throw new PluginCatalogContentError(
+      `invalid ${filename}: ${formatPluginSchemaIssues(parsed.error.issues, raw)}`
+    )
   }
   return parsed.data
 }
