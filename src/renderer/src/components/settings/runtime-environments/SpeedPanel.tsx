@@ -13,6 +13,11 @@ type Route = 'peer' | 'relay'
 /** `shared`: a teammate's computer, which the relay always reaches whatever this account's switch says. */
 type MeasuredDevice = { id: string; name: string; shared?: boolean }
 
+function startCooldown(id: string, route: Route) {
+  const now = performance.now()
+  return (previous: SpeedCooldowns) => previous.start(id, route, now)
+}
+
 export function SpeedPanel({
   devices,
   preferences
@@ -59,8 +64,7 @@ export function SpeedPanel({
     }
     active.current = null
     setRunning(undefined)
-    const now = performance.now()
-    setCooldowns((old) => old.start(id, route, now))
+    setCooldowns(startCooldown(id, route))
     setResults((previous) => ({
       ...previous,
       [id]: { ...previous[id], [route]: result.probe ?? 'failed' }
