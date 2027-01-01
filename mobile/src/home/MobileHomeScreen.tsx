@@ -375,7 +375,7 @@ export function MobileHomeScreen() {
                     ) : (
                       <MobileHomeComputersTab
                         data={data}
-                        active={id === tab}
+                        active={focused && id === tab}
                         bottomInset={spacing.xl}
                         onOpenHost={openHost}
                         onOpenHostActions={openHostActions}

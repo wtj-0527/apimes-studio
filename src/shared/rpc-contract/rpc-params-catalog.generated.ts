@@ -65,6 +65,7 @@ import {
   DesktopBrowserBridgeSetUnroutedStatusParams
 } from '../browser/client-hosting/desktop-browser-bridge-protocol'
 import { BotGitHubRepository } from '../connector-bot-github-contract'
+import { OutputVolumeParams } from '../diagnostics/output-volume'
 import {
   MobileWebBundleChunkParamsSchema,
   MobileWebBundlePackParamsSchema,
@@ -2010,6 +2011,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'desktopBrowserBridge.setUnroutedStatus': DesktopBrowserBridgeSetUnroutedStatusParams,
   'diagnostics.hostLoad': null,
   'diagnostics.memory': DiagnosticsMemoryParams,
+  'diagnostics.outputVolume': OutputVolumeParams,
   'emulator.addFile': AddFileParams,
   'emulator.attach': AttachParamsOfEmulatorParams,
   'emulator.availability': EmulatorAvailabilityParams,

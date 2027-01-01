@@ -1,0 +1,29 @@
+name: Windows audio endpoint
+on:
+  pull_request:
+    paths:
+      - 'native/windows-power/**'
+      - '.github/workflows/windows-output-volume.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: native/windows-power
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and load the Core Audio addon
+        working-directory: native/windows-power
+        run: |
+          npm install --ignore-scripts --no-save --workspaces=false node-addon-api@8.9.2 node-gyp@13.2.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm exec --no -- node-gyp rebuild
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node -e "require('node:assert').equal(typeof require('./build/Release/apimes_studio_windows_power.node').outputVolume, 'function')"

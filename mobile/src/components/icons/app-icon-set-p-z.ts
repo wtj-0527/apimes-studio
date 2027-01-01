@@ -1,3 +1,5 @@
+import VolumeHighIcon from '@hugeicons/core-free-icons/VolumeHighIcon'
+import VolumeOffIcon from '@hugeicons/core-free-icons/VolumeOffIcon'
 import Wallet01Icon from '@hugeicons/core-free-icons/Wallet01Icon'
 import TruckIcon from '@hugeicons/core-free-icons/TruckIcon'
 import TrophyIcon from '@hugeicons/core-free-icons/TrophyIcon'
@@ -179,3 +181,5 @@ export const TrendingUp = /* @__PURE__ */ appIcon(TrendingUpIcon, 'TrendingUp')
 export const Trophy = /* @__PURE__ */ appIcon(TrophyIcon, 'Trophy')
 export const Truck = /* @__PURE__ */ appIcon(TruckIcon, 'Truck')
 export const Wallet = /* @__PURE__ */ appIcon(Wallet01Icon, 'Wallet')
+export const VolumeHigh = /* @__PURE__ */ appIcon(VolumeHighIcon, 'VolumeHigh')
+export const VolumeOff = /* @__PURE__ */ appIcon(VolumeOffIcon, 'VolumeOff')

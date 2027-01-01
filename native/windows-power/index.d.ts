@@ -16,3 +16,8 @@ export declare function releasePowerRequest(request: PowerRequest): void
 
 /** Whether this machine sleeps through Modern Standby (S0 low power idle); null if unreadable. */
 export declare function isModernStandbyCapable(): boolean | null
+
+export declare function outputVolume(
+  level?: number,
+  muted?: boolean
+): { level: number; muted: boolean } | null

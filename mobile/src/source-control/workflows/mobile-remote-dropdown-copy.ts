@@ -22,17 +22,17 @@ export function mobileRemoteDropdownCopy(t: Translate): RemoteDropdownCopy {
     publishLinkedReview: t('sourceControl.remoteDropdown.publishLinkedReview', 'Linked Review'),
     publishNoBranch: t('sourceControl.remoteDropdown.publishNoBranch', 'No Branch'),
     checkingBranchStatus: t(
-      'sourceControl.remoteDropdown.checkingBranchStatus',
+      'sourceControl.commitDropdown.checkingBranchStatus',
       'Checking branch status…'
     ),
-    checkingPrStatus: t('sourceControl.remoteDropdown.checkingPrStatus', 'Checking PR status…'),
-    prAlreadyMerged: t('sourceControl.remoteDropdown.prAlreadyMerged', 'PR is already merged'),
+    checkingPrStatus: t('sourceControl.commitDropdown.checkingPrStatus', 'Checking PR status…'),
+    prAlreadyMerged: t('sourceControl.commitDropdown.prAlreadyMerged', 'PR is already merged'),
     linkedReviewTargetUnavailable: t(
       'sourceControl.remoteDropdown.linkedReviewTargetUnavailable',
       'Linked review branch target is unavailable'
     ),
     checkOutBranchToPush: t(
-      'sourceControl.remoteDropdown.checkOutBranchToPush',
+      'sourceControl.commitDropdown.checkOutBranchToPush',
       'Check out a branch before pushing commits'
     ),
     pushAndSetUpstream: t(
@@ -94,11 +94,11 @@ export function mobileRemoteDropdownCopy(t: Translate): RemoteDropdownCopy {
       'Try a fast-forward pull; git may reject local commits'
     ),
     checkOutBranchToSync: t(
-      'sourceControl.remoteDropdown.checkOutBranchToSync',
+      'sourceControl.commitDropdown.checkOutBranchToSync',
       'Check out a branch before syncing commits'
     ),
     publishBranchFirstToSync: t(
-      'sourceControl.remoteDropdown.publishBranchFirstToSync',
+      'sourceControl.commitDropdown.publishBranchFirstToSync',
       'Publish the branch first to sync commits'
     ),
     useForcePushToSync: t(
