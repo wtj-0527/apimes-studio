@@ -1,3 +1,5 @@
+import { BotAvatarColorSchema } from '../../../../../src/shared/bots/avatars/bot-avatar-color'
+import { BotStoredOutfitSchema } from '../../../../../src/shared/bots/avatars/bot-avatar-outfit'
 import * as z from 'zod'
 import { SHARED_BOT_HELD_STATES } from '../../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
 
@@ -36,6 +38,20 @@ export const sharedAgentViewSchema = z.object({
   shareId: z.string(),
   botId: z.string(),
   botName: z.string(),
+  hostFingerprint: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional()
+    .catch(undefined),
+  accountId: z.string().optional().catch(undefined),
+  face: z
+    .object({
+      avatar: z.string().nullable(),
+      avatarColor: BotAvatarColorSchema.nullable().optional().catch(undefined),
+      avatarOutfit: BotStoredOutfitSchema.nullable().optional().catch(undefined)
+    })
+    .optional()
+    .catch(undefined),
   ownerName: z.string(),
   link: z.enum(['live', 'connecting', 'offline', 'unpaired']),
   holds: z.boolean(),

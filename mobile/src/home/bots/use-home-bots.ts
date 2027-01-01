@@ -22,6 +22,7 @@ import {
   type HomeBots,
   type HomeBotRowsInput
 } from './home-bot-rows'
+import { pairedPeerFingerprint } from '../../transport/encryption/paired-peer-fingerprint'
 import { useHomeSharedAgentRows } from './use-home-shared-agent-rows'
 import { botsListScope } from './use-settled-bots-list'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
@@ -62,7 +63,12 @@ const combineRelayedGroups = (results: QueryObserverResult<HomeRelayedBotGroups>
 export function useHomeBots(args: {
   homeHosts: readonly { hostId: string; client: RpcClient | null }[]
   /** Paired computers in Home's order. */
-  hosts: readonly { id: string; name: string }[]
+  hosts: readonly {
+    id: string
+    name: string
+    publicKeyB64: string
+    pairedPeerFingerprint?: string
+  }[]
   displayHosts: readonly { id: string; name: string }[]
   hostStates: Readonly<Record<string, ConnectionState>>
   unreachableHosts: ReadonlySet<string>
@@ -336,7 +342,17 @@ export function useHomeBots(args: {
     () => Object.fromEntries(Object.entries(reads).map(([id, read]) => [id, read?.readAt])),
     [reads]
   )
-  const shared = useHomeSharedAgentRows(homeHosts, hostStates, botsReadAt)
+  const peers = useMemo(
+    () =>
+      new Map(
+        hosts.map((host) => [
+          host.id,
+          host.pairedPeerFingerprint ?? pairedPeerFingerprint(host.publicKeyB64)
+        ])
+      ),
+    [hosts]
+  )
+  const shared = useHomeSharedAgentRows(homeHosts, hostStates, botsReadAt, bots.rows, peers)
   const signInKey = useSignInKey()
   const scope = useMemo(
     () =>

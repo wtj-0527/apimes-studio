@@ -18,12 +18,12 @@ import { useRouteHandoff } from '../../navigation/route-handoff'
 import { layout, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { botSessionStart } from '../core/bot-sheet-operations'
-import { mobileBotAvatarSource } from '../host-bot-row-facts'
+import { sharedAgentAvatar } from './shared-agent-bot-read'
 import { hostBotsKey, openBotHomeChat } from '../core/host-bots-read'
 import type { BotChatTreeChat } from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { MobileBotChatTree, type BotChatTreeNote } from '../chat-tree/MobileBotChatTree'
 import { usePhoneBotChatTree } from '../chat-tree/use-phone-bot-chat-tree'
-import { shownBotChatTitle } from '../chat-tree/MobileBotChatLeading'
+import { shownBotChatTitle } from '../chat-tree/bot-chat-title'
 import { BOT_INLINE_FACE, MobileBotAvatar } from '../avatars/MobileBotAvatar'
 import { MobileSharedChatMark } from '../sharing/MobileSharedChatMark'
 import {
@@ -124,7 +124,10 @@ export function MobileSharedAgentPage() {
   const unmadeHome = (chat: BotChatTreeChat) => chat.origin === 'home' && !chat.chatId
   const opens = (chat: BotChatTreeChat) => !unmadeHome(chat) || agent?.live === true
   const openChat = (chat: BotChatTreeChat) => {
-    const title = chat.origin === 'home' || chat.title ? shownBotChatTitle(chat, t) : undefined
+    const title =
+      chat.origin === 'home' || chat.title
+        ? shownBotChatTitle(chat, t, agent?.bot?.shareViewer?.ownerHomeSessionId)
+        : undefined
     if (!unmadeHome(chat)) {
       open(chat.chatId, title)
       return
@@ -197,7 +200,7 @@ export function MobileSharedAgentPage() {
               titleLines={2}
               leading={
                 <MobileBotAvatar
-                  avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
+                  avatar={sharedAgentAvatar(params.hostId, view, bot)}
                   size={BOT_INLINE_FACE}
                   onCard
                 />

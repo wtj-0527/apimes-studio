@@ -2,6 +2,7 @@
 // computer's shares when it connects and on each of Home's bots reads of it (the computer signals one
 // when its shares change), and reads an agent's row (its avatar and last activity) from its
 // host each time the phone's link to it comes up; the rows change only when one of those does.
+import { directlyListedBots } from './home-bot-rows'
 import { hostConnectionEpoch } from '../../query/host-status-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -10,9 +11,11 @@ import {
 } from '../../../../src/shared/execution-host/execution-host'
 import type { SharedBotHostView } from '../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
 import { followSharedAgents, sharedAgentClient, watchSharedAgents } from './home-shared-agents'
-import { mobileBotAvatarSource } from '../../bots/host-bot-row-facts'
 import { hostBotsKey } from '../../bots/core/host-bots-read'
-import { readSharedAgentBot } from '../../bots/shared-agents/shared-agent-bot-read'
+import {
+  readSharedAgentBot,
+  sharedAgentAvatar
+} from '../../bots/shared-agents/shared-agent-bot-read'
 import type { PhoneBot } from '../../bots/core/host-bots-operations'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { Translate } from '../../i18n/mobile-i18n'
@@ -60,7 +63,7 @@ export function homeSharedAgentRow(
     unread: false,
     needsYou: 0,
     activityAt: bot?.updatedAt ?? 0,
-    avatar: mobileBotAvatarSource(bot ?? { id: view.botId, name: view.botName, avatar: null }),
+    avatar: sharedAgentAvatar(pairedHostId, view, bot),
     dot: offline ? 'inactive' : null,
     ...(offline ? { offline: true as const } : {})
   }
@@ -70,7 +73,9 @@ export function useHomeSharedAgentRows(
   hosts: readonly Host[],
   hostStates: Readonly<Record<string, ConnectionState>>,
   /** When Home's bots read of each computer last landed. */
-  botsReadAt: Readonly<Record<string, number | undefined>>
+  botsReadAt: Readonly<Record<string, number | undefined>>,
+  rows: readonly HomeBotRow[],
+  peers: ReadonlyMap<string, string | undefined>
 ): readonly HomeBotRow[] {
   const connected = useMemo(
     () =>
@@ -103,13 +108,17 @@ export function useHomeSharedAgentRows(
   }, [hostIds])
   const bots = useSharedAgentBots(hosts, views)
   const t = useMobileTranslation()
-  return useMemo(
-    () =>
-      [...views].flatMap(([hostId, shown]) =>
-        shown.map((view) => homeSharedAgentRow(hostId, view, bots.get(view.shareId), t))
-      ),
-    [views, bots, t]
-  )
+  return useMemo(() => {
+    if (!views.size) {
+      return []
+    }
+    const direct = directlyListedBots(rows, peers)
+    return [...views].flatMap(([hostId, shown]) =>
+      shown
+        .filter((view) => !direct(view))
+        .map((view) => homeSharedAgentRow(hostId, view, bots.get(view.shareId), t))
+    )
+  }, [views, bots, t, rows, peers])
 }
 
 /** Follows each computer's shared agents; the returned function stops them all. */

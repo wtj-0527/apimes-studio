@@ -41,7 +41,7 @@ export function useSharedAgentPage(hostId: string, environmentId: string): Share
   const live = view?.link === 'live'
   const [bot, setBot] = useState<PhoneBot | undefined>(undefined)
   const [capabilities, setCapabilities] = useState<readonly string[] | null>(null)
-  const known = view !== undefined
+  const shareId = view?.shareId
   // On open (while away the phone answers from the host's last answers), and each time the link comes up.
   useEffect(() => {
     if (!paired || !view) {
@@ -56,7 +56,7 @@ export function useSharedAgentPage(hostId: string, environmentId: string): Share
     return () => {
       current = false
     }
-  }, [known, live, paired, hostId])
+  }, [shareId, live, paired, hostId, environmentId])
   if (views === null) {
     return { kind: 'loading' }
   }

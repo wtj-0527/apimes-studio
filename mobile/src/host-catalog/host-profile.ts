@@ -30,6 +30,8 @@ export type HostProfile = {
   directEndpointOrigin?: HostDirectEndpointOrigin
   deviceToken: string
   publicKeyB64: string
+  /** App pages receive this instead of the pairing key. */
+  pairedPeerFingerprint?: string
   lastConnected: number
   /** The phone's sign-in that brought this computer; it is there only with that one. Absent when paired by code. */
   openedBy?: string

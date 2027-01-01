@@ -1,6 +1,7 @@
 // The agents shared with the accounts of the computers this phone is paired to. The phone reaches each
 // agent's host on its own, over Orca Relay with its own key, so they keep working while the computer is
 // off; a message to a host that is away is held in Orca Cloud with the phone's share credential.
+import { pairedPeerFingerprint } from '../../transport/encryption/paired-peer-fingerprint'
 import nacl from 'tweetnacl'
 import {
   SHARED_BOT_UNSHARED_MESSAGE,
@@ -279,12 +280,17 @@ export class PhoneSharedAgents {
   /** The agent as its pages show it: whether it holds (the off switch applied there) and what. */
   private view(entry: PhoneSharedAgent): SharedBotHostView {
     const link = this.linkFor(entry).current()
-    return sharedBotHostView(entry, {
+    const view = sharedBotHostView(entry, {
       link,
       ...(link === 'live' ? { route: this.routes.get(entry.shareId) ?? 'relay' } : {}),
       holds: sharedBotHoldsSends(entry.hostKey),
       held: this.held.views(entry)
     })
+    return {
+      ...view,
+      hostFingerprint: pairedPeerFingerprint(entry.hostKey),
+      face: this.kept.face(entry.shareId, entry.botId)
+    }
   }
 
   /** The link once any dial the phone can make with what it keeps has settled. */

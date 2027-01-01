@@ -38,7 +38,8 @@ import {
   type BotChatSearchAsk
 } from '../../../../src/shared/bots/chats/use-bot-chat-search'
 import { MobileBotTextButton } from '../core/MobileBotTextButton'
-import { ChatBadgedIcon, shownBotChatTitle, useMobileBotChatLabel } from './MobileBotChatLeading'
+import { shownBotChatTitle } from './bot-chat-title'
+import { ChatBadgedIcon, useMobileBotChatLabel } from './MobileBotChatLeading'
 import { MobileBotChatRunRows } from './MobileBotChatRunRows'
 import { MobileBotChatMenu } from './MobileBotChatDelete'
 import { MobileBotWorkerRow, type TreeBot } from './MobileBotWorkerRow'
@@ -143,7 +144,7 @@ const ChatGroup = memo(function ChatGroup({
   const hasWorkers = chat.runningTotal + chat.finishedTotal > 0
   const open = botChatIsOpen(chat, fold, matches !== null)
   const slice = botChatTreeSlice(chat, shown, matches)
-  const title = shownBotChatTitle(chat, t)
+  const title = shownBotChatTitle(chat, t, bot.shareViewer?.ownerHomeSessionId)
   const age = useAgentAge(chat.lastActiveAt)
   const counts = chatFoldCounts(chat)
   const workersTotal = chat.runningTotal + chat.finishedTotal

@@ -4,6 +4,7 @@
 import { toRuntimeExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import type { SharedBotHostView } from '../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
 import { hostBotsKey, readHostBots } from '../core/host-bots-read'
+import { mobileBotAvatarSource } from '../host-bot-row-facts'
 import type { PhoneBot } from '../core/host-bots-operations'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { scopeRpcClientToExecutionHost } from '../../worktree/execution-hosts/execution-host-scoped-rpc-client'
@@ -11,6 +12,17 @@ import { scopeRpcClientToExecutionHost } from '../../worktree/execution-hosts/ex
 /** The client that reaches the agent's host, from a client that reaches its computer. */
 export function sharedAgentClient(client: RpcClient, environmentId: string): RpcClient {
   return scopeRpcClientToExecutionHost(client, toRuntimeExecutionHostId(environmentId))
+}
+
+export function sharedAgentAvatar(
+  hostId: string,
+  view: SharedBotHostView,
+  bot: PhoneBot | undefined
+) {
+  return mobileBotAvatarSource(
+    bot ?? { id: view.botId, name: view.botName, avatar: null, ...view.face },
+    hostBotsKey(hostId, toRuntimeExecutionHostId(view.environmentId))
+  )
 }
 
 export async function readSharedAgentBot(

@@ -21,7 +21,7 @@ import { useMobileSessionKeyboardLift } from '../../terminal/session/input-contr
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
 import { botSessionStart } from '../core/bot-sheet-operations'
-import { mobileBotAvatarSource } from '../host-bot-row-facts'
+import { sharedAgentAvatar } from './shared-agent-bot-read'
 import {
   MobileSharedAgentNavBar,
   MobileSharedAgentUnavailable,
@@ -141,7 +141,7 @@ export function MobileSharedAgentChat() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <MobileSharedAgentNavBar
         name={params.title || t('bots.chats.untitled', 'New chat')}
-        avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
+        avatar={sharedAgentAvatar(hostId, view, bot)}
         shared={t('bots.shared.chatOf', '{{name}} · Shared by {{owner}}', {
           name,
           owner: ownerName
