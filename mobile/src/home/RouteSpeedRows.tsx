@@ -52,10 +52,11 @@ export function RouteSpeedRows({
     <View style={{ gap: spacing.xs, paddingTop: spacing.xs }}>
       {rows.map(({ route, name, ready, tested, result }) => {
         const busy = speed.running?.key === row.key && speed.running.route === route
-        const disabled = !ready || !!speed.running || speed.wait > 0
+        const wait = speed.running ? 0 : speed.cooldowns.remaining(row.key, route)
+        const disabled = !ready || !!speed.running || wait > 0
         const action =
-          speed.wait > 0
-            ? t('apimes.network.wait', 'Test again in {{seconds}}s', { seconds: speed.wait })
+          wait > 0
+            ? t('apimes.network.wait', 'Test again in {{seconds}}s', { seconds: wait })
             : tested
               ? t('apimes.network.again', 'Retest')
               : t('apimes.network.test', 'Test speed')

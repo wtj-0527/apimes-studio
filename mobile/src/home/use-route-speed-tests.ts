@@ -1,3 +1,4 @@
+import { SpeedCooldowns } from '../../../src/shared/apimes/speed-cooldowns'
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import {
   loadP2pDiagnosticsRecords,
@@ -7,8 +8,6 @@ import { testRelaySpeed, type RelaySpeed } from '../diagnostics/p2p/relay-speed-
 import { useP2pDiagnosticsRunner } from '../diagnostics/p2p/use-p2p-diagnostics-runner'
 import type { HomeHostRoute } from './use-home-host-routes'
 
-const COOLDOWN_SECONDS = 30
-
 export type TestedRoute = 'p2p' | 'relay'
 export type RouteSpeedTests = {
   /** Draws nothing; the P2P test runs in it. */
@@ -16,8 +15,7 @@ export type RouteSpeedTests = {
   records: readonly P2pDiagnosticsRecord[]
   relay: Readonly<Record<string, RelaySpeed>>
   running: { key: string; route: TestedRoute } | null
-  /** Seconds until another test may start. */
-  wait: number
+  cooldowns: SpeedCooldowns
   test: (row: HomeHostRoute, route: TestedRoute) => void
 }
 
@@ -27,7 +25,7 @@ export function useRouteSpeedTests(open: boolean): RouteSpeedTests {
   const [records, setRecords] = useState<P2pDiagnosticsRecord[]>([])
   const [relay, setRelay] = useState<Record<string, RelaySpeed>>({})
   const [running, setRunning] = useState<RouteSpeedTests['running']>(null)
-  const [wait, setWait] = useState(0)
+  const [cooldowns, setCooldowns] = useState(() => new SpeedCooldowns())
   const active = useRef<AbortController | null>(null)
   useEffect(() => {
     if (!open) {
@@ -44,17 +42,21 @@ export function useRouteSpeedTests(open: boolean): RouteSpeedTests {
       active.current?.abort()
     }
   }, [open])
-  const waiting = wait > 0
+  const waiting = cooldowns.waiting
   useEffect(() => {
+    function tick() {
+      const now = performance.now()
+      setCooldowns((old) => old.tick(now))
+    }
     if (!waiting) {
       return
     }
-    const timer = setInterval(() => setWait((seconds) => seconds - 1), 1000)
+    const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
   }, [waiting])
 
   const run = async (row: HomeHostRoute, route: TestedRoute): Promise<void> => {
-    if (active.current || waiting) {
+    if (active.current || cooldowns.remaining(row.key, route) > 0) {
       return
     }
     const controller = new AbortController()
@@ -77,7 +79,8 @@ export function useRouteSpeedTests(open: boolean): RouteSpeedTests {
     } finally {
       active.current = null
       setRunning(null)
-      setWait(COOLDOWN_SECONDS)
+      const now = performance.now()
+      setCooldowns((old) => old.start(row.key, route, now))
     }
   }
   return {
@@ -85,7 +88,7 @@ export function useRouteSpeedTests(open: boolean): RouteSpeedTests {
     records,
     relay,
     running,
-    wait,
+    cooldowns,
     test: (row, route) => void run(row, route)
   }
 }

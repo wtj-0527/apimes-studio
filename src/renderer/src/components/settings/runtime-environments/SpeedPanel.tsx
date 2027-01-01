@@ -1,3 +1,4 @@
+import { SpeedCooldowns } from '#shared/apimes/speed-cooldowns'
 import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
 import { useEffect, useRef, useState } from 'react'
 import type { DesktopPreferences, ProbeResult } from '#shared/apimes/desktop-remote'
@@ -12,7 +13,10 @@ type Route = 'peer' | 'relay'
 /** `shared`: a teammate's computer, which the relay always reaches whatever this account's switch says. */
 type MeasuredDevice = { id: string; name: string; shared?: boolean }
 
-const COOLDOWN_SECONDS = 30
+function startCooldown(id: string, route: Route) {
+  const now = performance.now()
+  return (previous: SpeedCooldowns) => previous.start(id, route, now)
+}
 
 export function SpeedPanel({
   devices,
@@ -25,15 +29,18 @@ export function SpeedPanel({
   const [running, setRunning] = useState<{ id: string; route: Route }>()
   const [results, setResults] = useState<Record<string, Partial<Record<Route, ProbeResult>>>>({})
   const active = useRef<string | null>(null)
-  const [wait, setWait] = useState(0)
-  const waiting = wait > 0
+  const [cooldowns, setCooldowns] = useState(() => new SpeedCooldowns())
+  const waiting = cooldowns.waiting
   useEffect(() => {
+    function tick() {
+      const now = performance.now()
+      setCooldowns((old) => old.tick(now))
+    }
     if (!waiting) {
       return
     }
-    const readyAt = performance.now() + COOLDOWN_SECONDS * 1000
     return installWindowVisibilityInterval({
-      run: () => setWait(Math.max(0, Math.ceil((readyAt - performance.now()) / 1000))),
+      run: tick,
       intervalMs: 1000
     })
   }, [waiting])
@@ -45,7 +52,7 @@ export function SpeedPanel({
   }
   useEffect(() => cancel, [])
   async function measure(id: string, route: Route) {
-    if (active.current || waiting) {
+    if (active.current || cooldowns.remaining(id, route) > 0) {
       return
     }
     const token = createNonSecureContextUuid()
@@ -57,7 +64,7 @@ export function SpeedPanel({
     }
     active.current = null
     setRunning(undefined)
-    setWait(COOLDOWN_SECONDS)
+    setCooldowns(startCooldown(id, route))
     setResults((previous) => ({
       ...previous,
       [id]: { ...previous[id], [route]: result.probe ?? 'failed' }
@@ -90,6 +97,7 @@ export function SpeedPanel({
             </h5>
           ) : null}
           {(['peer', 'relay'] as const).map((route) => {
+            const wait = running ? 0 : cooldowns.remaining(device.id, route)
             const result = results[device.id]?.[route]
             const allowed = preferences[route] || (route === 'relay' && device.shared)
             return (
@@ -134,7 +142,7 @@ export function SpeedPanel({
                 <Button
                   size="xs"
                   variant="outline"
-                  disabled={!allowed || !!running || waiting}
+                  disabled={!allowed || !!running || wait > 0}
                   onClick={() => void measure(device.id, route)}
                 >
                   {wait > 0

@@ -47,17 +47,19 @@ export function RouteIcon({ route }: { route: NetworkStatus }) {
 }
 export function DesktopRouteLabel({
   route,
-  icon = false
+  icon = false,
+  onLabelClick
 }: {
   route: NetworkStatus
   icon?: boolean
+  onLabelClick?: () => void
 }) {
   const t = useTranslate()
   const name = routeName(route, t)
   return icon ? (
     <span className="inline-flex shrink-0 items-center gap-1.5">
       <RouteIcon route={route} />
-      {name}
+      {onLabelClick ? <span onClick={onLabelClick}>{name}</span> : name}
     </span>
   ) : (
     <>{name}</>
