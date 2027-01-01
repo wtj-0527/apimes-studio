@@ -23,10 +23,11 @@ import { encodeBase64Url } from '../../../../src/shared/text/base64-url'
 import { routeSettings } from '../../transport/connection/route-settings'
 import { connectMobileRelayRpcSession } from '../../transport/relay/mobile-relay-rpc-session'
 import { waitForAuthenticated } from '../../transport/relay/replacement-session-authentication'
-import { measureRelaySpeed } from './p2p-diagnostics-rpc'
+import { createRelayRecoveryLog } from '../connection/mobile-relay-recovery-log'
+import { connectionLogStore } from '../connection/persisted-connection-log-store'
+import { measureRelaySpeed, RELAY_SPEED_TEST_MS } from './p2p-diagnostics-rpc'
 
 const CONNECT_MS = 12_000
-const TEST_MS = 40_000
 
 export type RelaySpeed =
   | { ok: true; rttMs: number; mbps: number }
@@ -64,10 +65,21 @@ async function resolveForTest(
 
 /** Measures the relay on a connection of its own, and leaves the computer's own one alone. */
 export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promise<RelaySpeed> {
-  const host = (await loadHosts()).find(({ id }) => id === hostId)
-  const bundle = host?.relay && (await readMobileRelayCredentialBundle(hostId, signal))
-  if (!host?.relay || !bundle || !routeSettings()?.relay) {
-    return { ok: false, reason: 'off' }
+  const started = Date.now()
+  let stage: 'resolve' | 'connect' | 'rtt' | 'read' = 'resolve'
+  let bytesRead = 0
+  const failed = (reason: 'busy' | 'upgrade' | 'down'): RelaySpeed => {
+    if (!signal.aborted) {
+      const log = createRelayRecoveryLog(Date.now, (entry) =>
+        connectionLogStore.append(hostId, entry)
+      )
+      log(
+        'speed test failed',
+        `stage=${stage} reason=${reason} elapsedMs=${Date.now() - started} bytesRead=${bytesRead}`,
+        { level: 'warn' }
+      )
+    }
+    return { ok: false, reason }
   }
   let session: ReturnType<typeof connectMobileRelayRpcSession> | undefined
   const deadline = new AbortController()
@@ -75,9 +87,17 @@ export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promi
     deadline.abort()
     session?.close()
   }
-  const timer = setTimeout(stop, TEST_MS)
+  const timer = setTimeout(stop, RELAY_SPEED_TEST_MS)
   signal.addEventListener('abort', stop)
   try {
+    const host = (await loadHosts()).find(({ id }) => id === hostId)
+    const bundle = host?.relay && (await readMobileRelayCredentialBundle(hostId, deadline.signal))
+    if (!host?.relay || !bundle || !routeSettings()?.relay) {
+      return { ok: false, reason: 'off' }
+    }
+    if (signal.aborted || deadline.signal.aborted) {
+      return failed('down')
+    }
     let relay = host.relay
     let queried = false
     const aborted = () => signal.aborted || deadline.signal.aborted
@@ -109,6 +129,7 @@ export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promi
         redialUnchanged: credential.token !== bundle.pending?.token,
         isResolutionFailure: isPhoneDirectorResolutionFailure,
         resolveRelay: (input) => {
+          stage = 'resolve'
           queried = true
           return resolveForTest(input, deadline.signal)
         },
@@ -121,6 +142,7 @@ export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promi
             return { ok: false, error: new RelayDialAbortedError() }
           }
           try {
+            stage = 'connect'
             session = open(credential)
             await waitForAuthenticated(session, CONNECT_MS, aborted)
             return { ok: true }
@@ -133,13 +155,18 @@ export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promi
         }
       })
       if (result.ok && session && !aborted()) {
-        return { ok: true, ...(await measureRelaySpeed(session, deadline.signal)) }
+        stage = 'rtt'
+        const speed = await measureRelaySpeed(session, deadline.signal, (bytes) => {
+          stage = 'read'
+          bytesRead = bytes
+        })
+        return { ok: true, ...speed }
       }
       if (result.ok || !isExplicitCredentialRejection(result.error)) {
         break
       }
     }
-    return { ok: false, reason: 'down' }
+    return failed('down')
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
     const reason =
@@ -148,7 +175,7 @@ export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promi
         : /method.not.found|unknown.method/i.test(message)
           ? 'upgrade'
           : 'down'
-    return { ok: false, reason }
+    return failed(reason)
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', stop)
