@@ -6,15 +6,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { hasBuiltInFileView } from '@/store/plugins/file-editors/built-in-file-view'
+import { isHtmlFilePath } from '#shared/file-links/html-file-url'
 import { chatFileBaseName } from '#shared/native-chat/attachments/chat-file-name'
 import { nativeChatAttachmentPreviewKind } from '#shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import { createNativeChatFileHref } from '#shared/native-chat/file-access/native-chat-href-routing'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
-import {
-  handleChatAttachmentClick,
-  isChatAttachmentHtmlPage
-} from '../text/native-chat-attachment-click'
+import { handleChatAttachmentClick } from '../text/native-chat-attachment-click'
 import {
   botFileSize,
   cancelBotFileDownload,
@@ -29,8 +27,11 @@ import { NativeChatAttachmentPreview } from './NativeChatAttachmentPreview'
 import { NativeChatInlineAudio } from './NativeChatInlineAudio'
 import { NativeChatInlineVideo } from './NativeChatInlineVideo'
 import { useChatFileCard } from './use-chat-file-card'
+import { useNativeChatAttachmentPreviewActions } from './use-native-chat-attachment-preview-actions'
 import type { InlineVideoProblem } from './use-inline-video-source'
 import { useChatFileWords } from './versions/chat-file-edits'
+
+const nothing = (): void => {}
 
 /** A file in this chat: a video or recording plays in place, anything else opens from anywhere on
  *  its card. "⋯" holds the rest. */
@@ -66,6 +67,17 @@ export function BotFileCard({
     visible,
     showPreview
   })
+  const browsers = useNativeChatAttachmentPreviewActions({
+    path,
+    canEditInApp: false,
+    target,
+    runtimeContext,
+    onOpened: nothing
+  })
+  const moreMenu =
+    isHtmlFilePath(path) && browsers.hasMenu && !isWebClientLocation()
+      ? { ...menu, browsers: browsers.getActions }
+      : menu
   const [measured, setMeasured] = useState<number | null>(null)
   useEffect(() => {
     let live = true
@@ -81,7 +93,7 @@ export function BotFileCard({
       variant={variant}
       state={state}
       name={name}
-      menu={menu}
+      menu={moreMenu}
       onRetry={download}
       onCancel={() => cancelBotFileDownload(path, target)}
     />
@@ -91,10 +103,7 @@ export function BotFileCard({
   const kind = problem || !target ? null : nativeChatAttachmentPreviewKind(path)
   const playerKey = JSON.stringify([path, target, revision])
   const onOpen: React.MouseEventHandler<HTMLButtonElement> = (event) => {
-    const routed =
-      showPreview &&
-      (!isTerminalLinkActionActivation(event) || isChatAttachmentHtmlPage(path, onLinkClick))
-    if (routed) {
+    if (showPreview && !isTerminalLinkActionActivation(event)) {
       handleChatAttachmentClick(event, {
         path,
         previewOnly: target?.kind === 'environment',

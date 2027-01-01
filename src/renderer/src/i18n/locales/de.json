@@ -24619,6 +24619,7 @@
       "wrapLines": "Zeilen umbrechen",
       "disableLineWrap": "Zeilenumbruch deaktivieren",
       "htmlPreview": "HTML-Vorschau",
+      "htmlPreviewLimits": "Diese Vorschau führt keine Skripte aus und lädt keine Bilder oder Dateien von außerhalb der Seite.",
       "htmlView": "HTML-Ansicht",
       "htmlViewCode": "Code",
       "htmlViewPreview": "Vorschau",

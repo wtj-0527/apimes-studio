@@ -24667,6 +24667,7 @@
       "wrapLines": "Wrap lines",
       "disableLineWrap": "Disable line wrap",
       "htmlPreview": "HTML preview",
+      "htmlPreviewLimits": "This preview doesn’t run scripts or load images and files from outside the page.",
       "htmlView": "HTML view",
       "htmlViewCode": "Code",
       "htmlViewPreview": "Preview",

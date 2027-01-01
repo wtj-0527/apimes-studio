@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { waitForPromiseWithSignal } from '#shared/concurrency/abort-signal-reason'
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import {
   chatFileRefusal,
@@ -26,6 +27,9 @@ import { forgetSavedBotFile, startBotFileDownload } from './bot-file-download-st
 import { openSavedBotFile } from './saved-bot-file-open'
 import type { ChatFileOpenWith } from './chat-file-card-menu'
 import { chatFileNoOriginalWords } from './versions/chat-file-no-original'
+
+// A computer that is away must not hold the file back: it is then shown, not edited.
+const EDITS_ANSWER_MS = 3_000
 
 /** Opens a card's file with the plugin, editor, preview or app its format uses, asking each time
  *  several plugins could. An editor gets the chat's own file, so its edits go back into the chat. */
@@ -54,6 +58,15 @@ export function useBotFileOpen({
     runtimeEnvironmentId: target?.kind === 'environment' ? target.environmentId : null
   }
   const readOnly = (): boolean => savesIntoChat(file) !== true && target?.kind === 'environment'
+  /** Asks a file's own computer the first time, so that open can already edit it. */
+  const learnReadOnly = async (): Promise<void> => {
+    if (target?.kind === 'environment' && opensAsText(path) && savesIntoChat(file) === null) {
+      await waitForPromiseWithSignal(
+        savesIntoChatNow(file),
+        AbortSignal.timeout(EDITS_ANSWER_MS)
+      ).catch(() => false)
+    }
+  }
   const saveCopy = (): Promise<string | null> =>
     startBotFileDownload(path, target, { toDownloads: true, revision })
 
@@ -129,6 +142,7 @@ export function useBotFileOpen({
       await openUnclaimed()
       return
     }
+    await learnReadOnly()
     let openWith: FileOpenWith
     try {
       openWith = await loadFileOpenWith(path, readOnly())

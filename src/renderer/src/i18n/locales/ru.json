@@ -25483,6 +25483,7 @@
       "wrapLines": "Переносить строки",
       "disableLineWrap": "Выключить перенос строк",
       "htmlPreview": "Предпросмотр HTML",
+      "htmlPreviewLimits": "В этом предпросмотре скрипты не выполняются, а изображения и файлы извне страницы не загружаются.",
       "htmlView": "Вид HTML",
       "htmlViewCode": "Код",
       "htmlViewPreview": "Предпросмотр",

@@ -8,6 +8,7 @@ import {
 import { getEditorModelOwnerKey } from '@/lib/editor/monaco/editor-model-owner'
 import { detectLanguage } from '#shared/editor-language/editor-language-detect'
 import {
+  CHAT_HTML_VIEW_LANGUAGE,
   getDefaultMarkdownViewMode,
   getEditorViewLanguage,
   getMarkdownViewModes
@@ -30,13 +31,13 @@ export function isCodeViewTab(
   if (file.mode !== 'edit' || state.editorViewMode?.[file.id] === 'changes') {
     return false
   }
-  // Read-only tabs always render raw Monaco source, regardless of type.
-  if (file.readOnly === true) {
-    return true
-  }
   const target = {
     language: getEditorViewLanguage(file.filePath, detectLanguage(file.filePath)),
     mode: file.mode
+  }
+  // Read-only tabs render raw Monaco source, except a chat's page, which keeps its preview.
+  if (file.readOnly === true && target.language !== CHAT_HTML_VIEW_LANGUAGE) {
+    return true
   }
   const views = getMarkdownViewModes(target)
   const stored = state.markdownViewMode?.[file.id]

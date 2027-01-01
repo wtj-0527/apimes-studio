@@ -1,4 +1,15 @@
-import { AppWindow, Download, Ellipsis, FolderOpen, History, RotateCw, Save, X } from 'lucide-react'
+import {
+  AppWindow,
+  Download,
+  Ellipsis,
+  ExternalLink,
+  FolderOpen,
+  Globe,
+  History,
+  RotateCw,
+  Save,
+  X
+} from 'lucide-react'
 import { FileOpenWithDropdownSubmenu } from '@/components/file-actions/open-with/FileOpenWithSubmenus'
 import { Button } from '@/components/ui/button'
 import {
@@ -101,6 +112,7 @@ function ChatFileMoreMenu({
 export function ChatFileMenuItems({ menu }: { menu: ChatFileCardMenu }): React.JSX.Element {
   const t = useTranslate()
   const openWith = menu.openWith()
+  const browsers = menu.browsers?.() ?? []
   return (
     <>
       {menu.openSaved ? (
@@ -126,6 +138,12 @@ export function ChatFileMenuItems({ menu }: { menu: ChatFileCardMenu }): React.J
           {t('components.native-chat.botFile.openFolder', 'Open folder')}
         </DropdownMenuItem>
       ) : null}
+      {browsers.map(({ id, label, onSelect }) => (
+        <DropdownMenuItem key={id} onSelect={onSelect}>
+          {id === 'system-browser' ? <ExternalLink /> : <Globe />}
+          {label}
+        </DropdownMenuItem>
+      ))}
       {openWith || menu.versions ? <DropdownMenuSeparator /> : null}
       {openWith ? (
         <FileOpenWithDropdownSubmenu openWith={openWith.openWith} onPick={openWith.pick} />

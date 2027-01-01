@@ -1,9 +1,14 @@
 import type { MarkdownViewMode, OpenFile } from '@/store/slices/editor/types/open-file'
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import { isHtmlFilePath } from '#shared/file-links/html-file-url'
 import { isSvgFilePath } from '../../../../../shared/file-preview/svg-document'
 import {
   normalizeMarkdownDefaultViewMode,
   type MarkdownDefaultViewMode
 } from '../../../../../shared/editor/markdown/markdown-default-view-mode'
+
+/** An HTML page sent in a chat, shown rendered in its own tab; any other HTML file previews in a browser tab. */
+export const CHAT_HTML_VIEW_LANGUAGE = 'chat-html'
 
 export type MarkdownPreviewTarget = Pick<OpenFile, 'mode' | 'diffSource'> & {
   language: string
@@ -15,6 +20,7 @@ const MERMAID_VIEW_MODES = ['source', 'rich'] as const satisfies readonly Markdo
 const SVG_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const CSV_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const NOTEBOOK_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
+const CHAT_HTML_VIEW_MODES = ['source', 'rich'] as const satisfies readonly MarkdownViewMode[]
 const NO_VIEW_MODES = [] as const satisfies readonly MarkdownViewMode[]
 
 export function getMarkdownViewModes(target: MarkdownPreviewTarget): readonly MarkdownViewMode[] {
@@ -41,6 +47,10 @@ export function getMarkdownViewModes(target: MarkdownPreviewTarget): readonly Ma
     return SVG_VIEW_MODES
   }
 
+  if (target.language === CHAT_HTML_VIEW_LANGUAGE && target.mode === 'edit') {
+    return CHAT_HTML_VIEW_MODES
+  }
+
   if ((target.language === 'csv' || target.language === 'tsv') && target.mode === 'edit') {
     return CSV_VIEW_MODES
   }
@@ -52,9 +62,14 @@ export function getMarkdownViewModes(target: MarkdownPreviewTarget): readonly Ma
   return NO_VIEW_MODES
 }
 
-/** The language that picks a file's views; SVG keeps XML highlighting but gains a Preview. */
+/** The language that picks a file's views; SVG and a chat's HTML keep their highlighting but gain a Preview. */
 export function getEditorViewLanguage(filePath: string, language: string): string {
-  return isSvgFilePath(filePath) ? 'svg' : language
+  if (isSvgFilePath(filePath)) {
+    return 'svg'
+  }
+  return isHtmlFilePath(filePath) && isCommittedAgentSessionAttachmentPath(filePath)
+    ? CHAT_HTML_VIEW_LANGUAGE
+    : language
 }
 
 /** The view a tab shows before its own toggle is used; only Markdown edit tabs honor the user preference. */

@@ -3,13 +3,14 @@ import { pathSpellingMatcher } from '../../../../../../shared/git/status/git-pat
 import { lazyWorktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import { useMemo, useRef } from 'react'
 import type { ArtifactRequestSource } from '@/components/artifacts/artifact-publish-flow'
-import { Copy, Eye } from 'lucide-react'
+import { Copy, Eye, Globe } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
 import { useVisibleWorktreeDiffComments } from '../../../diff-comments/use-visible-worktree-diff-comments'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import EditorViewToggle, {
+  CHAT_HTML_VIEW_MODE_METADATA,
   CSV_VIEW_MODE_METADATA,
   CUSTOM_EDITOR_SOURCE_METADATA,
   NOTEBOOK_VIEW_MODE_METADATA,
@@ -46,6 +47,7 @@ type EditorPanelHeaderProps = GitExecutableBitChange & {
   isCsv: boolean
   isNotebook: boolean
   isSvg?: boolean
+  isChatHtml?: boolean
   /** Titles of the file's plugin editors, by toggle value; empty when none apply. */
   customEditorTitles?: Readonly<Record<CustomEditorToggleValue, string>>
   hasEditorToggle: boolean
@@ -86,6 +88,7 @@ export function EditorPanelHeader({
   isCsv,
   isNotebook,
   isSvg = false,
+  isChatHtml = false,
   customEditorTitles = NO_CUSTOM_EDITOR_TITLES,
   hasEditorToggle,
   availableEditorToggleModes,
@@ -162,9 +165,11 @@ export function EditorPanelHeader({
             ? NOTEBOOK_VIEW_MODE_METADATA
             : isSvg
               ? SVG_VIEW_MODE_METADATA
-              : Object.keys(customEditorTitles).length > 0
-                ? CUSTOM_EDITOR_SOURCE_METADATA
-                : undefined
+              : isChatHtml && !activeFile.readOnly
+                ? CHAT_HTML_VIEW_MODE_METADATA
+                : Object.keys(customEditorTitles).length > 0
+                  ? CUSTOM_EDITOR_SOURCE_METADATA
+                  : undefined
       }
       customEditorTitles={customEditorTitles}
     />
@@ -204,8 +209,16 @@ export function EditorPanelHeader({
       {canOpenPreview && (
         <TooltipProvider>
           <EditorHeaderIconButton
-            label={t('auto.components.editor.EditorViewToggle.0d193dc03c', 'Preview')}
-            icon={Eye}
+            // A chat's page already has its preview in the view switch.
+            label={
+              isChatHtml
+                ? t(
+                    'components.native-chat.textAttachmentPreview.openInOrcaBrowser',
+                    'Open in Orca browser'
+                  )
+                : t('auto.components.editor.EditorViewToggle.0d193dc03c', 'Preview')
+            }
+            icon={isChatHtml ? Globe : Eye}
             onClick={onOpenPreview}
           />
         </TooltipProvider>

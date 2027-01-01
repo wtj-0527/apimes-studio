@@ -4,7 +4,7 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { setRendererUiLanguage } from '@/i18n/i18n'
+import { setRendererUiLanguage, translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { nativeChatAppearanceStyle } from '../../appearance/native-chat-appearance-style'
@@ -36,6 +36,29 @@ const menu: ChatFileCardMenu = {
     pick: () => {}
   }),
   versions: () => {}
+}
+
+const pageMenu: ChatFileCardMenu = {
+  ...menu,
+  versions: null,
+  browsers: () => [
+    {
+      id: 'orca-browser',
+      label: translate(
+        'components.native-chat.textAttachmentPreview.openInOrcaBrowser',
+        'Open in Orca browser'
+      ),
+      onSelect: () => {}
+    },
+    {
+      id: 'system-browser',
+      label: translate(
+        'components.native-chat.textAttachmentPreview.openInSystemBrowser',
+        'Open in system browser'
+      ),
+      onSelect: () => {}
+    }
+  ]
 }
 
 const editAt = (name: string, by: ChatFileEdit['by']): ChatFileEdit => ({
@@ -265,6 +288,25 @@ export const more = defineFixture({
         <DropdownMenuTrigger className="ml-24 size-1" />
         <DropdownMenuContent align="start" className="w-56">
           <ChatFileMenuItems menu={menu} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+})
+
+/** A page also opens in a browser, which a right-click lists with its link. */
+export const morePage = defineFixture({
+  width: 420,
+  interact: chinese,
+  render: () => (
+    <div style={{ height: 260 }}>
+      <Chat>
+        <Card name="手机稿 秋季.html" size={96_800} />
+      </Chat>
+      <DropdownMenu open modal={false}>
+        <DropdownMenuTrigger className="ml-24 size-1" />
+        <DropdownMenuContent align="start" className="w-56">
+          <ChatFileMenuItems menu={pageMenu} />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
