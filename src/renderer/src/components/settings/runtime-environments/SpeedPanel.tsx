@@ -4,12 +4,15 @@ import type { DesktopPreferences, ProbeResult } from '#shared/apimes/desktop-rem
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { desktopRequest } from './desktop-access'
 import { DesktopRouteLabel } from './desktop-route-tag'
 
 type Route = 'peer' | 'relay'
 /** `shared`: a teammate's computer, which the relay always reaches whatever this account's switch says. */
 type MeasuredDevice = { id: string; name: string; shared?: boolean }
+
+const COOLDOWN_SECONDS = 30
 
 export function SpeedPanel({
   devices,
@@ -22,6 +25,18 @@ export function SpeedPanel({
   const [running, setRunning] = useState<{ id: string; route: Route }>()
   const [results, setResults] = useState<Record<string, Partial<Record<Route, ProbeResult>>>>({})
   const active = useRef<string | null>(null)
+  const [wait, setWait] = useState(0)
+  const waiting = wait > 0
+  useEffect(() => {
+    if (!waiting) {
+      return
+    }
+    const readyAt = performance.now() + COOLDOWN_SECONDS * 1000
+    return installWindowVisibilityInterval({
+      run: () => setWait(Math.max(0, Math.ceil((readyAt - performance.now()) / 1000))),
+      intervalMs: 1000
+    })
+  }, [waiting])
   function cancel() {
     if (active.current) {
       void desktopRequest({ action: 'cancelMeasure', token: active.current })
@@ -30,7 +45,7 @@ export function SpeedPanel({
   }
   useEffect(() => cancel, [])
   async function measure(id: string, route: Route) {
-    if (active.current) {
+    if (active.current || waiting) {
       return
     }
     const token = createNonSecureContextUuid()
@@ -42,6 +57,7 @@ export function SpeedPanel({
     }
     active.current = null
     setRunning(undefined)
+    setWait(COOLDOWN_SECONDS)
     setResults((previous) => ({
       ...previous,
       [id]: { ...previous[id], [route]: result.probe ?? 'failed' }
@@ -73,7 +89,7 @@ export function SpeedPanel({
               {device.name}
             </h5>
           ) : null}
-          {(['relay', 'peer'] as const).map((route) => {
+          {(['peer', 'relay'] as const).map((route) => {
             const result = results[device.id]?.[route]
             const allowed = preferences[route] || (route === 'relay' && device.shared)
             return (
@@ -83,21 +99,28 @@ export function SpeedPanel({
                 </span>
                 <span role="status" className="flex-1 text-muted-foreground">
                   {!allowed ? (
-                    t('computers.disabled', 'Disabled')
+                    route === 'relay' ? (
+                      t('computers.relayOff', 'Premium Relay is off')
+                    ) : (
+                      t('computers.disabled', 'Disabled')
+                    )
                   ) : running?.id === device.id && running.route === route ? (
                     <span className="flex items-center gap-1">
                       <LoadingSpinner className="size-3" />
                       {t('computers.running', 'Testing…')}
                     </span>
                   ) : result === 'upgrade' ? (
-                    t('computers.upgrade', 'Update the other computer to run a speed test.')
+                    t('computers.upgradeStudio', 'Update APIMes Studio on the other computer')
                   ) : result === 'busy' ? (
                     t('computers.busy', 'Connection busy. Try again later.')
                   ) : result === 'failed' ? (
                     route === 'peer' ? (
                       t('computers.peerFailed', 'P2P unavailable')
                     ) : (
-                      t('computers.relayFailed', 'Relay test failed')
+                      t(
+                        'computers.relayDown',
+                        'Premium Relay can’t be reached right now. Try again later.'
+                      )
                     )
                   ) : result ? (
                     t('computers.result', '{{speed}} MB/s · {{latency}} ms', {
@@ -111,16 +134,28 @@ export function SpeedPanel({
                 <Button
                   size="xs"
                   variant="outline"
-                  disabled={!allowed || !!running}
+                  disabled={!allowed || !!running || waiting}
                   onClick={() => void measure(device.id, route)}
                 >
-                  {result ? t('computers.again', 'Retest') : t('computers.test', 'Test speed')}
+                  {wait > 0
+                    ? t('computers.wait', 'Test again in {{seconds}}s', { seconds: wait })
+                    : result
+                      ? t('computers.again', 'Retest')
+                      : t('computers.test', 'Test speed')}
                 </Button>
               </div>
             )
           })}
         </div>
       ))}
+      {devices.some((device) => !device.shared) ? (
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'computers.relayLimit',
+            'We limit Premium Relay between your computers to 3 Mbps, about 0.3 MB/s in a test. The line itself may be faster.'
+          )}
+        </p>
+      ) : null}
     </div>
   )
 }

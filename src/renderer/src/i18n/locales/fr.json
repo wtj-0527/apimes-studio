@@ -38605,7 +38605,12 @@
     "description": "Choisissez un espace de travail du même hôte."
   },
   "computers": {
-    "speedOffline": "Connectez un ordinateur pour tester la vitesse."
+    "speedOffline": "Connectez un ordinateur pour tester la vitesse.",
+    "relayOff": "Relay Premium est désactivé",
+    "upgradeStudio": "Mettez à jour APIMes Studio sur l’autre ordinateur",
+    "relayDown": "Relay Premium est injoignable pour le moment. Réessayez plus tard.",
+    "wait": "Retester dans {{seconds}} s",
+    "relayLimit": "Nous limitons Relay Premium entre vos ordinateurs à 3 Mbps, soit environ 0,3 Mo/s lors d’un test. La ligne elle-même peut être plus rapide."
   },
   "desktopPlugins": {
     "hostTitle": "Plugins sur {{host}}",

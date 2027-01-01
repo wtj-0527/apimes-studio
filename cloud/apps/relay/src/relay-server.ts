@@ -87,6 +87,7 @@ import {
   ReserveLedgerWriter
 } from './assignment/reserve-placement/reserve-ledger-writer.js'
 import { ProcessQueuedByteBudget } from './connections/splice-forwarder.js'
+import { guardSocketErrors, noDelay } from './connections/relay-socket-setup.js'
 
 // Malformed upgrade paths must return client errors; an uncaught listener URIError kills the process.
 function decodePathSegment(value: string): string | null {
@@ -116,19 +117,6 @@ function rejectUpgrade(
     `HTTP/1.1 ${status} ${message}\r\n${retryAfter}Connection: close\r\nContent-Length: 0\r\n\r\n`
   )
   if ('destroy' in socket && typeof socket.destroy === 'function') socket.destroy()
-}
-
-function noDelay(socket: WebSocket): void {
-  const transport = (socket as WebSocket & { _socket?: { setNoDelay: (enabled: boolean) => void } })
-    ._socket
-  transport?.setNoDelay(true)
-}
-
-// Handle ws receiver errors or they crash the process; ws already closes the socket.
-function guardSocketErrors(socket: WebSocket, kind: string): void {
-  socket.on('error', (error) => {
-    console.warn(`[apimes-relay] ${kind} socket error: ${error.message}`)
-  })
 }
 
 function refusePhone(webSocket: WebSocket, reason: string): void {
@@ -474,7 +462,9 @@ export function createRelayServer(
   // minute report to APIMes that names both. Directors carry no phones.
   let stopAccountLink: (() => void) | null = null
   const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
-  const desktop = desktopRelay(config, relayJwks, accountMeter)
+  const desktop = desktopRelay(config, relayJwks, accountMeter, (userId) =>
+    forwarding.route?.trouble(userId)
+  )
   if (config.role !== 'director') {
     if (desktop) {
       accountMeter.observePhone = desktop.phone
@@ -527,6 +517,7 @@ export function createRelayServer(
     assignments,
     drain: (graceMs, options) => sessions.drain(graceMs, options ?? {}),
     drainHost: (input) => sessions.drainHost(input),
+    relayRoute: forwarding.route,
     idleRehome: (input) => {
       const now = (options.now ?? Date.now)()
       if (input.directorSafety.observedAt > now || now - input.directorSafety.observedAt > 60_000) {

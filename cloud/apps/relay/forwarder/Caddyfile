@@ -12,7 +12,7 @@
 }
 
 {$FORWARDER_DOMAIN} {
-	@relay path /health /v1/connect/* /v1/host/control /v1/host/data/*
+	@relay path /health /v1/connect/* /v1/host/control /v1/host/data/* /v1/desktop
 	handle @relay {
 		reverse_proxy relay:8080 {
 			# The relay reads the entry before the last. {remote_host} is the TCP peer, so nothing a client sends counts.

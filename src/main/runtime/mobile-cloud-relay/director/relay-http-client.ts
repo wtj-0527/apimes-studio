@@ -18,6 +18,7 @@ import {
   type RelayRegionCorrectionRequest
 } from '../region-selection/relay-region-correction-protocol'
 import { RELAY_ASSIGN_CAPABILITY_HEADERS, relayRefusalCode } from './apimes-relay-director'
+import type { RelayReach } from './relay-reach'
 import {
   isAllowedRelayOrigin,
   isCanonicalHttpsOrigin,
@@ -159,6 +160,7 @@ type RelayAssignmentRequest = {
   fetch?: typeof globalThis.fetch
   requestDeadlineMs?: number
   isCurrent?: () => boolean
+  reach?: RelayReach
   assignRateGate?: RelayAssignRateGate
   // The front door the host was last handed (its assignment's authOrigin or cellUrl): asked once
   // when the director never answers, as where the director's hostname is unreachable (China).
@@ -286,13 +288,17 @@ async function sendRelayAssignment(
   }
 }
 
-function postRelayAssignment(input: RelayAssignmentRequest, targetUrl: string): Promise<Response> {
-  return (input.fetch ?? mainSessionFetch)(`${targetUrl}/v1/assign`, {
+async function postRelayAssignment(
+  input: RelayAssignmentRequest,
+  targetUrl: string
+): Promise<Response> {
+  const response = await (input.fetch ?? mainSessionFetch)(`${targetUrl}/v1/assign`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${input.relayToken}`,
       'content-type': 'application/json',
-      ...RELAY_ASSIGN_CAPABILITY_HEADERS
+      ...RELAY_ASSIGN_CAPABILITY_HEADERS,
+      ...(await input.reach?.headers(input.fetch))
     },
     redirect: 'error',
     signal: AbortSignal.timeout(input.requestDeadlineMs ?? RELAY_HTTP_REQUEST_DEADLINE_MS),
@@ -304,4 +310,8 @@ function postRelayAssignment(input: RelayAssignmentRequest, targetUrl: string): 
       ...(input.reconnect ? { reconnect: true } : {})
     })
   })
+  if (response.ok) {
+    input.reach?.answered(response.headers)
+  }
+  return response
 }

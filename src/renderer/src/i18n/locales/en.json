@@ -38145,10 +38145,8 @@
     "network": "Network",
     "traffic": "Download speed from the other computer to this one, not your broadband speed. Testing won’t change your current route.",
     "running": "Testing…",
-    "upgrade": "Update the other computer to run a speed test.",
     "busy": "Connection busy. Try again later.",
     "peerFailed": "P2P unavailable",
-    "relayFailed": "Relay test failed",
     "again": "Retest",
     "test": "Test speed",
     "current": "Current path",
@@ -38163,7 +38161,12 @@
     "unreachable": "Couldn’t connect using the allowed routes.",
     "reconnect": "Reconnect",
     "reconnectHint": "Reconnecting briefly disconnects you to try the newly enabled route first.",
-    "changeFailed": "Couldn’t save network settings."
+    "changeFailed": "Couldn’t save network settings.",
+    "relayOff": "Premium Relay is off",
+    "upgradeStudio": "Update APIMes Studio on the other computer",
+    "relayDown": "Premium Relay can’t be reached right now. Try again later.",
+    "wait": "Test again in {{seconds}}s",
+    "relayLimit": "We limit Premium Relay between your computers to 3 Mbps, about 0.3 MB/s in a test. The line itself may be faster."
   },
   "desktopPlugins": {
     "hostTitle": "Plugins on {{host}}",

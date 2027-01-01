@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import nacl from 'tweetnacl'
 import { DesktopApi, digest } from './desktop-api'
+import { DesktopAuthorization } from './desktop-authorization'
 import { DesktopControl } from './desktop-control'
 import { DesktopService } from './desktop-pairing'
 import { getMainHttpClient } from '../../network/http-client'
@@ -93,8 +94,14 @@ function setup(expired: boolean) {
     name: 'fixture'
   }
   api.local.grants.push(grant)
-  const calls = { incoming: 0, refresh: 0, lease: 0, revoke: 0 }
-  const cloud = { accepts: 'new', reason: 'invalid_token', refresh: 'ok' }
+  const calls = { renew: 0, watch: 0, incoming: 0, refresh: 0, lease: 0, revoke: 0 }
+  const cloud: {
+    accepts: string
+    reason: string
+    refresh: string
+    website: string
+    refusal?: [number, string]
+  } = { accepts: 'new', reason: 'invalid_token', refresh: 'ok', website: 'up' }
   const tickets: { answer?: () => Response; operations: string[] } = { operations: [] }
   vi.spyOn(getMainHttpClient(), 'fetch').mockImplementation(async (input, init) => {
     const { pathname } = new URL(input)
@@ -112,10 +119,35 @@ function setup(expired: boolean) {
       })
     }
     const name = pathname.split('/').at(-1)
-    const action = name === 'lease' || name === 'revoke' ? name : 'incoming'
+    const action =
+      name === 'lease' || name === 'revoke' || name === 'renew' || name === 'watch'
+        ? name
+        : 'incoming'
     calls[action]++
+    if (cloud.website === 'down') {
+      throw new TypeError('fetch failed')
+    }
     if (new Headers(init?.headers).get('authorization') !== `Bearer ${cloud.accepts}`) {
       return Response.json({ error: cloud.reason }, { status: 401 })
+    }
+    if (action === 'renew' || action === 'watch') {
+      if (cloud.refusal) {
+        return Response.json({ error: cloud.refusal[1] }, { status: cloud.refusal[0] })
+      }
+      // ast-grep-ignore: test-no-real-time-wait -- fake timers drive it; it stands for the website's long poll.
+      await new Promise((resolve) => setTimeout(resolve, action === 'watch' ? 1000 : 0))
+      const { payload } = JSON.parse(String(init?.body))
+      const asked = JSON.parse(String(Buffer.from(payload, 'base64url')))
+      const now = Date.now()
+      return Response.json({
+        ...asked,
+        changed: false,
+        side: 'device',
+        serverNow: now,
+        expiresAt: now + 30_000,
+        offlineUntil: now + 300_000,
+        planExpiresAt: now + 24 * hour
+      })
     }
     if (action === 'lease') {
       const { payload } = JSON.parse(String(init?.body))
@@ -296,3 +328,76 @@ it('asks for incoming connections at once when another request is accepted', asy
   await vi.advanceTimersByTimeAsync(10_000)
   expect(calls.incoming).toBe(before + 6)
 })
+
+function directLink(api: DesktopApi) {
+  const ends: string[] = []
+  const link = new DesktopAuthorization(
+    api.authority,
+    'grant',
+    'session',
+    'device',
+    () => 'direct',
+    (reason) => ends.push(reason)
+  )
+  link.start()
+  return { link, ends }
+}
+
+// A link that is already direct may outlast the website by 300s, and by nothing else.
+it('keeps a direct link for 300 seconds without the website', async () => {
+  const { api, cloud } = setup(false)
+  cloud.accepts = 'old'
+  const { link, ends } = directLink(api)
+  await vi.advanceTimersByTimeAsync(500)
+  expect(link.online).toBe(true)
+  cloud.website = 'down'
+  await vi.advanceTimersByTimeAsync(299_000)
+  expect(link.live).toBe(true)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(link.live).toBe(false)
+  expect(ends).toEqual(['authorization_expired'])
+})
+
+it.each<[string, [number, string] | undefined]>([
+  ['signing out here', undefined],
+  ['signing out on the other computer, or removing it', [410, 'revoked']],
+  ['the plan ending', [402, 'studio_plan_required']],
+  ['the account being blocked', [401, 'account_inactive']],
+  ['a refusal', [403, 'forbidden']]
+])('ends a direct link at once after %s', async (_, refusal) => {
+  const { api, cloud } = setup(false)
+  cloud.accepts = 'old'
+  const { link, ends } = directLink(api)
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(link.live).toBe(true)
+  if (refusal) {
+    cloud.refusal = refusal
+  } else {
+    state.session = undefined
+  }
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(link.live).toBe(false)
+  expect(ends).toHaveLength(1)
+})
+
+it.each(['while asking', 'while the website is away'])(
+  'keeps a direct link when its one-hour login ends %s',
+  async (when) => {
+    const { api, cloud, calls } = setup(false)
+    cloud.accepts = 'old'
+    const { link, ends } = directLink(api)
+    await vi.advanceTimersByTimeAsync(hour - 90_000)
+    if (when !== 'while asking') {
+      cloud.website = 'down'
+      cloud.refresh = 'down'
+    }
+    await vi.advanceTimersByTimeAsync(29_000)
+    cloud.accepts = 'new'
+    await vi.advanceTimersByTimeAsync(120_000)
+    Object.assign(cloud, { website: 'up', refresh: 'ok' })
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(link.online).toBe(true)
+    expect(ends).toEqual([])
+    expect(calls.refresh).toBeGreaterThan(0)
+  }
+)

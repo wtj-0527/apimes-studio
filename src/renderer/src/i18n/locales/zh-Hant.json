@@ -38001,10 +38001,8 @@
     "network": "網路",
     "traffic": "從對方電腦傳到本機的速度，不是寬頻網速。測速不會切換目前線路。",
     "running": "測速中…",
-    "upgrade": "對方電腦需要更新後才能測速",
     "busy": "連線忙碌中，請稍後再試",
     "peerFailed": "P2P 無法使用",
-    "relayFailed": "中繼測速失敗",
     "again": "重測",
     "test": "測速",
     "current": "目前線路",
@@ -38019,7 +38017,12 @@
     "unreachable": "允許使用的線路均無法連線。",
     "reconnect": "重新連線",
     "reconnectHint": "重新連線後優先使用新開啟的線路，會短暫中斷",
-    "changeFailed": "無法儲存網路設定。"
+    "changeFailed": "無法儲存網路設定。",
+    "relayOff": "未開啟優享中繼",
+    "upgradeStudio": "請更新對方電腦上的 APIMes Studio",
+    "relayDown": "優享中繼暫時連不上，請稍後再試",
+    "wait": "請 {{seconds}} 秒後再測",
+    "relayLimit": "電腦互連走優享中繼時我們限速 3 Mbps，測速約為 0.3 MB/s，線路本身可能更快。"
   },
   "desktopPlugins": {
     "hostTitle": "{{host}} 上的外掛",

@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react'
 import {
   desktopRoutes,
   type DesktopPreferences,
@@ -12,7 +11,7 @@ import { DesktopRouteLabel, statusOf, type Device, type NetworkStatus } from './
 import { RouteSwitch, useNetworkCommand } from './RouteSwitch'
 import { SpeedPanel } from './SpeedPanel'
 import type { SharedAgentRoute } from './use-shared-agent-routes'
-import { canMeasure, NetworkGesture } from './network-state'
+import { canMeasure } from './network-state'
 
 export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClose: () => void }) {
   const t = useTranslate()
@@ -40,14 +39,12 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
 export function NetworkContent({
   devices,
   sharedAgents,
-  usesShared = false,
-  inPopover = false
+  usesShared = false
 }: {
   devices: Device[]
   sharedAgents?: readonly SharedAgentRoute[]
   /** Whether this account uses an agent that a teammate shares; one it shares out shows nowhere here. */
   usesShared?: boolean
-  inPopover?: boolean
 }) {
   const t = useTranslate()
   const { preferences } = useDesktopAccess()
@@ -66,13 +63,10 @@ export function NetworkContent({
     (route === 'relay' || (route === 'direct' && allowed.peer))
   const hasPaths = devices.length > 0 || !!sharedAgents?.length
   const disabled = preferences && !desktopRoutes.some((route) => preferences[route])
-  const gesture = useRef(new NetworkGesture())
-  const [expanded, setExpanded] = useState(false)
-  function tapPeer() {
-    if (gesture.current.tap(performance.now())) {
-      setExpanded((value) => !value)
-    }
-  }
+  const measured = [
+    ...devices.filter(canMeasure),
+    ...(sharedAgents ?? []).map(({ id, name }) => ({ id, name, shared: true }))
+  ]
   return (
     <div className="max-h-[min(70vh,var(--radix-popover-content-available-height,70vh)-2rem)] overflow-y-auto scrollbar-sleek">
       {hasPaths ? (
@@ -140,10 +134,7 @@ export function NetworkContent({
           {routes.map((route) => (
             <div key={route}>
               <div className="flex items-center gap-3 px-2 py-2 text-sm">
-                <span
-                  className="flex min-w-0 flex-1 select-none"
-                  onClick={inPopover && route === 'peer' ? tapPeer : undefined}
-                >
+                <span className="flex min-w-0 flex-1">
                   <DesktopRouteLabel icon route={route} />
                   {inUse.has(route) ? (
                     <span className="ml-2 self-center text-xs text-muted-foreground">
@@ -158,17 +149,13 @@ export function NetworkContent({
                   {t('computers.sharesStillUse', 'Shared bots can still use this route.')}
                 </p>
               ) : null}
-              {route === 'peer' && expanded ? (
-                <SpeedPanel
-                  devices={[
-                    ...devices.filter(canMeasure),
-                    ...(sharedAgents ?? []).map(({ id, name }) => ({ id, name, shared: true }))
-                  ]}
-                  preferences={preferences}
-                />
-              ) : null}
             </div>
           ))}
+        </div>
+      ) : null}
+      {preferences && (hasPaths || routes.length > 0) ? (
+        <div className="mt-2 border-t pt-3">
+          <SpeedPanel devices={measured} preferences={preferences} />
         </div>
       ) : null}
     </div>

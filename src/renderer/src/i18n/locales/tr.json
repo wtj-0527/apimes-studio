@@ -37924,7 +37924,12 @@
     "description": "Aynı ana makinedeki bir çalışma alanını seçin."
   },
   "computers": {
-    "speedOffline": "Hızı test etmek için bir bilgisayara bağlanın."
+    "speedOffline": "Hızı test etmek için bir bilgisayara bağlanın.",
+    "relayOff": "Premium Relay kapalı",
+    "upgradeStudio": "Diğer bilgisayardaki APIMes Studio’yu güncelleyin",
+    "relayDown": "Premium Relay’e şu anda ulaşılamıyor. Daha sonra tekrar deneyin.",
+    "wait": "{{seconds}} sn sonra tekrar test edin",
+    "relayLimit": "Bilgisayarlarınız arasındaki Premium Relay’i 3 Mbps ile sınırlıyoruz; testte yaklaşık 0,3 MB/s görünür. Hattın kendisi daha hızlı olabilir."
   },
   "desktopPlugins": {
     "hostTitle": "{{host}} üzerindeki eklentiler",

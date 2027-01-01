@@ -18,7 +18,13 @@ function send(ws: WebSocket, data: object) {
     ws.send(JSON.stringify(data))
   }
 }
-export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: RelayAccountMeter) {
+export function desktopRelay(
+  config: RelayConfig,
+  jwks: JWTVerifyGetKey,
+  meter: RelayAccountMeter,
+  /** A computer's connection broke off without a goodbye. */
+  brokeOff: (userId: string) => void = () => {}
+) {
   const limits = config.desktop,
     api = config.accountReport
   if (!limits || !api || config.role !== 'combined') {
@@ -83,6 +89,9 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
       entry.end()
       consumer.cancel()
       clearTimeout(expiry)
+      if (end?.until && code === 1006 && !stopped) {
+        brokeOff(end.id.sub)
+      }
       if (pair) {
         cut(pair, 4001, { ...record.cause('client_closed'), received: code })
       } else {
@@ -180,6 +189,9 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
         expiry = setTimeout(() => {
           if (pair) {
             const reason = record.failure ? 'ticket_unavailable' : 'lease_expired'
+            if (reason === 'lease_expired' && end) {
+              brokeOff(end.id.sub)
+            }
             cut(pair, 4006, record.cause(reason))
           }
         }, until - performance.now())
