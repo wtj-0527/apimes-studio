@@ -1,6 +1,6 @@
 // A shared agent's page on a teammate's phone: who shares it, then its chats by whose they are. It opens
 // while the owner's computer is away too, saying so; a message sent then waits for it.
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Animated as ScrollAnimated, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { ChevronLeft, MessagesSquare, SquarePen } from '../../components/icons/app-icons'
@@ -45,6 +45,9 @@ import {
   shownTeammateName
 } from '../../../../src/shared/bots/sharing/shared-person-name'
 
+// The name card's bottom edge before its first layout.
+const FALLBACK_CARD_BOTTOM = 84
+
 export function sharedAgentChatHref(
   hostId: string,
   environmentId: string,
@@ -60,7 +63,8 @@ export function MobileSharedAgentPage() {
   const styles = useThemedStyles(stylesSheet)
   const insets = useSafeAreaInsets()
   const router = useRouteHandoff()
-  const { dividerOpacity, scrollProps } = useNavBarScrollDivider()
+  const [cardBottom, setCardBottom] = useState(FALLBACK_CARD_BOTTOM)
+  const { dividerOpacity, titleOpacity, scrollProps } = useNavBarScrollDivider(cardBottom)
   const params = useLocalSearchParams<{ hostId: string; environmentId: string }>()
   const page = useSharedAgentPage(params.hostId, params.environmentId)
   const agent = page.kind === 'agent' ? page : null
@@ -167,6 +171,7 @@ export function MobileSharedAgentPage() {
           />
         }
         title={name}
+        titleOpacity={titleOpacity}
         trailing={
           <NavBarButton
             icon={SquarePen}
@@ -180,30 +185,36 @@ export function MobileSharedAgentPage() {
         {...scrollProps}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
       >
-        <ListGroup style={styles.agent}>
-          <ListRow
-            title={name}
-            emphasis="content"
-            wrapTitle
-            titleLines={2}
-            leading={
-              <MobileBotAvatar
-                avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
-                size={BOT_INLINE_FACE}
-              />
-            }
-            detail={
-              <View style={styles.shared}>
-                {view.route ? (
-                  <RouteBadge iconOnly status={view.route === 'peer' ? 'p2p' : view.route} />
-                ) : null}
-                <MobileSharedChatMark label={sharedBy} />
-              </View>
-            }
-            accessible
-            accessibilityLabel={`${name}, ${sharedBy}`}
-          />
-        </ListGroup>
+        <View
+          style={styles.agent}
+          onLayout={({ nativeEvent: { layout: card } }) => setCardBottom(card.y + card.height)}
+        >
+          <ListGroup>
+            <ListRow
+              title={name}
+              emphasis="content"
+              wrapTitle
+              titleLines={2}
+              leading={
+                <MobileBotAvatar
+                  avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
+                  size={BOT_INLINE_FACE}
+                  onCard
+                />
+              }
+              detail={
+                <View style={styles.shared}>
+                  {view.route ? (
+                    <RouteBadge iconOnly status={view.route === 'peer' ? 'p2p' : view.route} />
+                  ) : null}
+                  <MobileSharedChatMark label={sharedBy} />
+                </View>
+              }
+              accessible
+              accessibilityLabel={`${name}, ${sharedBy}`}
+            />
+          </ListGroup>
+        </View>
         {page.live ? null : <MobileSharedAgentOfflineLine view={view} />}
         {tree.kind === 'loading' && chats.length === 0 ? (
           <MobileStateView loading title={t('bots.chats.loading', 'Loading chats…')} />
