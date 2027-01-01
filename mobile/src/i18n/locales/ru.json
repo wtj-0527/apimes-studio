@@ -34,6 +34,7 @@
       "usageSignInMessage": "Для этой учётной записи нужен повторный вход."
     },
     "usage": {
+      "resetsIn": "Сброс через {{duration}}",
       "percentLeft": "Осталось {{value}}%",
       "balance": "Баланс",
       "balanceBreakdown": "Пополнено: {{toppedUp}} · Начислено: {{granted}}",
@@ -2000,6 +2001,7 @@
       "carriedOver": "Перенесены"
     },
     "botFile": {
+      "playBlocked": "Телефон не начал воспроизведение. Нажмите «Воспроизвести» ещё раз.",
       "download": "Скачать",
       "retry": "Скачать снова",
       "cancel": "Отменить скачивание",

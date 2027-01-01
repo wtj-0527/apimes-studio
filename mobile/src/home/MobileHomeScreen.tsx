@@ -150,6 +150,15 @@ export function MobileHomeScreen() {
       }
     }
   }, [connections, sortedHosts])
+  const pairAgain = useCallback(() => {
+    const refusing = sortedHosts.filter(({ id }) => isPairingRefused(connections, id))
+    // With several, a tap on the row says which one.
+    if (refusing.length === 1) {
+      repair(refusing[0]!)
+    } else {
+      router.push('/pair-scan')
+    }
+  }, [connections, repair, router, sortedHosts])
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {
@@ -303,6 +312,7 @@ export function MobileHomeScreen() {
                         onPairDesktop={pairDesktop}
                         onPastePairingCode={pastePairingCode}
                         onReconnectAll={reconnectAll}
+                        onPairAgain={pairAgain}
                         onOpenComputers={openComputers}
                         onOpenSessions={openSessions}
                         onOpenSettings={openSettings}

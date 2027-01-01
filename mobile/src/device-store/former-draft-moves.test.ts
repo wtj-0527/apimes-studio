@@ -264,3 +264,48 @@ it('lets a draft shrink, stay as long or go while there is too much', async () =
   expect(await write('draft:chat:w:0', 'bmV3')).toEqual({ written: true })
   expect(await write('draft:chat:w:1', null)).toEqual({ written: true })
 })
+
+it('counts what is there before it sets a copy aside, where the start has not yet', async () => {
+  const disk = createFakeGenerationFileSystem()
+  await storeOn(disk).write('new', 'draft', large(0, 43))
+  const { uri } = fileOf('new', 'draft:chat:w:0')
+  const whole = await disk.readBytes(uri)
+  const store = storeOn(disk)
+  const { readBytes } = disk
+  disk.readBytes = async (asked) => (asked === uri ? DAMAGED : readBytes(asked))
+  await store.read('new', 'draft', ['draft:chat:w:0'])
+  disk.readBytes = readBytes
+  const results = await Promise.all([
+    store.write('new', 'draft', [{ key: 'draft:chat:w:0', value: LARGE }]),
+    // Asked for later, so it must not land under the one before it.
+    store.write('new', 'draft', [{ key: 'draft:chat:w:1', value: null }]),
+    store.write('new', 'draft', [{ key: 'draft:chat:w:0', value: 'bmV3' }])
+  ])
+  expect(results).toEqual([
+    { written: false, refusal: 'over-cap' },
+    { written: true },
+    { written: true }
+  ])
+  expect(await besides(disk, uri)).toEqual([whole])
+  expect(await store.read('new', 'draft', ['draft:chat:w:0'])).toMatchObject({ values: ['bmV3'] })
+})
+
+it('takes no draft for a computer that was removed, from a write before or after', async () => {
+  const disk = createFakeGenerationFileSystem()
+  const paired = ['new', 'old-host']
+  const store = storeOn(disk, paired)
+  const write = (value: string) => store.write('new', 'draft', [{ key: PLACE.new, value }])
+  paired.shift()
+  const running = write('b2xk')
+  const wiped = store.wipeHost('new')
+  const late = write('bmV3')
+  await wiped
+  expect([await running, await late, await write('bmV3')]).toEqual([
+    { written: true },
+    { written: false, refusal: 'unavailable' },
+    { written: false, refusal: 'unavailable' }
+  ])
+  expect(await disk.list(hostDirectoryUri(ROOTS, 'draft', 'new'))).toEqual([])
+  paired.push('new')
+  expect(await write('bmV3')).toEqual({ written: true })
+})

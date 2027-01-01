@@ -35,7 +35,10 @@ type MobileHomeHostListProps = {
   onOpenActions: (host: HostCatalogEntry) => void
   now: number
   onPairDesktop: () => void
-  onReconnectAll: () => void
+  /** Null where no computer here takes this phone as it is, so trying again does nothing. */
+  onReconnectAll: (() => void) | null
+  /** Asks the one computer that refuses this phone, else scans. */
+  onPairAgain: () => void
 }
 
 /** Home's Computers section, while none is connected: one row per computer, paired or the account's, with pairing in the header. */
@@ -80,12 +83,18 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
               />
             ))
           : null}
-        <ListRow
-          title={t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')}
-          accent
-          leading={<RefreshCw size={18} color={colors.accentBlue} />}
-          onPress={props.onReconnectAll}
-        />
+        {props.onReconnectAll || props.hosts.length > 0 ? (
+          <ListRow
+            title={
+              props.onReconnectAll
+                ? t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')
+                : t('components.authFailedBannerActions.repair', 'Re-pair')
+            }
+            accent
+            leading={<RefreshCw size={18} color={colors.accentBlue} />}
+            onPress={props.onReconnectAll ?? props.onPairAgain}
+          />
+        ) : null}
       </ListGroup>
       <HomeComputersNoticeLine notice={notice} />
     </>

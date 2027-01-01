@@ -76,6 +76,22 @@ export function classifyHomeHostConnection(
   return { state, verdict }
 }
 
+/** Whether trying again can bring any of these computers back: one that refuses this phone, or whose
+ *  pairing is missing here, has to be paired again first. */
+export function canReconnectAny(
+  hosts: readonly Pick<HostCatalogEntry, 'id' | 'credentialStatus'>[],
+  { hostConnections, hostStates }: Pick<HomeHostConnectionInputs, 'hostConnections' | 'hostStates'>
+): boolean {
+  return hosts.some(({ id, credentialStatus }) => {
+    const connection = hostConnections[id]
+    const isRefused =
+      hostStates[id] === 'auth-failed' ||
+      connection?.pairingRejected === true ||
+      connection?.relayHostReachability === 'credential-refused'
+    return credentialStatus !== 'missing' && !isRefused
+  })
+}
+
 /** What an unreadable or missing pairing says, ahead of any connection verdict. */
 export function pairingCredentialVerdict(
   status: HostCatalogEntry['credentialStatus'] | undefined,

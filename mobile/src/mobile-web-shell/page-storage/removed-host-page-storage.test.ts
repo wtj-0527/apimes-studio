@@ -1,14 +1,24 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { appKey } from '../../storage/app-storage-names'
 import { workspaceScopedKey } from './page-storage-keys'
-import { forgetRemovedHostsDrafts } from './removed-host-page-storage'
+import {
+  forgetHostPageStorage,
+  forgetRemovedHostsDrafts,
+  isForgottenHostKey
+} from './removed-host-page-storage'
 
 const storage = vi.hoisted(() => new Map<string, string>())
+const disk = vi.hoisted(() => ({ isFull: false }))
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
     getItem: async (key: string) => storage.get(key) ?? null,
     setItem: async (key: string, value: string) => void storage.set(key, value),
-    removeItem: async (key: string) => void storage.delete(key),
+    removeItem: async (key: string) => {
+      if (disk.isFull) {
+        throw new Error('storage failed')
+      }
+      storage.delete(key)
+    },
     getAllKeys: async () => [...storage.keys()]
   }
 }))
@@ -51,4 +61,29 @@ it.each([
   }
   await forgetRemovedHostsDrafts().catch(() => {})
   expect(left()).toEqual(['kept', 'merged', 'other', 'removed'])
+})
+
+it.each(['[null]', JSON.stringify([{ id: 'kept' }, {}])])(
+  'by a list with a damaged entry clears only what a cut-off removal left: %s',
+  async (hosts) => {
+    disk.isFull = true
+    await forgetHostPageStorage('removed').catch(() => {})
+    await forgetHostPageStorage('merged', { keepDrafts: true }).catch(() => {})
+    disk.isFull = false
+    expect(left()).toEqual(['kept', 'merged', 'other', 'removed'])
+    storage.set(appKey('hosts'), hosts)
+    await forgetRemovedHostsDrafts()
+    expect(left()).toEqual(['kept', 'merged', 'other'])
+    await forgetRemovedHostsDrafts()
+    expect(left()).toEqual(['kept', 'merged', 'other'])
+    expect(storage.size).toBe(4)
+  }
+)
+
+it('lets an open page store nothing more for a computer that was removed', async () => {
+  expect(isForgottenHostKey(draftOf('gone'), 'gone')).toBe(false)
+  await forgetHostPageStorage('gone')
+  expect(isForgottenHostKey(draftOf('gone'), 'gone')).toBe(true)
+  expect(isForgottenHostKey(appKey('terminalTextScale'), 'gone')).toBe(false)
+  expect(isForgottenHostKey(draftOf('kept'), 'kept')).toBe(false)
 })

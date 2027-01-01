@@ -123,6 +123,7 @@
       "usageSignInLabel": "Sesión cerrada"
     },
     "usage": {
+      "resetsIn": "Se restablece en {{duration}}",
       "percentLeft": "{{value}} % restante",
       "balance": "Saldo",
       "balanceBreakdown": "Recargado: {{toppedUp}} · Concedido: {{granted}}",
@@ -2030,6 +2031,7 @@
       "answeredWith": "Respondida: {{answer}}"
     },
     "botFile": {
+      "playBlocked": "El teléfono no inició la reproducción. Vuelve a tocar Reproducir.",
       "download": "Descargar",
       "retry": "Reintentar descarga",
       "cancel": "Cancelar descarga",

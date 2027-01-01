@@ -37,6 +37,7 @@
       "usageSignInLabel": "已退出登录"
     },
     "usage": {
+      "resetsIn": "{{duration}}后重置",
       "percentLeft": "剩余 {{value}}%",
       "balance": "余额",
       "balanceBreakdown": "充值 {{toppedUp}} · 发放 {{granted}}",
@@ -1881,6 +1882,7 @@
       "saving": "正在保存…"
     },
     "botFile": {
+      "playBlocked": "手机没有开始播放，请再点一次播放。",
       "videoTooLarge": "视频太大，这里放不了，请下载后观看。",
       "playVideo": "播放",
       "enlargeVideo": "全屏",

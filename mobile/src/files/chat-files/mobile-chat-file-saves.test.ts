@@ -13,14 +13,17 @@ vi.mock('./mobile-chat-file-client', () => ({
   listMobileChatFileVersions: () => host.versions(),
   mobileChatFileEraOf: () => 'era'
 }))
+import { encodeDeviceStoreValue } from '../../device-store/device-store-value-codec'
 import { getDocumentEditDraftSnapshot } from '../../drafts/document-edit-draft-rows'
+import { publishPageDeviceStore } from '../../mobile-web-shell/bridge/page-storage/page-device-store'
 import {
   askMobileChatFile,
   closeMobileChatFile,
   flushMobileChatFilesOf,
   heldMobileChatFile,
   noteMobileChatFilesOf,
-  openMobileChatFile
+  openMobileChatFile,
+  openMobileChatFileWithDraft
 } from './mobile-chat-file-saves'
 
 function phone(state = 'connected') {
@@ -162,4 +165,34 @@ it('takes only its computer’s own word for a file that can be edited', async (
   expect(await askMobileChatFile(client, '/a')).toBe('unchecked')
   host.offers = async () => false
   expect(await askMobileChatFile(client, '/a')).toBe('host')
+})
+
+it('opens no file for editing while this phone’s own draft of it can’t be read', async () => {
+  const draft = { content: 'typed before', baseHash: 'x', savedAt: 1 }
+  const kept = encodeDeviceStoreValue(draft)
+  let stored: string | null = kept
+  let isAway = true
+  publishPageDeviceStore({
+    available: () => true,
+    read: async () => (isAway ? { status: 'unavailable' } : { status: 'ok', values: [stored] }),
+    write: async (_table, [op]) => {
+      stored = op!.value
+      return { written: true }
+    }
+  })
+  const { client } = phone('disconnected')
+  const onOpen = vi.fn()
+  const live = () => ({ client, hostText: 'one', editable: true })
+  const stopFirst = openMobileChatFileWithDraft('draft /away', '/away', live, onOpen)
+  await vi.advanceTimersByTimeAsync(25_000)
+  stopFirst()
+  const stop = openMobileChatFileWithDraft('draft /away', '/away', live, onOpen)
+  expect([onOpen.mock.calls.length, stored]).toEqual([0, kept])
+  isAway = false
+  await vi.advanceTimersByTimeAsync(25_000)
+  expect(onOpen).toHaveBeenCalledTimes(1)
+  expect(onOpen.mock.calls[0]![0].read()).toMatchObject({ text: 'typed before', unsaved: true })
+  expect(stored).not.toBeNull()
+  stop()
+  publishPageDeviceStore(null)
 })

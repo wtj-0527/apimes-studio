@@ -123,6 +123,7 @@
       "usageSignInLabel": "Desconectado"
     },
     "usage": {
+      "resetsIn": "Redefinição em {{duration}}",
       "percentLeft": "{{value}}% restante",
       "balance": "Saldo",
       "balanceBreakdown": "Recarregado: {{toppedUp}} · Concedido: {{granted}}",
@@ -2030,6 +2031,7 @@
       "carriedOver": "Transferidas"
     },
     "botFile": {
+      "playBlocked": "O telefone não iniciou a reprodução. Toque em Reproduzir novamente.",
       "download": "Baixar",
       "retry": "Baixar novamente",
       "cancel": "Cancelar download",

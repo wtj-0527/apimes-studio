@@ -41,7 +41,7 @@ export function ProviderUsageWindows({
             usedPercent={bar.usedPercent}
             unavailable={bar.unavailable}
             loading={bar.loading}
-            resetText={getWindowResetLabel(row.window, now)}
+            resetText={getWindowResetLabel(row.window, now, t)}
             wideLabel={row.wide}
             style={row.wide ? styles.wideWindow : styles.window}
           />

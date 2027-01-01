@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
+import { startMedia } from '../../../../../../src/shared/media-playback/media-playback-guard'
 import { filePreviewForPath } from '../../../../../../src/shared/file-preview/file-preview-kind'
 import { AttachmentOverSizeLimitError } from '../../../../../../src/shared/agent-session/agent-session-attachment-paged-read'
 import { formatAttachmentPreviewError } from '../../../../files/attachments/attachment-preview-error'
@@ -32,6 +33,8 @@ export function useInlineMedia({
   const read = useMobileChatAttachmentReader(client, clientState)
   const mediaRef = useRef<HTMLMediaElement | null>(null)
   const [pressed, setPressed] = useState(false)
+  const [blocked, setBlocked] = useState(false)
+  const onBlocked = useCallback(() => setBlocked(true), [])
   const { state, downloadInFull } = useMobileChatAttachmentDownload({
     read,
     ready: clientState === 'connected',
@@ -71,6 +74,7 @@ export function useInlineMedia({
       () => () => {
         mediaRef.current?.pause()
         setPressed(false)
+        setBlocked(false)
       },
       []
     )
@@ -86,11 +90,22 @@ export function useInlineMedia({
       state.status === 'loading' && state.total > 0 && state.bytes > 0
         ? Math.floor((state.bytes * 100) / state.total)
         : null,
+    /** What to say where the phone refused to start it. */
+    blocked: blocked
+      ? t('chat.botFile.playBlocked', 'Your phone didn’t start it. Tap Play again.')
+      : null,
+    onBlocked,
+    onPlayingChange: (playing: boolean) => {
+      if (playing) {
+        setBlocked(false)
+      }
+    },
     press: () => {
       setPressed(true)
+      setBlocked(false)
       const media = mediaRef.current
-      if (ready) {
-        void media?.play().catch(() => {})
+      if (ready && media) {
+        startMedia(media, onBlocked)
       } else {
         // Phones only let a press start sound: this lets the player start once it has something to play.
         media?.load()

@@ -50,6 +50,25 @@ import { createFormerDraftMoves } from './former-draft-moves'
 const FAILED = 'failed'
 const UNAVAILABLE: DeviceStoreWriteResult = { written: false, refusal: 'unavailable' }
 
+/** Hosts whose drafts were wiped: a page still open or a retry must not write one back. */
+function wipedDraftHosts(loadPairedHostIds: DeviceStoreOptions['loadPairedHostIds']) {
+  const wiped = new Set<string>()
+  return {
+    add: (hostId: string) => void wiped.add(hostId),
+    async isGone(hostId: string): Promise<boolean> {
+      if (!wiped.has(hostId)) {
+        return false
+      }
+      const paired = await loadPairedHostIds().catch(() => null)
+      if (paired?.includes(hostId)) {
+        wiped.delete(hostId)
+        return false
+      }
+      return true
+    }
+  }
+}
+
 export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
   const fs = options.fileSystem
   const { roots } = options
@@ -135,7 +154,11 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
     return opening
   }
 
-  const seedRoot = (table: DeviceStoreTable, exact: boolean): Promise<void> =>
+  const seedRoot = (
+    table: DeviceStoreTable,
+    exact: boolean,
+    runStep: (slice: () => Promise<void>) => Promise<void> = enqueue
+  ): Promise<void> =>
     seedRootIndex({
       fs,
       table,
@@ -145,7 +168,7 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
       now: Date.now(),
       loadPairedHostIds: options.loadPairedHostIds,
       runSlice: (slice) =>
-        enqueue(slice).then(
+        runStep(slice).then(
           () => true,
           () => false
         )
@@ -179,6 +202,7 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
 
   let maintenance: Promise<void> | null = null
   const fencedCacheHosts = new Set<string>()
+  const wipedDrafts = wipedDraftHosts(options.loadPairedHostIds)
 
   // The first key load heads the queue, so every call runs behind it in call order. An unavailable store
   // stays unavailable until open() runs again (the next foreground), not per call.
@@ -251,6 +275,9 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
         if (!cryptoKey || (table === 'cache' && fencedCacheHosts.has(hostId))) {
           return UNAVAILABLE
         }
+        if (table === 'draft' && (await wipedDrafts.isGone(hostId))) {
+          return UNAVAILABLE
+        }
         const index = indexes[table]
         const rows = deviceStoreRows(
           roots,
@@ -276,14 +303,24 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
               return { row, bytes }
             })
           )
-          const asides = new Map<string, DraftAside>()
-          for (const row of rows) {
-            const aside = asides.has(row.uri)
-              ? null
-              : await findDraftAside(fs, cryptoKey, row, missed.has(row.uri))
-            if (aside) {
-              asides.set(row.uri, aside)
+          const findAsides = async (): Promise<Map<string, DraftAside>> => {
+            const found = new Map<string, DraftAside>()
+            for (const row of rows) {
+              const aside = found.has(row.uri)
+                ? null
+                : await findDraftAside(fs, cryptoKey, row, missed.has(row.uri))
+              if (aside) {
+                found.set(row.uri, aside)
+              }
             }
+            return found
+          }
+          let asides = await findAsides()
+          if (asides.size > 0 && !index.exact) {
+            // A copy adds to what is there, so that is counted first. In this turn: a later write or wipe
+            // must not overtake this one.
+            await seedRoot('draft', true, (slice) => slice())
+            asides = await findAsides()
           }
           const kept = [...asides.values()].map(({ uri, bytes }) => ({ uri, size: bytes }))
           const replaced = sealed.flatMap(({ row, bytes }) => [
@@ -326,6 +363,9 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
     },
     wipeHost(hostId, tables = DEVICE_STORE_TABLES) {
       return enqueue(async () => {
+        if (tables.includes('draft')) {
+          wipedDrafts.add(hostId)
+        }
         for (const table of tables) {
           const hostUri = hostDirectoryUri(roots, table, hostId)
           await fs.delete(hostUri)

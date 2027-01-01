@@ -77,6 +77,8 @@ type Row = {
   steps: number
   // The one read queued or running, which every load joins.
   loading: Promise<void> | null
+  // Its computer was removed, so nothing of it is read, written or tried again.
+  dropped: boolean
   // Set when the row's owner closed it; runs when the row is dropped.
   onReleased: (() => void) | null
   handle: DurableDraftRow
@@ -250,7 +252,7 @@ function releaseIfIdle(row: Row): void {
 }
 
 async function load(row: Row, now?: 'retry' | 'hiding'): Promise<void> {
-  if (row.state !== 'pending' || (!now && Date.now() < row.retryReadAt)) {
+  if (row.dropped || row.state !== 'pending' || (!now && Date.now() < row.retryReadAt)) {
     return
   }
   row.backend ??= row.owner.backend()
@@ -299,6 +301,9 @@ function stopRetry(row: Row): void {
 }
 
 async function write(row: Row, claim?: () => AbortSignal): Promise<void> {
+  if (row.dropped) {
+    return
+  }
   if (row.state !== 'loaded' || !row.backend) {
     // Still unread: save again once a read may be retried, so the text doesn't stay only in memory.
     row.timer ??= setTimeout(() => flush(row), Math.max(0, row.retryReadAt - Date.now()))
@@ -327,7 +332,7 @@ async function write(row: Row, claim?: () => AbortSignal): Promise<void> {
     return false
   })
   // A newer write answers for the row, and one that landed since for this one.
-  if (row.writeVersion !== version || (!isWritten && !row.writeFailed)) {
+  if (row.dropped || row.writeVersion !== version || (!isWritten && !row.writeFailed)) {
     return
   }
   if (!isWritten) {
@@ -419,6 +424,7 @@ export function durableDraftRow(key: string, owner: DurableDraftRowOwner): Durab
     hidingQueued: false,
     steps: 0,
     loading: null,
+    dropped: false,
     onReleased: null,
     handle: {
       key,
@@ -499,6 +505,23 @@ export function keepDurableDraftRow(key: string): void {
   if (row) {
     row.onReleased = null
   }
+}
+
+/** Forgets a row whatever is still unsaved in it: its computer was removed, and its drafts with it. */
+export function dropDurableDraftRow(key: string): void {
+  const row = rows.get(key)
+  if (!row) {
+    return
+  }
+  rows.delete(key)
+  row.dropped = true
+  stopRetry(row)
+  if (row.timer !== null) {
+    clearTimeout(row.timer)
+    row.timer = null
+  }
+  row.stopWaiting?.()
+  failureListeners.notify()
 }
 
 export function resetDurableDraftRowsForTests(): void {

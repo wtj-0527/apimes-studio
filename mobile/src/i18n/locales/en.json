@@ -589,6 +589,7 @@
       "usageSignInLabel": "Signed out"
     },
     "usage": {
+      "resetsIn": "Resets in {{duration}}",
       "percentLeft": "{{value}}% left",
       "noBalanceReported": "No balance reported",
       "insufficientBalance": "Insufficient balance for API calls",
@@ -5702,6 +5703,7 @@
       "saving": "Saving…"
     },
     "botFile": {
+      "playBlocked": "Your phone didn’t start it. Tap Play again.",
       "download": "Download",
       "retry": "Retry download",
       "cancel": "Cancel download",

@@ -31,7 +31,8 @@ import {
   catalogKeyFilter,
   localeCatalogScopePlugin,
   pageCatalogKeyEvidence,
-  readLocaleCatalogs
+  readLocaleCatalogs,
+  withoutEnglishText
 } from './mobile-web-locale-catalog-scope.mjs'
 import {
   reactCompilerShim,
@@ -419,7 +420,10 @@ export async function buildMobileWebAppScripts(routes) {
   const split = await buildWithRolldown(mobileWebAppBuildOptions(routes), chunks)
   const entryOutputPath = entryOutput(split.metafile)
   const sharedModules = sharedModulesToMerge(split.metafile, entryOutputPath)
-  const catalogKeep = catalogKeyFilter(await pageCatalogKeyEvidence(split.metafile, mobileDir))
+  const catalogKeep = withoutEnglishText(
+    catalogKeyFilter(await pageCatalogKeyEvidence(split.metafile, mobileDir)),
+    JSON.parse(await readFile(join(localeCatalogDir, 'en.json'), 'utf8'))
+  )
   const result = await buildWithSourceMaps(mobileWebAppBuildOptions(routes, catalogKeep), {
     ...chunks,
     moduleGroups: [sharedModules, ...chunksToAbsorb(split.metafile, entryOutputPath, sharedModules)]

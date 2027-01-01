@@ -48,6 +48,15 @@ export function guardMediaPlayback(media: HTMLMediaElement): () => void {
   }
 }
 
+/** Starts a player. `onBlocked`: the phone refused; a start cut off by a pause or a new source is none. */
+export function startMedia(media: HTMLMediaElement, onBlocked?: () => void): void {
+  void media.play().catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'NotAllowedError') {
+      onBlocked?.()
+    }
+  })
+}
+
 /** Stops a player for good: without its source it holds no decoder and can't sound again. */
 export function releaseMedia(media: HTMLMediaElement): void {
   media.pause()
