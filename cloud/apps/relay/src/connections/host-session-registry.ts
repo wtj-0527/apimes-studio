@@ -30,7 +30,7 @@ import { printableCloseReason } from './control-close-reason-text.js'
 import type { RelayAccountMeter, RelayAccountRefusal } from '../accounts/relay-account-meter.js'
 import { ControlRenewalBatch } from '../control-leases/control-renewal-batch.js'
 import { INVITE_BUSY, RelayStoreError, type RelayCredentialStore, type CredentialReservation } from '../credentials/credential-store.js'
-import { closeControlAfter, connectedAccounts, type ConnectedAccounts, DRAINED, endSignedOutSessions, type HostSessionClose } from './host-session-close.js'
+import { closeControlAfter, connectedAccounts, type ConnectedAccounts, DRAINED, endDecidedSessions, type HostSessionClose } from './host-session-close.js'
 import { HostCloseReasonMemory } from './host-close-reason-memory.js'
 import { MemoryResumeConfirmations } from '../credentials/memory-resume-confirmations.js'
 import { PhoneConnectionLog, type PhoneDatabaseCause } from '../observability/phone-connection-log.js'
@@ -2517,8 +2517,9 @@ export class HostSessionRegistry {
     return connectedAccounts(this.sessions.values())
   }
 
-  closeEndedSessions(ended: ReadonlySet<string>): number {
-    return endSignedOutSessions(this.sessions.values(), ended, (session, how) => this.endSession(session, how))
+  /** Ends the sessions `decide` answers for, and returns how many. */
+  reviewSessions(decide: (session: HostSession) => HostSessionClose | null): number {
+    return endDecidedSessions(this.sessions.values(), decide, (session, how) => this.endSession(session, how))
   }
 
   private closeDrainedSession(session: HostSession, sendDrainFirst = false): void {

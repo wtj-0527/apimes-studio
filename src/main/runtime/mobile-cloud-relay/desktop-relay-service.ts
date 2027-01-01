@@ -171,7 +171,11 @@ export class DesktopRelayService {
       }
       this.assertRelayHost(context, broker)
       const relayDeviceId = this.resolveRelayBindingDeviceId(context.deviceId)
-      const result: PairingGetEndpointsResult = { v: 1, relay: broker.endpoint }
+      // A share's device redials the saved address alone, so it gets the one that outlives a move.
+      const relay = this.runtimeRpc.getBotShareDevices()?.get(context.deviceId)
+        ? { ...broker.endpoint, cellUrl: broker.endpoint.directorUrl }
+        : broker.endpoint
+      const result: PairingGetEndpointsResult = { v: 1, relay }
       if (params.installReqId) {
         result.installStatus = await broker.credentialInstallStatus(
           relayDeviceId,
