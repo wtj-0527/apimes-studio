@@ -37886,7 +37886,12 @@
     "description": "同じホスト上のワークスペースを選択してください。"
   },
   "computers": {
-    "speedOffline": "コンピューターに接続すると速度を測定できます。"
+    "speedOffline": "コンピューターに接続すると速度を測定できます。",
+    "relayOff": "Premium Relay はオフです",
+    "upgradeStudio": "相手のパソコンの APIMes Studio を更新してください",
+    "relayDown": "Premium Relay に今は接続できません。しばらくしてからお試しください。",
+    "wait": "{{seconds}} 秒後に再テスト",
+    "relayLimit": "パソコン間の Premium Relay は 3 Mbps に制限しており、テストでは約 0.3 MB/s になります。回線自体はもっと速い場合があります。"
   },
   "desktopPlugins": {
     "hostTitle": "{{host}} のプラグイン",

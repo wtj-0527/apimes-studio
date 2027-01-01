@@ -11413,10 +11413,8 @@
       "routesTitle": "Voies de connexion",
       "saveFailed": "Échec de l’enregistrement. Réessayez.",
       "current": "Chemin actuel",
-      "retry": "Retester P2P",
       "unavailable": "Indisponible",
       "none": "Non testé",
-      "ok": "Réussi",
       "unsupported": "Appareil non compatible",
       "owner": "Seul le téléphone jumelé du propriétaire peut lancer le test",
       "failed": "Échec du test",
@@ -11424,7 +11422,16 @@
       "limitedComputer": "Le réseau de l’ordinateur limite le P2P, seul le relais fonctionne",
       "limitedBoth": "Les deux réseaux limitent le P2P, seul le relais fonctionne",
       "notConnected": "Les deux côtés ne se sont pas connectés",
-      "note": "La connexion directe évite le relais APIMes. Le test utilise des serveurs STUN publics et environ 12 Mio de données sans changer la connexion."
+      "off": "Désactivée",
+      "relayOff": "Relay Premium est désactivé",
+      "upgrade": "Mettez à jour APIMes Studio sur l’ordinateur",
+      "relayDown": "Relay Premium est injoignable pour le moment. Réessayez plus tard.",
+      "wait": "Retester dans {{seconds}} s",
+      "again": "Retester",
+      "test": "Tester le débit",
+      "testing": "Test en cours…",
+      "busy": "Connexion occupée. Réessayez plus tard.",
+      "usage": "Chaque test utilise jusqu’à environ 8 Mo et ne change pas votre connexion."
     },
     "aboutScreen": {
       "tagline": "Les agents de code de votre ordinateur, dans votre poche",

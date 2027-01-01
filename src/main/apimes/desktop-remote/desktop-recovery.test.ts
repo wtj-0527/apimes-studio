@@ -22,10 +22,7 @@ async function settle(until: () => boolean) {
   }
   expect(until()).toBe(true)
 }
-async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = false) {
-  vi.useFakeTimers({
-    toFake: ['performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval']
-  })
+async function listen(): Promise<[WebSocketServer, string]> {
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0, autoPong: false })
   cleanup.add(() => {
     for (const ws of server.clients) {
@@ -38,7 +35,14 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
   if (!address || typeof address === 'string') {
     throw new Error('address')
   }
-  const origin = `http://127.0.0.1:${address.port}`
+  return [server, `http://127.0.0.1:${address.port}`]
+}
+let grants = 0
+async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = false) {
+  vi.useFakeTimers({
+    toFake: ['performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval']
+  })
+  const [server, origin] = await listen()
   const auth = getOrcaCloudAuthConfig(
     {
       APIMES_STUDIO_CLOUD_API_URL: origin,
@@ -55,7 +59,10 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
     'stale' | 'enabled' | 'ack' | 'pong' | 'ready',
     boolean
   > &
-    Record<'leases' | 'received', number> & { failure: string } = {
+    Record<'leases' | 'received', number> & {
+      failure: string
+      relay?: (asked: object) => object
+    } = {
     stale: false,
     failure: '',
     enabled: true,
@@ -65,7 +72,7 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
     received: 0,
     ready: true
   }
-  server.on('connection', (ws) => {
+  const serve = (ws: WebSocket) => {
     let paired = false
     let serial = 0
     ws.on('message', (data) => {
@@ -90,7 +97,8 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
       }
     })
     ws.send(JSON.stringify({ type: 'challenge', nonce: 'first', desktopResumeV2: correlated }))
-  })
+  }
+  server.on('connection', serve)
   const control = new DesktopControl(
     {
       config: auth.config,
@@ -98,7 +106,7 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
       current: () => state.enabled,
       publicKey: 'key',
       sign: () => new Uint8Array(64),
-      call: async () => {
+      call: async (_action, asked) => {
         state.leases++
         if (state.late) {
           return state.late.promise
@@ -109,11 +117,17 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
         if (state.failure) {
           throw new Error(state.failure)
         }
-        return { serverNow: 0, planExpiresAt: 30000, expiresAt: 30000, ticket: 'fixture' }
+        return {
+          serverNow: 0,
+          planExpiresAt: 30000,
+          expiresAt: 30000,
+          ticket: 'fixture',
+          ...state.relay?.(asked)
+        }
       }
     },
     {
-      grantId: 'id',
+      grantId: `id${++grants}`,
       hostId: 'host',
       hostPublicKeyB64: 'host',
       deviceId: 'device',
@@ -145,8 +159,53 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
     }
     await closed
   }
-  return { state, control, drop, peer, server }
+  return { state, control, drop, peer, server, serve, origin }
 }
+
+const relayOf = (control: DesktopControl) =>
+  new URL(control['ws']!.url).origin.replace('ws:', 'http:')
+
+it('follows its tickets to another relay and back without touching the peer', async () => {
+  const { control, state, peer, server, serve, origin } = await setup()
+  const [other, url] = await listen()
+  other.on('connection', serve)
+  state.relay = () => ({ relayUrl: url })
+  await vi.advanceTimersByTimeAsync(7000)
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['authenticated'])
+  expect(relayOf(control)).toBe(url)
+  await settle(() => server.clients.size === 0)
+  state.relay = () => ({})
+  await vi.advanceTimersByTimeAsync(7000)
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['authenticated'])
+  expect(relayOf(control)).toBe(origin)
+  expect(peer.readyState).toBe(1)
+})
+
+it('says that only the named relay fails, and takes the usual one', async () => {
+  const { control, state, peer, origin } = await setup()
+  const [gone, url] = await listen()
+  gone.close()
+  await once(gone, 'close')
+  const reports: unknown[] = []
+  state.relay = (asked) => {
+    const reach = 'relayReach' in asked ? asked.relayReach : undefined
+    reports.push(reach)
+    return reach === 'blocked' ? { relayAway: url } : { relayUrl: url }
+  }
+  await vi.advanceTimersByTimeAsync(7000)
+  for (let i = 0; i < 20; i++) {
+    await vi.advanceTimersByTimeAsync(100)
+    for (let j = 0; j < 20; j++) {
+      await turn()
+    }
+  }
+  await settle(() => control['authenticated'])
+  expect(relayOf(control)).toBe(origin)
+  expect(reports).toEqual([undefined, undefined, undefined, 'blocked'])
+  expect(peer.readyState).toBe(1)
+})
 
 it('keeps the authenticated direct socket usable during relay replacement', async () => {
   const { control, drop } = await setup('direct')

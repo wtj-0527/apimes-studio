@@ -42,7 +42,8 @@ export class DesktopIncoming {
       return
     }
     const { grantIds } = await api.call<{ grantIds: string[] }>('incoming', {
-      hostId: hosts[0]!.hostId
+      hostId: hosts[0]!.hostId,
+      relayChoice: 1
     })
     if (!this.session.ready()) {
       return

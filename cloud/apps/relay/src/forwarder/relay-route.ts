@@ -2,6 +2,7 @@ import { DRAINED } from '../connections/host-session-close.js'
 import type { HostSessionRegistry } from '../connections/host-session-registry.js'
 import type { RelayIdentity } from '../credentials/credential-store.js'
 import { ForwarderSettlement } from './forwarder-settlement.js'
+import { ForwarderReachability, type ForwarderReach } from './forwarder-reach.js'
 import { FORWARDER_TIMING, type ForwarderTiming } from './forwarder-protocol.js'
 import {
   type RelayRouteFile,
@@ -9,16 +10,19 @@ import {
   type RelayRouteSettings,
   type RelayRouteState
 } from './relay-route-state.js'
+import { markDay, periodStart, periodTraffic } from './traffic-period.js'
 
-// A computer that is sent to the forwarder this often without arriving stays here for a while.
-const MAX_STRIKES = 4
-const HOLD_MS = 60 * 60_000
 // Losing the latest count is harmless: the forwarder reports a running total.
 const SAVE_TRAFFIC_MS = 30_000
+const MAX_REPORTED_HELD = 200
 
 /** The settings as APIMes sends them. */
-const SettingsAnswerSchema = RelayRouteSettingsSchema.omit({ limitBytes: true }).extend({
-  limit_bytes: RelayRouteSettingsSchema.shape.limitBytes
+const SettingsAnswerSchema = RelayRouteSettingsSchema.omit({
+  limitBytes: true,
+  resetDay: true
+}).extend({
+  limit_bytes: RelayRouteSettingsSchema.shape.limitBytes,
+  reset_day: RelayRouteSettingsSchema.shape.resetDay
 })
 
 const keyOf = ({ userId, relayHostId }: RelayIdentity) => `${userId}\0${relayHostId}`
@@ -35,8 +39,11 @@ export class RelayRoute {
   /** Placed computers whose epoch this process gave out, or that it saw on the forwarder. */
   private readonly confirmed = new Set<string>()
   private readonly connected = new Set<string>()
-  private readonly strikes = new Map<string, { count: number; heldUntil: number }>()
+  private readonly reachability: ForwarderReachability
+  private readonly reports = new Map<string, ForwarderReach>()
   private readonly timing: ForwarderTiming
+  /** The forwarder said it carries links between computers. */
+  private forwardsDesktop = false
   private heardAt = Number.NEGATIVE_INFINITY
   private probedAt = Number.NEGATIVE_INFINITY
   // A restart or a switch gives the forwarder the full wait to be heard.
@@ -58,6 +65,7 @@ export class RelayRoute {
       this.placed.set(keyOf(identity), identity)
     }
     this.settlement = new ForwarderSettlement(this.state, () => this.save(), now)
+    this.reachability = new ForwarderReachability(now)
     this.waitingSince = now()
   }
 
@@ -78,21 +86,49 @@ export class RelayRoute {
     return [...this.placed.values(), ...this.settlement.identities()]
   }
 
+  /** Whether the forwarder may carry a link between this account's computers. */
+  forwardsLinksOf(userId: string): boolean {
+    return this.forwardsDesktop && this.coversUser(userId)
+  }
+
+  /** What a computer says with its next question. */
+  reported(identity: RelayIdentity, reach: ForwarderReach): void {
+    this.reports.set(keyOf(identity), reach)
+  }
+
+  /** The forwarder this computer is kept away from, or undefined. */
+  awayFrom(identity: RelayIdentity): string | undefined {
+    return !this.isPlaced(identity) && this.covers(identity) && this.reachability.isHeld(identity)
+      ? this.forwarderUrl
+      : undefined
+  }
+
+  /** One of the account's connections to this relay broke off. */
+  trouble(userId: string): void {
+    this.reachability.trouble(userId)
+  }
+
   /** The computer asked where to connect; true sends it to the forwarder. */
   async place(identity: RelayIdentity, mint: () => Promise<void>): Promise<boolean> {
     const key = keyOf(identity)
+    const reach = this.reports.get(key)
+    this.reports.delete(key)
+    if (reach) {
+      this.reachability.reported(identity, reach)
+    }
     if (this.placed.has(key)) {
       if (!this.confirmed.has(key)) {
         // While this relay ran without the forwarder it may have answered with the newer epoch.
         await mint()
         this.confirmed.add(key)
       }
-      if (!this.connected.has(key) || this.now() - this.heardAt > 3 * this.timing.heartbeatMs) {
-        this.strike(key)
+      // While this relay does not hear the forwarder, nobody knows who reached it.
+      if (!this.connected.has(key) && this.now() - this.heardAt <= 3 * this.timing.heartbeatMs) {
+        this.reachability.missed(identity, reach)
       }
     } else if (this.belongsThere(identity) && this.usable()) {
       await mint()
-      this.strike(key)
+      this.reachability.sent(identity)
       this.placed.set(key, { userId: identity.userId, relayHostId: identity.relayHostId })
       this.confirmed.add(key)
       this.settlement.returned(identity)
@@ -108,8 +144,8 @@ export class RelayRoute {
       log('settings_invalid', {})
       return
     }
-    const { limit_bytes: limitBytes, ...given } = answer.data
-    const next = { ...given, limitBytes }
+    const { limit_bytes: limitBytes, reset_day: resetDay, ...given } = answer.data
+    const next = { ...given, limitBytes, resetDay }
     const before = this.state.settings
     if (JSON.stringify(next) === JSON.stringify(before)) {
       return
@@ -124,18 +160,23 @@ export class RelayRoute {
         this.state.traffic.atSwitch = this.state.traffic.total
       }
       delete this.state.fallback
-      this.strikes.clear()
+      this.reachability.clear()
       this.waitingSince = this.now()
     }
     this.state.settings = next
     const { revision, mode, accounts } = next
-    log('settings', { revision, mode, accounts: accounts.length, limitBytes })
+    log('settings', { revision, mode, accounts: accounts.length, limitBytes, resetDay })
     this.save()
   }
 
   /** The forwarder reported in. Answers the computers that should leave it. */
-  heartbeat(controls: readonly RelayIdentity[], trafficCounter: number): RelayIdentity[] {
+  heartbeat(
+    controls: readonly RelayIdentity[],
+    trafficCounter: number,
+    forwardsDesktop = false
+  ): RelayIdentity[] {
     this.heardAt = this.now()
+    this.forwardsDesktop = forwardsDesktop
     this.connected.clear()
     const leave: RelayIdentity[] = []
     for (const identity of controls) {
@@ -143,12 +184,13 @@ export class RelayRoute {
       if (this.placed.has(key)) {
         this.connected.add(key)
         this.confirmed.add(key)
-        this.strikes.delete(key)
       } else {
         leave.push(identity)
       }
     }
+    this.reachability.seen((identity) => this.connected.has(keyOf(identity)))
     const { traffic } = this.state
+    markDay(traffic.days, this.now(), traffic.total)
     // A smaller counter means the machine restarted and counts from zero.
     traffic.total +=
       trafficCounter >= traffic.counter ? trafficCounter - traffic.counter : trafficCounter
@@ -172,8 +214,20 @@ export class RelayRoute {
             }
           }
         : {}),
-      traffic_bytes: Math.round(traffic.total),
-      traffic_since_switch_bytes: Math.round(traffic.total - traffic.atSwitch)
+      traffic_bytes: Math.round(this.periodBytes()),
+      traffic_period_start: new Date(periodStart(this.now(), settings.resetDay)).toISOString(),
+      traffic_since_switch_bytes: Math.round(traffic.total - traffic.atSwitch),
+      ...(this.forwardsDesktop ? { desktop_url: this.forwarderUrl } : {}),
+      held: this.reachability
+        .held()
+        .filter((identity) => this.covers(identity))
+        .slice(0, MAX_REPORTED_HELD)
+        .map(({ userId, relayHostId, until, reason }) => ({
+          user_id: userId,
+          host_id: relayHostId,
+          until: new Date(until).toISOString(),
+          reason
+        }))
     }
   }
 
@@ -206,7 +260,8 @@ export class RelayRoute {
         if (!this.belongsThere(host) || !this.usable()) {
           return null
         }
-        this.strike(keyOf(host))
+        // Counts only one that keeps coming back here instead of asking.
+        this.reachability.missed(host)
         return this.belongsThere(host) ? { ...DRAINED, sendDrainFirst: true } : null
       })
       if (this.now() - this.savedAt >= SAVE_TRAFFIC_MS) {
@@ -221,25 +276,24 @@ export class RelayRoute {
     return this.state.fallback ? 'us' : this.state.settings.mode
   }
 
-  private belongsThere(identity: RelayIdentity): boolean {
+  private coversUser(userId: string): boolean {
     const mode = this.mode()
-    const held = (this.strikes.get(keyOf(identity))?.heldUntil ?? 0) > this.now()
     return (
-      !held &&
-      (mode === 'all' ||
-        (mode === 'accounts' && this.state.settings.accounts.includes(identity.userId)))
+      mode === 'all' || (mode === 'accounts' && this.state.settings.accounts.includes(userId))
     )
   }
 
-  private strike(key: string): void {
-    const now = this.now()
-    const entry = this.strikes.get(key)
-    const count = entry && !(entry.heldUntil > 0 && entry.heldUntil <= now) ? entry.count + 1 : 1
-    const heldUntil = count > MAX_STRIKES ? now + HOLD_MS : 0
-    this.strikes.set(key, { count, heldUntil })
-    if (heldUntil) {
-      log('computer_held', {})
-    }
+  private covers(identity: RelayIdentity): boolean {
+    return this.coversUser(identity.userId)
+  }
+
+  private belongsThere(identity: RelayIdentity): boolean {
+    return this.covers(identity) && !this.reachability.isHeld(identity)
+  }
+
+  private periodBytes(): number {
+    const { settings, traffic } = this.state
+    return periodTraffic(traffic.days, this.now(), settings.resetDay, traffic.total)
   }
 
   private usable(): boolean {
@@ -247,14 +301,14 @@ export class RelayRoute {
   }
 
   private decideFallback(): void {
-    const { settings, traffic } = this.state
+    const { settings } = this.state
     if (this.mode() === 'us') {
       return
     }
     const silent = !this.usable() && this.now() - this.waitingSince >= this.timing.unhealthyMs
     const reason = silent
       ? 'unhealthy'
-      : settings.limitBytes > 0 && traffic.total >= settings.limitBytes
+      : settings.limitBytes > 0 && this.periodBytes() >= settings.limitBytes
         ? 'traffic'
         : null
     if (reason) {

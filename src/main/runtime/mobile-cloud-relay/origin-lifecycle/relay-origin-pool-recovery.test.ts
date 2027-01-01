@@ -456,3 +456,44 @@ describe('RelayOriginPool renewal refused at its epoch', () => {
     }
   )
 })
+
+describe('RelayOriginPool on a second relay', () => {
+  beforeEach(setUp)
+  afterEach(tearDown)
+
+  it('tells the director that only the second relay fails, and returns when it answers again', async () => {
+    const here = 'https://director.example.test'
+    const second = 'https://second.example.test'
+    let secondUp = false
+    let epoch = 1
+    const said: (string | null)[] = []
+    const pool = await openPool(async (input, init) => {
+      const url = String(input)
+      if (url.endsWith('/health')) {
+        return new Response(null, { status: url.startsWith(here) || secondUp ? 200 : 503 })
+      }
+      const reach = new Headers(init?.headers).get('x-apimes-relay-reach')
+      said.push(reach)
+      const held = reach === 'blocked'
+      return Response.json(
+        { ...ASSIGNMENT, cellUrl: held ? here : second, assignmentEpoch: ++epoch },
+        { headers: held ? { 'x-apimes-relay-away': second } : {} }
+      )
+    })
+    origins.created[0].drop(1006)
+    origins.FakeOrigin.openFailure = new Error('unreachable')
+    await runAttempt(pool, 6_000)
+    origins.FakeOrigin.openFailure = null
+    await runAttempt(pool, 6_000)
+    expect(said).toEqual([null, 'blocked'])
+    expect(pool.activeAssignment?.cellUrl).toBe(here)
+
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(said).toHaveLength(2)
+    secondUp = true
+    await vi.advanceTimersByTimeAsync(6 * 60_000)
+    expect(said).toEqual([null, 'blocked', 'back'])
+    expect(pool.activeAssignment?.cellUrl).toBe(second)
+    pool.closeNow()
+  })
+})

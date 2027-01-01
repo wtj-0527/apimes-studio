@@ -1,6 +1,7 @@
 import { serverNow } from '../../network/server-clock'
 import { answerRelayHostChallenge } from '../../runtime/mobile-cloud-relay/control-channel/relay-host-proof'
 import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
+import { relayChoice, type RelayAnswer } from './desktop-relay-choice'
 import { AuthorizationUnavailable } from './desktop-authorization-response'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type WebSocket from 'ws'
@@ -23,14 +24,24 @@ export const refusals = new Set([
 ])
 export const isRefusal = (error: unknown) =>
   error instanceof Error && error.message !== 'expired' && refusals.has(error.message)
-// Renewing a 30s ticket at 7s outlasts a 20s outage. The relay rejects renewals within 1.5s.
-export const renewalDelay = (start: number) => Math.max(2000, start + 7000 - performance.now())
 export const bypassesRelay = (route?: DesktopRoute) => route === 'direct' || route === 'peer'
-export type Ticket = { ticket: string; deadline: number; start: number }
+// Renewing a 30s ticket at 7s outlasts a 20s outage. The relay rejects renewals within 1.5s.
+// A link that carries its data elsewhere and survives its ticket can do with a third of them.
+export const renewalDelay = (start: number, { independent, online, route }: DesktopControl) =>
+  Math.max(
+    2000,
+    start + (independent && online && bypassesRelay(route) ? 20000 : 7000) - performance.now()
+  )
+export type Ticket = { ticket: string; deadline: number; start: number; relay: string }
 // The relay may acknowledge any ticket sent since its last answer, so count on the oldest.
 export const oldest = (sent: Ticket | undefined, next: Ticket) =>
   sent && sent.deadline < next.deadline ? sent : next
-export type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expiresAt: number }
+export type Lease = RelayAnswer & {
+  serverNow: number
+  ticket: string
+  planExpiresAt: number
+  expiresAt: number
+}
 export function ticketFailure(error: unknown) {
   const reason = error instanceof Error ? error.message : ''
   return refusals.has(reason) || reason === 'peer_offline' || reason === 'lease_timeout'
@@ -43,6 +54,7 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
   if (wait > 0) {
     throw new AuthorizationUnavailable(wait)
   }
+  const choice = relayChoice(control.grant.grantId)
   const start = performance.now()
   const trace: TicketTrace = { step: 'clock', deadline: renewal ? start + 4000 : undefined }
   // Four 4s attempts plus 250/500/1000ms backoff fit inside the remaining 20s.
@@ -54,7 +66,7 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
   const l = await waitForPromiseWithSignal(
     control.api.call(
       'lease',
-      { grantId: control.grant.grantId, revision: 1 },
+      { grantId: control.grant.grantId, revision: 1, ...choice.request() },
       undefined,
       signal,
       trace
@@ -101,7 +113,8 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
   if (!Number.isFinite(deadline) || deadline <= performance.now()) {
     throw new Error('expired')
   }
-  return { ticket: l.ticket, deadline, start }
+  const relay = choice.take(l, control.api.config.relayDirectorUrl)
+  return { ticket: l.ticket, deadline, start, relay }
 }
 export function authenticateRelay(
   control: DesktopControl,

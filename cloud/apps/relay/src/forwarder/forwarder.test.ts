@@ -15,16 +15,23 @@ const KEY = 'forwarder-key-forwarder-key-forwarder-key'
 const ACCOUNT = '101'
 const OTHER = '202'
 let forwarderUp = true
+type SiteBody = { accounts: { user_id: string }[] }
+let site: ((path: string, body: SiteBody) => Response | undefined) | undefined
 
 beforeEach(() => {
   vi.useFakeTimers()
   forwarderUp = true
+  site = undefined
   vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
     if (url.pathname === '/health') {
       if (!forwarderUp) {
         throw new TypeError('unreachable')
       }
       return Response.json({ ok: true })
+    }
+    const answer = site?.(url.pathname, JSON.parse(String(init.body)))
+    if (answer) {
+      return answer
     }
     return Response.json({
       blocked: [ACCOUNT, OTHER],
@@ -265,4 +272,182 @@ it('lets the forwarder act only with its key, and only for computers assigned to
     asked: { cell: 'hk', accounts: [{ user_id: ACCOUNT }] }
   })
   expect(report.body).not.toHaveProperty('relay_route')
+})
+
+// Asks the way a computer that cannot reach the forwarder does, until it is answered elsewhere.
+async function asksUntilHere(
+  relay: Awaited<ReturnType<typeof scheduler>>,
+  host: ReturnType<typeof computer>,
+  everyMs: number,
+  limitMs: number
+): Promise<number | null> {
+  for (let waited = 0; waited <= limitMs; waited += everyMs) {
+    if ((await relay.connect(host)).on === 'us') {
+      return waited
+    }
+    for (let ms = 0; ms < everyMs; ms += 3_000) {
+      await vi.advanceTimersByTimeAsync(3_000)
+      await relay.heartbeat([])
+    }
+  }
+  return null
+}
+const MINUTE = 60_000
+const held = (relay: Awaited<ReturnType<typeof scheduler>>) =>
+  relay.forwarding.route!.status().held.map(({ host_id, until, reason }) => ({
+    host_id,
+    reason,
+    minutes: Math.round((Date.parse(until) - Date.now()) / MINUTE)
+  }))
+
+it('serves a computer that only the forwarder fails for 2, 5, 15, then 30 minutes', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  const host = computer(ACCOUNT)
+  for (const minutes of [2, 5, 15, 30, 30]) {
+    expect(await asksUntilHere(relay, host, 15_000, 3 * MINUTE)).not.toBeNull()
+    expect(held(relay)).toEqual([{ host_id: host.relayHostId, reason: 'unreachable', minutes }])
+    expect(relay.forwarding.route!.awayFrom(host)).toBe(HK)
+    for (let ms = 0; ms < minutes * MINUTE; ms += 30_000) {
+      await vi.advanceTimersByTimeAsync(30_000)
+      await relay.heartbeat()
+    }
+  }
+  // Applying the same settings again retries at once.
+  await asksUntilHere(relay, host, 15_000, 3 * MINUTE)
+  relay.switchTo('all')
+  expect(held(relay)).toEqual([])
+  expect((await relay.connect(host)).on).toBe('hk')
+  // Ten steady minutes there make the next failure a first one again.
+  for (let ms = 0; ms < 11 * MINUTE; ms += 3_000) {
+    await vi.advanceTimersByTimeAsync(3_000)
+    await relay.heartbeat([host])
+  }
+  await asksUntilHere(relay, host, 15_000, 3 * MINUTE)
+  expect(held(relay)).toMatchObject([{ minutes: 2 }])
+})
+
+it('does not blame the forwarder for a burst of retries or a network that was down itself', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  const burst = computer(ACCOUNT)
+  for (let i = 0; i < 30; i++) {
+    expect((await relay.connect(burst)).on).toBe('hk')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await relay.heartbeat([])
+  }
+  const offline = computer(OTHER)
+  for (let i = 0; i < 8; i++) {
+    relay.forwarding.route!.trouble(OTHER)
+    expect((await relay.connect(offline)).on).toBe('hk')
+    await vi.advanceTimersByTimeAsync(30_000)
+    await relay.heartbeat([])
+  }
+  expect(held(relay)).toEqual([])
+  // One that keeps asking is served in the end, whatever its network looks like.
+  const stuck = async () => {
+    relay.forwarding.route!.trouble(OTHER)
+    return (await asksUntilHere(relay, offline, 30_000, 0)) !== null
+  }
+  let waits = 0
+  while (!(await stuck())) {
+    expect(++waits).toBeLessThan(6)
+  }
+})
+
+it('lets a held computer back early once, when it says the forwarder answers again', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  const route = relay.forwarding.route!
+  const host = computer(ACCOUNT)
+  await relay.connect(host)
+  await vi.advanceTimersByTimeAsync(45_000)
+  await relay.heartbeat([])
+  route.reported(host, 'blocked')
+  expect((await relay.connect(host)).on).toBe('us')
+  route.reported(host, 'back')
+  expect((await relay.connect(host)).on).toBe('hk')
+  await asksUntilHere(relay, host, 15_000, 3 * MINUTE)
+  expect(held(relay)).toMatchObject([{ minutes: 5 }])
+  route.reported(host, 'back')
+  expect((await relay.connect(host)).on).toBe('us')
+})
+
+it('counts traffic by the month in Beijing, and stays here after the limit sent everyone back', async () => {
+  // Mid-January; the reset day is the 1st until the settings say otherwise.
+  vi.setSystemTime(Date.UTC(2027, 0, 15))
+  const relay = await scheduler()
+  const route = relay.forwarding.route!
+  const used = () => route.status().traffic_bytes
+  relay.switchTo('all', [], 2_000_000)
+  await relay.heartbeat([], 1_500_000)
+  expect(used()).toBe(1_500_000)
+  // 23:59 on January 31 in Beijing, then a minute past midnight.
+  vi.setSystemTime(Date.UTC(2027, 0, 31, 15, 59))
+  await relay.heartbeat([], 1_600_000)
+  expect(used()).toBe(1_600_000)
+  vi.setSystemTime(Date.UTC(2027, 0, 31, 16, 1))
+  await relay.heartbeat([], 1_700_000)
+  expect(used()).toBe(100_000)
+  expect(route.status().traffic_period_start).toBe('2027-01-31T16:00:00.000Z')
+  route.applySettings({ revision: 9, mode: 'all', accounts: [], limit_bytes: 1, reset_day: 20 })
+  expect(used()).toBe(1_700_000)
+  await relay.heartbeat()
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(route.status()).toMatchObject({ effective: 'us', fallback: { reason: 'traffic' } })
+  vi.setSystemTime(Date.UTC(2027, 1, 20))
+  await relay.heartbeat()
+  await vi.advanceTimersByTimeAsync(5_000)
+  expect(used()).toBe(0)
+  expect((await relay.connect(computer(ACCOUNT))).on).toBe('us')
+})
+
+const ticketOf = (sub: string) =>
+  `e30.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.signature`
+
+it('has APIMes decide about each link between computers, and refuses when it cannot', async () => {
+  const relay = await scheduler()
+  relay.switchTo('accounts', [ACCOUNT])
+  const consume = (sub: string) => relay.ask('site/desktop-consume', { ticket: ticketOf(sub) })
+  const asked: string[] = []
+  let verdict = () => Response.json({ serverNow: 1 })
+  site = (path) => {
+    asked.push(path)
+    return path.startsWith('/desktop-') ? verdict() : undefined
+  }
+  // A forwarder that never said it carries links gets none.
+  expect((await consume(ACCOUNT)).status).toBe(503)
+  await relay.ask('heartbeat', { controls: [], trafficCounter: 1_000, desktop: true })
+  expect(relay.forwarding.route!.status()).toMatchObject({ desktop_url: HK })
+  expect((await consume(OTHER)).body).toEqual({ error: 'relay_moved' })
+  expect(asked).toEqual([])
+  expect(await consume(ACCOUNT)).toEqual({ status: 200, body: { serverNow: 1 } })
+  verdict = () => Response.json({ error: 'revoked' }, { status: 410 })
+  expect(await consume(ACCOUNT)).toEqual({ status: 410, body: { error: 'revoked' } })
+  verdict = () => {
+    throw new TypeError('unreachable')
+  }
+  expect((await consume(ACCOUNT)).status).toBe(503)
+  relay.switchTo('us')
+  expect((await consume(ACCOUNT)).body).toEqual({ error: 'relay_moved' })
+})
+
+it('counts links between computers for their account, also after it was switched back', async () => {
+  const relay = await scheduler()
+  relay.switchTo('accounts', [ACCOUNT])
+  await relay.ask('heartbeat', { controls: [], trafficCounter: 1_000, desktop: true })
+  const reported: string[][] = []
+  site = (path, body) => {
+    if (path === '/report') {
+      reported.push(body.accounts.map((row) => row.user_id))
+    }
+    return path.startsWith('/desktop-') ? Response.json({ serverNow: 1 }) : undefined
+  }
+  const usage = (user_id: string) => ({ user_id, bytes: 10, phones: 0, hosts: 0 })
+  const report = () => relay.ask('site/report', { accounts: [usage(ACCOUNT), usage(OTHER)] })
+  await relay.ask('site/desktop-consume', { ticket: ticketOf(ACCOUNT) })
+  await report()
+  relay.switchTo('us')
+  await report()
+  expect(reported).toEqual([[ACCOUNT], [ACCOUNT]])
 })

@@ -11088,10 +11088,8 @@
     "network": {
       "saveFailed": "保存失败，请重试。",
       "current": "当前线路",
-      "retry": "重新测试 P2P",
       "unavailable": "暂无数据",
       "none": "尚未测试",
-      "ok": "打洞成功",
       "unsupported": "当前设备不支持",
       "owner": "仅限本人直接配对的手机测试",
       "failed": "测试失败",
@@ -11099,10 +11097,19 @@
       "limitedComputer": "电脑网络限制了打洞，只能走中继",
       "limitedBoth": "手机和电脑的网络都限制了打洞，只能走中继",
       "notConnected": "两边没有连上",
-      "note": "打洞测速约消耗 12 MiB 流量，不会切换当前线路。",
       "peer": "打洞直连",
       "signal": "请开启优享中继或直连以建立打洞连接。",
-      "routesTitle": "网络线路"
+      "routesTitle": "网络线路",
+      "off": "已关闭",
+      "relayOff": "未开启优享中继",
+      "upgrade": "请更新电脑上的 APIMes Studio",
+      "relayDown": "优享中继暂时连不上，请稍后再试",
+      "wait": "请 {{seconds}} 秒后再测",
+      "again": "重测",
+      "test": "测速",
+      "testing": "测速中…",
+      "busy": "连接正忙，请稍后再试",
+      "usage": "每次测速最多约用 8 MB 流量，不会切换当前线路。"
     },
     "relayPlan": {
       "trialEnding": "Relay 免费试用将于 {{date}} 结束。",

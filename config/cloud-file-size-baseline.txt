@@ -4,7 +4,7 @@
 604 cloud/apps/connector/src/github-auth.ts
 713 cloud/apps/connector/src/github.ts
 696 cloud/apps/relay-edge/src/splice-relay.ts
-2436 cloud/apps/relay/src/app.ts
+2429 cloud/apps/relay/src/app.ts
 9224 cloud/apps/relay/src/assignment/assignment-store.ts
 768 cloud/apps/relay/src/assignment/reserve-placement/reserve-assignment.ts
 509 cloud/apps/relay/src/cell/admission/cell-admission-selector.ts
@@ -14,5 +14,5 @@
 893 cloud/apps/relay/src/credentials/credential-store.ts
 1428 cloud/apps/relay/src/database/database.ts
 822 cloud/apps/relay/src/observability/relay-observability.ts
-1116 cloud/apps/relay/src/relay-server.ts
+1110 cloud/apps/relay/src/relay-server.ts
 620 cloud/packages/cloud-database/src/cloud-database.ts

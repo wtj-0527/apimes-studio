@@ -11198,10 +11198,8 @@
     "network": {
       "saveFailed": "Could not save. Try again.",
       "current": "Current path",
-      "retry": "Retest P2P",
       "unavailable": "Unavailable",
       "none": "Not tested",
-      "ok": "Succeeded",
       "unsupported": "Unavailable on this device",
       "owner": "Only the owner’s paired phone can test",
       "failed": "Test failed",
@@ -11209,10 +11207,19 @@
       "limitedComputer": "The computer’s network limits P2P, so only the relay works",
       "limitedBoth": "Both networks limit P2P, so only the relay works",
       "notConnected": "The two sides did not connect",
-      "note": "P2P tests use about 12 MiB of data and do not switch your connection.",
       "peer": "P2P direct",
       "signal": "Enable Premium Relay or Direct to establish a P2P connection.",
-      "routesTitle": "Connection routes"
+      "routesTitle": "Connection routes",
+      "off": "Off",
+      "relayOff": "Premium Relay is off",
+      "wait": "Test again in {{seconds}}s",
+      "again": "Retest",
+      "test": "Test speed",
+      "testing": "Testing…",
+      "upgrade": "Update APIMes Studio on the computer",
+      "busy": "Connection busy. Try again later.",
+      "relayDown": "Premium Relay can’t be reached right now. Try again later.",
+      "usage": "Each test uses up to about 8 MB of data and does not switch your connection."
     },
     "relayPlan": {
       "trialEnding": "Your Relay free trial ends on {{date}}.",

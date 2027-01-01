@@ -11414,10 +11414,8 @@
       "routesTitle": "Rutas de conexión",
       "saveFailed": "No se pudo guardar. Inténtalo de nuevo.",
       "current": "Ruta actual",
-      "retry": "Volver a probar P2P",
       "unavailable": "No disponible",
       "none": "Sin probar",
-      "ok": "Correcto",
       "unsupported": "Dispositivo no compatible",
       "owner": "Solo el teléfono vinculado del propietario puede hacer la prueba",
       "failed": "Error en la prueba",
@@ -11425,7 +11423,16 @@
       "limitedComputer": "La red del ordenador limita el P2P, así que solo funciona el relay",
       "limitedBoth": "Ambas redes limitan el P2P, así que solo funciona el relay",
       "notConnected": "Los dos lados no se conectaron",
-      "note": "La conexión directa evita el relé de APIMes. La prueba usa servidores STUN públicos y unos 12 MiB de datos. No cambia la conexión."
+      "off": "Desactivada",
+      "relayOff": "Relay Premium está desactivado",
+      "upgrade": "Actualiza APIMes Studio en el ordenador",
+      "relayDown": "No se puede acceder a Relay Premium ahora. Inténtalo más tarde.",
+      "wait": "Repetir en {{seconds}} s",
+      "again": "Repetir",
+      "test": "Probar velocidad",
+      "testing": "Probando…",
+      "busy": "Conexión ocupada. Inténtalo más tarde.",
+      "usage": "Cada prueba usa hasta unos 8 MB y no cambia tu conexión."
     },
     "aboutScreen": {
       "tagline": "Los agentes de programación de tu escritorio, en tu bolsillo",

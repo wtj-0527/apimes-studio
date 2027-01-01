@@ -13,6 +13,7 @@ import {
   type Ticket
 } from './desktop-lease'
 import { agentFor, heartbeat } from './desktop-heartbeat'
+import { relayChoice } from './desktop-relay-choice'
 import type { RunProbe } from './speed-probe'
 import type { FirstConnection } from './first-connection'
 import { ensureServerClock } from '../../network/server-clock'
@@ -20,6 +21,8 @@ import WebSocket from 'ws'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
 import type { Grant } from './desktop-api'
+
+const broken = new Set(['network_error', 'socket_close', 'heartbeat_timeout'])
 
 export class DesktopControl extends DesktopRecovery {
   probe?: RunProbe
@@ -119,9 +122,33 @@ export class DesktopControl extends DesktopRecovery {
       void this.connect(initial, () => resolve({ signaling, data })).catch(reject)
     })
   }
+  /** Follows the pair to another relay. Without a way to resume, it stays until the link ends. */
+  private moves(next: Ticket, opened?: () => void) {
+    if (this.authenticated) {
+      if (this.outlivesRelay) {
+        this.disconnected('relay_moved')
+        return true
+      }
+      return false
+    }
+    const old = this.ws
+    this.ws = undefined
+    old?.terminate()
+    this.nonce = ''
+    this.pulse?.stop()
+    for (const timer of [this.renewal, this.readyTimeout]) {
+      clearTimeout(timer)
+    }
+    void this.connect(next, opened).catch((error) => this.failed(error, this.reconnect))
+    return true
+  }
   private async connect(initial: Ticket, opened?: () => void) {
-    const url = new URL('/v1/desktop', this.api.config.relayDirectorUrl)
+    const url = new URL('/v1/desktop', initial.relay)
     const origin = url.origin
+    const choice =
+      initial.relay === this.api.config.relayDirectorUrl
+        ? undefined
+        : relayChoice(this.grant.grantId)
     await ensureServerClock(origin)
     if (!this.live()) {
       throw new Error('expired')
@@ -140,6 +167,10 @@ export class DesktopControl extends DesktopRecovery {
     const active = () => this.ws === ws && !this.signal.aborted
     const lost = (reason: string) => {
       if (active()) {
+        // A close frame is the relay's answer, and a missing partner is not its fault.
+        if (broken.has(reason) && [undefined, 1006].includes(this.relayCloseCode)) {
+          choice?.failed()
+        }
         this.disconnected(reason)
       }
     }
@@ -153,6 +184,9 @@ export class DesktopControl extends DesktopRecovery {
           }
           if (!this.live()) {
             return this.end('expired')
+          }
+          if (next.relay !== initial.relay && this.moves(next, opened)) {
+            return
           }
           candidate = oldest(candidate, next)
           authenticateRelay(this, ws, nonce, next.ticket)
@@ -270,7 +304,7 @@ export class DesktopControl extends DesktopRecovery {
             }
             clearTimeout(this.renewal)
             if (renewable) {
-              this.renewal = setTimeout(renew, renewalDelay(confirmed.start))
+              this.renewal = setTimeout(renew, renewalDelay(confirmed.start, this))
             }
             break
           }
@@ -279,12 +313,13 @@ export class DesktopControl extends DesktopRecovery {
               return lost('relay_protocol_error')
             }
             this.pairEpoch++
+            choice?.ready()
             this.relayStage = 'paired'
             this.authenticated = true
             clearTimeout(this.readyTimeout)
             if (!opened) {
               this.arm(confirmed.deadline)
-              this.renewal = setTimeout(renew, renewalDelay(confirmed.start))
+              this.renewal = setTimeout(renew, renewalDelay(confirmed.start, this))
               this.restored('reconnected')
               this.onPaired?.()
             }

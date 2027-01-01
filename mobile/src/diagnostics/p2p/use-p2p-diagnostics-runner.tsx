@@ -55,7 +55,8 @@ export function useP2pDiagnosticsRunner(): {
   run: (
     client: RpcClient,
     trigger: P2pDiagnosticsRecord['trigger'],
-    pairingKey?: string
+    pairingKey?: string,
+    compare?: boolean
   ) => Promise<P2pDiagnosticsRecord>
 } {
   const [mounted, setMounted] = useState(false)
@@ -108,7 +109,8 @@ export function useP2pDiagnosticsRunner(): {
     async (
       client: RpcClient,
       trigger: P2pDiagnosticsRecord['trigger'],
-      pairingKey?: string
+      pairingKey?: string,
+      compare = true
     ): Promise<P2pDiagnosticsRecord> => {
       const network = await getNetworkStateAsync()
         .then((state) => String(state.type ?? 'unknown'))
@@ -192,7 +194,7 @@ export function useP2pDiagnosticsRunner(): {
       } finally {
         unsubscribePolicy()
         // The comparison reads use the live RPC session, which can itself be direct.
-        if (opened && client.getState() === 'connected') {
+        if (compare && opened && client.getState() === 'connected') {
           const generation = client.getGeneration?.()
           const path = client.getActivePath?.()
           const unsubscribe = client.onStateChange((state) => {

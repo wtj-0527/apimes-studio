@@ -6,8 +6,9 @@ import {
   type DesktopAuthority
 } from './desktop-authorization-response'
 import { desktopFeature } from '#shared/apimes/link-path/desktop-link-features'
-import { loginAfterRefusal } from './desktop-login'
+import { lastingLogin, loginAfterRefusal } from './desktop-login'
 import { fetchTicket, type TicketTrace } from './desktop-ticket'
+import { waitForPromiseWithSignal } from '#shared/concurrency/abort-signal-reason'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
@@ -196,17 +197,20 @@ export class DesktopApi {
       trace.httpStatus = response.status
       return response
     }
-    let response = await send(auth.accessToken).catch((error: unknown) => {
+    const used = independent
+      ? await waitForPromiseWithSignal(lastingLogin(this.config, this.root, profile, auth), limit)
+      : auth
+    let response = await send(used.accessToken).catch((error: unknown) => {
       throw independent ? requestFailure(error) : error
     })
-    // Independent renewals treat a refused login as final, which bounds how long access lasts.
-    const login = independent
-      ? undefined
-      : await loginAfterRefusal(response, this.config, this.root, profile, auth)
+    // A login refused although it was just refreshed stays refused, which ends independent renewals.
+    const login = await loginAfterRefusal(response, this.config, this.root, profile, used)
     if (login) {
       void response.body?.cancel().catch(() => {})
       limit.throwIfAborted()
-      response = await send(login.accessToken)
+      response = await send(login.accessToken).catch((error: unknown) => {
+        throw independent ? requestFailure(error) : error
+      })
     }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each reader validates the fields its action returns.
     const result = (await (independent

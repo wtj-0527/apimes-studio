@@ -7,6 +7,7 @@ import { describeRoutes, supportsResume } from './desktop-routes'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
 import type { DesktopApi } from './desktop-api'
 import { serveProbe } from './speed-probe'
+import { refillingAllowance } from '../../runtime/rpc/mobile/refilling-allowance'
 import { addresses } from './desktop-addresses'
 import { desktopRelays, relaySockets, desktopVideoSenders } from './desktop-video'
 import { answerPeer } from '../../host/electron-peer-session'
@@ -17,6 +18,9 @@ import { toAuthenticatedDevice } from '../../runtime/rpc/server/pairing/device-p
 import type { DeviceEntry } from '../../runtime/rpc/server/pairing/device-entry'
 import type { DesktopControl } from './desktop-control'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+
+// A test moves about 2 MB over the relay, which has a monthly limit.
+const relayTests = refillingAllowance(10, 30_000)
 
 export type DesktopServer = Pick<
   OrcaRuntimeRpcServer,
@@ -99,7 +103,8 @@ export async function serveDesktop(
   let generation = 0
   let probes = new AbortController()
   signal.addEventListener('abort', () => probes.abort(), { once: true })
-  let probe = serveProbe(probes.signal, control.probeBusy, answerPeer)
+  const admit = () => relayTests.take(grant.grantId)
+  let probe = serveProbe(probes.signal, control.probeBusy, answerPeer, { admit })
   const reset = () => {
     control.negotiate()
     generation++
@@ -111,7 +116,7 @@ export async function serveDesktop(
     wiring.closeSockets((s) => s.device.deviceId === deviceId)
     probes.abort()
     probes = new AbortController()
-    probe = serveProbe(probes.signal, control.probeBusy, answerPeer)
+    probe = serveProbe(probes.signal, control.probeBusy, answerPeer, { admit })
     desktopRelays.set(deviceId, control.congested)
   }
   const negotiate = (

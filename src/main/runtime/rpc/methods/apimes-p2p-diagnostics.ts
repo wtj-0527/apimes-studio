@@ -1,12 +1,15 @@
 import { phoneStats } from '../../../apimes/p2p/phone-stats'
 // APIMes fork layer: the development-only P2P diagnostic's desktop methods. Only the owner's own
 // phone may open one: a delegated or shared phone would learn this machine's public address.
+import { refillingAllowance } from '../mobile/refilling-allowance'
 import { openPeer, peerAccessSignal } from '../mobile/peer-session'
 import { randomBytes } from 'node:crypto'
 import { defineMethod, type RpcContext } from '../core'
 import {
   P2P_DIAGNOSTICS_CLOSE_METHOD,
   P2P_DIAGNOSTICS_OPEN_METHOD,
+  P2P_DIAGNOSTICS_RELAY_BYTES,
+  P2P_DIAGNOSTICS_RELAY_SPEED_CHUNK_BYTES,
   P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD,
   P2pDiagnosticsCloseParams,
   P2pDiagnosticsOpenParams,
@@ -15,6 +18,10 @@ import {
 } from '../../../../shared/apimes/p2p/p2p-diagnostics-contract'
 import { replyFileChunk } from './files/file-chunk-binary-reply-sender'
 import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port'
+
+// Ten tests at once, then one every 30 seconds: a test reads 4 MB over the relay.
+const CHUNKS_PER_TEST = P2P_DIAGNOSTICS_RELAY_BYTES / P2P_DIAGNOSTICS_RELAY_SPEED_CHUNK_BYTES
+const relayChunks = refillingAllowance(10 * CHUNKS_PER_TEST, 30_000 / CHUNKS_PER_TEST)
 
 /** The phone paired with this desktop directly: not relayed through another, not a teammate. */
 export function ownerPhoneId(
@@ -127,12 +134,16 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
     share: 'not-shared',
     callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: P2pDiagnosticsRelayChunkParams,
-    handler: async ({ length, binaryReplyId }, { sendBinary }) =>
-      replyFileChunk(
+    handler: async ({ length, binaryReplyId }, { sendBinary, ...ctx }) => {
+      if (length > 1 && !relayChunks.take(ownerPhoneId(ctx) ?? '')) {
+        throw new Error('busy')
+      }
+      return replyFileChunk(
         { contentBase64: randomBytes(length).toString('base64'), bytesRead: length, eof: false },
         binaryReplyId,
         sendBinary,
         P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD
       )
+    }
   })
 ]

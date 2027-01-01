@@ -27,9 +27,9 @@ export function NetworkStatusSegment() {
     name: device.name,
     route: statusOf(device)
   }))
-  const [current] = (shown.length ? shown : sharedAgents).toSorted(
-    (a, b) => priority.indexOf(a.route) - priority.indexOf(b.route)
-  )
+  const [current] = (
+    shown.length ? shown : sharedAgents.map(({ name, route }) => ({ name, route, site: undefined }))
+  ).toSorted((a, b) => priority.indexOf(a.route) - priority.indexOf(b.route))
   if (!current && !(usesShared && preferences)) {
     return null
   }
@@ -66,7 +66,7 @@ export function NetworkStatusSegment() {
         className="w-96 max-w-[calc(100vw-1rem)]"
       >
         <div className="p-3">
-          <NetworkContent inPopover {...{ devices, sharedAgents, usesShared }} />
+          <NetworkContent {...{ devices, sharedAgents, usesShared }} />
         </div>
       </PopoverContent>
     </Popover>

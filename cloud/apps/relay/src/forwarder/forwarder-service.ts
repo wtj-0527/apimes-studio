@@ -18,6 +18,7 @@ import {
   type ForwarderRequest,
   type HeartbeatAnswer
 } from './forwarder-protocol.js'
+import { ForwardedLinks } from './forwarded-links.js'
 import type { RelayRoute } from './relay-route.js'
 import type { SchedulerAssignments } from './scheduler-assignments.js'
 
@@ -50,6 +51,7 @@ export class ForwarderService {
   // How often each phone was told, for this move, that its computer is on the other relay.
   private readonly moved = new Map<string, { move: string; told: number }>()
   private readonly handlers: Handlers
+  private readonly links: ForwardedLinks
 
   constructor(
     private readonly config: RelayConfig,
@@ -58,6 +60,7 @@ export class ForwarderService {
     private readonly assignments: SchedulerAssignments,
     private readonly store: RelayCredentialStore
   ) {
+    this.links = new ForwardedLinks(config, route)
     const mine = <T extends Identity>(input: T): T => {
       if (!route.isPlaced(input)) {
         throw new RelayStoreError('not_on_this_relay')
@@ -65,8 +68,8 @@ export class ForwarderService {
       return input
     }
     this.handlers = {
-      heartbeat: async ({ controls, trafficCounter }): Promise<HeartbeatAnswer> => ({
-        leave: route.heartbeat(controls, trafficCounter),
+      heartbeat: async ({ controls, trafficCounter, desktop }): Promise<HeartbeatAnswer> => ({
+        leave: route.heartbeat(controls, trafficCounter, desktop),
         maxShareDevicesPerAccount: config.maxShareDevicesPerAccount ?? 0,
         takesShareDevices: await store.takesShareDevices().catch(() => false)
       }),
@@ -113,6 +116,12 @@ export class ForwarderService {
     }
     if (name === 'site/ended-sessions') {
       return await this.endedSessions(body)
+    }
+    if (name === 'site/desktop-consume') {
+      return await this.links.consume(body, request.signal)
+    }
+    if (name === 'site/desktop-watch') {
+      return await this.links.watch(body, request.signal)
     }
     return Object.hasOwn(FORWARDER_REQUESTS, name)
       ? await this.answer(name as ForwarderOp, body)
@@ -202,7 +211,12 @@ export class ForwarderService {
     const arrivedAt = Date.now()
     const { settlement } = this.route
     const seen = this.route.reportable()
-    const users = new Set(seen.map(({ userId }) => userId))
+    const users = new Set([
+      ...seen.map(({ userId }) => userId),
+      ...report.data.accounts
+        .map(({ user_id }) => user_id)
+        .filter((userId) => this.links.carried(userId))
+    ])
     const hosts = new Set(seen.map(({ relayHostId }) => relayHostId))
     const { batch, health } = report.data
     const rows = report.data.accounts.filter(({ user_id }) => users.has(user_id))

@@ -37942,7 +37942,12 @@
     "description": "Wähle einen Arbeitsbereich auf demselben Host."
   },
   "computers": {
-    "speedOffline": "Verbinde einen Computer, um die Geschwindigkeit zu testen."
+    "speedOffline": "Verbinde einen Computer, um die Geschwindigkeit zu testen.",
+    "relayOff": "Premium-Relay ist aus",
+    "upgradeStudio": "Aktualisiere APIMes Studio auf dem anderen Computer",
+    "relayDown": "Premium-Relay ist gerade nicht erreichbar. Versuche es später erneut.",
+    "wait": "Erneut testen in {{seconds}} s",
+    "relayLimit": "Wir begrenzen Premium-Relay zwischen deinen Computern auf 3 Mbps, im Test etwa 0,3 MB/s. Die Leitung selbst kann schneller sein."
   },
   "desktopPlugins": {
     "hostTitle": "Plugins auf {{host}}",

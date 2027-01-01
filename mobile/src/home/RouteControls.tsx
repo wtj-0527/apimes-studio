@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { Alert, Pressable, Text, View } from 'react-native'
+import { Alert, Text } from 'react-native'
 import { ROUTE_ICONS, routeStatusLabel } from '../components/host-connection/RouteBadge'
 import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { LIST_LEADING_INSET, ListGroup, ListRow } from '../components/list/ListGroup'
@@ -20,14 +20,8 @@ const ROUTES = [
   { key: 'relay', status: 'relay' }
 ] as const
 
-/** The routes this phone may use; five taps on P2P reveal its test. */
-export function RouteControls({
-  expanded,
-  onPeerTap
-}: {
-  expanded: boolean
-  onPeerTap: () => void
-}) {
+/** The routes this phone may use. */
+export function RouteControls() {
   const prefs = useSyncExternalStore(onRoutesChanged, routeSettings)
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -45,28 +39,13 @@ export function RouteControls({
         {ROUTES.map((route) => {
           const Icon = ROUTE_ICONS[route.status]
           const label = routeStatusLabel(route.status, t)
-          const icon = <Icon size={20} color={colors.textPrimary} />
           return (
             <ListRow
               key={route.key}
               title={label}
               wrapTitle
               emphasis="content"
-              leading={
-                route.key === 'p2p' ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    accessibilityState={{ expanded }}
-                    onPress={onPeerTap}
-                    hitSlop={spacing.sm}
-                  >
-                    {icon}
-                  </Pressable>
-                ) : (
-                  icon
-                )
-              }
+              leading={<Icon size={20} color={colors.textPrimary} />}
               accessory={
                 <MobileSwitch
                   accessibilityLabel={label}
@@ -78,23 +57,13 @@ export function RouteControls({
           )
         })}
       </ListGroup>
-      {expanded ? (
-        <View style={{ gap: spacing.sm, paddingTop: spacing.md }}>
-          {prefs.p2p && !prefs.direct && !prefs.relay ? (
-            <Text style={[type.footnote, { color: colors.textSecondary }]}>
-              {t(
-                'apimes.network.signal',
-                'Enable Premium Relay or Direct to establish a P2P connection.'
-              )}
-            </Text>
-          ) : null}
-          <Text style={[type.footnote, { color: colors.textSecondary }]}>
-            {t(
-              'apimes.network.note',
-              'P2P tests use about 12 MiB of data and do not switch your connection.'
-            )}
-          </Text>
-        </View>
+      {prefs.p2p && !prefs.direct && !prefs.relay ? (
+        <Text style={[type.footnote, { color: colors.textSecondary, paddingTop: spacing.md }]}>
+          {t(
+            'apimes.network.signal',
+            'Enable Premium Relay or Direct to establish a P2P connection.'
+          )}
+        </Text>
       ) : null}
     </>
   )
