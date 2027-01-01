@@ -9784,7 +9784,7 @@
       "backToBots": "Back to bots",
       "newChat": "New chat",
       "yourChats": "Your chats",
-      "backLabel": "Bots",
+      "personChats": "{{name}}’s chats",
       "reconnecting": "Reconnecting to {{owner}}’s computer…"
     },
     "upcoming": {

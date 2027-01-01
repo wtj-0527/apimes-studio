@@ -25,6 +25,7 @@ export {
   LIST_ROW_PADDING,
   ListRow
 } from './ListRow'
+export { SessionRowLine, SessionRowText } from './SessionRowText'
 
 type ListGroupProps = {
   children: ReactNode

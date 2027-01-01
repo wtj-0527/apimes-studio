@@ -10385,14 +10385,14 @@
     "shared": {
       "chatOf": "{{name}} · 由 {{owner}} 分享",
       "offline": "{{owner}} 的電腦已離線。訊息會先等待，待電腦恢復連線後傳送。",
-      "back": "返回 Bots",
+      "back": "返回助手",
       "removedTitle": "你已無法存取 {{name}}",
-      "removedTitleUnnamed": "你已無法存取此 bot",
+      "removedTitleUnnamed": "你已無法存取此助手",
       "removedBody": "{{owner}} 已停止與你分享。",
-      "backToBots": "返回 Bots",
+      "backToBots": "返回助手",
       "newChat": "新聊天",
       "yourChats": "你的聊天",
-      "backLabel": "Bots",
+      "personChats": "{{name}} 的聊天",
       "reconnecting": "正在重新連線至 {{owner}} 的電腦…"
     },
     "newAgentChatUnavailable": "無法使用",

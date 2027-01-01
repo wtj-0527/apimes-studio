@@ -1,14 +1,17 @@
 // Activity's Chats on the phone: the desktop's tree, each chat with its workers one level down.
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
-import { ChevronDown, CircleAlert } from '../../components/icons/app-icons'
+import { Text, View } from 'react-native'
+import { CircleAlert } from '../../components/icons/app-icons'
 import { MobileNoMatchState, MobileStateView } from '../../components/feedback/MobileStateView'
-import { DisclosureChevron } from '../../components/list/DisclosureChevron'
-import { ListRow, SectionHeader } from '../../components/list/ListGroup'
+import { PressWash } from '../../components/list/PressWash'
+import { SectionHeader, SessionRowLine, SessionRowText } from '../../components/list/ListGroup'
+import { AgentAgedPressable, useAgentAge } from '../../agents/presentation/AgentRelativeTime'
+import { AgentSpinner, type AgentSpinnerStatus } from '../../agents/presentation/AgentSpinner'
+import { homeListStylesSheet } from '../../home/home-list-styles'
+import { triggerMediumImpact } from '../../platform/haptics/haptics'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import {
   CHAT_TREE_CAPS,
   botOwnChatTree,
@@ -35,8 +38,7 @@ import {
   type BotChatSearchAsk
 } from '../../../../src/shared/bots/chats/use-bot-chat-search'
 import { MobileBotTextButton } from '../core/MobileBotTextButton'
-import { ChatBadgedIcon, useMobileBotChatLabel } from './MobileBotChatLeading'
-import { MobileBotChatAge } from '../items/MobileBotItemRow'
+import { ChatBadgedIcon, shownBotChatTitle, useMobileBotChatLabel } from './MobileBotChatLeading'
 import { MobileBotChatRunRows } from './MobileBotChatRunRows'
 import { MobileBotChatMenu } from './MobileBotChatDelete'
 import { MobileBotWorkerRow, type TreeBot } from './MobileBotWorkerRow'
@@ -54,7 +56,8 @@ export type BotChatTreeActions = {
   openChat: (chat: BotChatTreeChat) => void
   /** False for a chat that can't open now: its row shows disabled, as a worker's that can't. */
   opens?: (chat: BotChatTreeChat) => boolean
-  openWorker: (worker: BotChatTreeWorker) => void
+  /** Absent where this phone can't open a worker. */
+  openWorker?: (worker: BotChatTreeWorker) => void
   /** Asks, then deletes the chat; absent where the host can't. */
   deleteChat?: (chat: BotChatTreeChat) => void
 }
@@ -65,9 +68,17 @@ const chatPersonName = (bot: TreeBot, chat: BotChatTreeChat, t: Translate): stri
     ? shownTeammateName(chat.person.name, t)
     : null
 
-function useChatLine(bot: TreeBot, chat: BotChatTreeChat, folded: boolean): string {
+/** A chat's state in the slot every row leads with, as Sessions shows an agent's. */
+function chatGlyph(chat: BotChatTreeChat): AgentSpinnerStatus {
+  if (chat.live === 'needs-you') {
+    return 'permission'
+  }
+  return chat.live === 'idle' ? 'inactive' : chat.waitsOnBackground ? 'monitoring' : 'working'
+}
+
+/** `who`: the person to name first, where the list mixes people's chats. */
+function useChatLine(bot: TreeBot, chat: BotChatTreeChat, who: string | null): string {
   const t = useMobileTranslation()
-  const who = chat.homeOf ? null : chatPersonName(bot, chat, t)
   const named = (text: string) => (who ? `${who} · ${text}` : text)
   if (chat.live === 'replying') {
     return named(
@@ -80,10 +91,6 @@ function useChatLine(bot: TreeBot, chat: BotChatTreeChat, folded: boolean): stri
   if (chat.live === 'needs-you') {
     const waiting = t('bots.chats.waiting', 'Waiting for you')
     return named(place ? `${place} · ${waiting}` : waiting)
-  }
-  const counts = folded ? chatFoldCounts(chat) : null
-  if (counts) {
-    return named(chatFoldSummary(t, counts))
   }
   const preview =
     // Its computer already sends this as plain text.
@@ -113,6 +120,7 @@ const ChatGroup = memo(function ChatGroup({
   loadMore,
   actions,
   note,
+  grouped,
   underNewerRun
 }: {
   bot: TreeBot
@@ -122,26 +130,28 @@ const ChatGroup = memo(function ChatGroup({
   loadMore: (chatId: string) => void
   actions: BotChatTreeActions
   note: ReturnType<BotChatTreeNote>
+  /** Its heading already says whose chat it is. */
+  grouped: boolean
   /** An older run in its newest run's open fold, whose icon stands for it. */
   underNewerRun: boolean
 }) {
   const t = useMobileTranslation()
-  const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
+  const rowStyles = useThemedStyles(homeListStylesSheet)
   const fold = useBotChatFold(hostKey, bot.id, chat.chatId)
   const [shown, setShown] = useState<BotChatTreeShown>(BOT_CHAT_TREE_FIRST_SHOWN)
   const hasWorkers = chat.runningTotal + chat.finishedTotal > 0
   const open = botChatIsOpen(chat, fold, matches !== null)
   const slice = botChatTreeSlice(chat, shown, matches)
-  const title =
-    chat.origin === 'home'
-      ? t('bots.chats.home', 'Home Chat')
-      : chat.title || t('bots.chats.untitled', 'New chat')
-  const sharedWith = chatPersonName(bot, chat, t) ?? undefined
+  const title = shownBotChatTitle(chat, t)
+  const age = useAgentAge(chat.lastActiveAt)
+  const counts = chatFoldCounts(chat)
+  const workersTotal = chat.runningTotal + chat.finishedTotal
+  const sharedWith = (grouped ? null : chatPersonName(bot, chat, t)) ?? undefined
   const label = useMobileBotChatLabel({ ...chat, sharedWith }, title)
   // A terminal run with no workspace has nothing the phone can open.
-  const unopenable = chat.run !== undefined && !chat.run.worktreeId
-  const chatLine = useChatLine(bot, chat, hasWorkers && !open)
+  const unopenable = chat.run !== undefined && !(chat.run.worktreeId && actions.openWorker)
+  const chatLine = useChatLine(bot, chat, chat.homeOf ? null : (sharedWith ?? null))
   const line = unopenable
     ? t(
         'bots.chats.terminalRunDesktopOnly',
@@ -155,76 +165,104 @@ const ChatGroup = memo(function ChatGroup({
     }
     setShown({ ...shown, finished: next.shown })
   }
+  const { openWorker } = actions
   const worker = (each: BotChatTreeWorker) => (
     <MobileBotWorkerRow
       key={each.key}
       bot={bot}
       worker={each}
-      onOpen={each.worktreeId ? () => actions.openWorker(each) : undefined}
+      onOpen={openWorker && each.worktreeId ? () => openWorker(each) : undefined}
     />
   )
   const opens = actions.opens?.(chat) ?? true
+  const inert = unopenable || !opens
+  const shownLine = note?.line ?? line
   const openRow = () => openChat(chat, actions)
   return (
     <>
       <MobileBotChatMenu chat={chat} onOpen={openRow} onDelete={actions.deleteChat}>
         {(onLongPress) => (
-          <ListRow
-            title={title}
-            wrapTitle
-            titleLines={2}
-            subtitle={note?.line ?? (line || undefined)}
-            leading={
-              underNewerRun ? null : (
-                <ChatBadgedIcon
-                  origin={chat.origin}
-                  live={chat.live}
-                  homeOf={chat.homeOf}
-                  waitsOnBackground={chat.waitsOnBackground}
-                  sharedWith={sharedWith}
-                />
-              )
+          <AgentAgedPressable
+            at={chat.lastActiveAt}
+            spokenLabel={(when) =>
+              [
+                label,
+                chat.unread ? t('bots.chats.unread', 'Unread') : null,
+                // The label says a live chat's state already.
+                chat.live === 'idle' || note ? shownLine : null,
+                when
+              ]
+                .filter(Boolean)
+                .join(', ')
             }
-            emphasis="content"
-            strong={chat.unread}
-            accessory={
+            accessibilityRole="button"
+            accessibilityState={{ disabled: inert }}
+            disabled={inert}
+            onPress={openRow}
+            onLongPress={
+              onLongPress
+                ? () => {
+                    triggerMediumImpact()
+                    onLongPress()
+                  }
+                : undefined
+            }
+            delayLongPress={400}
+            style={[rowStyles.row, !opens && rowStyles.rowDisabled]}
+          >
+            {({ pressed }) => (
               <>
-                {note?.aside}
-                {!note && chat.lastActiveAt > 0 ? (
-                  <MobileBotChatAge at={chat.lastActiveAt} />
-                ) : null}
-                {chat.unseen ? (
-                  <Text style={styles.newTag}>{t('bots.chats.newTag', 'New')}</Text>
-                ) : null}
-                {hasWorkers && !matches ? (
-                  <Pressable
-                    hitSlop={14}
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: open }}
-                    accessibilityLabel={
-                      open
-                        ? t('bots.chats.fold', 'Fold {{name}}', { name: title })
-                        : t('bots.chats.unfold', 'Unfold {{name}}', { name: title })
-                    }
-                    onPress={(event) => {
-                      event.stopPropagation()
-                      setBotChatFold(hostKey, bot.id, chat.chatId, open ? 'folded' : 'open')
-                    }}
-                  >
-                    <DisclosureChevron expanded={open} collapsedDeg={-90} expandedDeg={0}>
-                      <ChevronDown size={16} color={colors.textMuted} />
-                    </DisclosureChevron>
-                  </Pressable>
-                ) : null}
+                {pressed ? <PressWash /> : null}
+                <View
+                  style={rowStyles.status}
+                  aria-hidden
+                  importantForAccessibility="no-hide-descendants"
+                >
+                  <AgentSpinner status={chatGlyph(chat)} largeQuestion />
+                </View>
+                <SessionRowText
+                  title={title}
+                  heavy={chat.unread || chat.live === 'needs-you'}
+                  badge={
+                    chat.unseen ? (
+                      <Text style={styles.newTag}>{t('bots.chats.newTag', 'New')}</Text>
+                    ) : null
+                  }
+                  mark={
+                    underNewerRun ? null : (
+                      <ChatBadgedIcon
+                        origin={chat.origin}
+                        live="idle"
+                        homeOf={chat.homeOf}
+                        sharedWith={sharedWith}
+                      />
+                    )
+                  }
+                  line={shownLine ? <SessionRowLine text={shownLine} /> : null}
+                  aside={note?.aside ?? age}
+                  workers={
+                    hasWorkers && !matches
+                      ? {
+                          label: counts
+                            ? chatFoldSummary(t, counts)
+                            : workersTotal === 1
+                              ? t('agents.list.workers_one', '{{count}} worker', {
+                                  count: workersTotal
+                                })
+                              : t('agents.list.workers_other', '{{count}} workers', {
+                                  count: workersTotal
+                                }),
+                          needYou: null,
+                          open,
+                          onToggle: () =>
+                            setBotChatFold(hostKey, bot.id, chat.chatId, open ? 'folded' : 'open')
+                        }
+                      : null
+                  }
+                />
               </>
-            }
-            onPress={unopenable || !opens ? undefined : openRow}
-            disabled={!opens}
-            onLongPress={onLongPress}
-            accessibilityLabel={
-              chat.unread ? `${label}, ${t('bots.chats.unread', 'Unread')}` : label
-            }
-          />
+            )}
+          </AgentAgedPressable>
         )}
       </MobileBotChatMenu>
       {open ? slice.running.map(worker) : null}
@@ -271,7 +309,7 @@ function openChat(chat: BotChatTreeChat, actions: BotChatTreeActions) {
   if (!run) {
     actions.openChat(chat)
   } else if (run.worktreeId) {
-    actions.openWorker({
+    actions.openWorker?.({
       key: chat.chatId,
       title: chat.title,
       state: chat.live === 'idle' ? 'done' : 'running',
@@ -322,7 +360,7 @@ export function MobileBotChatTree({
   query: string
   onClearSearch?: () => void
   actions: BotChatTreeActions
-  /** In place of Chats and its count, with no search: a list of only someone's own chats. */
+  /** In place of Chats and its count, with no search: a list of one person's chats. */
   heading?: string
   note?: BotChatTreeNote
 }) {
@@ -344,6 +382,7 @@ export function MobileBotChatTree({
       loadMore={loadMore}
       actions={actions}
       note={note?.(chat) ?? null}
+      grouped={heading !== undefined}
       underNewerRun={underNewerRun}
     />
   )
@@ -385,7 +424,7 @@ export function MobileBotChatTree({
       {!searchState?.pending && view.moreMatches > 0 ? (
         <Text style={styles.note}>{botChatMoreMatchesNote(t, view.moreMatches)}</Text>
       ) : null}
-      {!searchState && !botChatTreeSearchable(chats) ? (
+      {!searchState && heading === undefined && !botChatTreeSearchable(chats) ? (
         <Text style={styles.note}>
           {t(
             'bots.chats.empty',
@@ -434,8 +473,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     borderRadius: 4,
-    paddingHorizontal: 4,
-    marginLeft: 6
+    paddingHorizontal: 4
   },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, paddingTop: spacing.xs }
 }))

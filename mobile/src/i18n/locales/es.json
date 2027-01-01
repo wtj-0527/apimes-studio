@@ -9680,7 +9680,7 @@
       "kindAutomation": "Ejecución de automatización",
       "kindSide": "Chat secundario",
       "kindPlugin": "App de chat",
-      "personHome": "Home de {{name}}",
+      "personHome": "Chat principal de {{name}}",
       "replyingState": "Respondiendo",
       "showMoreWorkers_many": "Mostrar {{count}} workers más",
       "showMoreWorkers_one": "Mostrar {{count}} worker más",
@@ -10741,7 +10741,7 @@
       "backToBots": "Volver a bots",
       "newChat": "Nuevo chat",
       "yourChats": "Tus chats",
-      "backLabel": "Bots",
+      "personChats": "Chats de {{name}}",
       "reconnecting": "Reconectando con el equipo de {{owner}}…"
     },
     "newAgentChatUnavailable": "No disponible",

@@ -1,34 +1,49 @@
-// A shared agent's page on a teammate's phone: New chat, then their own chats with it. It opens while
-// the owner's computer is away too, saying so; a message sent then waits for it.
+// A shared agent's page on a teammate's phone: who shares it, then its chats by whose they are. It opens
+// while the owner's computer is away too, saying so; a message sent then waits for it.
 import { useCallback, useMemo } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Animated as ScrollAnimated, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
-import { SquarePen } from '../../components/icons/app-icons'
+import { ChevronLeft, MessagesSquare, SquarePen } from '../../components/icons/app-icons'
+import { MobileLoadErrorState, MobileStateView } from '../../components/feedback/MobileStateView'
+import { RouteBadge } from '../../components/host-connection/RouteBadge'
+import { ListGroup, ListRow } from '../../components/list/ListGroup'
+import { NavBar, useNavBarScrollDivider } from '../../components/nav-bar/NavBar'
+import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAppActive } from '../../hooks/use-now'
 import { useRouteShown } from '../../navigation/route-shown'
 import { useLastConnectedAt } from '../../transport/connection/client-context-connection-metrics'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useRouteHandoff } from '../../navigation/route-handoff'
-import { feedback, spacing } from '../../theme/mobile-theme'
+import { layout, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { botSessionStart } from '../core/bot-sheet-operations'
 import { mobileBotAvatarSource } from '../host-bot-row-facts'
 import { hostBotsKey, openBotHomeChat } from '../core/host-bots-read'
 import type { BotChatTreeChat } from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { MobileBotChatTree, type BotChatTreeNote } from '../chat-tree/MobileBotChatTree'
 import { usePhoneBotChatTree } from '../chat-tree/use-phone-bot-chat-tree'
+import { shownBotChatTitle } from '../chat-tree/MobileBotChatLeading'
+import { BOT_INLINE_FACE, MobileBotAvatar } from '../avatars/MobileBotAvatar'
+import { MobileSharedChatMark } from '../sharing/MobileSharedChatMark'
 import {
-  MobileSharedAgentNavBar,
   MobileSharedAgentOfflineLine,
   MobileSharedAgentUnavailable
 } from './MobileSharedAgentChrome'
 import { MobileNativeChatDeliveryNotice } from '../../session/native-chat/transcript/notices/MobileNativeChatDeliveryNotice'
-import { sharedAgentChatHeld, sharedAgentChats } from './shared-agent-chat-held'
+import {
+  sharedAgentChatGroups,
+  sharedAgentChatHeld,
+  sharedAgentChats,
+  sharedAgentChatsEmpty,
+  type SharedAgentChatGroup
+} from './shared-agent-chat-held'
 import { useSharedAgentPage } from './use-shared-agent-page'
 import type { BotChatSearchAsk } from '../../../../src/shared/bots/chats/use-bot-chat-search'
-import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-person-name'
+import {
+  shownOwnerName,
+  shownTeammateName
+} from '../../../../src/shared/bots/sharing/shared-person-name'
 
 export function sharedAgentChatHref(
   hostId: string,
@@ -43,9 +58,9 @@ export function sharedAgentChatHref(
 export function MobileSharedAgentPage() {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
   const insets = useSafeAreaInsets()
   const router = useRouteHandoff()
+  const { dividerOpacity, scrollProps } = useNavBarScrollDivider()
   const params = useLocalSearchParams<{ hostId: string; environmentId: string }>()
   const page = useSharedAgentPage(params.hostId, params.environmentId)
   const agent = page.kind === 'agent' ? page : null
@@ -64,6 +79,10 @@ export function MobileSharedAgentPage() {
   const held = agent?.view.held
   const listed = tree.kind === 'tree' ? tree.chats : null
   const chats = useMemo(() => sharedAgentChats(listed ?? [], held ?? []), [listed, held])
+  const groups = useMemo(
+    () => sharedAgentChatGroups(chats, agent?.view.accountId),
+    [chats, agent?.view.accountId]
+  )
   const note = useCallback<BotChatTreeNote>(
     (chat) => {
       const word = sharedAgentChatHeld(held ?? [], chat.chatId)
@@ -101,8 +120,9 @@ export function MobileSharedAgentPage() {
   const unmadeHome = (chat: BotChatTreeChat) => chat.origin === 'home' && !chat.chatId
   const opens = (chat: BotChatTreeChat) => !unmadeHome(chat) || agent?.live === true
   const openChat = (chat: BotChatTreeChat) => {
+    const title = chat.origin === 'home' || chat.title ? shownBotChatTitle(chat, t) : undefined
     if (!unmadeHome(chat)) {
-      open(chat.chatId, chat.title)
+      open(chat.chatId, title)
       return
     }
     if (!agent?.client || !agent.live) {
@@ -111,7 +131,7 @@ export function MobileSharedAgentPage() {
     void openBotHomeChat(agent.client, agent.view.botId)
       .then((opened) => {
         if ('sessionId' in opened) {
-          open(opened.sessionId, chat.title)
+          open(opened.sessionId, title)
         }
       })
       .catch(() => {})
@@ -121,47 +141,107 @@ export function MobileSharedAgentPage() {
   }
   const { view, bot } = page
   const name = bot?.name ?? view.botName
+  const owner = shownOwnerName(view.ownerName, t)
+  const sharedBy = t('bots.share.sharedBy', 'Shared by {{name}}', { name: owner })
+  const newChat = t('bots.shared.newChat', 'New chat')
+  const start = () => void startChat().catch(() => {})
+  // Away, a new chat can only wait for the host when its messages are held.
+  const canStart = page.live || view.holds
+  const headings: Record<SharedAgentChatGroup['whose'], (name?: string) => string> = {
+    viewer: () => t('bots.shared.yourChats', 'Your chats'),
+    owner: () => t('bots.shared.personChats', '{{name}}’s chats', { name: owner }),
+    teammate: (person) =>
+      t('bots.shared.personChats', '{{name}}’s chats', { name: shownTeammateName(person, t) }),
+    unsaid: () => t('bots.chats.title', 'Chats')
+  }
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <MobileSharedAgentNavBar
-        name={name}
-        avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
-        shared={t('bots.share.sharedBy', 'Shared by {{name}}', {
-          name: shownOwnerName(view.ownerName, t)
-        })}
-        onBack={back}
-        labeledBack
-        route={view.route}
+      <NavBar
+        grouped
+        dividerOpacity={dividerOpacity}
+        leading={
+          <NavBarButton
+            icon={ChevronLeft}
+            accessibilityLabel={t('bots.shared.back', 'Back to bots')}
+            onPress={back}
+          />
+        }
+        title={name}
+        trailing={
+          <NavBarButton
+            icon={SquarePen}
+            accessibilityLabel={newChat}
+            disabled={!canStart}
+            onPress={start}
+          />
+        }
       />
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}>
+      <ScrollAnimated.ScrollView
+        {...scrollProps}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
+      >
+        <ListGroup style={styles.agent}>
+          <ListRow
+            title={name}
+            emphasis="content"
+            wrapTitle
+            titleLines={2}
+            leading={
+              <MobileBotAvatar
+                avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
+                size={BOT_INLINE_FACE}
+              />
+            }
+            detail={
+              <View style={styles.shared}>
+                {view.route ? (
+                  <RouteBadge iconOnly status={view.route === 'peer' ? 'p2p' : view.route} />
+                ) : null}
+                <MobileSharedChatMark label={sharedBy} />
+              </View>
+            }
+            accessible
+            accessibilityLabel={`${name}, ${sharedBy}`}
+          />
+        </ListGroup>
         {page.live ? null : <MobileSharedAgentOfflineLine view={view} />}
-        <Pressable
-          accessibilityRole="button"
-          // Away, a new chat can only wait for the host when its messages are held.
-          disabled={!page.live && !view.holds}
-          accessibilityState={{ disabled: !page.live && !view.holds }}
-          style={[styles.newChat, !page.live && !view.holds ? styles.newChatDisabled : null]}
-          onPress={() => void startChat().catch(() => {})}
-        >
-          <SquarePen size={18} color={colors.accentBlue} />
-          <Text style={styles.newChatText}>{t('bots.shared.newChat', 'New chat')}</Text>
-        </Pressable>
-        {chats.length > 0 ? (
-          <View style={styles.chats}>
+        {tree.kind === 'loading' && chats.length === 0 ? (
+          <MobileStateView loading title={t('bots.chats.loading', 'Loading chats…')} />
+        ) : tree.kind === 'failed' && chats.length === 0 ? (
+          // Away, the line above already says why.
+          page.live ? (
+            <MobileLoadErrorState
+              error={null}
+              title={t('bots.chats.readFailedTitle', 'Couldn’t load chats')}
+              onRetry={tree.retry}
+            />
+          ) : null
+        ) : sharedAgentChatsEmpty(chats) ? (
+          <MobileStateView
+            icon={MessagesSquare}
+            title={t('bots.chats.none', 'No chats yet')}
+            message={t('bots.chats.noneBody', 'Conversations with {{bot}} will appear here.', {
+              bot: name
+            })}
+            action={canStart ? { label: newChat, onPress: start } : null}
+          />
+        ) : (
+          groups.map((group) => (
             <MobileBotChatTree
+              key={group.person?.accountId ?? group.whose}
               bot={{ id: view.botId, name, shareViewer: bot?.shareViewer }}
               hostKey={hostBotsKey(params.hostId, `runtime:${view.environmentId}`)}
-              chats={chats}
+              chats={group.chats}
               loadMore={tree.kind === 'tree' ? tree.loadMore : () => {}}
               search={tree.kind === 'tree' ? tree.search : NO_SEARCH}
               query=""
-              actions={{ openChat, opens, openWorker: () => {} }}
-              heading={t('bots.shared.yourChats', 'Your chats')}
+              actions={{ openChat, opens }}
+              heading={headings[group.whose](group.person?.name)}
               note={note}
             />
-          </View>
-        ) : null}
-      </ScrollView>
+          ))
+        )}
+      </ScrollAnimated.ScrollView>
     </View>
   )
 }
@@ -170,19 +250,8 @@ export function MobileSharedAgentPage() {
 const NO_SEARCH: BotChatSearchAsk = async () => ({ chats: [], matches: [], more: 0 })
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  screen: { flex: 1, backgroundColor: colors.bgBase },
-  newChat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginHorizontal: spacing.lg,
-    marginVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: 12,
-    backgroundColor: colors.bgPanel
-  },
-  newChatText: { fontSize: 16, color: colors.accentBlue },
-  newChatDisabled: { opacity: feedback.disabledOpacity },
-  chats: { marginHorizontal: spacing.lg }
+  screen: { flex: 1, backgroundColor: colors.groupedPage },
+  content: { flexGrow: 1, paddingHorizontal: layout.groupInset },
+  agent: { marginTop: spacing.sm },
+  shared: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' }
 }))
