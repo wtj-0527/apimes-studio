@@ -460,7 +460,6 @@ export function createRelayServer(
   )
   // APIMes Studio subscription: the accounts to block, the paired-phone limit per account, and the
   // minute report to APIMes that names both. Directors carry no phones.
-  let stopAccountLink: (() => void) | null = null
   const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
   const desktop = desktopRelay(config, relayJwks, accountMeter, (userId) =>
     forwarding.route?.trouble(userId)
@@ -471,15 +470,12 @@ export function createRelayServer(
     }
     sessions.setAccountMeter(accountMeter)
     store.setPairedPhoneLimit(() => accountMeter.deviceLimits(config.maxShareDevicesPerAccount))
-    if (config.accountReport) {
-      stopAccountLink = startRelayAccountLink(config.cellId, config.accountReport, sessions, endedSessions, {
-        meter: accountMeter,
-        desktop,
-        health: observability.reportHealth,
-        ...forwarding.report
-      })
-    }
   }
+  const accountLink = startRelayAccountLink(config, sessions, endedSessions, forwarding, {
+    meter: accountMeter,
+    desktop,
+    health: observability.reportHealth
+  })
   // Expire booking units even with no reserving directors; leaving reserve also re-registers memory controls.
   let appliedAdmitMode = effectiveAdmitMode()
   const admitEffective =
@@ -1108,14 +1104,13 @@ export function createRelayServer(
 
   forwarding.start(sessions)
   server.on('close', () => {
-    forwarding.stop()
+    accountLink.close()
     controls.close()
     clients.close()
     dataSockets.close()
     store.resumeAudit.stop()
     rehomeSwitch?.stop()
     edgeEvacuation?.stop()
-    stopAccountLink?.()
     desktop?.stop()
   })
   const resumeAuditDropped = (): number => {
@@ -1142,6 +1137,7 @@ export function createRelayServer(
   const connectionSnapshot = () => connectionLedger?.snapshot()
   return {
     server,
+    beginShutdown: accountLink.beginShutdown,
     sessions,
     store,
     assignments,

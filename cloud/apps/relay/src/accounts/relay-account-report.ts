@@ -64,7 +64,10 @@ function reasons(value: unknown): Record<string, string> {
 }
 
 // One report; resolves to the delay before the next one.
-export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise<number> {
+export async function reportRelayAccounts(
+  deps: RelayAccountReportDeps,
+  signal = AbortSignal.timeout(REPORT_TIMEOUT_MS)
+): Promise<number> {
   const rows = deps.activity()
   const bytes = deps.meter.takeBytes()
   const health = deps.health?.take()
@@ -110,7 +113,7 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
         relay_route: deps.route?.status(),
         batch: deps.batches?.next()
       }),
-      signal: AbortSignal.timeout(REPORT_TIMEOUT_MS)
+      signal
     })
     if (!response.ok) {
       throw new Error(`status ${response.status}`)
@@ -168,7 +171,7 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
 }
 
 // Reports until stopped. Failures are logged once until a report succeeds again.
-export function startRelayAccountReport(deps: RelayAccountReportDeps): () => void {
+export function startRelayAccountReport(deps: RelayAccountReportDeps): () => (deadline: number) => Promise<void> {
   const schedule =
     deps.schedule ??
     ((run: () => void, ms: number) => {
@@ -180,8 +183,12 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => voi
   let stopped = false
   let cancel: (() => void) | null = null
   let failing = false
+  const controller = new AbortController()
+  let inFlight: Promise<void> | undefined
   const tick = (): void => {
-    void reportRelayAccounts({ ...deps, log })
+    if (stopped) return
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(REPORT_TIMEOUT_MS)])
+    inFlight = reportRelayAccounts({ ...deps, log }, signal)
       .then((next) => {
         if (failing) {
           log('[apimes-relay] account report recovered')
@@ -192,7 +199,7 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => voi
         }
       })
       .catch((error: unknown) => {
-        if (!failing) {
+        if (!stopped && !failing) {
           log(
             `[apimes-relay] account report failed: ${error instanceof Error ? error.message : String(error)}`
           )
@@ -207,5 +214,24 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => voi
   return () => {
     stopped = true
     cancel?.()
+    return async (deadline) => {
+      const remaining = () => Math.max(0, deadline - Date.now())
+      const abort = setTimeout(() => controller.abort(), remaining() / 3)
+      await inFlight
+      clearTimeout(abort)
+      for (let attempts = 2; attempts > 0 && remaining() > 0; attempts--) {
+        const timeout = Math.ceil(remaining() / attempts)
+        try {
+          await reportRelayAccounts(deps, AbortSignal.timeout(timeout))
+          return
+        } catch {
+          // The failed attempt restored both meters. The next batch carries the same bytes.
+        }
+      }
+      let total = 0
+      for (const bytes of deps.meter.takeBytes().values()) total += Math.round(bytes)
+      for (const bytes of deps.desktop?.take().bytes.values() ?? []) total += bytes
+      log(`[apimes-relay] unconfirmed usage: ${total} bytes`)
+    }
   }
 }

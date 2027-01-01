@@ -76,6 +76,8 @@ cellFlagsApplied = cellFlagChannel ? () => cellFlagChannel.applied().flags : nul
 const edgeControl = config.role === 'director' && config.edge ? startEdgeControl() : undefined
 const {
   server,
+  beginShutdown,
+  queuedBytes,
   sessions,
   store,
   assignments,
@@ -223,7 +225,7 @@ const shutdown = (): void => {
   }
   shuttingDown = true
   const shutdownStartedAt = Date.now()
-  setTimeout(() => process.exit(0), SHUTDOWN_EXIT_BACKSTOP_MS).unref()
+  const backstop = setTimeout(() => process.exit(0), SHUTDOWN_EXIT_BACKSTOP_MS)
   setTimeout(() => {
     for (const socket of openSockets) {
       socket.destroy()
@@ -240,8 +242,21 @@ const shutdown = (): void => {
   shadowSeatPoller?.stop()
   cellFlagChannel?.stop()
   edgeControl?.stop()
+  const flush = beginShutdown()
+  if (!flush) backstop.unref()
   sessions.drain(0)
-  server.close(() => void closeDatabaseAndExit(shutdownStartedAt).catch(() => undefined))
+  server.close(async () => {
+    if (flush) {
+      while (
+        (openSockets.size > 0 || queuedBytes.current() > 0) &&
+        Date.now() - shutdownStartedAt < SHUTDOWN_SOCKET_GRACE_MS
+      ) {
+        await new Promise((resolveTick) => setTimeout(resolveTick, 25))
+      }
+      await flush(shutdownStartedAt + SHUTDOWN_POOL_SETTLE_DEADLINE_MS)
+    }
+    await closeDatabaseAndExit(shutdownStartedAt)
+  })
 }
 // A repeated signal must not fall through to Node's default immediate exit.
 process.on('SIGTERM', shutdown)
