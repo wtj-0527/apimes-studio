@@ -23,8 +23,9 @@ import {
 import { PluginCatalogContentError } from './plugin-catalog-content-error'
 import { isMissingCatalogGit } from './plugin-marketplace-git-missing'
 
-const NOT_FOUND =
-  /repository not found|repository '[^']*' not found|project you were looking for could not be found|does not appear to be a git repository|remote branch .* not found in upstream|couldn['’]t find remote ref|could not find remote ref|not our ref|returned error: 404\b/i
+// A repository reported missing may be a private one this account can't see, so only a branch counts.
+const BRANCH_NOT_FOUND =
+  /remote branch .* not found in upstream|couldn['’]t find remote ref|could not find remote ref/i
 // Git puts curl's own failures (DNS, connect, timeout, proxy, TLS) after this; HTTP statuses read differently.
 const CURL_FAILURE =
   /unable to access '[^'\n]*': (?!The requested URL returned error: 4(?!07|08|29))/i
@@ -59,7 +60,7 @@ export function classifyCatalogFailure(error: unknown): PluginCatalogErrorCode {
   ) {
     return CATALOG_UNREACHABLE
   }
-  if (NOT_FOUND.test(text)) {
+  if (BRANCH_NOT_FOUND.test(text)) {
     return CATALOG_NOT_FOUND
   }
   if (isGitAccessFailure(text.replace(SSH_TRAILER, ''))) {
@@ -77,7 +78,9 @@ export function catalogFailureLine(text: string): string {
     gitFetchFailureReason(text)
       .replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/?#'"<>]*@/gi, '$1')
       .replace(/([a-z][a-z0-9+.-]*:\/\/[^\s?#'"<>]*)[?#][^\s'"<>]*/gi, '$1')
-      .replace(/[^\s'"<>@/:]+@(?=[\w.-]+:)/g, '')
+      // The same marks percent-encoded, once or more.
+      .replace(/%(?:25)*(?:3f|23)[^\s'"<>]*/gi, '')
+      .replace(/[^\s'"<>@/:]+@(?=[\w.:%-]+:|\[)/g, '')
   )
 }
 

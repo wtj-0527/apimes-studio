@@ -18,7 +18,7 @@ export function stale(text, identity = false) {
   if (identity && /orca/i.test(text)) {
     return true
   }
-  return /(?<![\w./-])orcas?(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|\borca-(?:plugin|catalog)\.json\b/i.test(
+  return /(?<![\w./-])orcas?(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|@stably\.ai\b|\borca-(?:plugin|catalog)\.json\b/i.test(
     // `orca.chat` is the plugin SDK's own object name, which plugin authors type.
     text.replace('export default function activate(orca)', '').replace(/\borca\.chat\b/g, '')
   )

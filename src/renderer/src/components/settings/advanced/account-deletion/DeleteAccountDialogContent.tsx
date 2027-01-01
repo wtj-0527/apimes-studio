@@ -1,9 +1,8 @@
 import type React from 'react'
-import { ExternalLink, Loader2, Mail, Users } from 'lucide-react'
+import { ExternalLink, LifeBuoy, Loader2, Users } from 'lucide-react'
 import type { AccountDeletionTeamBlocker } from '../../../../../../shared/orca-profiles/account-deletion'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { ACCOUNT_DELETION_SUPPORT_MAILTO } from './DeleteAccountErrorNotices'
 
 export function AccountDeletionCheckingBox(): React.JSX.Element {
   const t = useTranslate()
@@ -29,18 +28,13 @@ export function AccountDeletionBlockersBox({
     return (
       <div className="rounded-lg border border-border bg-muted/20">
         <div className="flex items-center gap-3 px-3.5 py-3">
-          <Mail aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          <LifeBuoy aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
           <p className="min-w-0 flex-1 text-xs leading-[18px] text-muted-foreground">
             {t(
               'settings.deleteAccount.blocker.manualSupportDetail',
-              'We’ll help you delete it by email.'
+              'Contact APIMes support and we’ll delete it.'
             )}
           </p>
-          <Button asChild variant="outline" size="xs" className="shrink-0">
-            <a href={ACCOUNT_DELETION_SUPPORT_MAILTO}>
-              {t('settings.deleteAccount.blocker.emailSupport', 'Email help@stably.ai')}
-            </a>
-          </Button>
         </div>
       </div>
     )

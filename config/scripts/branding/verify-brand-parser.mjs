@@ -73,6 +73,16 @@ assert.deepEqual(
   ),
   ['/orca-theme', '/orca']
 )
+// Upstream's support mailbox, in translated copy, <Trans defaults> and locale files.
+assert.deepEqual(
+  findings(`
+  const a = t('k', 'Email help@stably.ai')
+  const b = <Trans i18nKey="k" defaults="Email <mail>help@stably.ai</mail>." />
+  const c = <Trans i18nKey="k" defaults="Restart Orca, or contact APIMes support." />
+`),
+  ['Email help@stably.ai', 'Email <mail>help@stably.ai</mail>.']
+)
+assert.equal(stale(translation('k', '请联系 help@stably.ai。')), true)
 // A rewritten address must name APIMes's site or stay whole, never mix the two.
 assert.equal(
   translation('k', 'https://github.com/stablyai/orca-plugins.git'),

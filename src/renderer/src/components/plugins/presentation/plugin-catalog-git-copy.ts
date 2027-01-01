@@ -31,12 +31,12 @@ export function pluginCatalogGitCopy(cause: unknown, t: Translate): string | und
     case CATALOG_ACCESS_DENIED:
       return t(
         'plugins.catalogAccessDenied',
-        'Git needs you to sign in, or your account has no access. Check the address and your Git sign-in, then try again.'
+        'Git couldn’t open this repository. Check that the address is right, you’re signed in to Git and your account has access.'
       )
     case CATALOG_NOT_FOUND:
       return t(
         'plugins.catalogNotFound',
-        'The repository or branch doesn’t exist. Check the address and branch.'
+        'This branch doesn’t exist in the repository. Check the branch name.'
       )
     case CATALOG_INVALID:
       return t(

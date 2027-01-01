@@ -40,9 +40,8 @@
       "src/shared/updater/release-channel.ts stablyai/orca-adhoc",
       "src/shared/updater/release-channel.ts stablyai/orca-hourly"
     ],
-    "Support address: the text is rewritten when shown, and apimes-links.ts opens no mail to it": [
-      "src/main/window/security/privileged-window-navigation.ts stably.ai",
-      "src/renderer/src/components/settings/advanced/account-deletion/DeleteAccountErrorNotices.tsx stably.ai x6"
+    "Upstream's support mailbox in the list of links a window may open: never shown, and apimes-links.ts opens no mail to it": [
+      "src/main/window/security/privileged-window-navigation.ts stably.ai"
     ],
     "Pages on Orca's own site: apimes-links.ts never opens them, and hides what only leads there": [
       "src/renderer/src/components/macos-update-requirement/MacosUpdateRequirementDialog.tsx stablyai/orca",

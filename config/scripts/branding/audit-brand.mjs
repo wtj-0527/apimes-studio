@@ -378,6 +378,10 @@ export function outputs(file, source, check, report) {
     ) {
       emit(node.initializer)
     }
+    // <Trans defaults>, shown renamed like any translation.
+    if (ts.isJsxAttribute(node) && node.name.getText() === 'defaults') {
+      emit(node.initializer, (value) => brand.process(value))
+    }
     if (ts.isCallExpression(node) || ts.isNewExpression(node)) {
       const target = node.expression.getText()
       const name = target.split('.').pop()
