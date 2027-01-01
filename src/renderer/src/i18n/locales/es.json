@@ -25651,7 +25651,6 @@
           "where": "Dónde se ejecutan los modelos",
           "local": "En este equipo",
           "sendsToCompatible": "Envía tu audio al servicio que configuraste.",
-          "downloadingProgress": "Descargando, {{done}} de {{total}} MB ({{percent}} %)",
           "needsUpdate": "Necesita una descarga única para el motor más rápido.",
           "recommended": "Recomendado",
           "columnModel": "Modelo",
@@ -26533,7 +26532,6 @@
       "downloadingTitle": "Descargando {{agent}}",
       "unpackingTitle": "Descomprimiendo {{agent}}",
       "checkingTitle": "Comprobando la descarga",
-      "progressOf": "{{done}} de {{total}} MB",
       "unpackingDetail": "Descomprimiendo el entorno de ejecución",
       "checkingDetail": "Verificando {{agent}}…",
       "stepDownload": "Descargar",
@@ -38699,5 +38697,13 @@
     "remove": "Desconectar y quitar",
     "removeFailed": "No se pudo quitar el ordenador. Vuelve a intentarlo en Ajustes → Hosts remotos.",
     "body": "Tiene iniciada la sesión de tu cuenta y puede usar los archivos y el terminal de este ordenador. Para desconectarlo, abre Ajustes → Hosts remotos."
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "quedan {{time}}",
+    "elapsed": "{{time}} transcurridos"
   }
 }

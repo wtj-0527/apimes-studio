@@ -26607,7 +26607,6 @@
           "where": "Où les modèles tournent",
           "local": "Sur cet ordinateur",
           "sendsToCompatible": "Envoie votre audio au service que vous avez configuré.",
-          "downloadingProgress": "Téléchargement, {{done}} sur {{total}} Mo ({{percent}} %)",
           "needsUpdate": "Nécessite un téléchargement unique pour le moteur plus rapide.",
           "recommended": "Recommandé",
           "columnModel": "Modèle",
@@ -27335,7 +27334,6 @@
       "downloadingTitle": "Téléchargement de {{agent}}",
       "unpackingTitle": "Décompression de {{agent}}",
       "checkingTitle": "Vérification du téléchargement",
-      "progressOf": "{{done}} sur {{total}} Mo",
       "unpackingDetail": "Décompression de l'environnement d'exécution",
       "checkingDetail": "Vérification de {{agent}}…",
       "stepDownload": "Télécharger",
@@ -38699,5 +38697,13 @@
     "remove": "Déconnecter et retirer",
     "removeFailed": "Impossible de retirer l’ordinateur. Réessayez dans Paramètres → Hôtes distants.",
     "body": "Il est connecté à votre compte et peut utiliser les fichiers et le terminal de cet ordinateur. Pour l’arrêter, ouvrez Paramètres → Hôtes distants."
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "reste {{time}}",
+    "elapsed": "{{time}} écoulées"
   }
 }

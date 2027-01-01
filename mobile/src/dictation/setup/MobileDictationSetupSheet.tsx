@@ -11,6 +11,7 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
+import { ModelDownloadLine } from './ModelDownloadLine'
 import { useMobileDictationSetup } from './use-mobile-dictation-setup'
 import {
   cloudDictationModelMeta,
@@ -44,12 +45,6 @@ function modelMetadata(model: MobileSpeechModel, t: Translate, locale: string): 
   const details = isCloudDictationModel(model)
     ? cloudDictationModelMeta(model, t)
     : formatSize(model.sizeBytes, t, locale)
-  if (isModelInFlight(model) && model.progress != null) {
-    return t('components.dictationSetupSheet.modelProgress', '{{details}} · {{progress}}%', {
-      details,
-      progress: Math.round(model.progress * 100).toLocaleString(locale)
-    })
-  }
   return model.status === 'extracting'
     ? t('components.dictationSetupSheet.modelExtracting', '{{details}} · extracting…', { details })
     : details
@@ -115,6 +110,9 @@ export function MobileDictationSetupSheet({ visible, client, onClose, onReady }:
                       ) : null}
                     </View>
                     <Text style={styles.modelMeta}>{modelMetadata(model, t, intlLocale)}</Text>
+                    {isModelInFlight(model) && model.progress != null ? (
+                      <ModelDownloadLine model={model} />
+                    ) : null}
                   </View>
                   {action === 'needs-api-key' ? (
                     <Text style={styles.modelStateText}>{cloudModelNeedsKey(t, model)}</Text>

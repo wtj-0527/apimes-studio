@@ -10,6 +10,8 @@ export type SpeechModelUpdatePhase = 'notice' | 'downloading' | 'done' | 'failed
 export type SpeechModelUpdateDownload = {
   phase: SpeechModelUpdatePhase
   percent: number
+  doneBytes: number
+  totalBytes: number
   doneMb: number
   totalMb: number
   deleting: boolean
@@ -38,7 +40,8 @@ export function useSpeechModelUpdateDownload(
     [refreshModelStates]
   )
 
-  const totalMb = Math.round((model.sizeBytes ?? 0) / 1_000_000)
+  const totalBytes = model.sizeBytes ?? 0
+  const totalMb = Math.round(totalBytes / 1_000_000)
   const progress = state?.progress ?? 0
   const downloading =
     state?.status === 'downloading' ||
@@ -95,6 +98,8 @@ export function useSpeechModelUpdateDownload(
   return {
     phase,
     percent: Math.round(progress * 100),
+    doneBytes: Math.round(progress * totalBytes),
+    totalBytes,
     doneMb: Math.round(progress * totalMb),
     totalMb,
     deleting,

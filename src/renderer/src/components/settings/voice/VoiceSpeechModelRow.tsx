@@ -1,4 +1,5 @@
 import { Check, Loader2, Trash2 } from 'lucide-react'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '../../ui/button'
@@ -62,15 +63,8 @@ export function VoiceSpeechModelRow({
   } else if (state?.status === 'extracting') {
     subline = t('auto.components.settings.VoicePane.61a16c8141', 'Extracting...')
   } else if (downloading) {
-    subline = t(
-      'components.settings.voice.models.downloadingProgress',
-      'Downloading, {{done}} of {{total}} MB ({{percent}}%)',
-      {
-        done: Math.round((state?.progress ?? 0) * totalMb),
-        total: totalMb,
-        percent: Math.round((state?.progress ?? 0) * 100)
-      }
-    )
+    const total = manifest.sizeBytes ?? 0
+    subline = <TransferLine bytes={Math.round((state?.progress ?? 0) * total)} total={total} />
   } else if (needsUpdate) {
     subline = t(
       'components.settings.voice.models.needsUpdate',

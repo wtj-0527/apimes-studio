@@ -7,6 +7,7 @@ import {
   removeManagedRuntime
 } from '@/runtime/hosts/installation/managed-runtime-install-status'
 import type { ManagedRuntimeInstallObservation } from '@/runtime/hosts/installation/use-managed-runtime-install'
+import { TransferLine } from '../transfer-progress/TransferLine'
 import { LoadingSpinner } from '../ui/LoadingSpinner'
 import { Button } from '../ui/button'
 import { Progress } from '../ui/progress'
@@ -89,7 +90,9 @@ export function ManagedRuntimeInstallRow(props: {
         <span className="flex min-w-0 items-center gap-1.5">
           {view.busy ? <LoadingSpinner className="size-3" /> : null}
           <span className={statusClass} title={spoken ?? status}>
-            {spoken === null ? (
+            {view.transfer ? (
+              <TransferLine {...view.transfer} />
+            ) : spoken === null ? (
               first
             ) : (
               <>

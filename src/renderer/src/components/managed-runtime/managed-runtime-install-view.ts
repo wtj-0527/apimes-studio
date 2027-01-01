@@ -23,6 +23,8 @@ export type ManagedRuntimeInstallView = {
   removing: boolean
   /** The status explains a problem (unavailable, damaged, outdated), so it wraps whole instead of truncating. */
   reason: boolean
+  /** What has arrived, while the download runs; `total` is 0 when unknown. */
+  transfer: { bytes: number; total: number } | null
   /** The status reports how much has downloaded, so it wraps whole instead of truncating. */
   count: boolean
   /** A step with no percent runs (unpacking, verifying, removing, a download of unknown size), so Settings shows a spinner. */
@@ -30,7 +32,7 @@ export type ManagedRuntimeInstallView = {
   note: string | null
 }
 
-export const megabytes = (bytes: number): string => (bytes / 1_000_000).toFixed(1)
+const megabytes = (bytes: number): string => (bytes / 1_000_000).toFixed(1)
 
 const EMPTY: ManagedRuntimeInstallView = {
   status: null,
@@ -43,6 +45,7 @@ const EMPTY: ManagedRuntimeInstallView = {
   removable: false,
   removing: false,
   reason: false,
+  transfer: null,
   count: false,
   busy: false,
   note: null
@@ -90,6 +93,7 @@ function runningView(
       : extracting
         ? t('components.managed-runtime.extracting', 'Unpacking {{agent}}…', { agent })
         : null,
+    transfer: !cancelling && phase === 'downloading' ? { bytes: done, total: sized ?? 0 } : null,
     count: !cancelling && phase === 'downloading',
     progress: sized === null ? null : Math.min(100, (done / sized) * 100),
     busy: sized === null,

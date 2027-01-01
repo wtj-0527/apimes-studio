@@ -1,5 +1,6 @@
-import { useEffect, type MouseEvent as ReactMouseEvent } from 'react'
+import { createElement, useEffect, type MouseEvent as ReactMouseEvent } from 'react'
 import { toast } from 'sonner'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { isClientHostedBrowserPageHandle } from '@/store/slices/browser/hosts/browser-host-state'
@@ -9,7 +10,6 @@ import type {
   BrowserDownloadRequestedEvent
 } from '../../../../../shared/browser/guest-lifecycle/browser-guest-events'
 import { formatBrowserRemoteDownloadMessage } from './browser-download-destination-toast'
-import { formatByteCount } from './browser-notices'
 
 /** One toast per download, so progress, completion and failure replace each other in place. */
 export function browserDownloadToastId(downloadId: string): string {
@@ -43,12 +43,7 @@ export function useBrowserClientHostedDownloadNotices(): void {
           return
         }
         filenames.set(event.downloadId, event.filename)
-        toast.loading(
-          translate('browser.clientHosted.download.started', 'Downloading {{filename}}…', {
-            filename: event.filename
-          }),
-          downloadInProgressToast(event.downloadId)
-        )
+        toast.loading(startedMessage(event.filename), downloadInProgressToast(event.downloadId))
       }
     )
     const releaseProgress = window.api.browser.onDownloadProgress(
@@ -57,10 +52,16 @@ export function useBrowserClientHostedDownloadNotices(): void {
         if (filename === undefined) {
           return
         }
-        toast.loading(
-          formatBrowserClientHostedDownloadProgress(event, filename),
-          downloadInProgressToast(event.downloadId)
-        )
+        toast.loading(startedMessage(filename), {
+          ...downloadInProgressToast(event.downloadId),
+          description:
+            event.receivedBytes > 0 && event.state !== 'interrupted'
+              ? createElement(TransferLine, {
+                  bytes: event.receivedBytes,
+                  total: event.totalBytes ?? 0
+                })
+              : undefined
+        })
       }
     )
     const releaseFinished = window.api.browser.onDownloadFinished(
@@ -81,28 +82,22 @@ export function useBrowserClientHostedDownloadNotices(): void {
   }, [])
 }
 
-/** "Downloading report.pdf… 2.1 MB / 8 MB", falling back to the plain line when size is unknown. */
-export function formatBrowserClientHostedDownloadProgress(
-  event: Pick<BrowserDownloadProgressEvent, 'receivedBytes' | 'totalBytes'>,
-  filename: string
-): string {
-  const started = translate('browser.clientHosted.download.started', 'Downloading {{filename}}…', {
+function startedMessage(filename: string): string {
+  return translate('browser.clientHosted.download.started', 'Downloading {{filename}}…', {
     filename
   })
-  const received = formatByteCount(event.receivedBytes)
-  const total = formatByteCount(event.totalBytes)
-  if (received && total) {
-    return `${started} ${received} / ${total}`
-  }
-  return received ? `${started} ${received}` : started
 }
 
 export function emitBrowserClientHostedDownloadNotice(
   event: BrowserDownloadFinishedEvent,
   filename: string
 ): void {
-  // Sonner merges updates into the toast with this id, so drop the in-progress Cancel explicitly.
-  const options = { id: browserDownloadToastId(event.downloadId), action: undefined }
+  // Sonner merges updates into the toast with this id, so drop the in-progress Cancel and line explicitly.
+  const options = {
+    id: browserDownloadToastId(event.downloadId),
+    action: undefined,
+    description: undefined
+  }
   if (event.status === 'completed') {
     toast.success(
       event.remoteDestination

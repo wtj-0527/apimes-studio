@@ -1787,7 +1787,6 @@
       "downloading": "ダウンロード中",
       "downloaded": "ダウンロード完了",
       "cancelled": "ダウンロードをキャンセルしました",
-      "speed": "{{size}}/s",
       "cancelSave": "保存中… キャンセル",
       "saveNeedsUpdate": "添付ファイルを保存するには、モバイルアプリを更新してから、このファイルを開き直してください。",
       "saveFailed": "ファイルを保存できませんでした。接続、空き容量、コンピュータのファイルサイズ上限を確認してから、最初からやり直してください。"
@@ -2015,7 +2014,6 @@
       "seek": "再生位置",
       "audioTooLarge": "この録音は大きすぎてここでは再生できません。ダウンロードしてお聴きください。",
       "audioUnplayable": "このスマートフォンでは録音を再生できません。ダウンロードして別のアプリでお聴きください。",
-      "loadingPercent": "読み込み中 {{percent}}%",
       "saveOrShare": "保存または共有…",
       "more": "その他",
       "downloading": "ダウンロード中 {{percent}}%",
@@ -2149,7 +2147,6 @@
       "inUse": "使用中",
       "loadFailed": "読み込みに失敗しました",
       "modelExtracting": "{{details}} · 展開中…",
-      "modelProgress": "{{details}} · {{progress}}%",
       "modelSize": "{{size}} MB",
       "recommended": "推奨",
       "selectFailed": "モデルを選択できませんでした",
@@ -2489,7 +2486,6 @@
       "downloadModel": "{{label}} をダウンロード",
       "delete": "削除",
       "modelExtracting": "{{size}} · 展開中…",
-      "modelProgress": "{{size}} · {{progress}}%",
       "modelSize": "{{size}} MB",
       "recommended": "推奨"
     },
@@ -3366,7 +3362,6 @@
       "viewSource": "Markdown ソースを表示"
     },
     "fileMediaPreview": {
-      "downloading": "ダウンロード中（{{bytes}} / {{total}}）",
       "loadFailed": "メディアを読み込めませんでした。",
       "loading": "メディアを読み込んでいます…",
       "needsNewerOrca": "メディアのプレビューには新しいバージョンが必要です。",
@@ -3810,7 +3805,6 @@
       "couldntUpdate": "更新できませんでした",
       "restartOrca": "APIMes を再起動",
       "downloading": "ダウンロード中",
-      "percent": "{{percent}}%",
       "download": "ダウンロード",
       "failedGeneric": "更新が完了する前に停止しました。",
       "failedManual": "このコンピュータは手動で更新する必要があります。",
@@ -4069,7 +4063,6 @@
       "needAttention_other": "{{count}} 個のワークスペースに対応が必要です"
     },
     "loadingDrawer": {
-      "downloadProgress": "ダウンロード中… {{progress}}",
       "downloading": "ダウンロード中",
       "loading": "読み込み中"
     },
@@ -11120,8 +11113,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "残り約 {{time}}",
-    "underMinute": "残り 1 分未満",
     "noImpact": "再起動しても、実行中のセッションやターミナルは中断されません。",
     "impact": "再起動すると、{{chats}} 件のセッションと {{terminals}} 件のターミナルが中断される見込みです。",
     "unknown": "中断されるセッションとターミナルを特定できませんでした。",
@@ -11380,5 +11371,13 @@
     "errorRestart": "一時ファイルの期限が切れたため、最初からアップロードします",
     "errorLegacy": "大きなファイルを受信するには、このパソコンを更新してください",
     "retry": "再試行"
+  },
+  "transfer": {
+    "speed": "{{size}}/秒",
+    "seconds": "{{s}}秒",
+    "minutes": "{{m}}分{{s}}秒",
+    "hours": "{{h}}時間{{m}}分",
+    "left": "残り{{time}}",
+    "elapsed": "経過 {{time}}"
   }
 }

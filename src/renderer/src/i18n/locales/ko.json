@@ -25381,7 +25381,6 @@
           "local": "이 컴퓨터",
           "sendsToCompatible": "오디오를 설정한 서비스로 보냅니다.",
           "openAiCompatibleLabel": "OpenAI 호환",
-          "downloadingProgress": "다운로드 중, {{done}} / {{total}} MB({{percent}}%)",
           "needsUpdate": "더 빠른 엔진을 위해 한 번 다운로드해야 합니다.",
           "recommended": "추천",
           "columnModel": "모델",
@@ -26094,7 +26093,6 @@
       "downloadingTitle": "{{agent}} 다운로드 중",
       "unpackingTitle": "{{agent}} 압축 해제 중",
       "checkingTitle": "다운로드 확인 중",
-      "progressOf": "{{total}}MB 중 {{done}}MB",
       "unpackingDetail": "런타임 압축을 푸는 중",
       "checkingDetail": "{{agent}} 검증 중…",
       "stepDownload": "다운로드",
@@ -38000,5 +37998,13 @@
     "remove": "연결 끊고 제거",
     "removeFailed": "컴퓨터를 제거하지 못했습니다. 설정 → 원격 호스트에서 다시 시도하세요.",
     "body": "내 계정으로 로그인되어 있으며 이 컴퓨터의 파일과 터미널을 사용할 수 있습니다. 연결을 끊으려면 설정 → 원격 호스트를 여세요."
+  },
+  "transfer": {
+    "speed": "{{size}}/초",
+    "seconds": "{{s}}초",
+    "minutes": "{{m}}분 {{s}}초",
+    "hours": "{{h}}시간 {{m}}분",
+    "left": "{{time}} 남음",
+    "elapsed": "{{time}} 경과"
   }
 }

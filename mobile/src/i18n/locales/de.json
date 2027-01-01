@@ -1793,7 +1793,6 @@
       "downloading": "Wird heruntergeladen",
       "downloaded": "Download abgeschlossen",
       "cancelled": "Download abgebrochen",
-      "speed": "{{size}}/s",
       "cancelSave": "Wird gespeichert… Abbrechen",
       "saveNeedsUpdate": "Aktualisiere die mobile App, um Anhänge zu speichern, und öffne diese Datei dann erneut.",
       "saveFailed": "Datei nicht gespeichert. Prüfe die Verbindung, den freien Speicherplatz und das Dateilimit des Computers und beginne dann von vorn."
@@ -2021,7 +2020,6 @@
       "seek": "Wiedergabeposition",
       "audioTooLarge": "Diese Aufnahme ist zu groß, um sie hier abzuspielen. Lade sie zum Anhören herunter.",
       "audioUnplayable": "Dieses Smartphone kann die Aufnahme nicht abspielen. Lade sie herunter, um sie in einer anderen App anzuhören.",
-      "loadingPercent": "Wird geladen: {{percent}} %",
       "saveOrShare": "Sichern oder teilen …",
       "more": "Mehr",
       "downloading": "Wird heruntergeladen: {{percent}} %",
@@ -2155,7 +2153,6 @@
       "inUse": "In Verwendung",
       "loadFailed": "Laden fehlgeschlagen",
       "modelExtracting": "{{details}} · wird entpackt…",
-      "modelProgress": "{{details}} · {{progress}} %",
       "modelSize": "{{size}} MB",
       "recommended": "Empfohlen",
       "selectFailed": "Modellauswahl fehlgeschlagen",
@@ -2495,7 +2492,6 @@
       "downloadModel": "{{label}} herunterladen",
       "delete": "Löschen",
       "modelExtracting": "{{size}} · wird entpackt…",
-      "modelProgress": "{{size}} · {{progress}} %",
       "modelSize": "{{size}} MB",
       "recommended": "Empfohlen"
     },
@@ -3373,7 +3369,6 @@
       "viewSource": "Markdown-Quelltext anzeigen"
     },
     "fileMediaPreview": {
-      "downloading": "Download: {{bytes}} von {{total}}",
       "loadFailed": "Medien konnten nicht geladen werden.",
       "loading": "Medien werden geladen…",
       "needsNewerOrca": "Die Medienvorschau erfordert eine neuere Version.",
@@ -3817,7 +3812,6 @@
       "couldntUpdate": "Aktualisierung fehlgeschlagen",
       "restartOrca": "APIMes neu starten",
       "downloading": "Wird heruntergeladen",
-      "percent": "{{percent}} %",
       "download": "Herunterladen",
       "failedGeneric": "Das Update wurde vor dem Abschluss abgebrochen.",
       "failedManual": "Dieser Computer muss manuell aktualisiert werden.",
@@ -4076,7 +4070,6 @@
       "needAttention_other": "{{count}} Arbeitsbereiche brauchen Aufmerksamkeit"
     },
     "loadingDrawer": {
-      "downloadProgress": "Wird heruntergeladen… {{progress}}",
       "downloading": "Wird heruntergeladen",
       "loading": "Wird geladen"
     },
@@ -11130,8 +11123,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "Noch etwa {{time}}",
-    "underMinute": "Noch weniger als 1 Min.",
     "noImpact": "Der Neustart unterbricht keine laufenden Sitzungen oder Terminals.",
     "impact": "Der Neustart unterbricht voraussichtlich Sitzungen ({{chats}}) und Terminals ({{terminals}}).",
     "unknown": "Es konnte nicht ermittelt werden, welche Sitzungen und Terminals unterbrochen werden.",
@@ -11390,5 +11381,13 @@
     "errorRestart": "Temporäre Datei abgelaufen. Upload wird neu gestartet",
     "errorLegacy": "Aktualisiere diesen Computer, um größere Dateien zu empfangen",
     "retry": "Erneut versuchen"
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "noch {{time}}",
+    "elapsed": "{{time}} vergangen"
   }
 }

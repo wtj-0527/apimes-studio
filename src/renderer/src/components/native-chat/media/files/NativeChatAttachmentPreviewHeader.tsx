@@ -27,6 +27,7 @@ import {
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { ImagePreviewTooltipContent } from '@/components/ui/ImagePreviewTooltipContent'
 import { Tooltip, TooltipTrigger } from '@/components/ui/tooltip'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 import type {
   NativeChatAttachmentPreviewMenu,
@@ -265,9 +266,9 @@ function StreamSave({
   if (state.status === 'running') {
     return (
       <>
-        <span className="text-xs tabular-nums" role="status">
+        <span className="text-xs" role="status">
           {state.total > 0 ? (
-            `${Math.floor((state.bytes * 100) / state.total)}%`
+            <TransferLine bytes={state.bytes} total={state.total} className="max-w-64" />
           ) : (
             <LoadingSpinner className="size-4" />
           )}

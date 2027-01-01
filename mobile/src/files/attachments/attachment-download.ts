@@ -1,8 +1,4 @@
-import {
-  createDownloadReadout,
-  measureProgress
-} from '../../../../src/shared/attachment-text/download-progress'
-export { measureProgress }
+import { transferPercent } from '../../../../src/shared/transfer-progress/transfer-words'
 import {
   filePreviewForPath,
   isRasterImagePath
@@ -29,11 +25,17 @@ export function attachmentKind(path: string) {
   return kind === 'none' || (kind === 'image' && !isRasterImagePath(path)) ? 'download' : kind
 }
 
+export type DownloadProgress = { bytes: number; total: number; percent: number }
+
+export function downloadProgress({ bytes, total }: FileProgress): DownloadProgress {
+  return { bytes, total, percent: transferPercent(bytes, total) }
+}
+
 export type DownloadState =
   | {
       status: 'running'
       phase?: FileProgress['state']
-      progress?: ReturnType<typeof measureProgress>
+      progress?: DownloadProgress
     }
   | { status: 'failed'; error: unknown }
   | { status: 'cancelled' | 'done' }
@@ -63,19 +65,13 @@ export function attachmentDownload(
     const controller = new AbortController()
     active = controller
     update({ status: 'running' })
-    // A recent-window speed held for a second, so the figures read instead of jumping per poll.
-    const readout = createDownloadReadout(Date.now)
-    readout(0, 0)
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
       const sample = await sharer.progress(target).catch(() => undefined)
       if (controller.signal.aborted || !sample) {
         return
       }
-      const progress = readout(sample.bytes, sample.total)
-      if (progress) {
-        update({ status: 'running', phase: sample.state, progress })
-      }
+      update({ status: 'running', phase: sample.state, progress: downloadProgress(sample) })
     }
     const schedule = () => {
       timer = setTimeout(() => {

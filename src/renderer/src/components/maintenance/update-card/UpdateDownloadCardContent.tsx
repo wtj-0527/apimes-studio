@@ -109,12 +109,7 @@ export function UpdateDownloadingContent({
       )}
       <div className="mt-4 flex flex-col gap-2">
         <Progress value={percent} className="h-1.5" />
-        <p className="text-xs text-muted-foreground">
-          {t('auto.components.UpdateCard.downloadingPercent', 'Downloading... {{percent}}%', {
-            percent
-          })}
-        </p>
-        <UpdateDownloadLine download={status} />
+        <UpdateDownloadLine download={status} percent={percent} />
       </div>
       {onCancel && (
         // Same button as the error card's Download Manually (UpdateErrorCardContent.tsx).

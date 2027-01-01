@@ -22,7 +22,10 @@ import { SpeechModelDownloadTransport } from './speech-model-download-transport'
 import { waitForPromiseWithSignal } from '../../shared/concurrency/abort-signal-reason'
 import { InFlightPromiseDedupe } from '../../shared/concurrency/in-flight-promise-dedupe'
 import * as files from './speech-model-files'
-import type { OpenSpeechDownloadRequest } from './speech-model-download-response'
+import {
+  MAX_DOWNLOAD_PROGRESS,
+  type OpenSpeechDownloadRequest
+} from './speech-model-download-response'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { removeSpeechModelDir, swapInSpeechModelDir } from './speech-model-dir-swap'
 
@@ -326,7 +329,7 @@ export class ModelManager extends SpeechModelDownloadTransport {
     this.snapshots.clear()
     this.modelStates.set(modelId, state)
     // Repeated non-download states may be a window's only resync signal.
-    const progressValue = reportedProgress ?? (status === 'extracting' ? 0.95 : -1)
+    const progressValue = reportedProgress ?? (status === 'extracting' ? MAX_DOWNLOAD_PROGRESS : -1)
     for (const callback of this.progressCallbacks) {
       callback(modelId, progressValue)
     }

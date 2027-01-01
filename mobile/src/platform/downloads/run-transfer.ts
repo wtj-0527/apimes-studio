@@ -8,6 +8,12 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { createDownloadScreenLock } from '../file-sharing/download-screen-lock'
 import { saveAndroidAttachment } from '../file-sharing/save-android-attachment'
 import { shareDownload } from '../../../modules/apimes-mobile-web-shell/src/index'
+import { createTransferMeter } from '../../../../src/shared/transfer-progress/transfer-meter'
+import {
+  transferParts,
+  transferPercent
+} from '../../../../src/shared/transfer-progress/transfer-words'
+import { translate } from '../../i18n/mobile-i18n'
 import { transfer } from './download-file'
 import { androidJobs, hasLease } from './android-jobs'
 import type { Task } from './download-results'
@@ -47,6 +53,16 @@ export async function runTransfer(
     }
   }
   const trace = traceTransfer('download')
+  const meter = createTransferMeter()
+  const notify = (): boolean | undefined => {
+    const { bytes, total } = task.progress ?? { bytes: 0, total: 0 }
+    const { done, detail } = transferParts({ bytes, total }, meter.read(), translate)
+    return androidJobs?.progress(
+      task.id,
+      transferPercent(bytes, total),
+      [done, detail].filter(Boolean).join(' · ')
+    )
+  }
   let highWater = task.progress?.bytes ?? 0
   let retry = 0
   let offlineSince = 0
@@ -88,6 +104,12 @@ export async function runTransfer(
     task.waiting = false
     const generation = client.getGeneration?.()
     const release = background ? () => {} : hold(signal)
+    // A stalled transfer makes no progress, so the notification has its own clock.
+    const notifying = setInterval(() => {
+      if (task.progress && hasLease(task.id)) {
+        notify()
+      }
+    }, 1000)
     let file
     try {
       trace.stage(highWater ? 'resume' : 'read', client.getActivePath?.())
@@ -107,15 +129,13 @@ export async function runTransfer(
           }
           const last = task.progress
           task.progress = { bytes, total }
+          meter.add(bytes, total)
           if (
             (!last ||
               Math.floor((last.bytes * 100) / total) !== Math.floor((bytes * 100) / total)) &&
             hasLease(task.id)
           ) {
-            const live = androidJobs?.progress(
-              task.id,
-              total ? Math.floor((bytes * 100) / total) : 0
-            )
+            const live = notify()
             if (background && !live) {
               throw new Error('Job stopped')
             }
@@ -154,6 +174,7 @@ export async function runTransfer(
       await delay(2000 * Math.max(1, retry), signal)
       continue
     } finally {
+      clearInterval(notifying)
       release()
     }
     signal.throwIfAborted()

@@ -86,9 +86,9 @@ export function useInlineMedia({
     ready,
     waiting: pressed && !ready,
     /** The whole file is being read, for it can't play in parts. */
-    percent:
+    transfer:
       state.status === 'loading' && state.total > 0 && state.bytes > 0
-        ? Math.floor((state.bytes * 100) / state.total)
+        ? { bytes: state.bytes, total: state.total }
         : null,
     /** What to say where the phone refused to start it. */
     blocked: blocked

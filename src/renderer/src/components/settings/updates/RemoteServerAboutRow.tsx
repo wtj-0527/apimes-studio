@@ -1,4 +1,5 @@
 import type React from 'react'
+import { UpdateDownloadLine } from '@/components/maintenance/update-card/UpdateDownloadLine'
 import { useId } from 'react'
 import { Check, CircleAlert, Loader2 } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
@@ -114,7 +115,8 @@ export function RemoteServerAboutRow({
     entry.phase === 'downloading' && entry.progress !== null
       ? Math.max(0, Math.min(100, Math.round(entry.progress)))
       : null
-  const status = statusText(entry, t, intlLocale)
+  const measured = entry.phase === 'downloading' && entry.download?.transferred != null
+  const status = measured ? '' : statusText(entry, t, intlLocale)
 
   let subtitle: React.ReactNode
   if (armed) {
@@ -137,6 +139,14 @@ export function RemoteServerAboutRow({
       <div title={help ?? failedLine} className="truncate text-settings-detail text-destructive">
         {failedLine}
       </div>
+    )
+  } else if (measured) {
+    subtitle = (
+      <UpdateDownloadLine
+        download={entry.download}
+        percent={null}
+        className="text-settings-detail"
+      />
     )
   } else {
     subtitle = (

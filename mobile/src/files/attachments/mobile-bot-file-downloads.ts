@@ -1,14 +1,11 @@
 import { useEffect, useSyncExternalStore } from 'react'
-import {
-  createDownloadMeter,
-  probeAttachmentSize
-} from '../../../../src/shared/attachment-text/download-progress'
+import { probeAttachmentSize } from '../../../../src/shared/attachment-text/download-progress'
 import {
   FileShareRefusedError,
   type FileSharer
 } from '../../platform/file-sharing/file-sharer-contract'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { attachmentDownload, type DownloadState } from './attachment-download'
+import { attachmentDownload, downloadProgress, type DownloadState } from './attachment-download'
 import { mobileChatFileKey, useMobileChatFileEdit } from '../chat-files/mobile-chat-file-edits'
 import { createMobileChatAttachmentReader } from './mobile-chat-attachment-read'
 
@@ -56,7 +53,6 @@ export function useMobileBotFileState(
     let disposed = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let failures = 0
-    const meter = createDownloadMeter(Date.now)
     async function refresh() {
       const asked = states.get(key)
       const sample = await status!(path)
@@ -80,7 +76,7 @@ export function useMobileBotFileState(
       publish(key, {
         status: 'running',
         phase: sample.state,
-        progress: meter(sample.bytes, sample.total)
+        progress: downloadProgress(sample)
       })
       timer = setTimeout(check, sample.state === 'paused' ? 1500 : 500)
     }

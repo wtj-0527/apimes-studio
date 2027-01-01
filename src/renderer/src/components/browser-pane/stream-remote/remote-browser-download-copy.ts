@@ -1,8 +1,9 @@
-import type { MouseEvent as ReactMouseEvent } from 'react'
+import { createElement, type ReactElement, type MouseEvent as ReactMouseEvent } from 'react'
 import { toast } from 'sonner'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { parseRelayedWslHostEnvironmentId } from '../../../../../shared/remote-runtime/relay/relayed-wsl-host-id'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { translate } from '@/i18n/i18n'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { captureRuntimeEnvironmentRequestRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
@@ -92,33 +93,50 @@ async function copyHere(
   { toastId, target, copyId, filename }: DownloadCopyOffer,
   expectedEnvironmentPairingRevision: number | undefined
 ): Promise<void> {
-  toast.loading(
-    translate('browser.serverPage.download.copying', 'Downloading {{filename}} to this computer…', {
-      filename
-    }),
-    {
-      ...plainToast(toastId),
-      closeButton: false,
-      action: {
-        label: translate('auto.components.browser.pane.BrowserPane.fa6ea61de3', 'Cancel'),
-        onClick: (event: ReactMouseEvent) => {
-          event.preventDefault()
-          // Main refuses it once the file is being moved into Downloads; the copy then ends as usual.
-          void window.api.browser.cancelServerDownloadCopy({ copyId })
+  const showCopying = (description?: ReactElement): void => {
+    toast.loading(
+      translate(
+        'browser.serverPage.download.copying',
+        'Downloading {{filename}} to this computer…',
+        {
+          filename
+        }
+      ),
+      {
+        ...plainToast(toastId),
+        description,
+        closeButton: false,
+        action: {
+          label: translate('auto.components.browser.pane.BrowserPane.fa6ea61de3', 'Cancel'),
+          onClick: (event: ReactMouseEvent) => {
+            event.preventDefault()
+            // Main refuses it once the file is being moved into Downloads; the copy then ends as usual.
+            void window.api.browser.cancelServerDownloadCopy({ copyId })
+          }
         }
       }
+    )
+  }
+  showCopying()
+  const stopProgress = window.api.browser.onDownloadProgress((event) => {
+    if (event.downloadId === copyId) {
+      showCopying(
+        createElement(TransferLine, { bytes: event.receivedBytes, total: event.totalBytes ?? 0 })
+      )
     }
-  )
+  })
   try {
     // Main writes each slice straight to disk; no bytes pass through this window.
-    const result = await window.api.browser.copyServerDownload({
-      environmentId: target.environmentId,
-      copyId,
-      filename,
-      ...(expectedEnvironmentPairingRevision === undefined
-        ? {}
-        : { expectedEnvironmentPairingRevision })
-    })
+    const result = await window.api.browser
+      .copyServerDownload({
+        environmentId: target.environmentId,
+        copyId,
+        filename,
+        ...(expectedEnvironmentPairingRevision === undefined
+          ? {}
+          : { expectedEnvironmentPairingRevision })
+      })
+      .finally(stopProgress)
     if (result.canceled) {
       // The server's copy stays; nothing was left here.
       toast.dismiss(toastId)

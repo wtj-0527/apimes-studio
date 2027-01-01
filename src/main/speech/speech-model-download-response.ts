@@ -29,6 +29,8 @@ export type DownloadTotals = {
 }
 export type ContentRange = { start: number; end: number; totalBytes?: number }
 
+/** The last step belongs to unpacking; a wider margin would show a stalled download. */
+export const MAX_DOWNLOAD_PROGRESS = 0.99
 export const DOWNLOAD_IDLE_TIMEOUT_MS = 120_000
 // Range-resume tolerates proxies that cut long CDN transfers.
 export const DOWNLOAD_RETRY_DELAYS_MS = [1_000, 2_000, 4_000]

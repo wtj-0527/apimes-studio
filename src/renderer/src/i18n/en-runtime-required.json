@@ -2642,22 +2642,6 @@
         "watches": "Watches",
         "willPropose": "Will propose"
       },
-      "botFile": {
-        "agent": "The agent",
-        "current": "Current version",
-        "edited": "Edited · {{time}}",
-        "editedBy": "Edited by {{name}} · {{time}}",
-        "editedByYou": "Edited by you · {{time}}",
-        "lineOther": "{{name}} edited “{{file}}” · {{time}}",
-        "lineUnknown": "“{{file}}” was edited · {{time}}",
-        "lineYou": "You edited “{{file}}” · {{time}}",
-        "original": "Original",
-        "sentAt": "Sent · {{time}}",
-        "sentBy": "Sent by {{name}} · {{time}}",
-        "unknownWriter": "Changed elsewhere",
-        "yesterday": "Yesterday {{time}}",
-        "you": "You"
-      },
       "botRequest": {
         "asked": "Asked",
         "botsOff": "Bots are off.",
@@ -3885,8 +3869,7 @@
     },
     "deleteAccount": {
       "confirmEmailLabel": "Type <email>{{email}}</email> to confirm",
-      "dialogDescription": "This permanently deletes your Orca account (<email>{{email}}</email>) and its cloud data. You can’t undo it.",
-      "error": {}
+      "dialogDescription": "This permanently deletes your Orca account (<email>{{email}}</email>) and its cloud data. You can’t undo it."
     },
     "diagnostics": {
       "errors": {

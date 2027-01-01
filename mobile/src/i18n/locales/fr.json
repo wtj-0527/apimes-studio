@@ -1843,7 +1843,6 @@
       "downloading": "Téléchargement",
       "downloaded": "Téléchargement terminé",
       "cancelled": "Téléchargement annulé",
-      "speed": "{{size}}/s",
       "cancelSave": "Enregistrement… Annuler",
       "saveNeedsUpdate": "Mettez à jour l’app mobile pour enregistrer les pièces jointes, puis rouvrez ce fichier.",
       "saveFailed": "Fichier non enregistré. Vérifiez la connexion, l’espace libre et la limite de taille des fichiers de l’ordinateur, puis recommencez depuis le début."
@@ -2077,7 +2076,6 @@
       "seek": "Position de lecture",
       "audioTooLarge": "Cet enregistrement est trop volumineux pour être lu ici. Téléchargez-le pour l’écouter.",
       "audioUnplayable": "Ce téléphone ne peut pas lire cet enregistrement. Téléchargez-le pour l’écouter dans une autre app.",
-      "loadingPercent": "Chargement : {{percent}} %",
       "saveOrShare": "Enregistrer ou partager…",
       "more": "Plus",
       "downloading": "Téléchargement : {{percent}} %",
@@ -2212,7 +2210,6 @@
       "inUse": "Utilisé",
       "loadFailed": "Échec du chargement",
       "modelExtracting": "{{details}} · extraction…",
-      "modelProgress": "{{details}} · {{progress}} %",
       "modelSize": "{{size}} Mo",
       "recommended": "Recommandé",
       "selectFailed": "Impossible de sélectionner le modèle",
@@ -2558,7 +2555,6 @@
       "downloadModel": "Télécharger {{label}}",
       "delete": "Supprimer",
       "modelExtracting": "{{size}} · extraction…",
-      "modelProgress": "{{size}} · {{progress}} %",
       "modelSize": "{{size}} Mo",
       "recommended": "Recommandé"
     },
@@ -3453,7 +3449,6 @@
       "viewSource": "Afficher le code source Markdown"
     },
     "fileMediaPreview": {
-      "downloading": "Téléchargement : {{bytes}} sur {{total}}",
       "loadFailed": "Impossible de charger le média",
       "loading": "Chargement du média…",
       "needsNewerOrca": "L’aperçu des médias nécessite une version plus récente.",
@@ -3904,7 +3899,6 @@
       "couldntUpdate": "Impossible de mettre à jour",
       "restartOrca": "Redémarrer APIMes",
       "downloading": "Téléchargement",
-      "percent": "{{percent}} %",
       "download": "Télécharger",
       "failedGeneric": "La mise à jour s'est arrêtée avant la fin.",
       "failedManual": "Cet ordinateur doit être mis à jour manuellement.",
@@ -4169,7 +4163,6 @@
       "needAttention_many": "{{count}} d'espaces de travail requièrent votre attention"
     },
     "loadingDrawer": {
-      "downloadProgress": "Téléchargement… {{progress}}",
       "downloading": "Téléchargement",
       "loading": "Chargement"
     },
@@ -11348,8 +11341,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "Reste environ {{time}}",
-    "underMinute": "Reste moins de 1 min",
     "noImpact": "Le redémarrage n’interrompra ni les sessions ni les terminaux en cours.",
     "impact": "Interruptions prévues au redémarrage. Sessions : {{chats}}. Terminaux : {{terminals}}.",
     "unknown": "Impossible de déterminer quelles sessions et quels terminaux seront interrompus.",
@@ -11608,5 +11599,13 @@
     "errorRestart": "Fichier temporaire expiré. Reprise du transfert depuis le début",
     "errorLegacy": "Mettez à jour cet ordinateur pour recevoir des fichiers plus volumineux",
     "retry": "Réessayer"
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "reste {{time}}",
+    "elapsed": "{{time}} écoulées"
   }
 }

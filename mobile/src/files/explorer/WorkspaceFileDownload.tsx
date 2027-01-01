@@ -1,15 +1,15 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { TransferLine } from '../../components/transfer/TransferLine'
 import { Pressable, StyleSheet, Text, View, type HostInstance, type ViewProps } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { Check, Download, FolderOpen, Play, X } from '../../components/icons/app-icons'
-import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useFileSharer } from '../../platform/file-sharing/file-sharer'
 import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
 import { triggerSelection } from '../../platform/haptics/haptics'
 import { pressedStyle, radii, spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { useHostProfile } from '../../host-catalog/use-host-profile'
 import { useFolderActionLabel } from '../attachments/use-folder-action-label'
@@ -220,7 +220,6 @@ export function WorkspaceFileDownloadButton(props: {
 export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
   const t = useMobileTranslation()
   const sharer = useFileSharer()
-  const locale = useMobileUiLocale()
   const card = useThemedStyles(cardStylesSheet)
   const folderLabel = useFolderActionLabel(sharer)
   const download = useWorkspaceFileDownload()
@@ -228,7 +227,6 @@ export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
     return null
   }
   const { state } = download
-  const size = (bytes: number) => formatPreviewByteLength(bytes, t, locale)
   const progress = state.status === 'running' ? state.progress : undefined
   const percent = progress?.percent ?? 0
   const failure = state.status === 'failed' ? state.error : null
@@ -236,7 +234,7 @@ export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
     state.status === 'running'
       ? state.phase === 'paused'
         ? t('downloads.paused', 'Paused')
-        : `${t('chat.attachmentPreview.downloading', 'Downloading')} ${percent}%`
+        : t('chat.attachmentPreview.downloading', 'Downloading')
       : state.status === 'done'
         ? t('chat.attachmentPreview.downloaded', 'Download complete')
         : state.status === 'cancelled'
@@ -282,11 +280,8 @@ export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
           <View style={card.track}>
             <View style={[card.fill, { width: `${percent}%` }]} />
           </View>
-          {progress ? (
-            <Text style={card.meta}>
-              {size(progress.bytes)} / {size(progress.total)} ·{' '}
-              {t('chat.attachmentPreview.speed', '{{size}}/s', { size: size(progress.speed) })}
-            </Text>
+          {progress?.bytes && state.phase !== 'paused' && state.phase !== 'waiting' ? (
+            <TransferLine bytes={progress.bytes} total={progress.total} style={card.meta} />
           ) : null}
         </>
       ) : null}

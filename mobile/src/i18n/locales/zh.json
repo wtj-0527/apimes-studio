@@ -1696,7 +1696,6 @@
       "downloading": "正在下载",
       "downloaded": "下载完成",
       "cancelled": "已取消下载",
-      "speed": "{{size}}/s",
       "cancelSave": "正在保存… 取消",
       "saveNeedsUpdate": "请更新手机端应用，再重新打开此文件以保存附件。",
       "saveFailed": "文件未保存。请检查连接、可用空间和电脑端的附件上限，然后从头重试。"
@@ -1928,7 +1927,6 @@
       "seek": "播放进度",
       "audioTooLarge": "这段录音太大，这里放不了。请下载后收听。",
       "audioUnplayable": "这部手机放不了这段录音。请下载后用其他应用收听。",
-      "loadingPercent": "正在加载 {{percent}}%",
       "saveOrShare": "另存或分享…",
       "more": "更多",
       "downloading": "正在下载 {{percent}}%",
@@ -2062,7 +2060,6 @@
       "inUse": "使用中",
       "loadFailed": "加载失败",
       "modelExtracting": "{{details}} · 正在解压…",
-      "modelProgress": "{{details}} · {{progress}}%",
       "modelSize": "{{size}} MB",
       "recommended": "推荐",
       "selectFailed": "无法选择模型",
@@ -2402,7 +2399,6 @@
       "downloadModel": "下载 {{label}}",
       "delete": "删除",
       "modelExtracting": "{{size}} · 解压中…",
-      "modelProgress": "{{size}} · {{progress}}%",
       "modelSize": "{{size}} MB",
       "recommended": "推荐"
     },
@@ -3280,7 +3276,6 @@
       "viewSource": "查看 Markdown 源码"
     },
     "fileMediaPreview": {
-      "downloading": "正在下载：{{bytes}} / {{total}}",
       "loadFailed": "无法加载媒体",
       "loading": "正在加载媒体…",
       "needsNewerOrca": "预览媒体需要更新的版本。",
@@ -3724,7 +3719,6 @@
       "couldntUpdate": "无法更新",
       "restartOrca": "重启 APIMes",
       "downloading": "正在下载",
-      "percent": "{{percent}}%",
       "download": "下载",
       "failedGeneric": "更新在完成前停止了",
       "failedManual": "这台电脑需要手动更新",
@@ -3983,7 +3977,6 @@
       "needAttention_other": "{{count}} 个工作区需要处理"
     },
     "loadingDrawer": {
-      "downloadProgress": "正在下载… {{progress}}",
       "downloading": "正在下载",
       "loading": "加载中"
     },
@@ -11044,8 +11037,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "剩余约 {{time}}",
-    "underMinute": "不到 1 分钟",
     "noImpact": "重启不会中断正在运行的会话和终端。",
     "impact": "重启预计会中断 {{chats}} 个会话和 {{terminals}} 个终端。",
     "unknown": "无法确认重启会中断哪些会话和终端。",
@@ -11292,5 +11283,13 @@
     "reconnecting": "上传暂停，正在自动重试",
     "errorRestart": "电脑已清理临时文件，正在重新上传",
     "errorLegacy": "这台电脑需要更新后才能接收更大的文件"
+  },
+  "transfer": {
+    "speed": "{{size}}/秒",
+    "seconds": "{{s}} 秒",
+    "minutes": "{{m}} 分 {{s}} 秒",
+    "hours": "{{h}} 小时 {{m}} 分",
+    "left": "剩 {{time}}",
+    "elapsed": "已用 {{time}}"
   }
 }

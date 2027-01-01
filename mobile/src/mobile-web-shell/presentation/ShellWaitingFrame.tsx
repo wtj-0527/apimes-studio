@@ -24,7 +24,7 @@ export function ShellWaitingFrame({
 }: {
   label: string
   indicator?: ReactNode
-  caption?: string
+  caption?: ReactNode
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -35,7 +35,7 @@ export function ShellWaitingFrame({
       </View>
       <View style={styles.labelRow}>
         <Text style={styles.label}>{label}</Text>
-        {caption !== undefined && <Text style={styles.caption}>{caption}</Text>}
+        {caption !== undefined && <View style={styles.caption}>{caption}</View>}
       </View>
     </>
   )
@@ -111,10 +111,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     top: '100%',
     left: 0,
     right: 0,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-    fontSize: typography.metaSize,
-    color: colors.textMuted,
-    fontVariant: ['tabular-nums']
+    marginTop: spacing.sm
   }
 }))

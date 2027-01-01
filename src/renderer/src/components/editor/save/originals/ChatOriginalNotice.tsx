@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { Button } from '@/components/ui/button'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { EditorNoticeBar } from '../../external-changes/EditorNoticeBar'
@@ -160,21 +161,26 @@ function RemoteNotice({
                 )
       }
       actions={
-        <Button
-          type="button"
-          size="xs"
-          variant="outline"
-          disabled={download.status === 'running'}
-          onClick={() =>
-            void startBotFileDownload(path, target).then((savedPath) =>
-              openLocalDocuments(
-                savedPath ? [{ filePath: savedPath, relativePath: savedPath }] : []
+        <>
+          {download.status === 'running' && download.total > 0 ? (
+            <TransferLine bytes={download.bytes} total={download.total} className="text-xs" />
+          ) : null}
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={download.status === 'running'}
+            onClick={() =>
+              void startBotFileDownload(path, target).then((savedPath) =>
+                openLocalDocuments(
+                  savedPath ? [{ filePath: savedPath, relativePath: savedPath }] : []
+                )
               )
-            )
-          }
-        >
-          {t('components.editor.chatOriginal.downloadCopy', 'Download a copy to edit…')}
-        </Button>
+            }
+          >
+            {t('components.editor.chatOriginal.downloadCopy', 'Download a copy to edit…')}
+          </Button>
+        </>
       }
     />
   )

@@ -264,7 +264,6 @@ export function StudioUpdateCard({
             {...(notes ? { subtitle: notes.description, subtitleLines: 6 } : {})}
             {...(s.state === 'downloading'
               ? {
-                  value: `${percent}%`,
                   detail: (
                     <>
                       <DownloadProgressBar
@@ -273,7 +272,7 @@ export function StudioUpdateCard({
                         totalBytes={100}
                         accessibilityLabel={title}
                       />
-                      <UpdateDownloadLine download={s} />
+                      <UpdateDownloadLine download={s} percent={percent} />
                     </>
                   )
                 }

@@ -10,7 +10,7 @@ type JobModule = {
   configure: (enabled: boolean) => void
   schedule: (id: string, name: string, cancel: string, paused: string, waiting: string) => boolean
   attach: (id: string) => string | null
-  progress: (id: string, percent: number) => boolean
+  progress: (id: string, percent: number, text: string) => boolean
   finish: (
     id: string,
     message: string | null,

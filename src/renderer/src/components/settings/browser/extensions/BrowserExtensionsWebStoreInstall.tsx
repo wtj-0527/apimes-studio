@@ -2,7 +2,11 @@ import { useFieldError } from '@/components/ui/field-error'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { trackBrowserExtensionsWebStoreOpened } from '@/diagnostics/telemetry/browser-extensions-telemetry'
-import { CHROME_WEB_STORE_HOME_URL } from '../../../../../../shared/browser/extensions/browser-extension-webstore'
+import {
+  CHROME_WEB_STORE_HOME_URL,
+  CHROME_WEB_STORE_INSTALL_DOWNLOAD_ID
+} from '../../../../../../shared/browser/extensions/browser-extension-webstore'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { browserExtensionFailureMessage } from './browser-extension-failure-message'
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
@@ -25,6 +29,7 @@ export function BrowserExtensionsWebStoreInstall({
   const t = useTranslate()
   const [input, setInput] = useState('')
   const [installing, setInstalling] = useState(false)
+  const [arrived, setArrived] = useState<{ bytes: number; total: number } | null>(null)
   const openBrowserProfileTab = appStoreActions.openBrowserProfileTabInActiveWorkspace
   const closeSettingsPage = appStoreActions.closeSettingsPage
 
@@ -45,6 +50,11 @@ export function BrowserExtensionsWebStoreInstall({
     }
     setInstalling(true)
     setInputError(null)
+    const stopProgress = window.api.browser.onDownloadProgress((event) => {
+      if (event.downloadId === CHROME_WEB_STORE_INSTALL_DOWNLOAD_ID) {
+        setArrived({ bytes: event.receivedBytes, total: event.totalBytes ?? 0 })
+      }
+    })
     try {
       const result = await window.api.browser.extensionsInstallFromWebStore({ profileId, input })
       if (result.status === 'installed') {
@@ -66,6 +76,8 @@ export function BrowserExtensionsWebStoreInstall({
         }
       }
     } finally {
+      stopProgress()
+      setArrived(null)
       setInstalling(false)
       onFinished()
     }
@@ -128,6 +140,10 @@ export function BrowserExtensionsWebStoreInstall({
         </Button>
       </form>
       {field.hint}
+      {/* Gone once all of it is here, while the prompt asks. */}
+      {arrived && arrived.bytes !== arrived.total ? (
+        <TransferLine {...arrived} className="text-xs text-muted-foreground" />
+      ) : null}
       <Button
         type="button"
         variant="link"

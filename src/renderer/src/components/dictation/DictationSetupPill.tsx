@@ -9,6 +9,7 @@ import { Progress } from '@/components/ui/progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useShortcutKeyDetails } from '@/lib/keyboard/useShortcutLabel'
 import { i18n } from '@/i18n/i18n'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
@@ -93,9 +94,11 @@ export function DictationSetupPill({
           <span className="flex min-w-0 flex-1 items-center gap-2">
             <span className="min-w-0 truncate">{announced}</span>
             <Progress value={percent} className="h-1 min-w-12 flex-1" />
-            <span className="w-9 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-              {percent}%
-            </span>
+            <TransferLine
+              bytes={download.doneBytes}
+              total={download.totalBytes}
+              className="max-w-1/2 shrink-0 text-xs text-muted-foreground"
+            />
           </span>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={4}>

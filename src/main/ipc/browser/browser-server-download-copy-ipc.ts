@@ -5,6 +5,7 @@ import {
   copyBrowserServerDownloadHere
 } from '../../browser/downloads/browser-server-download-copy'
 import type { BrowserServerDownloadCopyResult } from '#shared/browser/downloads/browser-server-download-copy'
+import type { BrowserDownloadProgressEvent } from '#shared/browser/guest-lifecycle/browser-guest-events'
 import { abortWhenRendererGone } from '../renderer-requests/renderer-lifetime-abort'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
 
@@ -36,18 +37,29 @@ export function registerBrowserServerDownloadCopyHandlers(ipc: IpcHandleRegistra
         throw new Error('Not allowed.')
       }
       const revision = args?.expectedEnvironmentPairingRevision
+      const copyId = requiredString(args?.copyId, 'copyId')
       const lifetime = abortWhenRendererGone(event.sender)
       try {
         return await copyBrowserServerDownloadHere(
           {
             environmentId: requiredString(args?.environmentId, 'environmentId'),
-            copyId: requiredString(args?.copyId, 'copyId'),
+            copyId,
             filename: requiredString(args?.filename, 'filename'),
             ...(typeof revision === 'number'
               ? { expectedEnvironmentPairingRevision: revision }
               : {})
           },
-          lifetime.signal
+          lifetime.signal,
+          (receivedBytes, totalBytes) => {
+            if (!event.sender.isDestroyed()) {
+              event.sender.send('browser:download-progress', {
+                downloadId: copyId,
+                receivedBytes,
+                totalBytes,
+                state: 'progressing'
+              } satisfies BrowserDownloadProgressEvent)
+            }
+          }
         )
       } finally {
         lifetime.dispose()

@@ -26741,7 +26741,6 @@
           "local": "這台電腦",
           "sendsToCompatible": "會把你的音訊傳送到你設定的服務。",
           "openAiCompatibleLabel": "OpenAI 相容",
-          "downloadingProgress": "正在下載，{{done}} / {{total}} MB（{{percent}}%）",
           "needsUpdate": "需要為更快的引擎下載一次。",
           "recommended": "推薦",
           "columnModel": "模型",
@@ -27468,7 +27467,6 @@
       "downloadingTitle": "正在下載 {{agent}}",
       "unpackingTitle": "正在解壓縮 {{agent}}",
       "checkingTitle": "正在檢查下載內容",
-      "progressOf": "{{done}} / {{total}} MB",
       "unpackingDetail": "正在解壓縮執行環境",
       "checkingDetail": "正在驗證 {{agent}}…",
       "stepDownload": "下載",
@@ -38120,8 +38118,6 @@
     "savedEnded": "其中一台電腦重新登入過，所以中斷了。按「連線」會接著用上面那筆記錄。"
   },
   "studioUpdate": {
-    "remaining": "剩餘約 {{time}}",
-    "underMinute": "不到 1 分鐘",
     "noImpact": "重新啟動不會中斷正在執行的工作階段和終端機。",
     "held": "重新啟動已暫停，請確認受影響的工作階段和終端機。",
     "delayed": "{{version}} 將於 {{date}} 可用",
@@ -38342,5 +38338,13 @@
     "remove": "中斷並移除",
     "removeFailed": "沒有移除成功。請到「設定 → 遠端主機」再試一次。",
     "body": "它登入了您的帳號，可以操作這台電腦的檔案和終端機。要中斷，請開啟「設定 → 遠端主機」。"
+  },
+  "transfer": {
+    "speed": "{{size}}/秒",
+    "seconds": "{{s}} 秒",
+    "minutes": "{{m}} 分 {{s}} 秒",
+    "hours": "{{h}} 小時 {{m}} 分",
+    "left": "剩 {{time}}",
+    "elapsed": "已用 {{time}}"
   }
 }

@@ -242,7 +242,9 @@ export function UpdateStatusRow({
               </>
             ) : null}
           </div>
-          {status.state === 'downloading' && <UpdateDownloadLine download={status} settings />}
+          {status.state === 'downloading' && (
+            <UpdateDownloadLine download={status} percent={null} />
+          )}
         </div>
         {hasAction ? (
           <div

@@ -3,6 +3,7 @@ import { Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { UpdateDownloadLine } from '@/components/maintenance/update-card/UpdateDownloadLine'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { APIMES_STUDIO_DOWNLOAD_PAGE_URL } from '#shared/apimes/apimes-studio-downloads'
 import type { RemoteServerUpdateEntry } from '#shared/remote-runtime/host-updates/remote-server-update-entry'
@@ -112,6 +113,7 @@ export function StartPageHostUpdateLine({
             ? lineText(update, t)
             : t('startPage.hostUpdate.gettingReady', 'Getting ready')}
         </span>
+        <HostDownload update={update} />
       </Line>
     )
   }
@@ -121,14 +123,10 @@ export function StartPageHostUpdateLine({
   const { hostName: host, need, entry, running, checking, onUpdate } = update
   const text = lineText(update, t)
   if (running || checking) {
-    const progress = running && entry?.phase === 'downloading' ? entry.progress : null
     return (
       <Line>
         {text}
-        {progress === null ? null : (
-          // Out of the live region's reading, or every percent would be spoken.
-          <span aria-hidden="true" className="tabular-nums">{` ${Math.round(progress)}%`}</span>
-        )}
+        <HostDownload update={update} />
       </Line>
     )
   }
@@ -213,6 +211,21 @@ export function StartPageHostUpdateLine({
       {text}
     </Line>
   )
+}
+
+/** Out of the live region's reading, or every percent would be spoken. */
+function HostDownload({ update }: { update: StartPageHostUpdate | null }): React.ReactNode {
+  const entry = update?.running ? update.entry : null
+  return entry?.phase === 'downloading' ? (
+    <span aria-hidden="true">
+      {' '}
+      <UpdateDownloadLine
+        download={entry.download}
+        percent={entry.progress}
+        className="inline-block max-w-full align-bottom"
+      />
+    </span>
+  ) : null
 }
 
 /** The press takes its own button away, so typing goes on in the task. */

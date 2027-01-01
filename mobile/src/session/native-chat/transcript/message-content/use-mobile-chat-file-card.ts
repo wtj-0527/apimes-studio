@@ -155,6 +155,8 @@ export function useMobileChatFileCard(path: string) {
     failed,
     percent: running ? (state.progress?.percent ?? 0) : 0,
     openNote,
+    /** What has arrived, while the line under the name is about that. */
+    transfer: openNote ? null : fileTransfer(state),
     size,
     /** Null while the size alone goes under the name. */
     news: openNote ?? cardNews(state, edit, size, words),
@@ -170,6 +172,19 @@ export function useMobileChatFileCard(path: string) {
 }
 
 export type MobileChatFileCardControls = ReturnType<typeof useMobileChatFileCard>
+
+/** That the file changed is said until the new one is a little on its way. */
+const CHANGED_NEWS_PERCENT = 5
+
+function fileTransfer(state: MobileBotFileState): { bytes: number; total: number } | null {
+  if (state.status !== 'running' || state.phase === 'paused' || state.phase === 'waiting') {
+    return null
+  }
+  const { progress, phase } = state
+  return !progress?.total || (phase === 'changed' && progress.percent < CHANGED_NEWS_PERCENT)
+    ? null
+    : progress
+}
 
 /** A save under way, done or failed, else who changed the file. */
 function cardNews(

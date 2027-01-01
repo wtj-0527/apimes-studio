@@ -65,7 +65,7 @@ function Row({
 }: {
   icon: React.ReactNode
   name: React.ReactNode
-  status: string
+  status: React.ReactNode
   action?: React.ReactNode
 }): React.JSX.Element {
   return (

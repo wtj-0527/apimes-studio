@@ -1,4 +1,4 @@
-import { intlLocaleFor } from '../i18n/ui-intl-locale'
+import { TransferLine } from '../components/transfer/TransferLine'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
@@ -7,19 +7,15 @@ import {
   PanResponder,
   Pressable,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions
 } from 'react-native'
 import { BOTTOM_DRAWER_SHOW_DURATION_MS } from '../components/bottom-drawer/bottom-drawer-constants'
 import { bottomDrawerStylesSheet } from '../components/bottom-drawer/bottom-drawer-styles'
-import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useResponsiveLayout } from '../layout/responsive-layout'
 import { useWindowSafeAreaInsets } from '../layout/side-safe-area'
-import {
-  DownloadProgressBar,
-  downloadedMegabytesCaption
-} from '../mobile-web-shell/presentation/DownloadProgressBar'
+import { DownloadProgressBar } from '../mobile-web-shell/presentation/DownloadProgressBar'
 import type { ShellOverlayDownload } from '../mobile-web-shell/presentation/shell-overlay-load'
 import { spacing, typography } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
@@ -135,8 +131,6 @@ export function NewWorkspaceLoadingDrawer({
 
 function DownloadProgress({ download }: { download: ShellOverlayDownload }) {
   const t = useMobileTranslation()
-  const intlLocale = intlLocaleFor(useMobileUiLocale())
-  const styles = useThemedStyles(stylesSheet)
   return (
     <>
       <DownloadProgressBar
@@ -145,16 +139,7 @@ function DownloadProgress({ download }: { download: ShellOverlayDownload }) {
         totalBytes={download.totalBytes}
         accessibilityLabel={t('newWorkspace.loadingDrawer.downloading', 'Downloading')}
       />
-      <Text style={styles.caption}>
-        {t('newWorkspace.loadingDrawer.downloadProgress', 'Downloading… {{progress}}', {
-          progress: downloadedMegabytesCaption(
-            download.receivedBytes,
-            download.totalBytes,
-            t,
-            intlLocale
-          )
-        })}
-      </Text>
+      <TransferLine bytes={download.receivedBytes} total={download.totalBytes} align="center" />
     </>
   )
 }
@@ -165,10 +150,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm
-  },
-  caption: {
-    fontSize: typography.metaSize,
-    color: colors.textSecondary,
-    fontVariant: ['tabular-nums']
   }
 }))

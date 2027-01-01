@@ -1,8 +1,8 @@
-import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import type { HostDisplaySource } from '../../host-descriptors/use-host-display'
-import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
+import { TransferLine } from '../../components/transfer/TransferLine'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { DownloadProgressFeed } from './download-progress-feed'
-import { DownloadProgressBar, downloadedMegabytesCaption } from './DownloadProgressBar'
+import { DownloadProgressBar } from './DownloadProgressBar'
 import type { MobileWebShellSessionState } from '../session/mobile-web-shell-session-contract'
 import { ShellWaitingFrame } from './ShellWaitingFrame'
 
@@ -16,10 +16,8 @@ export function ShellDownloadProgress({
   host: HostDisplaySource | null
 }) {
   const t = useMobileTranslation()
-  const intlLocale = intlLocaleFor(useMobileUiLocale())
   // APIMes fork layer: name the product, never the computer (王总 12-10: only 「APIMes Studio」).
   const label = t('apimes.webShell.loadingLatest', 'Loading the latest APIMes')
-  const caption = downloadedMegabytesCaption(state.receivedBytes, state.totalBytes, t, intlLocale)
   return (
     <ShellWaitingFrame
       label={label}
@@ -32,7 +30,7 @@ export function ShellDownloadProgress({
           testID="mobile-web-shell-progress-bar"
         />
       }
-      caption={caption}
+      caption={<TransferLine bytes={state.receivedBytes} total={state.totalBytes} align="center" />}
     />
   )
 }

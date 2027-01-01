@@ -1819,7 +1819,6 @@
       "downloading": "Baixando",
       "downloaded": "Download concluído",
       "cancelled": "Download cancelado",
-      "speed": "{{size}}/s",
       "cancelSave": "Salvando… Cancelar",
       "saveNeedsUpdate": "Atualize o app do celular para salvar anexos e depois reabra este arquivo.",
       "saveFailed": "Arquivo não salvo. Verifique a conexão, o espaço livre e o limite de arquivos do computador e tente novamente desde o início."
@@ -2077,7 +2076,6 @@
       "seek": "Posição da reprodução",
       "audioTooLarge": "Esta gravação é grande demais para tocar aqui. Baixe-a para ouvir.",
       "audioUnplayable": "Este celular não consegue tocar a gravação. Baixe-a para ouvir em outro app.",
-      "loadingPercent": "Carregando {{percent}}%",
       "saveOrShare": "Salvar ou compartilhar…",
       "more": "Mais",
       "downloading": "Baixando {{percent}}%",
@@ -2212,7 +2210,6 @@
       "inUse": "Em uso",
       "loadFailed": "Falha ao carregar",
       "modelExtracting": "{{details}} · extraindo…",
-      "modelProgress": "{{details}} · {{progress}}%",
       "modelSize": "{{size}} MB",
       "recommended": "Recomendado",
       "selectFailed": "Não foi possível selecionar o modelo",
@@ -2558,7 +2555,6 @@
       "downloadModel": "Baixar {{label}}",
       "delete": "Excluir",
       "modelExtracting": "{{size}} · extraindo…",
-      "modelProgress": "{{size}} · {{progress}}%",
       "modelSize": "{{size}} MB",
       "recommended": "Recomendado"
     },
@@ -3453,7 +3449,6 @@
       "sourceMode": "Código-fonte"
     },
     "fileMediaPreview": {
-      "downloading": "Baixando {{bytes}} de {{total}}",
       "loadFailed": "Não foi possível carregar a mídia",
       "loading": "Carregando mídia…",
       "needsNewerOrca": "A pré-visualização de mídia requer uma versão mais recente.",
@@ -3904,7 +3899,6 @@
       "couldntUpdate": "Não foi possível atualizar",
       "restartOrca": "Reiniciar o APIMes",
       "downloading": "Baixando",
-      "percent": "{{percent}}%",
       "download": "Baixar",
       "failedGeneric": "A atualização parou antes de terminar.",
       "failedManual": "Este computador precisa ser atualizado manualmente.",
@@ -4169,7 +4163,6 @@
       "needAttention_many": "{{count}} de espaços de trabalho precisam de atenção"
     },
     "loadingDrawer": {
-      "downloadProgress": "Baixando… {{progress}}",
       "downloading": "Baixando",
       "loading": "Carregando"
     },
@@ -11348,8 +11341,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "Restam cerca de {{time}}",
-    "underMinute": "Menos de 1 min restante",
     "noImpact": "Reiniciar não interromperá sessões nem terminais em execução.",
     "impact": "Ao reiniciar, devem ser interrompidos: sessões ({{chats}}) e terminais ({{terminals}}).",
     "unknown": "Não foi possível determinar quais sessões e terminais serão interrompidos.",
@@ -11608,5 +11599,13 @@
     "errorRestart": "Arquivo temporário expirado. Reiniciando o upload",
     "errorLegacy": "Atualize este computador para receber arquivos maiores",
     "retry": "Tentar novamente"
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "faltam {{time}}",
+    "elapsed": "{{time}} decorridos"
   }
 }

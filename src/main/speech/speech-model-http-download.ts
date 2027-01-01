@@ -2,6 +2,7 @@ import { createWriteStream, rmSync } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
 import {
   DOWNLOAD_IDLE_TIMEOUT_MS,
+  MAX_DOWNLOAD_PROGRESS,
   getHeaderValue,
   parseContentRange,
   parseRetryAfterMs,
@@ -247,7 +248,7 @@ export abstract class SpeechModelHttpDownload {
           }
           downloaded += chunk.length
           const progress = Math.min(
-            0.9,
+            MAX_DOWNLOAD_PROGRESS,
             ((totals?.completedBytes ?? 0) + progressBase + downloaded) /
               (totals?.modelTotalBytes ?? totalSize)
           )

@@ -10,6 +10,7 @@ import {
   encodeBrowserDownloadCopyAck,
   readBrowserDownloadCopyStreamEvent
 } from '#shared/browser/downloads/browser-download-copy-stream'
+import { DOWNLOAD_PAINT_INTERVAL_MS } from '#shared/attachment-text/download-progress'
 import { parseRelayedWslHostEnvironmentId } from '#shared/remote-runtime/relay/relayed-wsl-host-id'
 import { resolveEnvironment } from '#shared/remote-runtime/host-store/runtime-environment-store'
 import type { RemoteRuntimeTransportSubscription } from '#shared/remote-runtime/requests/remote-runtime-subscription-contract'
@@ -54,7 +55,8 @@ const runningCopies = new Map<string, RunningCopy>()
  */
 export async function copyBrowserServerDownloadHere(
   args: BrowserServerDownloadCopyArgs,
-  rendererGone: AbortSignal
+  rendererGone: AbortSignal,
+  onProgress?: (written: number, size: number) => void
 ): Promise<BrowserServerDownloadCopyResult> {
   const { environmentId, copyId, expectedEnvironmentPairingRevision } = args
   // Why: a relayed WSL host's page is rendered by its paired machine, whose process holds the copy
@@ -113,6 +115,7 @@ export async function copyBrowserServerDownloadHere(
       let size: number | null = null
       let received = 0
       let written = 0
+      let reported = 0
       let ended = false
       let settled = false
       // A server whose socket stays up but whose file stops arriving frees everything here.
@@ -165,6 +168,11 @@ export async function copyBrowserServerDownloadHere(
             offset += (await file.write(bytes, offset, bytes.byteLength - offset)).bytesWritten
           }
           written += bytes.byteLength
+          const time = Date.now()
+          if (size !== null && time - reported >= DOWNLOAD_PAINT_INTERVAL_MS) {
+            reported = time
+            onProgress?.(written, size)
+          }
           stall.refresh()
           stream.subscription?.sendBinary(encodeBrowserDownloadCopyAck(written))
           finishIfDone()

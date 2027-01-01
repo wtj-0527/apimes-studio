@@ -3,6 +3,7 @@ import { Play } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useMediaPlayback } from '@/components/editor/document-media/use-media-playback'
 import { setWithLRU } from '@/lib/editor/view-state/editor-view-state-cache'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { mediaClock } from '#shared/media-playback/media-clock'
@@ -50,7 +51,7 @@ export function NativeChatInlineVideo({
   /** False while this chat is mounted but not shown. */
   visible: boolean
   /** A save under way or done, an edit, or the size. */
-  caption: string
+  caption: React.ReactNode
   failed: boolean
   /** The file's one tool, over the picture's corner. */
   action: React.ReactNode
@@ -164,9 +165,9 @@ export function NativeChatInlineVideo({
         {waiting && progress && progress.total > 0 ? (
           <span
             role="status"
-            className="absolute right-2 bottom-2 rounded-md border border-media-surface-border bg-media-surface px-1.5 text-xs text-media-paper-foreground tabular-nums backdrop-blur-md"
+            className="absolute right-2 bottom-2 max-w-[calc(100%-1rem)] rounded-md border border-media-surface-border bg-media-surface px-1.5 text-xs text-media-paper-foreground backdrop-blur-md"
           >
-            {`${Math.floor((progress.bytes * 100) / progress.total)}%`}
+            <TransferLine bytes={progress.bytes} total={progress.total} />
           </span>
         ) : null}
         {!started && length > 0 ? (

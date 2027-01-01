@@ -88,7 +88,10 @@ export function chromeWebStoreCrxUrl(
 async function readCappedBody(
   response: Response,
   maxBytes: number,
-  options?: { signal?: AbortSignal; onProgress?: () => void }
+  options?: {
+    signal?: AbortSignal
+    onProgress?: (received: number, total: number | null) => void
+  }
 ): Promise<Buffer> {
   const declared = Number(response.headers.get('content-length') ?? '0')
   if (declared > maxBytes) {
@@ -106,8 +109,8 @@ async function readCappedBody(
     if (done) {
       break
     }
-    options?.onProgress?.()
     total += value.byteLength
+    options?.onProgress?.(total, declared || null)
     if (total > maxBytes) {
       await reader.cancel()
       throw new Error('Download is too large')
@@ -127,6 +130,7 @@ export async function downloadWebStoreCrx(
     fetcher?: Fetcher
     signal?: AbortSignal
     stallTimeoutMs?: number
+    onProgress?: (received: number, total: number | null) => void
   } = {}
 ): Promise<VerifiedCrx> {
   const url = options.url ?? chromeWebStoreCrxUrl(extensionId)
@@ -166,7 +170,10 @@ export async function downloadWebStoreCrx(
     }
     const bytes = await readCappedBody(response, MAX_CRX_BYTES, {
       signal,
-      onProgress: resetStallTimer
+      onProgress: (received, total) => {
+        resetStallTimer()
+        options.onProgress?.(received, total)
+      }
     })
     // The store answers 204 with no body for extensions it will not serve.
     if (bytes.length === 0) {

@@ -3,6 +3,9 @@ import type { BrowserExtensionFailure } from './browser-extension-types'
 
 /** Exact origin only: a prefix match would hand install rights to look-alike hosts. */
 export const CHROME_WEB_STORE_ORIGIN = 'https://chromewebstore.google.com'
+/** Names Settings' install among the window's download progress events. */
+export const CHROME_WEB_STORE_INSTALL_DOWNLOAD_ID = 'chrome-web-store-install'
+
 export const CHROME_WEB_STORE_HOME_URL = `${CHROME_WEB_STORE_ORIGIN}/`
 
 /** Store page → main. Payload: { method, args }; reply: ChromeWebStoreReply. */

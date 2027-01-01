@@ -25379,7 +25379,6 @@
           "where": "モデルの実行場所",
           "local": "このコンピュータ",
           "sendsToCompatible": "設定したサービスに音声を送信します。",
-          "downloadingProgress": "ダウンロード中、{{done}} / {{total}} MB（{{percent}}%）",
           "needsUpdate": "高速エンジン用に一度だけダウンロードが必要です。",
           "recommended": "おすすめ",
           "columnModel": "モデル",
@@ -26090,7 +26089,6 @@
       "downloadingTitle": "{{agent}} をダウンロード中",
       "unpackingTitle": "{{agent}} を展開中",
       "checkingTitle": "ダウンロードを確認中",
-      "progressOf": "{{total}} MB 中 {{done}} MB",
       "unpackingDetail": "ランタイムを展開しています",
       "checkingDetail": "{{agent}} を検証しています…",
       "stepDownload": "ダウンロード",
@@ -37980,5 +37978,13 @@
     "remove": "切断して削除",
     "removeFailed": "コンピューターを削除できませんでした。「設定 → リモートホスト」でもう一度お試しください。",
     "body": "あなたのアカウントでサインインしており、このコンピューターのファイルとターミナルを操作できます。切断するには「設定 → リモートホスト」を開いてください。"
+  },
+  "transfer": {
+    "speed": "{{size}}/秒",
+    "seconds": "{{s}}秒",
+    "minutes": "{{m}}分{{s}}秒",
+    "hours": "{{h}}時間{{m}}分",
+    "left": "残り{{time}}",
+    "elapsed": "経過 {{time}}"
   }
 }
