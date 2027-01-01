@@ -14,7 +14,9 @@ const device = vi.hoisted(() => ({
   writers: new Set<string>(),
   history: new Array<string>(),
   sheet: Promise.withResolvers<boolean>(),
-  presented: Promise.withResolvers<void>()
+  presented: Promise.withResolvers<void>(),
+  notified: new Array<number>(),
+  receive: null as ((progress: (bytes: number, total: number) => void) => void) | null
 }))
 vi.mock('react-native', () => ({
   Platform: {
@@ -49,7 +51,7 @@ vi.mock('expo-modules-core', () => ({
       return true
     },
     attach: () => device.lease,
-    progress: () => true,
+    progress: (_id: string, percent: number) => device.notified.push(percent) > 0,
     finish: () => {
       device.pending = false
     }
@@ -102,7 +104,16 @@ vi.mock('./download-file', () => ({
       dir: { exists: true, delete: () => device.files.delete(id) }
     })),
   restoredProgress: () => ({ bytes: 25, total: 100 }),
-  transfer: async (task: { id: string }, client: { name: string }, signal: AbortSignal) => {
+  transfer: async (
+    task: { id: string },
+    client: { name: string },
+    signal: AbortSignal,
+    progress: (bytes: number, total: number) => void
+  ) => {
+    if (device.receive) {
+      device.receive(progress)
+      return { uri: task.id }
+    }
     if (device.platform === 'ios') {
       device.ready.add(task.id)
       device.history.push(task.id)
@@ -155,6 +166,8 @@ beforeEach(() => {
   device.files.clear()
   device.files.add('one')
   device.history.length = 0
+  device.notified.length = 0
+  device.receive = null
   device.writers.clear()
 })
 afterEach(() => {
@@ -299,4 +312,18 @@ it('keeps a dismissed iOS file across restart and shares it offline without fetc
   expect(device.history).toEqual(['one', 'two'])
   expect(device.files.size).toBe(0)
   expect(restored.currentDownload()).toBeUndefined()
+})
+
+it('notifies about once a second however fast the file arrives, and once more when it is whole', async () => {
+  const queue = await start()
+  device.receive = (progress) => {
+    for (let percent = 0; percent <= 100; percent += 1) {
+      progress(percent, 100)
+    }
+  }
+  const job = queue.runAndroidJob('one')
+  // Saving is faked and answers no location, which fails the download after its last notification.
+  await queue.enqueue('pc', { attachmentPath: 'one' }).promise.catch(() => undefined)
+  await job
+  expect(device.notified).toEqual([0, 100])
 })

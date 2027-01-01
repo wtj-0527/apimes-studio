@@ -260,3 +260,48 @@ it('reveals a suppressed offer when switching automatic updates to off after fir
   u.applyAutomaticUpdatesSetting()
   expect(u.getUpdateStatus()).toEqual(base)
 })
+
+it('publishes the bytes and speed of a download, between percents and across a full-file restart', async () => {
+  const MB = 1024 * 1024
+  const arrive = (transferred: number, total: number): void => {
+    jsUpdater.emit('download-progress', {
+      delta: MB,
+      transferred,
+      total,
+      percent: (transferred * 100) / total,
+      bytesPerSecond: MB
+    })
+  }
+  updater.downloadUpdate()
+  await flushAsync()
+
+  for (let second = 1; second <= 16; second += 1) {
+    await vi.advanceTimersByTimeAsync(1000)
+    arrive(second * MB, 20 * MB)
+  }
+  expect(updater.getUpdateStatus()).toMatchObject({
+    state: 'downloading',
+    percent: 80,
+    transferred: 16 * MB,
+    total: 20 * MB,
+    bytesPerSecond: MB
+  })
+
+  // The differential download failed, so the whole file starts from nothing.
+  await vi.advanceTimersByTimeAsync(1000)
+  arrive(0, 1000 * MB)
+  expect(updater.getUpdateStatus()).toMatchObject({ percent: 0, transferred: 0, total: 1000 * MB })
+  for (let second = 1; second <= 3; second += 1) {
+    await vi.advanceTimersByTimeAsync(1000)
+    arrive(second * 2 * MB, 1000 * MB)
+  }
+  // 0.6% rounds to the 1% already shown; its bytes still count.
+  expect(updater.getUpdateStatus()).toMatchObject({
+    percent: 1,
+    transferred: 6 * MB,
+    bytesPerSecond: 2 * MB
+  })
+  await vi.advanceTimersByTimeAsync(1000)
+  arrive(8 * MB, 1000 * MB)
+  expect(updater.getUpdateStatus()).toMatchObject({ percent: 1, transferred: 8 * MB })
+})

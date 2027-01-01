@@ -37,6 +37,8 @@ type DownloadHandle = {
 
 type ProgressCallback = (modelId: string, progress: number) => void
 
+const DOWNLOAD_REPORT_INTERVAL_MS = 1000
+
 export class ModelManager extends SpeechModelDownloadTransport {
   private modelsDir: string
   private migrationSourceDir: string | null
@@ -46,6 +48,7 @@ export class ModelManager extends SpeechModelDownloadTransport {
   private readonly snapshots = new InFlightPromiseDedupe<SpeechModelState>()
   private modelStates = new Map<string, SpeechModelState>()
   private progressCallbacks = new Set<ProgressCallback>()
+  private reportedAt = 0
 
   constructor(
     customModelsDir: string | undefined,
@@ -312,24 +315,23 @@ export class ModelManager extends SpeechModelDownloadTransport {
     error?: string
   ): void {
     const previous = this.modelStates.get(modelId)
-    // Whole-percent state matches the UI and prevents chunk-level IPC/poll churn.
-    const reportedProgress =
-      status === 'downloading' && progress !== undefined
-        ? Math.round(progress * 100) / 100
-        : progress
+    const now = Date.now()
+    // A percent of a large model takes seconds, too rarely to measure a speed from; each chunk is too often.
     if (
       status === 'downloading' &&
       previous?.status === 'downloading' &&
       previous.error === error &&
-      previous.progress === reportedProgress
+      Math.round((previous.progress ?? -1) * 100) === Math.round((progress ?? -1) * 100) &&
+      now - this.reportedAt < DOWNLOAD_REPORT_INTERVAL_MS
     ) {
       return
     }
-    const state: SpeechModelState = { id: modelId, status, progress: reportedProgress, error }
+    this.reportedAt = now
+    const state: SpeechModelState = { id: modelId, status, progress, error }
     this.snapshots.clear()
     this.modelStates.set(modelId, state)
     // Repeated non-download states may be a window's only resync signal.
-    const progressValue = reportedProgress ?? (status === 'extracting' ? MAX_DOWNLOAD_PROGRESS : -1)
+    const progressValue = progress ?? (status === 'extracting' ? MAX_DOWNLOAD_PROGRESS : -1)
     for (const callback of this.progressCallbacks) {
       callback(modelId, progressValue)
     }

@@ -38,6 +38,7 @@ const CL: ChangelogData = { release: rel, releasesBehind: 1 }
 const [MIB, bg] = [1024 * 1024, { eligible: true, backgroundCheck: true }]
 const done = { state: 'downloaded' as const, version: '1.6.0' }
 const d0 = { state: 'downloading' as const, percent: 0, version: '1.6.0' }
+const at = (percent: number, mib: number) => ({ ...d0, percent, transferred: mib * MIB })
 const avail = (v = '1.6.0') => ({ state: 'available' as const, version: v, changelog: CL })
 const autoAvail = (v = '1.6.0') => ({ ...avail(v), automaticDownload: true })
 const dlOut: Out = (trigger, result, reason) => ({ stage: 'download', trigger, result, reason })
@@ -137,11 +138,11 @@ it('enforces stall watchdog on duplicate/late progress and resets on differentia
   run(prog(0, 0, 0), adv(60_000))
   eq(
     [kept, tokens[0]?.cancelled, st(), outcomes],
-    [{ ...d0, percent: 80, automaticDownload: true }, true, autoAvail(), [stalled]]
+    [{ ...at(80, 80), automaticDownload: true }, true, autoAvail(), [stalled]]
   )
   run(make(never), offer(), prog(80 * MIB, 80 * MIB, 80), adv(60_000), prog(0, 0, 0))
   ;[1, 2, 3, 4, 5, 6].map((i) => run(adv(60_000), prog(2 * MIB, i * 2 * MIB, i * 2)))
-  eq([tokens[0]?.cancelled, st()], [false, { ...d0, percent: 80, automaticDownload: true }])
+  match([tokens[0]?.cancelled, st()], [false, { ...at(12, 12), automaticDownload: true }])
   run(adv(m4), prog(0, 12 * MIB, 12), adv(60_000))
   eq([tokens[0]?.cancelled, st(), outcomes], [true, autoAvail(), [stalled]])
 })
