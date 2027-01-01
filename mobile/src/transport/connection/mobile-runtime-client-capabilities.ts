@@ -1,3 +1,4 @@
+import { phoneProfile } from './phone-profile'
 import { AI_VAULT_CHAT_ROWS_CLIENT_CAPABILITY } from '../../../../src/shared/ai-vault/contracts/ai-vault-runtime-capabilities'
 import {
   AGENT_SESSION_COMMANDS_ON_REQUEST_CAPABILITY,
@@ -82,5 +83,11 @@ export function mobileRuntimeClientCapabilityUpdateParams(
 ): {
   clientCapabilities: string[]
 } {
-  return { clientCapabilities: [...MOBILE_RUNTIME_CLIENT_CAPABILITIES, ...pageCapabilities] }
+  return {
+    clientCapabilities: [
+      ...MOBILE_RUNTIME_CLIENT_CAPABILITIES,
+      ...pageCapabilities,
+      ...phoneProfile()
+    ]
+  }
 }

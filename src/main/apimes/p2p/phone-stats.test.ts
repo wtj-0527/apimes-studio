@@ -94,6 +94,7 @@ it('counts only the newest authenticated phone route and projects no device meta
     {
       device,
       connectionId: 'secret-relay',
+      clientCapabilities: ['phone:iphone:secret-invalid'],
       transport: {
         transport: 'relay',
         relayHostId: 'secret-host',
@@ -130,11 +131,21 @@ it('counts only the newest authenticated phone route and projects no device meta
     () => row
   )
   expect(stats.snapshot().phone_routes).toEqual({ relay: 0, lan: 0, p2p: 1 })
-  stats.authenticated({ device, connectionId: 'secret-direct', transport: direct }, () => row)
+  const clientCapabilities: string[] = []
+  stats.authenticated(
+    { device, connectionId: 'secret-direct', transport: direct, clientCapabilities },
+    () => row
+  )
+  clientCapabilities.push('phone:android_tablet:0.0.8')
   stats.closed('secret-peer')
   stats.start('download', 'secret-direct').connected()
   const snap = stats.snapshot()
-  expect(snap.phone_routes).toEqual({ relay: 0, lan: 1, p2p: 0 })
+  expect(snap.phone_routes).toEqual({
+    relay: 0,
+    lan: 1,
+    p2p: 0,
+    types: { lan: { 'android_tablet:0.0.8': 1 } }
+  })
   expect(snap.p2p?.download.by_phone.android).toEqual({ attempts: 1, connected: 1 })
   expect(JSON.stringify(snap)).not.toContain('secret')
   stats.closed('secret-direct')
