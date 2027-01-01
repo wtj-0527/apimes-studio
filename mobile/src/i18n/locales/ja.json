@@ -2012,6 +2012,8 @@
       "tapToPlay": "タップして再生",
       "seek": "再生位置",
       "audioTooLarge": "この録音は大きすぎてここでは再生できません。ダウンロードしてお聴きください。",
+      "audioUnplayable": "このスマートフォンでは録音を再生できません。ダウンロードして別のアプリでお聴きください。",
+      "loadingPercent": "読み込み中 {{percent}}%",
       "saveOrShare": "保存または共有…",
       "more": "その他",
       "downloading": "ダウンロード中 {{percent}}%",

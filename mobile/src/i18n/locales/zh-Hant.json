@@ -1914,6 +1914,8 @@
       "tapToPlay": "點一下播放",
       "seek": "播放進度",
       "audioTooLarge": "這段錄音太大，無法在這裡播放。請下載後收聽。",
+      "audioUnplayable": "這支手機無法播放這段錄音。請下載後用其他 App 收聽。",
+      "loadingPercent": "正在載入 {{percent}}%",
       "saveOrShare": "另存或分享…",
       "more": "更多",
       "downloading": "正在下載 {{percent}}%",

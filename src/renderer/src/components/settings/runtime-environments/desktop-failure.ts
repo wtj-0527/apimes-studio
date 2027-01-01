@@ -66,16 +66,12 @@ function openFailure(t: Translate, error: string, name: string): string | null {
         '{{name}} is offline. Open APIMes Studio on it, then try again.',
         { name }
       )
+    // `direct_off` is an older version's switch, which updating takes away.
     case 'computer_outdated':
+    case 'direct_off':
       return t(
         'desktopAccess.outdated',
         'Update APIMes Studio on {{name}} first, or use a pairing code.',
-        { name }
-      )
-    case 'direct_off':
-      return t(
-        'desktopAccess.directOff',
-        'Direct connections are off on {{name}}. Turn them on there in Settings → Remote Hosts, or use a pairing code.',
         { name }
       )
     case 'computer_removed':

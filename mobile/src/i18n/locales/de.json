@@ -2018,6 +2018,8 @@
       "tapToPlay": "Zum Abspielen tippen",
       "seek": "Wiedergabeposition",
       "audioTooLarge": "Diese Aufnahme ist zu groß, um sie hier abzuspielen. Lade sie zum Anhören herunter.",
+      "audioUnplayable": "Dieses Smartphone kann die Aufnahme nicht abspielen. Lade sie herunter, um sie in einer anderen App anzuhören.",
+      "loadingPercent": "Wird geladen: {{percent}} %",
       "saveOrShare": "Sichern oder teilen …",
       "more": "Mehr",
       "downloading": "Wird heruntergeladen: {{percent}} %",

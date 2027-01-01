@@ -65,9 +65,17 @@ export function useInlineMedia({
       )
     }
   }, [error, kind, onProblem, t])
-  // A chat under another screen stays mounted.
-  useFocusEffect(useCallback(() => () => mediaRef.current?.pause(), []))
-  const ready = state.status === 'ready' ? state : null
+  // A hidden chat stays mounted, and coming back to it must not start the sound again.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        mediaRef.current?.pause()
+        setPressed(false)
+      },
+      []
+    )
+  )
+  const ready = pressed && state.status === 'ready' ? state : null
   return {
     mediaRef,
     pressed,

@@ -37,17 +37,24 @@ export function MobileInlineAudio({
   const { name, failed } = controls
   const [node, setNode] = useState<HostInstance | null>(null)
   const known = useMobileChatFileCover(client, path, controls.revision, node)?.durationSec
-  const { mediaRef, pressed, waiting, press, playback } = useInlineMedia({
+  const { mediaRef, pressed, waiting, percent, press, playback } = useInlineMedia({
     client,
     path,
     kind: 'audio',
     onProblem
   })
-  const [playing, setPlaying] = useState(false)
+  const [sounding, setSounding] = useState(false)
+  // Released on leaving the chat, a player never reports that it paused.
+  const playing = pressed && sounding
   const [time, setTime] = useState(0)
   const [measured, setMeasured] = useState(0)
   const duration = measured || known || 0
   const label = playing ? t('chat.botFile.pause', 'Pause') : t('chat.botFile.playVideo', 'Play')
+  const loading = !waiting
+    ? null
+    : percent === null
+      ? t('common.loading', 'Loading…')
+      : t('chat.botFile.loadingPercent', 'Loading {{percent}}%', { percent })
   const seek = (to: number): void => {
     if (mediaRef.current) {
       mediaRef.current.currentTime = to
@@ -66,9 +73,15 @@ export function MobileInlineAudio({
         inline={{
           mediaRef,
           controls: false,
-          onMetadata: (media) => setMeasured(Number.isFinite(media.duration) ? media.duration : 0),
+          onMetadata: (media) => {
+            setMeasured(Number.isFinite(media.duration) ? media.duration : 0)
+            // Goes on where leaving the chat stopped it.
+            if (time > 0 && time < media.duration) {
+              media.currentTime = time
+            }
+          },
           onFailure: onProblem,
-          onPlayingChange: setPlaying,
+          onPlayingChange: setSounding,
           onTime: (media) => setTime(media.currentTime)
         }}
       />
@@ -79,7 +92,14 @@ export function MobileInlineAudio({
           accessibilityRole="button"
           accessibilityLabel={`${label}: ${name}`}
           accessibilityState={{ busy: waiting }}
-          onPress={() => (playing ? mediaRef.current?.pause() : press())}
+          onPress={() => {
+            if (playing) {
+              mediaRef.current?.pause()
+            } else {
+              setSounding(false)
+              press()
+            }
+          }}
         >
           <View style={styles.playDisc}>
             {waiting ? (
@@ -93,7 +113,7 @@ export function MobileInlineAudio({
         </Pressable>
         <MobileChatFileNameLines
           controls={controls}
-          fallback={controls.size}
+          fallback={loading ?? controls.size}
           hint={pressed ? undefined : t('chat.botFile.tapToPlay', 'Tap to play')}
         />
         <MobileChatFileTools tools={controls.tools} name={name} />

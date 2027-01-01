@@ -35,6 +35,8 @@ type State =
   | { status: 'ready'; uri?: string; stream?: MobileProgressiveMediaStream; size: number }
   | { status: 'error'; error: unknown }
 
+const NOT_READ: State = { status: 'loading', bytes: 0, total: 0 }
+
 function isSettledChatAttachmentState(state: State): boolean {
   return (
     state.status === 'ready' ||
@@ -75,7 +77,7 @@ export function useMobileChatAttachmentDownload({
     cached: boolean
   } | null>(null)
   const forceFullDownload = fullDownloadPath === path
-  const [state, setState] = useState<State>({ status: 'loading', bytes: 0, total: 0 })
+  const [state, setState] = useState<State>(NOT_READ)
   const sharer = useFileSharer()
   const savedRead = useRef(sharer?.readSavedMedia)
   const readRef = useRef(read)
@@ -93,9 +95,11 @@ export function useMobileChatAttachmentDownload({
   )
   useEffect(() => {
     if (!viewable) {
+      // What was read before is already released.
+      setState(NOT_READ)
       return
     }
-    setState({ status: 'loading', bytes: 0, total: 0 })
+    setState(NOT_READ)
     const local = kind === 'audio' || kind === 'video' ? savedRead.current : undefined
     if (!readyRef.current && !local) {
       return

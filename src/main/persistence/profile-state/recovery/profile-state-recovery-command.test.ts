@@ -12,7 +12,6 @@ import {
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import * as durableFileWrite from '../../../filesystem/durable-file-write'
 import {
   acquireProfileStateMaintenance,
   type ProfileStateMaintenance
@@ -24,7 +23,6 @@ import {
 } from '../backup/profile-state-backup-path'
 import { ensureProfileStateAuthorityMarker } from '../database/profile-state-authority-marker'
 import { openWritableProfileStateDatabase } from '../database/profile-state-database'
-import { readProfileStateDomain } from '../documents/profile-state-domain-reader'
 import { importProfileStateJson } from '../documents/profile-state-documents'
 import { recordJsonRestore } from './cut-off-json-restore'
 import { getProfileStateExports, rollbackProfileState } from './profile-state-recovery-command'
@@ -92,100 +90,33 @@ function damageSettings() {
   db.exec("UPDATE profile_state_documents SET payload = '{' WHERE domain = 'settings'")
   db.close()
 }
-const saved = (domain: string) => readProfileStateDomain(profile.databaseFile, 'pilot', domain)
-const OFF = { theme: 'dark', apimesSameAccountComputers: false }
+const DARK = { theme: 'dark' }
 
-// Whoever turned it off would otherwise have other computers let in again by a repair.
-it('keeps other computers of the account out after damaged settings were repaired', async () => {
-  save({ settings: OFF, ui: { sidebar: 1 } })
-  damageSettings()
-  rollbackProfileState(root, { kind: 'repair' }, maintenance)
-  expect(saved('settings')).toEqual({ kind: 'value', value: { apimesSameAccountComputers: false } })
-  expect(saved('ui')).toEqual({ kind: 'value', value: { sidebar: 1 } })
-
-  await backUp({ settings: { theme: 'light' }, ui: {} })
-  damageSettings()
-  rollbackProfileState(root, { kind: 'repair' }, maintenance)
-  expect(saved('settings')).toEqual({ kind: 'value', value: { ...OFF, theme: 'light' } })
-})
-
-it.each([
-  ['were off', () => {}],
-  ['are damaged', damageSettings],
-  ['are gone with the whole file', () => writeFileSync(profile.databaseFile, 'not a database')]
-])('keeps them out after an older backup came back while the settings %s', async (_name, harm) => {
-  const backupId = await backUp({ settings: { theme: 'light' } })
-  save({ settings: OFF })
-  harm()
-  const { revision } = rollbackProfileState(root, { kind: 'sqlite', backupId }, maintenance)
-  expect(saved('settings')).toEqual({ kind: 'value', value: { ...OFF, theme: 'light' } })
-  expect(revision).toBe(2)
-})
-
-it.each(['before', 'after'])(
-  'never turns it on when a restore is cut off right %s the backup takes its place',
-  async (moment) => {
-    const backupId = await backUp({ settings: { theme: 'light' } })
-    save({ settings: OFF })
-    const rename = durableFileWrite.renameDurableSync
-    const cut = vi.spyOn(durableFileWrite, 'renameDurableSync').mockImplementation((from, to) => {
-      if (to !== profile.databaseFile || moment === 'after') {
-        rename(from, to)
-      }
-      if (to === profile.databaseFile) {
-        throw new Error('power loss')
-      }
-    })
-    const restore = () => rollbackProfileState(root, { kind: 'sqlite', backupId }, maintenance)
-    expect(restore).toThrow('power loss')
-    const off = { kind: 'value', value: { ...OFF, theme: 'light' } }
-    expect(saved('settings')).toEqual(
-      moment === 'after' ? off : expect.objectContaining({ kind: 'unreadable' })
-    )
-    cut.mockRestore()
-    restore()
-    expect(saved('settings')).toEqual(off)
+// The list is all that keeps a removed computer from connecting again by itself.
+it.each(['repair', 'sqlite', 'current-json', 'current-sqlite', 'latest-json'] as const)(
+  'leaves the list of removed computers alone in a %s recovery',
+  async (kind) => {
+    const list = join(root, 'desktop-remote-ada.bin')
+    writeFileSync(list, 'sealed')
+    const backupId = await backUp({ settings: { theme: 'light' }, ui: {} })
+    if (kind === 'repair') {
+      damageSettings()
+    } else if (kind === 'current-json') {
+      writeFileSync(profile.dataFile, JSON.stringify({ settings: { theme: 'light' }, ui: {} }))
+    }
+    rollbackProfileState(root, kind === 'sqlite' ? { kind, backupId } : { kind }, maintenance)
+    expect(readFileSync(list, 'utf8')).toBe('sealed')
   }
 )
 
-it.each([1, 'on', null, {}])('takes a saved %j for off', async (apimesSameAccountComputers) => {
-  const backupId = await backUp({ settings: { theme: 'light' } })
-  save({ settings: { theme: 'dark', apimesSameAccountComputers } })
-  rollbackProfileState(root, { kind: 'sqlite', backupId }, maintenance)
-  expect(saved('settings')).toEqual({ kind: 'value', value: { ...OFF, theme: 'light' } })
-})
-
-it('leaves it on where the settings were readable and on', async () => {
-  const backupId = await backUp({ settings: { theme: 'light' } })
-  save({ settings: { theme: 'dark' } })
-  rollbackProfileState(root, { kind: 'sqlite', backupId }, maintenance)
-  expect(saved('settings')).toEqual({ kind: 'value', value: { theme: 'light' } })
-})
-
-it('keeps them out after damaged settings gave way to the older JSON copy', () => {
-  save({ settings: OFF })
-  damageSettings()
-  writeFileSync(profile.dataFile, JSON.stringify({ settings: { theme: 'light' }, ui: {} }))
-  rollbackProfileState(root, { kind: 'current-json' }, maintenance)
-  expect(JSON.parse(readFileSync(profile.dataFile, 'utf8'))).toEqual({
-    settings: { ...OFF, theme: 'light' },
-    ui: {}
-  })
-})
-
 // Every fourth cut each: all of them in one test outlast its time limit on Windows.
 const CUTS_FROM = [0, 1, 2, 3]
-it.each([
-  ...CUTS_FROM.map((from) => ['on', from, { theme: 'dark' }, { theme: 'dark' }] as const),
-  ...CUTS_FROM.map(
-    (from) => ['damaged as a whole', from, [], { apimesSameAccountComputers: false }] as const
-  )
-])(
-  'ends a restore of the latest JSON that was cut off anywhere when it is run again, %s before, cuts from %i',
-  async (_name, from, settings, expected) => {
+it.each(CUTS_FROM)(
+  'ends a restore of the latest JSON that was cut off anywhere when it is run again, cuts from %i',
+  async (from) => {
     await backUp({ settings: { theme: 'light' }, ui: {} })
     writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, '{"settings":{"theme":"light"}}')
-    save({ settings, ui: {} })
+    save({ settings: DARK, ui: {} })
     const before = files()
     const restore = () => rollbackProfileState(root, { kind: 'latest-json' }, maintenance)
     let cuts = from
@@ -216,7 +147,7 @@ it.each([
         readdirSync(dirname(profile.databaseFile)).filter((n) => n.endsWith('.restoring'))
       ).toEqual([])
       expect([JSON.parse(readFileSync(profile.dataFile, 'utf8')), exportPaths, backups]).toEqual([
-        { settings: expected, ui: {} },
+        { settings: DARK, ui: {} },
         [],
         []
       ])
@@ -242,12 +173,12 @@ function restoredButForItsRecord() {
   recordJsonRestore(profile.databaseFile, 1, json)
 }
 
-// Both files are the same then too, from long ago, with other computers still let in.
+// Both files are the same then too, from long ago.
 it('takes no JSON kept from an earlier recovery for a restore that was cut off', async () => {
   await backUp({ settings: { theme: 'light' }, ui: {} })
   rollbackProfileState(root, { kind: 'current-sqlite' }, maintenance)
   expect(getProfileStateExports(root).exportPaths).toHaveLength(1)
-  save({ settings: OFF, ui: {} })
+  save({ settings: DARK, ui: {} })
   rmSync(profile.databaseFile)
   const before = files()
   expect(latest).toThrow('does not exist')
@@ -313,10 +244,10 @@ it('restores what the database holds now while it is still there, whatever the r
   restoredButForItsRecord()
   const json = readFileSync(profile.dataFile, 'utf8')
   save({ settings: { theme: 'light' }, ui: {} })
-  save({ settings: OFF, ui: {} })
+  save({ settings: DARK, ui: {} })
   writeFileSync(`${profile.dataFile}.sqlite-export.1.json`, json)
   latest()
-  expect(JSON.parse(readFileSync(profile.dataFile, 'utf8')).settings).toEqual(OFF)
+  expect(JSON.parse(readFileSync(profile.dataFile, 'utf8')).settings).toEqual(DARK)
 })
 
 it('opens a profile that has a folder where the record would be', () => {
@@ -327,7 +258,7 @@ it('opens a profile that has a folder where the record would be', () => {
 })
 
 it('changes nothing for a restore of the latest JSON while a folder is where its record goes', async () => {
-  await backUp({ settings: OFF, ui: {} })
+  await backUp({ settings: DARK, ui: {} })
   mkdirSync(join(RECORD(), 'kept'), { recursive: true })
   const before = files()
   let changes = 0

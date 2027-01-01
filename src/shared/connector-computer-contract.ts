@@ -38,8 +38,9 @@ export type ComputerRefusal =
   | 'phones_full'
   // Only from an older computer, whose own switch for phones is off.
   | 'phone_access_off'
-  // Only to another computer of the account.
+  // Only from an older computer, whose own switch for direct connections is off.
   | 'direct_off'
+  // Only to another computer of the account.
   | 'computer_removed'
   | 'too_many'
   | 'trial_needed'

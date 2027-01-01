@@ -247,7 +247,6 @@ function connect(computers: Computer[], answers?: (answer: unknown) => unknown) 
 }
 
 const settle = () => vi.advanceTimersByTimeAsync(2000)
-let direct = true
 let laptop: Computer
 let tower: Computer
 
@@ -261,16 +260,13 @@ beforeEach(async () => {
   signIns = new Map()
   services = []
   numbered = 0
-  direct = true
   account.trial = false
-  desktopLinks.allowsDirect = () => direct
   laptop = computer('laptop', 1, MARK.laptop)
   tower = computer('tower', 2, MARK.tower)
   connect([laptop, tower])
 })
 afterEach(async () => {
   services.forEach((service) => service.stop())
-  delete desktopLinks.allowsDirect
   delete desktopLinks.callComputers
   delete desktopLinks.installMark
   vi.useRealTimers()
@@ -343,7 +339,7 @@ it('answers only an ask its computer just signed for this one, once', async () =
   expect(invites).toHaveLength(1)
 })
 
-it.each(['turns the switch off', 'signs out', 'removes the computer'])(
+it.each(['signs out', 'removes the computer'])(
   'approves nothing once the user %s after the code was made',
   async (what) => {
     const ask = asks(laptop, tower)
@@ -352,10 +348,8 @@ it.each(['turns the switch off', 'signs out', 'removes the computer'])(
     if (what === 'signs out') {
       tower.signedIn.now = false
       tower.service.suspend()
-    } else if (what === 'removes the computer') {
-      tower.local.removed = [{ deviceKey: laptop.api.publicKey, name: 'laptop', state: 'removed' }]
     } else {
-      direct = false
+      tower.local.removed = [{ deviceKey: laptop.api.publicKey, name: 'laptop', state: 'removed' }]
     }
     await settle()
     expect(tower.local.grants).toEqual([])
@@ -549,7 +543,9 @@ it('checks again after the website approved', async () => {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: passes everything on unchanged.
   tower.api.call = (async (action: string, data: object) => {
     const answer = await call(action, data)
-    direct = direct && action !== 'decide'
+    if (action === 'decide') {
+      tower.local.removed = [{ deviceKey: laptop.api.publicKey, name: 'laptop', state: 'removed' }]
+    }
     return answer
   }) as DesktopApi['call']
   await settle()
@@ -623,23 +619,23 @@ it('forgets a computer that removed this one', async () => {
 })
 
 it('stops answering when many computers ask', async () => {
-  direct = false
+  account.trial = true
   const asked = Array.from({ length: 21 }, (_, i) => computer(`c${i}`, 20 + i))
   const states: unknown[] = []
   for (const one of asked) {
     states.push(await answered(one))
   }
-  expect(states.slice(0, 20)).toEqual(Array(20).fill(refusal('direct_off')))
+  expect(states.slice(0, 20)).toEqual(Array(20).fill(refusal('trial_needed')))
   expect(states[20]).toEqual(refusal('too_many'))
 })
 
 it('stops answering a computer that asks again and again', async () => {
-  direct = false
+  account.trial = true
   const states: unknown[] = []
   for (let i = 0; i < 7; i++) {
     states.push(await tower.service.answerComputer(asks(laptop, tower)))
   }
-  expect(states.slice(0, 6)).toEqual(Array(6).fill(refusal('direct_off')))
+  expect(states.slice(0, 6)).toEqual(Array(6).fill(refusal('trial_needed')))
   expect(states[6]).toEqual(refusal('too_many'))
 })
 

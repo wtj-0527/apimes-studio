@@ -2074,6 +2074,8 @@
       "tapToPlay": "Toca para reproducir",
       "seek": "Posición de reproducción",
       "audioTooLarge": "Esta grabación es demasiado grande para reproducirla aquí. Descárgala para escucharla.",
+      "audioUnplayable": "Este teléfono no puede reproducir la grabación. Descárgala para escucharla en otra app.",
+      "loadingPercent": "Cargando {{percent}} %",
       "saveOrShare": "Guardar o compartir…",
       "more": "Más",
       "downloading": "Descargando {{percent}} %",

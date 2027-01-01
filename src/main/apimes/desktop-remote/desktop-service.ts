@@ -23,15 +23,13 @@ import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { DesktopCommand, DesktopView } from '../../../shared/apimes/desktop-remote'
 import { DesktopService, errors } from './desktop-pairing'
 type DesktopRemoteOptions = {
-  /** The user's switch for computers of the account connecting without a code. */
-  allowsDirect?: () => boolean
   /** The APIMes key this computer signed in with, if it did. */
   apimesKey?: () => string | null
 }
 export function installDesktopRemote(
   server: OrcaRuntimeRpcServer,
   root: string,
-  { allowsDirect, apimesKey }: DesktopRemoteOptions = {}
+  { apimesKey }: DesktopRemoteOptions = {}
 ) {
   desktopLinks.shutdown?.()
   let service: DesktopService | undefined
@@ -115,7 +113,6 @@ export function installDesktopRemote(
     return service?.connect(...args)
   }
   desktopLinks.ungranted = (...args) => service?.ungranted(...args) ?? false
-  desktopLinks.allowsDirect = allowsDirect
   desktopLinks.deviceKey = () => (service?.api.current() ? service.api.publicKey : undefined)
   desktopLinks.answerComputer = async (ask) => {
     await refresh()
@@ -236,7 +233,6 @@ export function installDesktopRemote(
     delete desktopLinks.open
     delete desktopLinks.ungranted
     delete desktopLinks.remove
-    delete desktopLinks.allowsDirect
     delete desktopLinks.deviceKey
     delete desktopLinks.answerComputer
     delete desktopLinks.allowsPeer

@@ -4,11 +4,4 @@ export type ApimesGlobalSettings = {
   apimesChinaMirrors?: boolean
   /** Start the app when the user logs in (src/main/apimes/login-item); unset = never touched. */
   apimesOpenAtLogin?: boolean
-  /** Let the account's other computers connect here without a pairing code; unset = on. */
-  apimesSameAccountComputers?: boolean
 }
-
-/** Only unset or true: any other stored value is damage, which lets nobody in. */
-export const letsSameAccountIn = ({
-  apimesSameAccountComputers: isOn = true
-}: ApimesGlobalSettings): boolean => isOn === true

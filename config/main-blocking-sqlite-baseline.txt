@@ -60,7 +60,6 @@
 4 src/main/persistence/profile-state/legacy-json/profile-state-json-acceptance.ts
 1 src/main/persistence/profile-state/recovery/profile-state-database-recovery.ts
 2 src/main/persistence/profile-state/recovery/profile-state-section-repair.ts
-1 src/main/persistence/profile-state/recovery/same-account-switch-recovery.ts # one-shot recovery command, before any window: makes the restored copy one file before it takes the profile's place
 2 src/main/persistence/profile-state/startup/profile-state-runtime-preflight.ts
 2 src/main/runtime/agent-senders/agent-sender-principals.ts
 15 src/main/runtime/agent-senders/runtime-agent-sender-history-triggers.ts

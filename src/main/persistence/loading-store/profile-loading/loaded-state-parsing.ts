@@ -37,9 +37,6 @@ import { prepareLoadedProfileSettings } from './prepare-loaded-profile-settings'
 import { normalizeLoadedProfileState } from './normalize-loaded-profile-state'
 import { keepBotWorkspacesCleanupOffForExistingProfiles } from './bot-workspaces-cleanup-cohort'
 
-import { isPlainRecord } from '#shared/validation/plain-record'
-import { withSameAccountOff } from '../../profile-state/recovery/same-account-switch-recovery'
-
 import type { StoreRuntimeState } from '../store-runtime-state'
 import type { LoadedCohortMigrationOperations } from './loaded-cohort-migrations'
 
@@ -118,11 +115,6 @@ export class LoadedStateParsingOperations {
           throw new Error('Profile state startup snapshot is missing')
         }
         rawSavedProfile = parsed
-        if (Object.hasOwn(parsed, 'settings') && !isPlainRecord(parsed.settings)) {
-          // Damaged as a whole, so nobody can tell whether it let the account's other computers in.
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Partial settings enter the same normalizers as any older profile's.
-          parsed = { ...parsed, settings: withSameAccountOff({}) } as LoadedProfileState
-        }
         parsed = this.cohorts.migrateCohortSeeds(parsed, true)
         // Freeze audience before defaults or migrations alter the saved Chat UI state.
         chatUiLaunchTipAudience = this.cohorts.captureChatUiLaunchTipAudience(rawSavedProfile)

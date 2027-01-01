@@ -48,7 +48,6 @@ export class SameAccountComputers {
     this.host = new SameAccountHost({
       api: session.api,
       publicKey: session.publicKey,
-      allowsDirect: () => desktopLinks.allowsDirect?.() ?? false,
       startsTrial: () => getActiveCloudCapabilities()?.desktopTrial === true,
       learnMarks: async () => {
         if (performance.now() - this.learnedAt >= LEARN_AGAIN_MS) {
