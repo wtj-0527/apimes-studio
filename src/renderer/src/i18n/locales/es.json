@@ -1727,6 +1727,11 @@
     "keepAwake": {
       "teamDisabled": "Tu equipo desactivó «Mantener el equipo activo»."
     },
+    "keepWifiActive": {
+      "title": "Mantener el Wi-Fi activo",
+      "description": "Reduce la latencia al conectar el móvil. Sin efecto en redes por cable.",
+      "battery": "En pausa al usar la batería"
+    },
     "keepScreenOn": {
       "title": "Mantener la pantalla encendida",
       "description": "La pantalla permanece encendida mientras Orca mantiene activo este equipo. Si desactivas esta opción, la pantalla puede apagarse y bloquearse.",
