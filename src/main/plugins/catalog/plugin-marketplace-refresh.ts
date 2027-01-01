@@ -1,5 +1,5 @@
 import type { PluginMarketplaceFetchResult } from './plugin-marketplace-fetch'
-import { rethrowMissingCatalogGit } from './plugin-marketplace-git-missing'
+import { catalogFailure } from './plugin-catalog-failure'
 import type {
   PluginMarketplaceCachedSnapshot,
   PluginMarketplaceRegisteredSource,
@@ -45,12 +45,23 @@ export class MarketplaceRefresh {
     source: PluginMarketplaceRegisteredSource,
     cached: PluginMarketplaceCachedSnapshot | null
   ): Promise<PluginMarketplaceCachedSnapshot> {
+    try {
+      return await this.load(source, cached)
+    } catch (error) {
+      throw catalogFailure(source.source.url, error)
+    }
+  }
+
+  private async load(
+    source: PluginMarketplaceRegisteredSource,
+    cached: PluginMarketplaceCachedSnapshot | null
+  ): Promise<PluginMarketplaceCachedSnapshot> {
     const first = Promise.withResolvers<PluginMarketplaceFetchResult>()
     let indexed = false
     const complete = this.fetcher(source, cached, (index) => {
       indexed = true
       first.resolve(index)
-    }).catch(rethrowMissingCatalogGit)
+    })
     void complete.then(first.resolve, first.reject)
     const fetched = await cacheValidatedMarketplace(source, await first.promise, this.imageCache)
     if (indexed) {
@@ -86,7 +97,7 @@ export class MarketplaceRefresh {
         void pruneMarketplaceImageCache(this.store, this.imageCache).catch(() => undefined)
       })
       .catch((error: unknown) => {
-        console.warn('[plugins] catalog preview load failed', error)
+        catalogFailure(source.source.url, error, 'images')
       })
       .finally(() => {
         if (this.imageLoads.get(source.id) === task) {
@@ -100,7 +111,11 @@ export class MarketplaceRefresh {
     source: PluginMarketplaceRegisteredSource,
     cachedSnapshot?: PluginMarketplaceCachedSnapshot | null
   ): Promise<PluginMarketplaceFetchResult> {
-    const fetched = await this.fetcher(source, cachedSnapshot).catch(rethrowMissingCatalogGit)
-    return cacheValidatedMarketplace(source, fetched, this.imageCache)
+    try {
+      const fetched = await this.fetcher(source, cachedSnapshot)
+      return await cacheValidatedMarketplace(source, fetched, this.imageCache)
+    } catch (error) {
+      throw catalogFailure(source.source.url, error)
+    }
   }
 }

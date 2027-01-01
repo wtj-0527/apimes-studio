@@ -24,6 +24,19 @@ export function stale(text, identity = false) {
   )
 }
 
+/** An example address, folder or repository named after Orca (`https://github.com/acme/orca-notes`,
+ *  `~/orca`) in shown text, else ''. stale() lets names inside a path through, since most are real
+ *  files. Dot folders, the plugin SDK's `types/orca` and links to one upstream issue are real too. */
+export function upstreamExample(text) {
+  return (
+    /[\\/](?!\.)[\w.-]*(?<![a-z0-9])orca(?![a-z0-9])[\w.-]*/i.exec(
+      text
+        .replaceAll('/types/orca/', '/types/')
+        .replace(/github\.com\/stablyai\/orca\/(?:issues|pull)\/\d+/g, '')
+    )?.[0] ?? ''
+  )
+}
+
 // Approved references to the compatible upstream plugin ecosystem, never Studio's own name.
 export const pluginCompatibilityLabels = new Set([
   'Compatible with Orca plugins. Most work right after installing.',

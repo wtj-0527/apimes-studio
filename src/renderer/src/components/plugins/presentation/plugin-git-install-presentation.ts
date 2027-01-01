@@ -6,6 +6,7 @@ import type {
   PluginGitResolution,
   PluginGitSourceResolution
 } from '../../../../../shared/plugins/installation/plugin-git-resolution'
+import { verbatim } from '#shared/branding/apimes-brand'
 import { isGitConnectionFailure } from '#shared/git/remotes/git-access-failure'
 
 export function pluginGitInputErrorMessage(reason: PluginGitInstallInputError): string {
@@ -46,7 +47,7 @@ export function pluginGitResolutionErrorMessage(
     ? translate(
         'auto.components.settings.PluginInstallDialog.gitRefNotFound',
         'This repository has no tag or branch named {{value0}}.',
-        { value0: resolution.ref }
+        { value0: verbatim(resolution.ref) }
       )
     : translate(
         'auto.components.settings.PluginInstallDialog.gitUnreachable',
@@ -64,19 +65,19 @@ export function pluginGitResolutionSummary(
       return t(
         'auto.components.settings.PluginInstallDialog.resolvedLatestTag',
         'Installs {{value0}}, the latest version, at commit {{value1}}.',
-        { value0: resolution.ref, value1: commit }
+        { value0: verbatim(resolution.ref), value1: commit }
       )
     case 'tag':
       return t(
         'auto.components.settings.PluginInstallDialog.resolvedTag',
         'Installs {{value0}} at commit {{value1}}.',
-        { value0: resolution.ref, value1: commit }
+        { value0: verbatim(resolution.ref), value1: commit }
       )
     case 'branch':
       return t(
         'auto.components.settings.PluginInstallDialog.resolvedBranch',
         'Installs branch {{value0}} as it is now, at commit {{value1}}.',
-        { value0: resolution.ref, value1: commit }
+        { value0: verbatim(resolution.ref), value1: commit }
       )
     case 'commit':
       return t(

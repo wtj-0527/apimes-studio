@@ -88,6 +88,16 @@ describe('the CLI command in Chinese copy', () => {
 
   it("points the share card at APIMes's site", () => {
     expect(applyApimesBrand('github.com/stablyai/orca')).toBe('www.apimes.com')
+    expect(applyApimesBrand('See github.com/stablyai/orca.')).toBe('See www.apimes.com.')
+  })
+
+  it.each([
+    'https://github.com/stablyai/orca-plugins.git',
+    'https://github.com/stablyai/orca-community-plugins.git',
+    'https://github.com/stablyai/orca.git',
+    'https://github.com/stablyai/orca/issues/124'
+  ])('leaves the address %s whole', (url) => {
+    expect(applyApimesBrand(`Couldn’t load ${url}.`)).toBe(`Couldn’t load ${url}.`)
   })
 })
 

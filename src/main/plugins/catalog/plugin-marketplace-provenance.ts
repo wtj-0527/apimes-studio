@@ -13,6 +13,7 @@ import type {
   PluginMarketplaceStore
 } from './plugin-marketplace-store'
 import type { PluginImageCache } from '../media/plugin-image-cache'
+import { PluginCatalogContentError } from './plugin-catalog-content-error'
 import { forgetRemovedCatalogs } from './plugin-catalog-read-state'
 
 export async function saveMarketplaceSnapshot(
@@ -129,19 +130,19 @@ export function validateMarketplaceProvenance(
 ): void {
   const official = isOfficialMarketplaceGitSource(source.source.url)
   if (official && fetched.marketplace.owner.toLowerCase() !== OFFICIAL_MARKETPLACE_OWNER) {
-    throw new Error('official marketplace metadata has an unexpected owner')
+    throw new PluginCatalogContentError('official marketplace metadata has an unexpected owner')
   }
   for (const entry of fetched.marketplace.plugins) {
     if (!isReservedPluginIdentity(entry.id)) {
       continue
     }
     if (!official) {
-      throw new Error(
+      throw new PluginCatalogContentError(
         `${entry.id} uses a reserved plugin name. Only the official upstream catalog may list it`
       )
     }
     if (!isOfficialOrganizationGitSource(entry.source.url)) {
-      throw new Error(
+      throw new PluginCatalogContentError(
         `reserved plugin identity ${entry.id} must resolve to the stablyai organization`
       )
     }

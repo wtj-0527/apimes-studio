@@ -4,6 +4,8 @@ import {
   PluginCatalogApprovalRequiredError
 } from '#shared/plugins/approval/plugin-catalog-cli-approval'
 import { PLUGIN_NOT_FOUND_CODE, PluginCliError } from '#shared/plugins/approval/plugin-cli-approval'
+import { catalogErrorDetail } from '#shared/plugins/catalog/plugin-catalog-git-error'
+import { errorMessage } from '#shared/errors/error-message'
 import { repeatedCatalogSource } from '#shared/plugins/catalog/plugin-installed-catalog'
 import { parsePluginGitInstallInput } from '#shared/plugins/installation/plugin-git-install-input'
 import type { PluginMarketplaceSourceState } from '../catalog/plugin-marketplace-projection'
@@ -65,7 +67,7 @@ export async function addPluginCatalogFromCli(
     throw new PluginCatalogApprovalRequiredError(request, input.approvalFingerprint !== undefined)
   }
   const added = await deps.catalogs.marketplace.addSource(source).catch((error: unknown) => {
-    throw gitFailure(deps.host, source.url, error)
+    throw gitFailure(deps.host, source.url, catalogErrorDetail(errorMessage(error)))
   })
   return { added: true, catalog: pluginCliCatalogEntry(added) }
 }

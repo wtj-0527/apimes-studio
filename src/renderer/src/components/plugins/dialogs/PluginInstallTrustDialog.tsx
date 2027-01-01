@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '../../ui/dialog'
+import { verbatim } from '#shared/branding/apimes-brand'
 import type { PluginInstallTrustPrompt } from '@/store/plugins/installation/plugin-install-trust'
 
 function trustTitle(prompt: PluginInstallTrustPrompt, t: Translate = translate): string {
@@ -22,12 +23,12 @@ function trustTitle(prompt: PluginInstallTrustPrompt, t: Translate = translate):
   return t(
     'auto.components.settings.PluginInstallTrustDialog.title',
     'Make sure you trust {{value0}}',
-    { value0: prompt.trustee }
+    { value0: verbatim(prompt.trustee) }
   )
 }
 
 function trustBody(prompt: PluginInstallTrustPrompt, t: Translate = translate): string {
-  const value0 = prompt.trustee
+  const value0 = verbatim(prompt.trustee)
   switch (prompt.kind) {
     case 'theme':
       return t(

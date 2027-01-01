@@ -6,7 +6,7 @@ import {
   chatAppSource,
   missingAppSentences
 } from './app-sentences.mjs'
-import { outputs, stale, translation } from './audit-brand.mjs'
+import { outputs, stale, translation, upstreamExample } from './audit-brand.mjs'
 import { upstreamNameFindings, upstreamNames, upstreamPackageFindings } from './upstream-names.mjs'
 import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 
@@ -16,7 +16,7 @@ function findings(source, file = 'page.tsx') {
     file,
     source,
     (_, value, identity) => {
-      if (stale(value, identity)) {
+      if (stale(value, identity) || upstreamExample(value)) {
         values.push(value)
       }
     },
@@ -56,6 +56,28 @@ assert.equal(findings('const card = <GitHubStarBanner />').length, 1)
 assert.equal(findings('const card = apimesShowsUpstreamCommunity() && <StarNagCard />').length, 0)
 assert.equal(findings('new StarNagService(store, stats)').length, 1)
 assert.equal(findings("win.webContents.send('star-nag:show', {})").length, 1)
+
+// Example addresses and folders named after Orca: placeholders, translated copy and CLI help.
+assert.deepEqual(
+  findings(`
+  const a = <Input placeholder={t('k', 'https://github.com/acme/orca-notes')} />
+  const b = <Input placeholder="home.example.com:8443 or https://example.com/orca" />
+  const c = <Input placeholder={t('k', 'https://github.com/acme/notes-plugin')} />
+`),
+  ['https://github.com/acme/orca-notes', 'home.example.com:8443 or https://example.com/orca']
+)
+assert.deepEqual(
+  findings(
+    `const spec = { examples: ['orca plugin install acme/orca-theme', 'orca search x --path ~/orca', 'orca plugin install acme/theme', 'writes .apimes-studio/types/orca/index.d.ts'] }`,
+    'src/cli/specs/plugin-install.ts'
+  ),
+  ['/orca-theme', '/orca']
+)
+// A rewritten address must name APIMes's site or stay whole, never mix the two.
+assert.equal(
+  translation('k', 'https://github.com/stablyai/orca-plugins.git'),
+  'https://github.com/stablyai/orca-plugins.git'
+)
 
 assert.deepEqual(
   findings(`

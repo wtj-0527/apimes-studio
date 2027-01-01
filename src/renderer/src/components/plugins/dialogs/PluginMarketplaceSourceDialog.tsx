@@ -1,9 +1,12 @@
-import { pluginCatalogGitCopy } from '../presentation/plugin-catalog-git-copy'
+import {
+  pluginCatalogGitCopy,
+  pluginCatalogSourceErrorCopy
+} from '../presentation/plugin-catalog-git-copy'
 import { useSubmitAttempt, useFieldError } from '@/components/ui/field-error'
 import { useRef, useState } from 'react'
 import { Loader2, RefreshCw, Trash2 } from 'lucide-react'
 import type { PluginMarketplaceHostSourceState } from '../../../../../preload/api/plugins/plugin-host-api'
-import { useTranslate } from '@/i18n/use-translate'
+import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
 import { Badge } from '../../ui/badge'
 import {
@@ -28,9 +31,9 @@ type PluginMarketplaceSourceDialogProps = {
   onChanged: () => Promise<void>
 }
 
-function sourceError(cause: unknown, fallback: string): string {
+function sourceError(cause: unknown, fallback: string, t: Translate): string {
   console.warn('[plugins] marketplace source action failed:', cause)
-  return fallback
+  return pluginCatalogGitCopy(cause, t) ?? fallback
 }
 
 export function PluginMarketplaceSourceDialog({
@@ -81,7 +84,8 @@ export function PluginMarketplaceSourceDialog({
           t(
             'auto.components.settings.PluginMarketplaceSourceDialog.addFailed',
             'Couldn’t add this catalog. Check the URL and ref.'
-          )
+          ),
+          t
         )
       )
     } finally {
@@ -97,14 +101,14 @@ export function PluginMarketplaceSourceDialog({
       await onChanged()
     } catch (cause) {
       setError(
-        pluginCatalogGitCopy(cause, t) ??
-          sourceError(
-            cause,
-            t(
-              'auto.components.settings.PluginMarketplaceSourceDialog.refreshFailed',
-              "Couldn't refresh this catalog. Try again."
-            )
-          )
+        sourceError(
+          cause,
+          t(
+            'auto.components.settings.PluginMarketplaceSourceDialog.refreshFailed',
+            "Couldn't refresh this catalog. Try again."
+          ),
+          t
+        )
       )
     } finally {
       setBusyAction(null)
@@ -124,7 +128,8 @@ export function PluginMarketplaceSourceDialog({
           t(
             'auto.components.settings.PluginMarketplaceSourceDialog.removeFailed',
             'Could not remove this catalog.'
-          )
+          ),
+          t
         )
       )
     } finally {
@@ -253,7 +258,7 @@ export function PluginMarketplaceSourceDialog({
                           {t(
                             'auto.components.settings.PluginMarketplaceSourceDialog.owner',
                             'Owner: {{value0}}',
-                            { value0: source.marketplace.owner }
+                            { value0: verbatim(source.marketplace.owner) }
                           )}
                         </p>
                       ) : null}
@@ -274,11 +279,17 @@ export function PluginMarketplaceSourceDialog({
                       ) : null}
                       {source.stale ? (
                         <p className="mt-1 text-xs text-destructive">
-                          {pluginCatalogGitCopy(source.error, t) ??
-                            t(
-                              'auto.components.settings.PluginMarketplaceSourceDialog.stale',
-                              'Couldn’t refresh. May be out of date.'
-                            )}
+                          {[
+                            source.marketplace
+                              ? t(
+                                  'auto.components.settings.PluginMarketplaceSourceDialog.stale',
+                                  'Couldn’t refresh. May be out of date.'
+                                )
+                              : undefined,
+                            pluginCatalogSourceErrorCopy(source.error, t)
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                         </p>
                       ) : null}
                     </div>

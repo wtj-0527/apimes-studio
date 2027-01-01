@@ -12,7 +12,6 @@
       "src/renderer/src/components/link-actions/link-routing-preference-dialog.tsx stablyai/orca",
       "src/shared/plugins/manifest/plugin-schema-policy-notes.ts orca.dev x2"
     ],
-    "Example project in CLI help": ["src/cli/specs/* stablyai/orca"],
     "Upstream mode only; the fork takes its own address from apimes-cloud.ts": [
       "src/main/artifacts/artifact-cloud-config.ts onorca.dev",
       "src/main/artifacts/artifact-cloud-config.ts orca.dev",
