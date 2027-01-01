@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { CollapsePresence } from '@/components/ui/collapse'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { appUpdateNotice } from '@/components/status-bar/attention/attention-update-notices'
+import { UpdateDownloadLine } from '@/components/maintenance/update-card/UpdateDownloadLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
@@ -145,7 +146,15 @@ export function SidebarUpdatePill() {
                   className={TRIG}
                 >
                   <Icon className={cn('size-3.5 shrink-0', ic)} />
-                  <span className="truncate font-medium">{shown.label}</span>
+                  {shown.appKind === 'dl' && updateStatus.state === 'downloading' ? (
+                    <UpdateDownloadLine
+                      download={updateStatus}
+                      percent={updateStatus.percent}
+                      className="flex-1 font-medium text-inherit"
+                    />
+                  ) : (
+                    <span className="truncate font-medium">{shown.label}</span>
+                  )}
                 </button>
               </PopoverTrigger>
               {shown.action && (

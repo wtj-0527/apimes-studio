@@ -21,6 +21,7 @@ import {
 import { BotFileNoPluginNote, BotFileNote } from './BotFileNote'
 import { chatFileCardMenuRef } from './chat-file-card-menu'
 import { chatFileCardMeta, downloadPercent, fileSizeOrType } from './chat-file-card-words'
+import { ChatFileCardLine } from './ChatFileCardLine'
 import { ChatFileCardTool } from './ChatFileMoreMenu'
 import { ChatFileName } from './ChatFileName'
 import { NativeChatAttachmentPreview } from './NativeChatAttachmentPreview'
@@ -99,6 +100,7 @@ export function BotFileCard({
     />
   )
   const meta = chatFileCardMeta({ state, size: measured, name, edit, words })
+  const line = <ChatFileCardLine state={state} meta={meta} />
   const failed = state.status === 'failed'
   const kind = problem || !target ? null : nativeChatAttachmentPreviewKind(path)
   const playerKey = JSON.stringify([path, target, revision])
@@ -126,7 +128,7 @@ export function BotFileCard({
           name={name}
           revision={revision}
           visible={visible}
-          caption={meta}
+          caption={line}
           failed={failed}
           onProblem={setProblem}
           action={tool('media-tool')}
@@ -138,7 +140,7 @@ export function BotFileCard({
           target={target}
           name={name}
           visible={visible}
-          meta={meta}
+          meta={line}
           size={state.status === 'idle' && !edit ? fileSizeOrType(measured, name, t) : null}
           failed={failed}
           onProblem={setProblem}
@@ -301,7 +303,7 @@ export function BotFileCardView({
               )}
               aria-live="polite"
             >
-              {meta}
+              <ChatFileCardLine state={state} meta={meta} />
             </span>
           </span>
         </button>

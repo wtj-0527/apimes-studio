@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native'
+import { TransferLine } from '../../../../components/transfer/TransferLine'
 import { splitChatFileName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
 import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
@@ -10,12 +11,15 @@ import type { MobileChatFileCardControls, MobileChatFileTool } from './use-mobil
 export function MobileChatFileNameLines({
   controls,
   fallback,
-  hint
+  hint,
+  transfer = controls.transfer
 }: {
-  controls: Pick<MobileChatFileCardControls, 'name' | 'news' | 'failed' | 'openNote'>
+  controls: Pick<MobileChatFileCardControls, 'name' | 'news' | 'failed' | 'openNote' | 'transfer'>
   fallback: string
   /** What pressing does, said after `fallback` only where it fits whole. */
   hint?: string | undefined
+  /** What has arrived of a download, its own or one to play the file. */
+  transfer?: { bytes: number; total: number } | null
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
@@ -29,7 +33,9 @@ export function MobileChatFileNameLines({
         </Text>
         <Text style={styles.name}>{extension}</Text>
       </View>
-      {hint && !controls.news ? (
+      {transfer ? (
+        <TransferLine bytes={transfer.bytes} total={transfer.total} style={styles.meta} />
+      ) : hint && !controls.news ? (
         <View style={styles.hintLine}>
           <Text style={styles.meta}>{fallback}</Text>
           <Text style={styles.meta}>{`· ${hint}`}</Text>

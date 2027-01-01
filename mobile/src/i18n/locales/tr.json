@@ -1716,7 +1716,6 @@
       "downloading": "İndiriliyor",
       "downloaded": "İndirme tamamlandı",
       "cancelled": "İndirme iptal edildi",
-      "speed": "{{size}}/sn",
       "cancelSave": "Kaydediliyor… İptal",
       "saveNeedsUpdate": "Ekleri kaydetmek için mobil uygulamayı güncelleyin, ardından bu dosyayı yeniden açın.",
       "saveFailed": "Dosya kaydedilemedi. Bağlantıyı, boş alanı ve bilgisayarın dosya sınırını kontrol edin, ardından baştan yeniden deneyin."
@@ -1935,7 +1934,6 @@
       "seek": "Oynatma konumu",
       "audioTooLarge": "Bu kayıt burada oynatılamayacak kadar büyük. Dinlemek için indirin.",
       "audioUnplayable": "Bu telefon bu kaydı oynatamıyor. Başka bir uygulamada dinlemek için indirin.",
-      "loadingPercent": "Yükleniyor: %{{percent}}",
       "saveOrShare": "Kaydet veya paylaş…",
       "more": "Diğer",
       "downloading": "İndiriliyor: %{{percent}}",
@@ -2069,7 +2067,6 @@
       "inUse": "Kullanımda",
       "loadFailed": "Yüklenemedi",
       "modelExtracting": "{{details}} · arşivden çıkarılıyor…",
-      "modelProgress": "{{details}} · %{{progress}}",
       "modelSize": "{{size}} MB",
       "recommended": "Önerilen",
       "selectFailed": "Model seçilemedi",
@@ -2408,7 +2405,6 @@
       "deleteModel": "{{label}} modelini sil",
       "downloadModel": "{{label}} modelini indir",
       "modelExtracting": "{{size}} · çıkarılıyor…",
-      "modelProgress": "{{size}} · %{{progress}}",
       "modelSize": "{{size}} MB",
       "recommended": "Önerilen",
       "delete": "Sil"
@@ -3287,7 +3283,6 @@
       "sourceMode": "Kaynak"
     },
     "fileMediaPreview": {
-      "downloading": "İndiriliyor: {{bytes}} / {{total}}",
       "loadFailed": "Medya yüklenemedi",
       "loading": "Medya yükleniyor…",
       "needsNewerOrca": "Medya önizlemesi daha yeni bir sürüm gerektirir.",
@@ -3732,7 +3727,6 @@
       "couldntUpdate": "Güncellenemedi",
       "restartOrca": "APIMes'yı yeniden başlat",
       "downloading": "İndiriliyor",
-      "percent": "%{{percent}}",
       "download": "İndir",
       "failedGeneric": "Güncelleme tamamlanmadan durdu.",
       "failedManual": "Bu bilgisayarın elle güncellenmesi gerekiyor.",
@@ -3991,7 +3985,6 @@
       "needAttention_other": "{{count}} çalışma alanı ilgilenmenizi bekliyor"
     },
     "loadingDrawer": {
-      "downloadProgress": "İndiriliyor… {{progress}}",
       "downloading": "İndiriliyor",
       "loading": "Yükleniyor"
     },
@@ -11131,8 +11124,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "Yaklaşık {{time}} kaldı",
-    "underMinute": "1 dakikadan az kaldı",
     "noImpact": "Yeniden başlatma, çalışan oturumları veya terminalleri kesintiye uğratmaz.",
     "impact": "Yeniden başlatma {{chats}} oturumu ve {{terminals}} terminali kesintiye uğratacak.",
     "unknown": "Hangi oturumların ve terminallerin kesintiye uğrayacağı belirlenemedi.",
@@ -11391,5 +11382,13 @@
     "errorRestart": "Geçici dosyanın süresi doldu. Yükleme yeniden başlatılıyor",
     "errorLegacy": "Daha büyük dosyalar almak için bu bilgisayarı güncelleyin",
     "retry": "Tekrar dene"
+  },
+  "transfer": {
+    "speed": "{{size}}/sn",
+    "seconds": "{{s}} sn",
+    "minutes": "{{m}} dk {{s}} sn",
+    "hours": "{{h}} sa {{m}} dk",
+    "left": "{{time}} kaldı",
+    "elapsed": "{{time}} geçti"
   }
 }

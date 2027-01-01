@@ -129,23 +129,6 @@ export function formatPopupNotice(
   )
 }
 
-export function formatByteCount(bytes: number | null): string | null {
-  if (bytes == null || !Number.isFinite(bytes) || bytes < 0) {
-    return null
-  }
-  if (bytes < 1024) {
-    return `${bytes} B`
-  }
-  const units = ['KB', 'MB', 'GB', 'TB']
-  let value = bytes / 1024
-  let unitIndex = 0
-  while (Math.round(value) >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024
-    unitIndex += 1
-  }
-  return `${value.toFixed(Math.round(value * 10) >= 100 ? 0 : 1)} ${units[unitIndex]}`
-}
-
 export function formatLoadFailureTitle(
   loadError: BrowserLoadError,
   failure: BrowserLoadFailureDescription,

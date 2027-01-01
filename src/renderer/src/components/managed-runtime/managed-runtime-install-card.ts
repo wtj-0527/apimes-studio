@@ -4,7 +4,7 @@ import type {
   ManagedRuntimeInstallState,
   ManagedRuntimeOperation
 } from '../../../../shared/agent-launch/installation/managed-runtime-install'
-import { megabytes, type ManagedRuntimeInstallAction } from './managed-runtime-install-view'
+import type { ManagedRuntimeInstallAction } from './managed-runtime-install-view'
 
 /** Hero fills an empty chat pane; strip sits above the composer. Both render the same host snapshot. */
 export type ManagedRuntimeInstallLayout = 'hero' | 'strip'
@@ -16,7 +16,12 @@ export type ManagedRuntimeInstallCard = {
   title: string
   detail: string | null
   /** `percent` is null while the size of what remains is unknown. */
-  progress: { percent: number | null; detail: string; percentText: string | null } | null
+  progress: {
+    percent: number | null
+    detail: string
+    /** Set while the download runs, in place of `detail`; `total` is 0 when unknown. */
+    transfer: { bytes: number; total: number } | null
+  } | null
   steps: ManagedRuntimeInstallCardStep[] | null
   hint: string | null
   action: ManagedRuntimeInstallAction | null
@@ -53,14 +58,7 @@ function runningCard(
       ? t('components.managed-runtime.unpackingDetail', 'Unpacking the runtime')
       : current === 2
         ? t('components.managed-runtime.checkingDetail', 'Verifying {{agent}}…', { agent })
-        : total === null
-          ? t('components.managed-runtime.downloading', 'Downloading {{done}} MB.', {
-              done: megabytes(done)
-            })
-          : t('components.managed-runtime.progressOf', '{{done}} of {{total}} MB', {
-              done: megabytes(done),
-              total: megabytes(total)
-            })
+        : ''
   const cancellingText = t('components.managed-runtime.cancelling', 'Cancelling…')
   const title = cancelling
     ? cancellingText
@@ -76,7 +74,7 @@ function runningCard(
     progress: {
       percent,
       detail,
-      percentText: percent === null ? null : `${Math.round(percent)}%`
+      transfer: current === 0 && !cancelling ? { bytes: done, total: total ?? 0 } : null
     },
     steps: stepLabels(t).map((label, index) => ({
       label,

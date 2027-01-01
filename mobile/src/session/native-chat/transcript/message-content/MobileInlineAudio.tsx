@@ -43,7 +43,7 @@ export function MobileInlineAudio({
     kind: 'audio',
     onProblem
   })
-  const { mediaRef, pressed, waiting, percent, press, blocked } = media
+  const { mediaRef, pressed, waiting, transfer, press, blocked } = media
   const [sounding, setSounding] = useState(false)
   // Released on leaving the chat, a player never reports that it paused.
   const playing = pressed && sounding
@@ -51,11 +51,7 @@ export function MobileInlineAudio({
   const [measured, setMeasured] = useState(0)
   const duration = measured || known || 0
   const label = playing ? t('chat.botFile.pause', 'Pause') : t('chat.botFile.playVideo', 'Play')
-  const loading = !waiting
-    ? null
-    : percent === null
-      ? t('common.loading', 'Loading…')
-      : t('chat.botFile.loadingPercent', 'Loading {{percent}}%', { percent })
+  const loading = waiting ? t('common.loading', 'Loading…') : null
   const seek = (to: number): void => {
     if (mediaRef.current) {
       mediaRef.current.currentTime = to
@@ -119,6 +115,7 @@ export function MobileInlineAudio({
         <MobileChatFileNameLines
           controls={controls}
           fallback={loading ?? controls.size}
+          transfer={controls.transfer ?? (waiting && !controls.news ? transfer : null)}
           hint={pressed ? undefined : t('chat.botFile.tapToPlay', 'Tap to play')}
         />
         <MobileChatFileTools tools={controls.tools} name={name} />

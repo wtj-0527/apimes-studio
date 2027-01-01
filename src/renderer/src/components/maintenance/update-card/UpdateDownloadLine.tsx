@@ -1,30 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
-import { createUpdateDownloadHook } from '../../../../../shared/updater/use-update-download'
-import type { UpdateDownload } from '../../../../../shared/updater/update-status-types'
-import { useTranslate, useIntlLocale } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
+import type { UpdateDownload } from '#shared/updater/update-status-types'
 
-const useUpdateDownload = createUpdateDownloadHook({ useEffect, useRef, useState })
-
+/** An update's download; a host too old to say how many bytes arrived leaves only the percent. */
 export function UpdateDownloadLine({
   download,
-  settings = false
+  percent,
+  className
 }: {
-  download: UpdateDownload
-  settings?: boolean
-}) {
-  const { count, detail } = useUpdateDownload(download, useIntlLocale(), useTranslate())
-  if (!count && !detail) {
-    return null
+  download: UpdateDownload | undefined
+  percent: number | null
+  className?: string
+}): React.JSX.Element | null {
+  const style = cn('text-xs text-muted-foreground', className)
+  if (download?.transferred != null) {
+    return (
+      <TransferLine bytes={download.transferred} total={download.total ?? 0} className={style} />
+    )
   }
-  return (
-    <div className="truncate text-xs text-muted-foreground tabular-nums">
-      {count && (
-        <span className={settings && detail ? '@max-sm/about-status:hidden' : undefined}>
-          {count}
-          {detail ? ' · ' : ''}
-        </span>
-      )}
-      {detail}
-    </div>
+  return percent === null ? null : (
+    <span className={cn('block tabular-nums', style)}>{`${Math.round(percent)}%`}</span>
   )
 }

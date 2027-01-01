@@ -31,15 +31,16 @@ function UpdateAction({ status }: { status: UpdateStatus }): React.JSX.Element |
   }
   if (status.state === 'downloading') {
     return (
-      <>
-        <Button className="w-full" disabled>
-          <Loader2 className="size-4 animate-spin" />
-          {t('apimes.updateRequired.downloading', 'Downloading {{percent}}%', {
-            percent: Math.round(status.percent)
-          })}
-        </Button>
-        <UpdateDownloadLine download={status} />
-      </>
+      <Button
+        className="w-full"
+        disabled
+        aria-label={t('apimes.updateRequired.downloading', 'Downloading {{percent}}%', {
+          percent: Math.round(status.percent)
+        })}
+      >
+        <Loader2 className="size-4 animate-spin" />
+        <UpdateDownloadLine download={status} percent={status.percent} className="text-inherit" />
+      </Button>
     )
   }
   if (status.state === 'downloaded') {

@@ -7,7 +7,7 @@ import {
 } from '../../../../../../shared/agent-session/agent-session-attachment-paged-read'
 import { ITEM_FILE_MAX_MIB } from '../../../../../../shared/bots/item-file-limit'
 import {
-  createDownloadReadout,
+  DOWNLOAD_PAINT_INTERVAL_MS,
   probeAttachmentSize
 } from '../../../../../../shared/attachment-text/download-progress'
 import { chatFileBaseName } from '../../../../../../shared/native-chat/attachments/chat-file-name'
@@ -18,7 +18,7 @@ import { attachmentSaveChunks, saveNativeChatAttachment } from './native-chat-at
 
 export type BotFileDownloadState =
   | { status: 'idle' }
-  | { status: 'running'; bytes: number; total: number; speed: number }
+  | { status: 'running'; bytes: number; total: number }
   /** `revision`: which edit of the chat's file the copy holds. */
   | { status: 'done'; savedPath: string | null; revision?: number }
   | { status: 'failed'; reason: string; detail: string }
@@ -139,7 +139,7 @@ export async function startBotFileDownload(
   jobs.set(key, { controller, before })
   const read = createChatAttachmentReader(target)
   // Throttled, so a fast local read neither re-renders per 384 KiB range nor flickers its figures.
-  const readout = createDownloadReadout(() => performance.now())
+  let painted = 0
   const live = (): boolean => jobs.get(key)?.controller === controller
   async function* chunks(): AsyncGenerator<string> {
     for await (const part of attachmentBase64Ranges(
@@ -150,18 +150,14 @@ export async function startBotFileDownload(
     )) {
       controller.signal.throwIfAborted()
       yield part.base64
-      const progress = readout(part.offset, part.size)
-      if (live() && progress) {
-        publish(key, {
-          status: 'running',
-          bytes: progress.bytes,
-          total: progress.total,
-          speed: progress.speed
-        })
+      const time = performance.now()
+      if (live() && time - painted >= DOWNLOAD_PAINT_INTERVAL_MS) {
+        painted = time
+        publish(key, { status: 'running', bytes: part.offset, total: part.size })
       }
     }
   }
-  publish(key, { status: 'running', bytes: 0, total: 0, speed: 0 })
+  publish(key, { status: 'running', bytes: 0, total: 0 })
   try {
     const save = await saveNativeChatAttachment(
       chatFileBaseName(path),

@@ -1,4 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { TransferLine } from '../../components/transfer/TransferLine'
+import type { FileProgress } from '../../platform/file-sharing/file-sharer-contract'
 import { MobileStateButton } from '../../components/feedback/MobileStateView'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { layout, spacing, type } from '../../theme/mobile-theme'
@@ -7,6 +9,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 export function MobileFilePreviewShareStatus({
   busy,
+  progress,
   failure,
   cancel,
   onPress,
@@ -14,6 +17,7 @@ export function MobileFilePreviewShareStatus({
   retrySaveVideo
 }: {
   busy: boolean
+  progress: FileProgress | null
   failure: { message: string; retryable: boolean } | null
   cancel: () => void
   onPress: () => void
@@ -49,7 +53,13 @@ export function MobileFilePreviewShareStatus({
           testID="file-preview-share-status"
         >
           {busy ? <ActivityIndicator size="small" color={colors.textSecondary} /> : null}
-          <Text style={[styles.message, showFailure && styles.error]}>{message}</Text>
+          {busy && progress ? (
+            <View style={styles.transfer}>
+              <TransferLine bytes={progress.bytes} total={progress.total} />
+            </View>
+          ) : (
+            <Text style={[styles.message, showFailure && styles.error]}>{message}</Text>
+          )}
           {action ? (
             <View style={styles.action}>
               <MobileStateButton inRow {...action} />
@@ -76,6 +86,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   failureRow: { borderBottomColor: colors.statusRed },
   message: { flex: 1, ...type.footnote, color: colors.textSecondary },
+  transfer: { flex: 1 },
   error: { color: colors.statusRed },
   action: { maxWidth: '100%' }
 }))

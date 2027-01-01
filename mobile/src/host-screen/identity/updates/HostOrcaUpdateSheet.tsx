@@ -195,12 +195,10 @@ export function HostOrcaUpdateSheet(props: {
                 totalBytes={100}
                 accessibilityLabel={t('host.updates.downloading', 'Downloading')}
               />
-              <Text style={styles.caption}>
-                {t('host.updates.percent', '{{percent}}%', { percent })}
-              </Text>
-              {phase === 'downloading' && entry?.download && (
-                <UpdateDownloadLine download={entry.download} />
-              )}
+              <UpdateDownloadLine
+                download={phase === 'downloading' ? entry?.download : undefined}
+                percent={percent}
+              />
             </View>
           </>
         ) : (

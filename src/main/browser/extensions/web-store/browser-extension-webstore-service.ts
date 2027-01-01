@@ -134,7 +134,8 @@ function errorMessage(error: unknown): string {
 export async function installBrowserExtensionFromWebStore(
   profileId: string,
   input: string,
-  renderer: Electron.WebContents
+  renderer: Electron.WebContents,
+  onProgress?: (received: number, total: number | null) => void
 ): Promise<BrowserExtensionWebStoreInstallResult> {
   if (!isBrowserExtensionSupportEnabled()) {
     return {
@@ -168,7 +169,9 @@ export async function installBrowserExtensionFromWebStore(
       }
     }
     return await withBrowserExtensionLock(extensionId, async () => {
-      const staged = await stageWebStoreExtension(await downloadWebStoreCrx(extensionId))
+      const staged = await stageWebStoreExtension(
+        await downloadWebStoreCrx(extensionId, { onProgress })
+      )
       let accepted = false
       try {
         accepted = await requestBrowserExtensionInstallPrompt(renderer, {

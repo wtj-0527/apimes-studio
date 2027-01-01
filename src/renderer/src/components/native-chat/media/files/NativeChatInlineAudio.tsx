@@ -4,6 +4,7 @@ import { useMediaPlayback } from '@/components/editor/document-media/use-media-p
 import { Button } from '@/components/ui/button'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Slider } from '@/components/ui/slider'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { chatFileEnvironmentId } from '@/runtime/files/chat-files/chat-file-client'
@@ -34,7 +35,7 @@ export function NativeChatInlineAudio({
   /** False while this chat is mounted but not shown. */
   visible: boolean
   /** A save under way or done, an edit, or the size. */
-  meta: string
+  meta: React.ReactNode
   /** Set while the size alone is under the name, where an unread file says what pressing does. */
   size: string | null
   failed: boolean
@@ -49,7 +50,7 @@ export function NativeChatInlineAudio({
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [duration, setDuration] = useState(0)
-  const { src } = useInlineVideoSource({ path, target, kind: 'audio', wanted, onProblem })
+  const { src, progress } = useInlineVideoSource({ path, target, kind: 'audio', wanted, onProblem })
   useMediaPlayback({
     mediaRef,
     src,
@@ -142,7 +143,13 @@ export function NativeChatInlineAudio({
                 <span>{`· ${t('components.native-chat.botFile.clickToPlay', 'Click to play')}`}</span>
               </span>
             ) : (
-              <span className="block truncate">{meta}</span>
+              <span className="block truncate">
+                {waiting && progress && (progress.total > 0 || progress.bytes > 0) ? (
+                  <TransferLine bytes={progress.bytes} total={progress.total} />
+                ) : (
+                  meta
+                )}
+              </span>
             )}
           </span>
         </span>

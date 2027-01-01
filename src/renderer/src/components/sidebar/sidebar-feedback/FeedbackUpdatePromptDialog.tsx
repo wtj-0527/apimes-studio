@@ -9,6 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError, DialogWarning } from '@/components/ui/dialog-parts'
+import { UpdateDownloadLine } from '@/components/maintenance/update-card/UpdateDownloadLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -56,12 +57,18 @@ export function FeedbackUpdatePromptDialog({
       {t('auto.components.UpdateCard.ec8fe71cfc', 'Update')}
     </Button>
   ) : update.state === 'downloading' ? (
-    <Button size="sm" disabled>
-      <span className="tabular-nums">
-        {t('auto.components.UpdateCard.downloadingPercent', 'Downloading... {{percent}}%', {
+    <Button
+      size="sm"
+      disabled
+      aria-label={t(
+        'auto.components.UpdateCard.downloadingPercent',
+        'Downloading... {{percent}}%',
+        {
           percent: Math.round(update.percent)
-        })}
-      </span>
+        }
+      )}
+    >
+      <UpdateDownloadLine download={update} percent={update.percent} className="text-inherit" />
     </Button>
   ) : (
     <Button size="sm" onClick={restartToUpdate} disabled={update.installing === true}>

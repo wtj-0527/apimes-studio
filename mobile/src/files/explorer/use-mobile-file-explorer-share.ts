@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useFileProgress } from '../attachments/use-file-progress'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
 import { useFileSharer } from '../../platform/file-sharing/file-sharer'
@@ -24,6 +25,8 @@ export function useMobileFileExplorerShare(
     /** Set when a video save failed: what its Retry runs once saved. */
     onVideoSaved: (() => void) | null
   } | null>(null)
+  // Saving a video goes through another path of the phone app, which reports no progress.
+  const progress = useFileProgress(sharer, sharing !== null && !savingVideo)
   const pending = useRef<{ cancel: () => void } | null>(null)
 
   const run = (node: SharedNode, onDone?: () => void, onVideoSaved: (() => void) | null = null) => {
@@ -88,6 +91,7 @@ export function useMobileFileExplorerShare(
   return sharer && worktreeId
     ? {
         sharing,
+        progress,
         savingVideo,
         failure,
         share: (node: SharedNode, onShown?: () => void) => run(node, onShown),

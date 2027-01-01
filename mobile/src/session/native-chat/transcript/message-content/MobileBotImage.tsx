@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react'
+import { TransferLine } from '../../../../components/transfer/TransferLine'
 import { Text, View } from 'react-native'
 import { chatFileBaseName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
 import { isAgentInlineImagePath } from '../../../../../../src/shared/native-chat/input/composer/agent-inline-image-types'
@@ -118,7 +119,11 @@ function MobileBotImage({
         onLongPress={actions.length > 0 ? () => controls.setSheet('menu') : onLongPress}
         unavailable={<MobileBotFileCard path={path} />}
         note={
-          note ? (
+          !photoNote && controls.transfer ? (
+            <View style={styles.note}>
+              <TransferLine {...controls.transfer} style={type.chatMeta} />
+            </View>
+          ) : note ? (
             <Text style={styles.note} numberOfLines={3} accessibilityLiveRegion="polite">
               {note}
             </Text>
@@ -141,5 +146,6 @@ function photoRefusal(t: Translate, error: unknown): string {
 
 const stylesSheet = themedStyleSheet((colors) => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  // As wide as the picture's tile.
   note: { ...type.chatMeta, color: colors.textMuted, marginTop: 2, maxWidth: 160 }
 }))

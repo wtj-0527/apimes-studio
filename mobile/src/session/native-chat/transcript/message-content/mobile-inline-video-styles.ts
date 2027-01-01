@@ -34,13 +34,13 @@ export const inlineVideoStylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center',
     backgroundColor: OVER_PICTURE
   },
-  percent: {
+  transfer: {
     position: 'absolute',
+    right: spacing.sm,
     bottom: spacing.sm,
-    color: '#ffffff',
-    fontSize: typography.metaSize,
-    fontVariant: ['tabular-nums']
+    left: spacing.sm
   },
+  transferText: { color: '#ffffff' },
   cover: { ...fill, width: '100%', height: '100%' },
   // A film with no picture to show keeps the look of a file, not of a black screen.
   plain: { backgroundColor: colors.composerControl },

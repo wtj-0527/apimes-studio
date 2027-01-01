@@ -21,6 +21,7 @@ import {
 import { isRemoteServerCurrentButOlderThanClient } from '../../../../../../shared/remote-runtime/host-updates/remote-server-version-skew'
 import type { RemoteServerUpdateCheck } from '@/store/slices/runtime-host-updates/remote-server-updates'
 import type { UpdateCheckOptions } from '../../../../../../shared/updater/update-status-types'
+import { UpdateDownloadLine } from '@/components/maintenance/update-card/UpdateDownloadLine'
 import { useTranslate } from '@/i18n/use-translate'
 import { RemoteServerUpdateStatus } from './RemoteServerUpdateStatus'
 import {
@@ -138,6 +139,9 @@ function ServerUpdateRow({
             { value0: entry.name }
           )}
         />
+      ) : null}
+      {entry.phase === 'downloading' ? (
+        <UpdateDownloadLine download={entry.download} percent={null} />
       ) : null}
       {entry.phase === 'offline' ? (
         <OfflineServerHelp details={entry.error} />

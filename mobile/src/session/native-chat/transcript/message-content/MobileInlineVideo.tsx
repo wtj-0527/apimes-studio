@@ -1,4 +1,5 @@
 import { createElement, useCallback, useState } from 'react'
+import { TransferLine } from '../../../../components/transfer/TransferLine'
 import { ActivityIndicator, Image, Pressable, Text, View, type HostInstance } from 'react-native'
 import { mediaClock } from '../../../../../../src/shared/media-playback/media-clock'
 import {
@@ -39,6 +40,7 @@ export function MobileInlineVideo({
   path,
   revision,
   caption,
+  captionTransfer,
   tools,
   onEnlarge,
   onProblem
@@ -47,6 +49,8 @@ export function MobileInlineVideo({
   path: string
   revision: number
   caption: string
+  /** What has arrived of its save, in place of `caption`. */
+  captionTransfer: { bytes: number; total: number } | null
   tools: readonly MobileChatFileTool[]
   /** Opens the full-page player, for a phone whose page can't go full screen itself. */
   onEnlarge?: () => void
@@ -64,7 +68,7 @@ export function MobileInlineVideo({
     kind: 'video',
     onProblem
   })
-  const { mediaRef, pressed, ready, waiting, percent, press, blocked } = media
+  const { mediaRef, pressed, ready, waiting, transfer, press, blocked } = media
   const [measured, setMeasured] = useState(() => known.get(path)?.ratio ?? null)
   const [ownFullScreen, setOwnFullScreen] = useState(true)
   const ratio =
@@ -140,8 +144,10 @@ export function MobileInlineVideo({
                   <Play size={24} color="#ffffff" fill="#ffffff" />
                 )}
               </View>
-              {waiting && percent !== null ? (
-                <Text style={styles.percent}>{`${percent}%`}</Text>
+              {waiting && transfer ? (
+                <View style={styles.transfer}>
+                  <TransferLine {...transfer} align="center" style={styles.transferText} />
+                </View>
               ) : null}
             </Pressable>
             {cover?.durationSec ? (
@@ -172,13 +178,19 @@ export function MobileInlineVideo({
           {stem}
         </Text>
         <Text style={styles.captionText}>{extension}</Text>
-        <Text
-          style={[styles.captionText, styles.meta]}
-          numberOfLines={1}
-          accessibilityLiveRegion="polite"
-        >
-          {caption}
-        </Text>
+        {captionTransfer ? (
+          <View style={styles.meta}>
+            <TransferLine {...captionTransfer} style={styles.captionText} />
+          </View>
+        ) : (
+          <Text
+            style={[styles.captionText, styles.meta]}
+            numberOfLines={1}
+            accessibilityLiveRegion="polite"
+          >
+            {caption}
+          </Text>
+        )}
       </View>
       {blocked ? (
         <Text style={styles.captionText} accessibilityLiveRegion="polite">

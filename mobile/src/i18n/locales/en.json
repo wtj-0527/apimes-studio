@@ -365,7 +365,6 @@
       "couldntUpdate": "Couldn’t update",
       "restartOrca": "Restart APIMes",
       "downloading": "Downloading",
-      "percent": "{{percent}}%",
       "download": "Download",
       "failedGeneric": "The update stopped before it finished.",
       "failedManual": "This computer has to be updated by hand.",
@@ -1683,7 +1682,6 @@
       "selectFailed": "Could not select model",
       "updateFailed": "Could not update",
       "modelSize": "{{size}} MB",
-      "modelProgress": "{{details}} · {{progress}}%",
       "modelExtracting": "{{details}} · extracting…",
       "title": "Set up voice dictation",
       "description": "Download or pick a model and enable dictation on the paired computer — all from here.",
@@ -1971,7 +1969,6 @@
     },
     "voiceModelList": {
       "modelSize": "{{size}} MB",
-      "modelProgress": "{{size}} · {{progress}}%",
       "modelExtracting": "{{size}} · extracting…",
       "recommended": "Recommended",
       "deleteModel": "Delete {{label}}",
@@ -3050,7 +3047,6 @@
     },
     "fileMediaPreview": {
       "loadFailed": "Unable to load media",
-      "downloading": "Downloading {{bytes}} of {{total}}",
       "loading": "Loading media...",
       "needsNewerOrca": "Previewing media needs a newer version.",
       "updateRequired": "Update APIMes Mobile to play media in this workspace",
@@ -5612,7 +5608,6 @@
       "downloading": "Downloading",
       "downloaded": "Download complete",
       "cancelled": "Download cancelled",
-      "speed": "{{size}}/s",
       "cancelSave": "Saving… Cancel",
       "saveNeedsUpdate": "Update the mobile app to save attachments, then reopen this file.",
       "saveFailed": "File not saved. Check the connection, free space and the computer’s file limit, then retry from the start."
@@ -5871,7 +5866,6 @@
       "seek": "Playback position",
       "audioTooLarge": "This recording is too large to play here. Download it to listen.",
       "audioUnplayable": "This phone can’t play this recording. Download it to listen in another app.",
-      "loadingPercent": "Loading {{percent}}%",
       "saveOrShare": "Save or share…",
       "more": "More",
       "downloading": "Downloading {{percent}}%",
@@ -6477,8 +6471,7 @@
     },
     "loadingDrawer": {
       "loading": "Loading",
-      "downloading": "Downloading",
-      "downloadProgress": "Downloading… {{progress}}"
+      "downloading": "Downloading"
     },
     "createdSetupReview": {
       "hostUnsupported": "Approved. Update APIMes on the workspace host to run setup for an existing workspace.",
@@ -11154,8 +11147,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "About {{time}} left",
-    "underMinute": "Less than 1 min left",
     "noImpact": "Restarting will not interrupt running sessions or terminals.",
     "impact": "Restarting is expected to interrupt {{chats}} sessions and {{terminals}} terminals.",
     "unknown": "Could not determine which sessions and terminals will be interrupted.",
@@ -11414,5 +11405,13 @@
     "errorRestart": "Temporary file expired. Restarting upload",
     "errorLegacy": "Update this computer to receive larger files",
     "retry": "Retry"
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "{{time}} left",
+    "elapsed": "{{time}} elapsed"
   }
 }

@@ -28036,7 +28036,6 @@
           "where": "Onde os modelos rodam",
           "local": "Neste computador",
           "sendsToCompatible": "Envia seu áudio para o serviço que você configurou.",
-          "downloadingProgress": "Baixando, {{done}} de {{total}} MB ({{percent}}%)",
           "needsUpdate": "Precisa de um download único para o mecanismo mais rápido.",
           "recommended": "Recomendado",
           "columnModel": "Modelo",
@@ -28780,7 +28779,6 @@
       "downloadingTitle": "Baixando {{agent}}",
       "unpackingTitle": "Descompactando {{agent}}",
       "checkingTitle": "Verificando o download",
-      "progressOf": "{{done}} de {{total}} MB",
       "unpackingDetail": "Descompactando o ambiente de execução",
       "checkingDetail": "Verificando {{agent}}…",
       "stepDownload": "Baixar",
@@ -38715,5 +38713,13 @@
     "remove": "Desconectar e remover",
     "removeFailed": "Não foi possível remover o computador. Tente de novo em Configurações → Hosts remotos.",
     "body": "Ele está na sua conta e pode usar os arquivos e o terminal deste computador. Para interromper, abra Configurações → Hosts remotos."
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "faltam {{time}}",
+    "elapsed": "{{time}} decorridos"
   }
 }

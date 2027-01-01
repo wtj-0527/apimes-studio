@@ -26701,7 +26701,6 @@
           "where": "Wo Modelle laufen",
           "local": "Auf diesem Computer",
           "sendsToCompatible": "Sendet deine Audiodaten an den Dienst, den du eingerichtet hast.",
-          "downloadingProgress": "Wird heruntergeladen, {{done}} von {{total}} MB ({{percent}} %)",
           "needsUpdate": "Braucht einen einmaligen Download für die schnellere Engine.",
           "recommended": "Empfohlen",
           "columnModel": "Modell",
@@ -27425,7 +27424,6 @@
       "downloadingTitle": "{{agent}} wird heruntergeladen",
       "unpackingTitle": "{{agent}} wird entpackt",
       "checkingTitle": "Download wird überprüft",
-      "progressOf": "{{done}} von {{total}} MB",
       "unpackingDetail": "Laufzeitumgebung wird entpackt",
       "checkingDetail": "{{agent}} wird überprüft…",
       "stepDownload": "Herunterladen",
@@ -38036,5 +38034,13 @@
     "remove": "Trennen und entfernen",
     "removeFailed": "Der Computer konnte nicht entfernt werden. Versuche es unter „Einstellungen → Remote-Hosts“ erneut.",
     "body": "Er ist mit deinem Konto angemeldet und kann Dateien und Terminal dieses Computers nutzen. Zum Trennen öffne „Einstellungen → Remote-Hosts“."
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "noch {{time}}",
+    "elapsed": "{{time}} vergangen"
   }
 }

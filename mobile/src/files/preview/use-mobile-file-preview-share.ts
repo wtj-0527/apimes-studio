@@ -1,10 +1,13 @@
 import { useCallback } from 'react'
+import type { FileProgress } from '../../platform/file-sharing/file-sharer-contract'
 import { useFocusEffect, useNavigation } from 'expo-router'
 import { useMobileFileExplorerShare } from '../explorer/use-mobile-file-explorer-share'
 import { mobileFileMediaMime } from '../media/mobile-file-media'
 
 export type MobileFilePreviewShare = {
   busy: boolean
+  /** What has arrived of the file being shared. */
+  progress: FileProgress | null
   failure: { message: string; retryable: boolean } | null
   cancel: () => void
   onPress: () => void
@@ -58,6 +61,7 @@ export function useMobileFilePreviewShare(
   const onVideoSaved = sharing.failure?.onVideoSaved
   return {
     busy: sharing.sharing !== null,
+    progress: sharing.progress,
     failure: sharing.failure,
     cancel: sharing.cancel,
     onPress: () => handOver(),

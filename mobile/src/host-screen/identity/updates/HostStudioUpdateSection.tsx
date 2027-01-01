@@ -318,7 +318,6 @@ function statusRows(input: {
                 })
               : t('apimes.hostUpdate.downloadingNoVersion', 'Downloading')
           }
-          value={t('host.updates.percent', '{{percent}}%', { percent: view.percent })}
           detail={
             <View style={{ marginTop: spacing.sm }}>
               <DownloadProgressBar
@@ -327,7 +326,7 @@ function statusRows(input: {
                 totalBytes={100}
                 accessibilityLabel={t('apimes.hostUpdate.downloadingNoVersion', 'Downloading')}
               />
-              {view.download && <UpdateDownloadLine download={view.download} />}
+              <UpdateDownloadLine download={view.download} percent={view.percent} />
             </View>
           }
         />

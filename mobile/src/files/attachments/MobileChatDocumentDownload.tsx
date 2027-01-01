@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native'
+import { TransferLine } from '../../components/transfer/TransferLine'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import {
   MobileChatFileProgress,
@@ -17,7 +18,7 @@ export function MobileChatDocumentDownload({
 }): React.JSX.Element | null {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  const { running, failed, saved, openNote, news, name, tools } = controls
+  const { running, failed, saved, openNote, news, name, tools, transfer } = controls
   if (!running && !failed && !saved) {
     return null
   }
@@ -25,9 +26,15 @@ export function MobileChatDocumentDownload({
   return (
     <View style={styles.bar}>
       <View style={styles.row}>
-        <Text style={[styles.text, failed && styles.failed]} accessibilityLiveRegion="polite">
-          {busy || openNote ? news : t('chat.attachmentPreview.downloaded', 'Download complete')}
-        </Text>
+        {transfer ? (
+          <View style={styles.transfer}>
+            <TransferLine {...transfer} />
+          </View>
+        ) : (
+          <Text style={[styles.text, failed && styles.failed]} accessibilityLiveRegion="polite">
+            {busy || openNote ? news : t('chat.attachmentPreview.downloaded', 'Download complete')}
+          </Text>
+        )}
         {busy ? <MobileChatFileTools tools={tools} name={name} /> : null}
       </View>
       {saved && !busy ? (
@@ -53,5 +60,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 28 },
   text: { flex: 1, color: colors.textSecondary, fontSize: typography.metaSize },
+  transfer: { flex: 1 },
   failed: { color: colors.statusRed }
 }))

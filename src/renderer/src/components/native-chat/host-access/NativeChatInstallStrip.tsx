@@ -1,5 +1,6 @@
 import { Download } from 'lucide-react'
 import { useManagedRuntimeInstallCard } from '@/components/managed-runtime/use-managed-runtime-install-card'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { Button } from '@/components/ui/button'
 import { CollapsePresence } from '@/components/ui/collapse'
 import { Progress } from '@/components/ui/progress'
@@ -21,9 +22,13 @@ export function NativeChatInstallStrip(props: {
     'strip'
   )
   const { action, progress } = card
-  const status = progress
-    ? [progress.detail, progress.percentText].filter(Boolean).join(' · ')
-    : card.detail
+  const status = progress?.transfer ? (
+    <TransferLine {...progress.transfer} />
+  ) : progress ? (
+    progress.detail
+  ) : (
+    card.detail
+  )
   return (
     <div
       data-native-chat-install="strip"

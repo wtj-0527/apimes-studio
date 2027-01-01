@@ -1,4 +1,5 @@
 import { ActivityIndicator, View } from 'react-native'
+import { ModelDownloadLine } from './ModelDownloadLine'
 import { Download, Trash2 } from '../../components/icons/app-icons'
 import { feedback } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
@@ -41,13 +42,6 @@ function formatSize(bytes: number | null | undefined, t: Translate, intlLocale: 
 function modelMeta(model: MobileSpeechModel, t: Translate, intlLocale: string): string {
   if (isCloudDictationModel(model)) {
     return cloudDictationModelMeta(model, t)
-  }
-  const inFlight = isModelInFlight(model)
-  if (inFlight && model.progress != null) {
-    return t('components.voiceModelList.modelProgress', '{{size}} · {{progress}}%', {
-      size: formatSize(model.sizeBytes, t, intlLocale),
-      progress: Math.round(model.progress * 100).toLocaleString(intlLocale)
-    })
   }
   if (model.status === 'extracting') {
     return t('components.voiceModelList.modelExtracting', '{{size}} · extracting…', {
@@ -103,6 +97,11 @@ export function VoiceModelList({
               title={label}
               subtitle={
                 modelSubtitle(model, action === 'needs-api-key', t, intlLocale) || undefined
+              }
+              detail={
+                isModelInFlight(model) && model.progress != null ? (
+                  <ModelDownloadLine model={model} />
+                ) : undefined
               }
               selected={ready ? action === 'in-use' : undefined}
               busy={anyBusy}

@@ -2,7 +2,12 @@ import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { z } from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
-import type { BrowserExtensionWebStoreInstallResult } from '#shared/browser/extensions/browser-extension-webstore'
+import { DOWNLOAD_PAINT_INTERVAL_MS } from '#shared/attachment-text/download-progress'
+import {
+  CHROME_WEB_STORE_INSTALL_DOWNLOAD_ID,
+  type BrowserExtensionWebStoreInstallResult
+} from '#shared/browser/extensions/browser-extension-webstore'
+import type { BrowserDownloadProgressEvent } from '#shared/browser/guest-lifecycle/browser-guest-events'
 import { respondToBrowserExtensionInstallPrompt } from '../../browser/extensions/permissions/browser-extension-install-prompt'
 import { installBrowserExtensionFromWebStore } from '../../browser/extensions/web-store/browser-extension-webstore-service'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
@@ -27,10 +32,23 @@ export function registerBrowserExtensionWebStoreHandlers(ipc: IpcHandleRegistrar
       if (!isTrustedBrowserRenderer(event.sender) || !parsed.success) {
         return Promise.resolve({ status: 'failed', error: 'Not allowed' })
       }
+      let reported = 0
       return installBrowserExtensionFromWebStore(
         parsed.data.profileId,
         parsed.data.input,
-        event.sender
+        event.sender,
+        (receivedBytes, totalBytes) => {
+          const time = Date.now()
+          if (time - reported >= DOWNLOAD_PAINT_INTERVAL_MS && !event.sender.isDestroyed()) {
+            reported = time
+            event.sender.send('browser:download-progress', {
+              downloadId: CHROME_WEB_STORE_INSTALL_DOWNLOAD_ID,
+              receivedBytes,
+              totalBytes,
+              state: 'progressing'
+            } satisfies BrowserDownloadProgressEvent)
+          }
+        }
       )
     }
   )

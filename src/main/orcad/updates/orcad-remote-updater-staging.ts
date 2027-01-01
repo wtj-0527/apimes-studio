@@ -82,7 +82,7 @@ export async function stageAndPreflightOrcadRelease(options: {
       userDataPath: options.userDataPath,
       release: options.release,
       signal,
-      onProgress: (percent, download) => options.onPercent(Math.min(90, percent), download)
+      onProgress: (percent, download) => options.onPercent(percent, download)
     })
     stagingDir = extracted.stagingDir
     if (compareAppVersions(extracted.appVersion, options.release.version) !== 0) {
@@ -95,7 +95,7 @@ export async function stageAndPreflightOrcadRelease(options: {
         `Update ${options.release.version} cannot be applied automatically because that release uses a different server runtime. Update this server manually.`
       )
     }
-    options.onPercent(92)
+    options.onPercent(100)
     const target = { conn, host: options.host, remoteHome: options.userDataPath, signal }
     type Build = ExtractedNodeOrcad | Exclude<typeof extracted, { runtime: 'node' }>
     const slotDirOf = (build: Build): string =>
@@ -186,7 +186,6 @@ export async function stageAndPreflightOrcadRelease(options: {
     let staged: { build: Build; preflight: Awaited<ReturnType<typeof qualify>> }
     if (extracted.runtime === 'node') {
       await install(extracted)
-      options.onPercent(96)
       staged = { build: extracted, preflight: await qualify(extracted) }
     } else {
       staged = await stageBun(extracted)

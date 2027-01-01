@@ -27,7 +27,7 @@ internal fun Context.host() = (applicationContext as ReactApplication).reactHost
 private fun Context.notifications() = getSystemService(NotificationManager::class.java)
 private fun Context.label(id: String) = prefs().getString(id, null)?.substringAfterLast('/')?.substringAfterLast('\\')
 
-private fun Context.notification(id: String, percent: Int, message: String? = null, uri: String? = null, folder: String? = null, labels: Map<String, String>? = null): Notification {
+private fun Context.notification(id: String, percent: Int, message: String? = null, uri: String? = null, folder: String? = null, labels: Map<String, String>? = null, progressText: String? = null): Notification {
   val name = label(id).orEmpty()
   if (Build.VERSION.SDK_INT >= 26 && notifications().getNotificationChannel(CHANNEL) == null) {
     notifications().createNotificationChannel(NotificationChannel(CHANNEL, "APIMes Studio", NotificationManager.IMPORTANCE_LOW))
@@ -46,7 +46,7 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
   // Phones hide the buttons until a notification is expanded, so its text says what a tap does.
   val folderLabel = if (downloads == null) null
     else labels?.get("viewLocation")?.takeUnless { canOpenFolders(this) } ?: labels?.get("openFolder")
-  val text = listOfNotNull(message ?: "$percent%", folderLabel)
+  val text = listOfNotNull(message ?: progressText ?: "$percent%", folderLabel)
   val builder = NotificationCompat.Builder(this, CHANNEL)
     .setSmallIcon(if (message == null) android.R.drawable.stat_sys_download else android.R.drawable.stat_sys_download_done)
     .setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
@@ -203,8 +203,8 @@ class DownloadModule : Module() {
     Function("attach") { id: String ->
       running[id]?.let { it.attached = true; it.token }
     }
-    Function("progress") { id: String, percent: Int ->
-      running[id]?.app?.let { it.post(id, it.notification(id, percent.coerceIn(0, 99))) }
+    Function("progress") { id: String, percent: Int, text: String? ->
+      running[id]?.app?.let { it.post(id, it.notification(id, percent.coerceIn(0, 99), progressText = text)) }
       running.containsKey(id)
     }
     Function("finish") { id: String, message: String?, uri: String?, folder: String?, labels: Map<String, String>? ->

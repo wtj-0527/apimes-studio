@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
+import { TransferLine } from '../../components/transfer/TransferLine'
 import { Text, View } from 'react-native'
 import { MobileStateButton } from '../../components/feedback/MobileStateView'
-import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useFileSharer } from '../../platform/file-sharing/file-sharer'
 import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { chatAttachmentPreviewStylesSheet } from '../preview/mobile-file-preview-styles'
-import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
 import { chatFileBaseName } from '../../../../src/shared/native-chat/attachments/chat-file-name'
 import { fileOpenKey, takeFileTap } from '../preview/file-open-tap'
 import { attachmentDownload, type DownloadState } from './attachment-download'
@@ -17,8 +17,6 @@ import { useOpenOnceSaved } from './use-open-once-saved'
 export function DirectDownload({ path }: { path: string }) {
   const styles = useThemedStyles(chatAttachmentPreviewStylesSheet)
   const t = useMobileTranslation()
-  const locale = useMobileUiLocale()
-  const size = (bytes: number) => formatPreviewByteLength(bytes, t, locale)
   const sharer = useFileSharer()
   const [state, setState] = useState<DownloadState>({ status: 'running' })
   const { saved, note } = useSavedFileOpener(path, sharer)
@@ -59,16 +57,13 @@ export function DirectDownload({ path }: { path: string }) {
     return (
       <>
         <Text style={styles.stateText}>
-          {t('chat.attachmentPreview.downloading', 'Downloading')} {p?.percent ?? 0}%
+          {t('chat.attachmentPreview.downloading', 'Downloading')}
         </Text>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${p?.percent ?? 0}%` }]} />
         </View>
-        {p ? (
-          <Text style={styles.meta}>
-            {size(p.bytes)} / {size(p.total)} ·{' '}
-            {t('chat.attachmentPreview.speed', '{{size}}/s', { size: size(p.speed) })}
-          </Text>
+        {p?.bytes && (!state.phase || state.phase === 'running' || state.phase === 'changed') ? (
+          <TransferLine bytes={p.bytes} total={p.total} align="center" style={styles.meta} />
         ) : null}
         <MobileStateButton label={t('common.cancel', 'Cancel')} onPress={job.cancel} />
       </>

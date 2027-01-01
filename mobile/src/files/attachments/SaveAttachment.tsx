@@ -2,6 +2,8 @@ import {
   FileShareCancelledError,
   FileShareRefusedError
 } from '../../platform/file-sharing/file-sharer-contract'
+import { TransferLine } from '../../components/transfer/TransferLine'
+import { useFileProgress } from './use-file-progress'
 import { chatFileBaseName } from '../../../../src/shared/native-chat/attachments/chat-file-name'
 import { markMobileBotFileSaved } from './mobile-bot-file-downloads'
 import { SavedFileActions, useSavedFileOpener } from './SavedFileActions'
@@ -29,6 +31,7 @@ export function SaveAttachment({
   const pending = useRef<(() => void) | null>(null)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const progress = useFileProgress(sharer, saving, path)
   if (!sharer || (savedOnly && !saved)) {
     return null
   }
@@ -76,6 +79,9 @@ export function SaveAttachment({
       }}
     >
       {(failure ?? note) ? <Text style={styles.errorText}>{failure ?? note}</Text> : null}
+      {progress ? (
+        <TransferLine bytes={progress.bytes} total={progress.total} align="center" />
+      ) : null}
       {saved && !saving ? (
         <SavedFileActions
           name={chatFileBaseName(path)}

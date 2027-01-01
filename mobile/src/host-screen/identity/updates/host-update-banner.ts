@@ -1,7 +1,14 @@
 import type { Translate } from '../../../i18n/mobile-i18n'
+import type { UpdateDownload } from '../../../../../src/shared/updater/update-status-types'
 import { type read, write } from './host-update-state'
 
 type Update = ReturnType<typeof read>
+type HostUpdateBanner = {
+  message: string
+  failed?: true
+  percent?: number
+  download?: UpdateDownload
+}
 
 export function dismissHostUpdate(key: string, notice: Update['updateNotice']) {
   write(key, (current) =>
@@ -15,7 +22,7 @@ export function hostUpdateBanner(
   { snapshot, updateNotice }: Update,
   offline: boolean,
   t: Translate
-) {
+): HostUpdateBanner | null {
   if (!updateNotice || updateNotice.dismissed) {
     return null
   }
@@ -37,7 +44,8 @@ export function hostUpdateBanner(
   ) {
     return {
       message: t('apimes.hostUpdate.downloading', 'Downloading {{version}}', { version }),
-      percent: Math.min(100, Math.max(0, Math.round(status.percent)))
+      percent: Math.min(100, Math.max(0, Math.round(status.percent))),
+      ...(status.transferred == null ? {} : { download: status })
     }
   }
   if (status?.state === 'downloaded') {

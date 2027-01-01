@@ -88,7 +88,7 @@ const cards: Shown[] = [
   {
     name: '活动合同-终稿.pdf',
     size: 36 * MIB,
-    state: { status: 'running', bytes: 15.2 * MIB, total: 36 * MIB, speed: 8.4 * MIB }
+    state: { status: 'running', bytes: 15.2 * MIB, total: 36 * MIB }
   },
   {
     name: `${LONG}.pdf`,

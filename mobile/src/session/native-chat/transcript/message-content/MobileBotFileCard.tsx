@@ -90,6 +90,7 @@ function CardBody({
         path={path}
         revision={controls.revision}
         caption={controls.news ?? controls.size}
+        captionTransfer={controls.transfer}
         tools={controls.tools}
         onEnlarge={preview ?? undefined}
         onProblem={setProblem}
@@ -103,6 +104,7 @@ function CardBody({
   }
   const opening = doc?.opening
     ? {
+        transfer: null,
         news:
           kind === 'pdf'
             ? t('files.pdfPreview.opening', 'Opening PDF...')

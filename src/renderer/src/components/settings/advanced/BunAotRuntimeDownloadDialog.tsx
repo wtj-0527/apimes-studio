@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '../../ui/dialog'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { useTranslate } from '@/i18n/use-translate'
 
 function formatMegabytes(bytes: number): string {
@@ -122,7 +123,7 @@ export function BunAotRuntimeDownloadDialog({
                 style={{ width: `${progressPercent ?? (isBusy ? 15 : 0)}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
               <span>
                 {status.state === 'verifying'
                   ? t('settings.experimental.bunAotRuntime.verifying', 'Verifying checksum…')
@@ -136,10 +137,14 @@ export function BunAotRuntimeDownloadDialog({
                       ? t('settings.experimental.bunAotRuntime.failed', 'Download failed.')
                       : t('settings.experimental.bunAotRuntime.downloading', 'Downloading…')}
               </span>
-              <span>
-                {formatMegabytes(status.downloadedBytes)}
-                {status.totalBytes ? ` / ${formatMegabytes(status.totalBytes)}` : ''}
-              </span>
+              {status.state === 'downloading' ? (
+                <TransferLine bytes={status.downloadedBytes} total={status.totalBytes ?? 0} />
+              ) : (
+                <span>
+                  {formatMegabytes(status.downloadedBytes)}
+                  {status.totalBytes ? ` / ${formatMegabytes(status.totalBytes)}` : ''}
+                </span>
+              )}
             </div>
 
             {status.state === 'stalled' ? (

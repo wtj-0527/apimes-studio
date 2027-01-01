@@ -26690,7 +26690,6 @@
           "where": "Modellerin çalıştığı yer",
           "local": "Bu bilgisayarda",
           "sendsToCompatible": "Sesinizi kurduğunuz hizmete gönderir.",
-          "downloadingProgress": "İndiriliyor, {{done}} / {{total}} MB (%{{percent}})",
           "needsUpdate": "Daha hızlı motor için bir kerelik indirme gerekiyor.",
           "recommended": "Önerilen",
           "columnModel": "Model",
@@ -27401,7 +27400,6 @@
       "downloadingTitle": "{{agent}} indiriliyor",
       "unpackingTitle": "{{agent}} arşivden çıkarılıyor",
       "checkingTitle": "İndirme kontrol ediliyor",
-      "progressOf": "{{done}} / {{total}} MB",
       "unpackingDetail": "Çalışma zamanı arşivden çıkarılıyor",
       "checkingDetail": "{{agent}} doğrulanıyor…",
       "stepDownload": "İndir",
@@ -38018,5 +38016,13 @@
     "remove": "Bağlantıyı kes ve kaldır",
     "removeFailed": "Bilgisayar kaldırılamadı. Ayarlar → Uzak Ana Bilgisayarlar bölümünde yeniden dene.",
     "body": "Hesabında oturum açık ve bu bilgisayarın dosyalarını ve terminalini kullanabilir. Durdurmak için Ayarlar → Uzak Ana Bilgisayarlar bölümünü aç."
+  },
+  "transfer": {
+    "speed": "{{size}}/sn",
+    "seconds": "{{s}} sn",
+    "minutes": "{{m}} dk {{s}} sn",
+    "hours": "{{h}} sa {{m}} dk",
+    "left": "{{time}} kaldı",
+    "elapsed": "{{time}} geçti"
   }
 }

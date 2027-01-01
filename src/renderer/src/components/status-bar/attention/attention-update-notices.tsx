@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Clock3, Download, Loader2, RefreshCw } from 
 import type { Translate } from '@/i18n/use-translate'
 import type { AppState } from '@/store/types'
 import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/update-install-block-guidance'
+import { UpdateDownloadLine } from '../../maintenance/update-card/UpdateDownloadLine'
 import type { SkillUpdateRun } from '../../skills/freshness/skill-update-run-store'
 import { updatedSkillsLabel } from '@/lib/skills/presentation/skill-plan-op-copy'
 import type { AgentCliUpdateHostRow } from '../../../../../shared/agent-launch/installation/agent-cli-update-runs'
@@ -15,7 +16,7 @@ export type AttentionUpdateNotice = Readonly<{
   id: AttentionUpdateId
   icon: React.ReactNode
   name: string
-  status: string
+  status: React.ReactNode
   tooltip: string
   /** Failed or waiting on the person, so the pill's dot shows. */
   attention: boolean
@@ -43,7 +44,7 @@ export function appUpdateNotice(
       id: 'app',
       name,
       icon: <Download className={`${ICON} text-muted-foreground`} />,
-      status: `${pct}%`,
+      status: <UpdateDownloadLine download={status} percent={pct} className="text-2xs" />,
       tooltip: t(
         'auto.components.status.bar.UpdateStatusSegment.248ee5d8ef',
         'Orca v{{value0}} downloading… {{value1}}%',

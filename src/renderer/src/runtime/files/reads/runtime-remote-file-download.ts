@@ -8,6 +8,7 @@ import type { TerminalArtifactGrantTarget } from '../grants/runtime-terminal-art
 import { toRuntimeWorktreeSelector } from '../../rpc/targets/runtime-worktree-selector'
 import { captureRuntimeEnvironmentRequestRevision } from '../../rpc/environment-revisions/runtime-environment-revision'
 import { translate } from '@/i18n/i18n'
+import { createFileDownloadToast } from '@/lib/files/download/file-download-progress-toast'
 
 const REMOTE_DOWNLOAD_CHUNK_BYTES = 384 * 1024
 
@@ -134,6 +135,7 @@ export async function streamDownloadedFile(
     return download
   }
 
+  const progress = createFileDownloadToast(suggestedName)
   let finished = false
   try {
     let offset = 0
@@ -158,6 +160,7 @@ export async function streamDownloadedFile(
         })
       }
       offset = end
+      progress.progress(offset, size)
       if (chunk.eof) {
         break
       }
@@ -169,6 +172,7 @@ export async function streamDownloadedFile(
     finished = true
     return result
   } finally {
+    progress.end()
     if (!finished) {
       await window.api.fs.cancelDownloadedFile({ transferId: download.transferId }).catch(() => {})
     }

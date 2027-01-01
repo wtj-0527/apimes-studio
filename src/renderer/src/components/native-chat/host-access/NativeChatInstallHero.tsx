@@ -1,5 +1,6 @@
 import { Check, Download } from 'lucide-react'
 import { useManagedRuntimeInstallCard } from '@/components/managed-runtime/use-managed-runtime-install-card'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { useTranslate } from '@/i18n/use-translate'
@@ -48,10 +49,9 @@ export function NativeChatInstallHero(props: {
             <div
               role="status"
               aria-live="polite"
-              className="mt-2 flex justify-between text-xs text-chat-foreground-faint tabular-nums"
+              className="mt-2 text-left text-xs text-chat-foreground-faint"
             >
-              <span>{progress.detail}</span>
-              <span>{progress.percentText}</span>
+              {progress.transfer ? <TransferLine {...progress.transfer} /> : progress.detail}
             </div>
           </div>
         ) : null}

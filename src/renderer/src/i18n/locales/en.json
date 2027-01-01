@@ -26790,7 +26790,6 @@
           "cloud": "Cloud",
           "where": "Where models run",
           "local": "On this computer",
-          "downloadingProgress": "Downloading, {{done}} of {{total}} MB ({{percent}}%)",
           "needsUpdate": "Needs a one-time download for the faster engine.",
           "recommended": "Recommended",
           "columnModel": "Model",
@@ -27521,7 +27520,6 @@
       "downloadingTitle": "Downloading {{agent}}",
       "unpackingTitle": "Unpacking {{agent}}",
       "checkingTitle": "Checking the download",
-      "progressOf": "{{done}} of {{total}} MB",
       "unpackingDetail": "Unpacking the runtime",
       "checkingDetail": "Verifying {{agent}}…",
       "stepDownload": "Download",
@@ -38264,8 +38262,6 @@
     "savedEnded": "Disconnected because one of the two computers signed in again. Connect to go on with its entry above."
   },
   "studioUpdate": {
-    "remaining": "About {{time}} left",
-    "underMinute": "Less than 1 min left",
     "noImpact": "Restarting will not interrupt running sessions or terminals.",
     "held": "Restart paused. Review the affected sessions and terminals.",
     "delayed": "{{version}} available on {{date}}",
@@ -38522,5 +38518,13 @@
     "remove": "Disconnect and remove",
     "removeFailed": "Couldn’t remove the computer. Try again in Settings → Remote Hosts.",
     "body": "It is signed in to your account and can use this computer’s files and terminal. To stop it, open Settings → Remote Hosts."
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "{{time}} left",
+    "elapsed": "{{time}} elapsed"
   }
 }

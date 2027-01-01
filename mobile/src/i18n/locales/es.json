@@ -1843,7 +1843,6 @@
       "downloading": "Descargando",
       "downloaded": "Descarga completa",
       "cancelled": "Descarga cancelada",
-      "speed": "{{size}}/s",
       "cancelSave": "Guardando… Cancelar",
       "saveNeedsUpdate": "Actualiza la app móvil para guardar archivos adjuntos y vuelve a abrir este archivo.",
       "saveFailed": "No se guardó el archivo. Comprueba la conexión, el espacio libre y el límite de archivos del equipo, y reintenta desde el principio."
@@ -2077,7 +2076,6 @@
       "seek": "Posición de reproducción",
       "audioTooLarge": "Esta grabación es demasiado grande para reproducirla aquí. Descárgala para escucharla.",
       "audioUnplayable": "Este teléfono no puede reproducir la grabación. Descárgala para escucharla en otra app.",
-      "loadingPercent": "Cargando {{percent}} %",
       "saveOrShare": "Guardar o compartir…",
       "more": "Más",
       "downloading": "Descargando {{percent}} %",
@@ -2212,7 +2210,6 @@
       "inUse": "En uso",
       "loadFailed": "No se pudo cargar",
       "modelExtracting": "{{details}} · extrayendo…",
-      "modelProgress": "{{details}} · {{progress}} %",
       "modelSize": "{{size}} MB",
       "recommended": "Recomendado",
       "selectFailed": "No se pudo seleccionar el modelo",
@@ -2558,7 +2555,6 @@
       "downloadModel": "Descargar {{label}}",
       "delete": "Eliminar",
       "modelExtracting": "{{size}} · extrayendo…",
-      "modelProgress": "{{size}} · {{progress}} %",
       "modelSize": "{{size}} MB",
       "recommended": "Recomendado"
     },
@@ -3453,7 +3449,6 @@
       "viewSource": "Ver código fuente Markdown"
     },
     "fileMediaPreview": {
-      "downloading": "Descargando {{bytes}} de {{total}}",
       "loadFailed": "No se pudo cargar el contenido multimedia",
       "loading": "Cargando contenido multimedia…",
       "needsNewerOrca": "La vista previa de multimedia requiere una versión más reciente.",
@@ -3905,7 +3900,6 @@
       "couldntUpdate": "No se pudo actualizar",
       "restartOrca": "Reiniciar APIMes",
       "downloading": "Descargando",
-      "percent": "{{percent}} %",
       "download": "Descargar",
       "failedGeneric": "La actualización se detuvo antes de terminar.",
       "failedManual": "Este equipo se tiene que actualizar manualmente.",
@@ -4170,7 +4164,6 @@
       "needAttention_many": "{{count}} de espacios de trabajo requieren atención"
     },
     "loadingDrawer": {
-      "downloadProgress": "Descargando… {{progress}}",
       "downloading": "Descargando",
       "loading": "Cargando"
     },
@@ -11349,8 +11342,6 @@
     }
   },
   "studioUpdate": {
-    "remaining": "Quedan unos {{time}}",
-    "underMinute": "Queda menos de 1 min",
     "noImpact": "Reiniciar no interrumpirá las sesiones ni las terminales en ejecución.",
     "impact": "Se prevé que el reinicio interrumpa {{chats}} sesiones y {{terminals}} terminales.",
     "unknown": "No se pudo determinar qué sesiones y terminales se interrumpirán.",
@@ -11609,5 +11600,13 @@
     "errorRestart": "El archivo temporal ha caducado. Reiniciando la subida",
     "errorLegacy": "Actualiza este ordenador para recibir archivos más grandes",
     "retry": "Reintentar"
+  },
+  "transfer": {
+    "speed": "{{size}}/s",
+    "seconds": "{{s}} s",
+    "minutes": "{{m}} min {{s}} s",
+    "hours": "{{h}} h {{m}} min",
+    "left": "quedan {{time}}",
+    "elapsed": "{{time}} transcurridos"
   }
 }

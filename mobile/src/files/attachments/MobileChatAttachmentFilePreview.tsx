@@ -1,7 +1,8 @@
 import { DirectDownload } from './DirectDownload'
+import { MobileMediaDownloadProgress } from '../media/MobileMediaDownloadProgress'
 import { attachmentKind } from './attachment-download'
 import { SaveAttachment } from './SaveAttachment'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft } from '../../components/icons/app-icons'
 import { NavBar } from '../../components/nav-bar/NavBar'
@@ -12,7 +13,6 @@ import { formatAttachmentPreviewError } from './attachment-preview-error'
 import { useWorkspaceRouteHandoff } from '../../navigation/workspace-route-handoff'
 import { useWorkspaceClient } from '../../worktree/execution-hosts/use-workspace-client'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { chatAttachmentPreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
@@ -37,7 +37,6 @@ export function MobileChatAttachmentFilePreview({
   kind: ReturnType<typeof attachmentKind>
 }) {
   const styles = useThemedStyles(chatAttachmentPreviewStylesSheet)
-  const colors = useMobileColors()
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
   const router = useWorkspaceRouteHandoff()
@@ -131,25 +130,12 @@ export function MobileChatAttachmentFilePreview({
     )
   } else {
     const progress = state.status === 'loading' ? state : { bytes: 0, total: 0 }
-    const progressPercent =
-      progress.total > 0 ? Math.min(100, Math.round((progress.bytes / progress.total) * 100)) : 0
     body = (
-      <View style={styles.state}>
-        <ActivityIndicator color={colors.textSecondary} />
-        <Text style={styles.stateText}>
-          {progress.total
-            ? t('files.fileMediaPreview.downloading', 'Downloading {{bytes}} of {{total}}', {
-                bytes: formatPreviewByteLength(progress.bytes, t, locale),
-                total: formatPreviewByteLength(progress.total, t, locale)
-              })
-            : t('chat.attachmentPreview.loading', 'Loading attachment…')}
-        </Text>
-        {progress.total > 0 ? (
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
-          </View>
-        ) : null}
-      </View>
+      <MobileMediaDownloadProgress
+        bytes={progress.bytes}
+        total={progress.total}
+        loadingLabel={t('chat.attachmentPreview.loading', 'Loading attachment…')}
+      />
     )
   }
   return (

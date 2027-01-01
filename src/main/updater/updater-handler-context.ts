@@ -135,8 +135,8 @@ export function createUpdaterHandlerContext(
       status.sendError(failure, userInitiated, sourceError),
     sendStatus: (next) => downloads.publishProgress(next),
     hasActiveDownloadAttempt: () => downloads.hasActiveDownloadAttempt(),
-    publishDownloadProgress: (version, percent, transferred) =>
-      downloads.publishDownloadProgress(version, percent, transferred),
+    publishDownloadProgress: (version, percent, transferred, meter) =>
+      downloads.publishDownloadProgress(version, percent, transferred, meter),
     handleDownloadErrorEvent: (error) => downloads.handleDownloadErrorEvent(error),
     publishUpdateOffer: (offer, options) => downloads.publishOffer(offer, options),
     scheduleAutomaticUpdateCheck: (delayMs) => schedule.scheduleIn(delayMs),

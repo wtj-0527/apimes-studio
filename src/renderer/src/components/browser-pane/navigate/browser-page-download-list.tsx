@@ -1,10 +1,8 @@
 import { CircleCheck, Download, ExternalLink, FolderOpen, OctagonX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  formatBrowserDownloadProgress,
-  type BrowserDownloadState
-} from './browser-download-progress'
+import { TransferLine } from '@/components/transfer-progress/TransferLine'
+import type { BrowserDownloadState } from './browser-download-progress'
 
 export function BrowserPageDownloadList({
   visibleDownloads,
@@ -26,13 +24,15 @@ export function BrowserPageDownloadList({
     <div className="border-b border-border/60 bg-background">
       <div className="scrollbar-sleek flex max-h-36 flex-col gap-1 overflow-y-auto">
         {visibleDownloads.map((download) => {
-          const progressLabel = formatBrowserDownloadProgress(download)
+          const arriving =
+            download.status === 'downloading' &&
+            download.progressState !== 'interrupted' &&
+            download.receivedBytes > 0
           const statusLabel =
             download.status === 'downloading'
               ? download.progressState === 'interrupted'
                 ? t('auto.components.browser.pane.BrowserPane.39c04fed61', 'Downloading paused')
-                : (progressLabel ??
-                  t('auto.components.browser.pane.BrowserPane.759f32af29', 'Downloading'))
+                : t('auto.components.browser.pane.BrowserPane.759f32af29', 'Downloading')
               : download.status === 'completed'
                 ? download.claimLabel
                   ? t('browser.claimedDownload.saved', 'Saved to {{place}}', {
@@ -65,19 +65,28 @@ export function BrowserPageDownloadList({
                   className={
                     download.status === 'completed'
                       ? 'truncate font-medium text-status-success'
-                      : 'truncate text-muted-foreground'
+                      : 'flex gap-1 text-muted-foreground'
                   }
                 >
-                  {download.status === 'downloading'
-                    ? t(
-                        'auto.components.browser.pane.BrowserPane.4300f38145',
-                        'Downloading from {{value0}}{{value1}}',
-                        {
-                          value0: download.origin,
-                          value1: statusLabel ? ` • ${statusLabel}` : ''
-                        }
-                      )
-                    : statusLabel}
+                  <span className="min-w-0 truncate">
+                    {download.status === 'downloading'
+                      ? t(
+                          'auto.components.browser.pane.BrowserPane.4300f38145',
+                          'Downloading from {{value0}}{{value1}}',
+                          {
+                            value0: download.origin,
+                            value1: arriving ? ' •' : ` • ${statusLabel}`
+                          }
+                        )
+                      : statusLabel}
+                  </span>
+                  {arriving ? (
+                    <TransferLine
+                      bytes={download.receivedBytes}
+                      total={download.totalBytes ?? 0}
+                      className="max-w-[75%] shrink-0"
+                    />
+                  ) : null}
                 </div>
               </div>
               {download.status === 'downloading' ? (
