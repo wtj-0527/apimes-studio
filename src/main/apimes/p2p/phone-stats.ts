@@ -8,6 +8,18 @@ type Route = 'lan' | 'relay' | 'p2p'
 type Platform = 'ios' | 'android' | 'unknown'
 type Kind = 'session' | 'download'
 
+type Link = { phone: string; route: Route; platform: Platform; profile: () => string | undefined }
+
+function phoneProfile(capabilities: readonly string[] | undefined, legacy: string | undefined) {
+  const claim = capabilities?.find((item) => item.startsWith('phone:'))
+  if (!claim) {
+    return legacy
+  }
+  const match =
+    /^phone:(iphone|ipad|android_phone|android_tablet):(\d{1,4}\.\d{1,4}\.\d{1,4})?$/.exec(claim)
+  return match ? (match[2] ? `${match[1]}:${match[2]}` : match[1]) : undefined
+}
+
 function counters() {
   const platform = () => ({ attempts: 0, connected: 0 })
   return {
@@ -33,18 +45,16 @@ function tracePhone(attributes: Record<string, string | number>) {
   startSpan('p2p.phone', { kind: 'server', attributes }).end()
 }
 export class PhoneStats {
-  private links = new Map<string, { phone: string; route: Route; platform: Platform }>()
+  private links = new Map<string, Link>()
   private batches = new LinkBatches(() => ({ session: counters(), download: counters() }))
 
   authenticated(
-    {
-      device,
-      connectionId,
-      transport
-    }: Pick<AuthenticatedMobileSocket, 'device' | 'connectionId' | 'transport'>,
+    socket: Pick<AuthenticatedMobileSocket, 'device' | 'connectionId' | 'transport'> &
+      Partial<Pick<AuthenticatedMobileSocket, 'clientCapabilities'>>,
     lookup: () => DeviceEntry | null
   ) {
     try {
+      const { device, connectionId, transport } = socket
       if (
         device.scope !== 'mobile' ||
         (transport.transport === 'direct' && transport.hasUpgradeOrigin)
@@ -56,7 +66,11 @@ export class PhoneStats {
         return
       }
       const push = entry?.pushRegistration
+      const legacy = push?.android
+        ? undefined
+        : entry?.name?.match(/^(iphone|ipad)\b/i)?.[1]?.toLowerCase()
       this.links.set(connectionId, {
+        profile: () => phoneProfile(socket.clientCapabilities, legacy),
         phone: entry?.phoneInstallId ?? device.deviceId,
         route: transport.transport === 'relay' ? 'relay' : transport.peerDeviceId ? 'p2p' : 'lan',
         platform: push ? (push.android ? 'android' : 'ios') : 'unknown'
@@ -150,14 +164,25 @@ export class PhoneStats {
   }
 
   snapshot() {
-    const phone_routes = { lan: 0, p2p: 0, relay: 0 }
+    const phone_routes: Record<Route, number> & {
+      types?: Partial<Record<Route, Record<string, number>>>
+    } = { lan: 0, p2p: 0, relay: 0 }
     // Authentication order breaks ties while the previous transport drains.
-    const latest = new Map<string, Route>()
+    const latest = new Map<string, Link>()
     for (const link of this.links.values()) {
-      latest.set(link.phone, link.route)
+      latest.set(link.phone, link)
     }
-    for (const route of latest.values()) {
-      phone_routes[route] = Math.min(10000, phone_routes[route] + 1)
+    for (const { route, profile } of latest.values()) {
+      if (phone_routes[route] >= 10000) {
+        continue
+      }
+      phone_routes[route]++
+      const key = profile()
+      if (key) {
+        const types = (phone_routes.types ??= {})
+        const counts = (types[route] ??= {})
+        counts[key] = (counts[key] ?? 0) + 1
+      }
     }
     return { phone_routes, p2p: this.batches.snapshot() }
   }

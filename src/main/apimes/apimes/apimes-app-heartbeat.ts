@@ -105,7 +105,11 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       try {
         const snapshot = stats.snapshot()
         const combined = { ...base, ...snapshot }
-        const full = JSON.stringify(combined)
+        let full = JSON.stringify(combined)
+        if (Buffer.byteLength(full) > 2048 && combined.phone_routes.types) {
+          delete combined.phone_routes.types
+          full = JSON.stringify(combined)
+        }
         // Older servers reject the entire beat above 2 KiB.
         if (Buffer.byteLength(full) <= 2048) {
           body = full
