@@ -78,6 +78,21 @@ export function nextBeatMs(body: unknown): number {
   return Math.min(MAX_BEAT_MS, Math.max(MIN_BEAT_MS, Math.round(seconds * 1000)))
 }
 
+async function applyChannelReply(reply: unknown, deps: HeartbeatDeps): Promise<void> {
+  if (!isPlainRecord(reply) || 'error' in reply) {
+    return
+  }
+  if (reply.update_channel === 'stable') {
+    await deps.onStableChannel?.(true)
+  } else if (
+    !('update_channel' in reply) &&
+    typeof reply.next_beat_seconds === 'number' &&
+    reply.next_beat_seconds > 0
+  ) {
+    await deps.onStableChannel?.(false)
+  }
+}
+
 /** Starts beating now and returns a stop function. Never throws; failures back off. */
 export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
   let stopped = false
@@ -163,22 +178,8 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
         }
         interval = nextBeatMs(answer.body)
         backoff = 0
-        const reply = answer.body
-        if (
-          !stopped &&
-          installId === deps.installId() &&
-          isPlainRecord(reply) &&
-          !('error' in reply)
-        ) {
-          if (reply.update_channel === 'stable') {
-            await deps.onStableChannel?.(true)
-          } else if (
-            !('update_channel' in reply) &&
-            typeof reply.next_beat_seconds === 'number' &&
-            reply.next_beat_seconds > 0
-          ) {
-            await deps.onStableChannel?.(false)
-          }
+        if (!stopped && installId === deps.installId()) {
+          await applyChannelReply(answer.body, deps)
         }
         deps.onUpdateRequired?.(parseUpdateRequired(answer.body))
         if (key && isPlainRecord(answer.body) && answer.body.device_signed_out === true) {
