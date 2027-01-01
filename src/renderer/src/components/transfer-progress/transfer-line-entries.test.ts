@@ -231,3 +231,18 @@ it('a host too old to count bytes leaves the percent alone', () => {
   act(() => root.render(el(UpdateDownloadLine, { download: {}, percent: 42 })))
   expect(document.body.textContent).toBe('42%')
 })
+
+it('stops its clock when a download stays silent, and measures again when it resumes', () => {
+  const line = (bytes: number): void =>
+    root.render(el(UpdateDownloadLine, { download: update(bytes), percent: 10 }))
+  download(line)
+  act(() => vi.advanceTimersByTime(30_000))
+  expect(document.body.textContent).toContain('0 KB/s')
+  expect(document.body.textContent).not.toContain('left')
+  expect(vi.getTimerCount()).toBe(0)
+  for (let second = 0; second <= 5; second += 1) {
+    act(() => line((26 + second * 2) * MB))
+    act(() => vi.advanceTimersByTime(1000))
+  }
+  expect(document.body.textContent).toContain('2.0 MB/s · 52 s left')
+})
