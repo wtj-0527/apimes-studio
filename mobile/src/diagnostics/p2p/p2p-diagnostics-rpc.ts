@@ -1,7 +1,10 @@
 // APIMes fork layer: the P2P diagnostic's RPC calls to the phone's own desktop.
 import * as z from 'zod'
 import {
+  P2P_DIAGNOSTICS_RELAY_BYTES,
   P2P_DIAGNOSTICS_RELAY_CHUNK_BYTES,
+  P2P_DIAGNOSTICS_RELAY_MS,
+  P2P_DIAGNOSTICS_RELAY_SPEED_CHUNK_BYTES as SPEED_CHUNK_BYTES,
   type P2pDiagnosticsOpenResult
 } from '../../../../src/shared/apimes/p2p/p2p-diagnostics-contract'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../../transport/rpc/rpc-operation'
@@ -123,19 +126,80 @@ async function readRelayChunk(
   }
 }
 
-/** Median round trip of a tiny relay read, then throughput of `bytes` read the way files are. */
-export async function measureRelay(
-  client: UnvalidatedRpcRequestPort,
-  bytes: number,
-  signal: AbortSignal
-): Promise<{ rttMs: number; mbps: number }> {
+const SPEED_WINDOW = 12
+const FIRST_CHUNK_MS = 15_000
+
+async function medianRoundTrip(client: UnvalidatedRpcRequestPort, signal: AbortSignal) {
   const rtts: number[] = []
   for (let n = 0; n < 5; n++) {
     const sent = Date.now()
     await readRelayChunk(client, 1, signal)
     rtts.push(Date.now() - sent)
   }
-  rtts.sort((a, b) => a - b)
+  return rtts.sort((a, b) => a - b)[2]!
+}
+
+/** Round trip and MB/s of a relay link, over 4 MB or five seconds, whichever ends first. */
+export async function measureRelaySpeed(
+  client: UnvalidatedRpcRequestPort,
+  signal: AbortSignal
+): Promise<{ rttMs: number; mbps: number }> {
+  const rttMs = await medianRoundTrip(client, signal)
+  const started = Date.now()
+  const limit = new AbortController()
+  const reading = AbortSignal.any([signal, limit.signal])
+  let asked = 0
+  let read = 0
+  let last = started
+  let failure: unknown
+  const pull = async () => {
+    while (asked < P2P_DIAGNOSTICS_RELAY_BYTES && !reading.aborted) {
+      asked += SPEED_CHUNK_BYTES
+      const bytes = await readRelayChunk(client, SPEED_CHUNK_BYTES, reading)
+      if (!limit.signal.aborted) {
+        read += bytes.byteLength
+        last = Date.now()
+      }
+    }
+  }
+  // A slow line still gets its first chunk, so it shows a speed and not a failure.
+  const end = setInterval(() => {
+    const elapsed = Date.now() - started
+    if (elapsed >= FIRST_CHUNK_MS || (read > 0 && elapsed >= P2P_DIAGNOSTICS_RELAY_MS)) {
+      limit.abort()
+    }
+  }, 100)
+  try {
+    await Promise.all(
+      Array.from({ length: SPEED_WINDOW }, () =>
+        pull().catch((error: unknown) => {
+          if (!limit.signal.aborted) {
+            failure ??= error
+            limit.abort()
+          }
+        })
+      )
+    )
+  } finally {
+    clearInterval(end)
+  }
+  if (failure) {
+    throw failure
+  }
+  if (!read) {
+    throw new Error('relay speed test read nothing')
+  }
+  // The first answer's trip is latency, which is shown on its own.
+  return { rttMs, mbps: read / 1e6 / (Math.max(last - started - rttMs, 1) / 1000) }
+}
+
+/** Median round trip of a tiny relay read, then throughput of `bytes` read the way files are. */
+export async function measureRelay(
+  client: UnvalidatedRpcRequestPort,
+  bytes: number,
+  signal: AbortSignal
+): Promise<{ rttMs: number; mbps: number }> {
+  const rttMs = await medianRoundTrip(client, signal)
   const started = Date.now()
   await readChunksInWindow({
     size: bytes,
@@ -145,7 +209,7 @@ export async function measureRelay(
     readChunk: (_offset, length) => readRelayChunk(client, length, signal),
     onBytes: () => {}
   })
-  return { rttMs: rtts[2]!, mbps: bytes / 1048576 / ((Date.now() - started) / 1000) }
+  return { rttMs, mbps: bytes / 1048576 / ((Date.now() - started) / 1000) }
 }
 
 const sessionRead = bindDeferredRpcOperation(

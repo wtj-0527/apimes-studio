@@ -7,7 +7,9 @@ export const RelayRouteSettingsSchema = z.object({
   revision: z.number().int().nonnegative(),
   mode: z.enum(['us', 'accounts', 'all']),
   accounts: z.array(z.string().min(1).max(128)).max(5_000),
-  limitBytes: z.number().nonnegative()
+  limitBytes: z.number().nonnegative(),
+  /** The day of the month the forwarder's traffic starts over, in Beijing. */
+  resetDay: z.number().int().min(1).max(28).default(1)
 })
 export type RelayRouteSettings = z.infer<typeof RelayRouteSettingsSchema>
 
@@ -17,7 +19,12 @@ const StateSchema = z.object({
   fallback: z
     .object({ revision: z.number(), reason: z.enum(['unhealthy', 'traffic']), at: z.number() })
     .optional(),
-  traffic: z.object({ total: z.number(), counter: z.number(), atSwitch: z.number() }),
+  traffic: z.object({
+    total: z.number(),
+    counter: z.number(),
+    atSwitch: z.number(),
+    days: z.array(z.object({ day: z.number(), total: z.number() })).default([])
+  }),
   /** Computers assigned to the forwarder. */
   placed: z.array(z.object({ userId: z.string(), relayHostId: z.string() })),
   /** Computers that left the forwarder and whose last usage it has not reported. */
@@ -32,8 +39,8 @@ const StateSchema = z.object({
 export type RelayRouteState = z.infer<typeof StateSchema>
 
 const EMPTY: RelayRouteState = {
-  settings: { revision: 0, mode: 'us', accounts: [], limitBytes: 0 },
-  traffic: { total: 0, counter: 0, atSwitch: 0 },
+  settings: { revision: 0, mode: 'us', accounts: [], limitBytes: 0, resetDay: 1 },
+  traffic: { total: 0, counter: 0, atSwitch: 0, days: [] },
   placed: [],
   unsettled: []
 }

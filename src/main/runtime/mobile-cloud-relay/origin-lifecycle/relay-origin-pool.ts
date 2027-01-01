@@ -4,6 +4,7 @@ import { RelayControlOrigin } from './relay-control-origin'
 import type { RelayControlClient } from '../control-channel/relay-control-client'
 import type { RelayDrainMessage } from '../control-channel/relay-control-protocol'
 import type { RelayHostCloseReason } from '../../../../shared/remote-runtime/relay/relay-host-close-reason'
+import { relayReachFor, type RelayReach } from '../director/relay-reach'
 import { errorMessage } from '../../../../shared/errors/error-message'
 import {
   RelayHttpError,
@@ -43,9 +44,11 @@ export class RelayOriginPool {
   private readonly pacing: RelayReconnectPacing
   private readonly recovery = new RelayRecoveryEpisode()
   private readonly authorization: RelayRecoveryAuthorization
+  private readonly reach: RelayReach
   private closed = false
 
   constructor(private readonly options: RelayOriginPoolOptions) {
+    this.reach = relayReachFor(options.directorUrl, options.relayHostId)
     this.pacing = new RelayReconnectPacing(options.random)
     this.authorization = new RelayRecoveryAuthorization(options.renewAuthorization)
     this.rotation = new RelayControlRotation({
@@ -125,11 +128,17 @@ export class RelayOriginPool {
     this.relayJwt = relayJwt
     const origin = this.createOrigin(assignment, relayJwt)
     this.origins.add(origin)
-    await origin.open()
+    try {
+      await origin.open()
+    } catch (error) {
+      this.reach.connectFailed(assignment.cellUrl)
+      throw error
+    }
     this.assertCurrent()
     this.activeOrigin = origin
     this.pacing.connected()
     this.rotation.schedule()
+    this.reach.watch(() => this.returnToAssignedRelay(), this.options.fetch)
   }
 
   refreshAuthorization(relayJwt: string): void {
@@ -145,6 +154,7 @@ export class RelayOriginPool {
       return
     }
     this.closed = true
+    this.reach.stop()
     this.rotation.cancel()
     this.pacing.cancel()
     this.retirement.clear()
@@ -192,6 +202,14 @@ export class RelayOriginPool {
     }
     console.warn(`[relay] data attaches failing; asking director again cell=${origin.cellUrl}`)
     this.handleDrain(origin, resolveDirector(LIVE_CONTROL_DRAIN_GRACE_MS), { kind: 'data-path' })
+  }
+
+  // The control here still works: the director moves it, and phones get a minute to follow.
+  private returnToAssignedRelay(): void {
+    const origin = this.activeOrigin
+    if (origin && this.isCurrent() && origin.hasLiveControl()) {
+      this.handleDrain(origin, resolveDirector(LIVE_CONTROL_DRAIN_GRACE_MS), { kind: 'data-path' })
+    }
   }
 
   // cause is null for a scheduled retry, which continues the episode its cause started.
@@ -282,6 +300,7 @@ export class RelayOriginPool {
       if (this.isCurrent() && origin === this.activeOrigin) {
         // Silent retries hid minutes of Director-503 recovery delays in the 2026-08 incident.
         console.warn('[relay] control recovery attempt failed:', errorMessage(error))
+        this.reach.connectFailed(answeredCellUrl)
         this.recovery.failed(error, this.authorization.noteFailure(error))
         const retryAfterMs = error instanceof RelayHttpError ? (error.retryAfterMs ?? 0) : 0
         this.pacing.scheduleRetry(
@@ -306,6 +325,7 @@ export class RelayOriginPool {
       reconnect: true,
       ...ask,
       // Where the director's hostname is unreachable, the front door this host was last handed.
+      reach: this.reach,
       fallbackOrigin: this.assignment?.authOrigin ?? this.assignment?.cellUrl,
       isCurrent: () => this.isCurrent(),
       fetch: this.options.fetch

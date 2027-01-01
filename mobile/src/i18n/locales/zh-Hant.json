@@ -11070,10 +11070,8 @@
     "network": {
       "saveFailed": "儲存失敗，請重試。",
       "current": "目前線路",
-      "retry": "重新測試 P2P",
       "unavailable": "暫無資料",
       "none": "尚未測試",
-      "ok": "打洞成功",
       "unsupported": "此裝置不支援",
       "owner": "僅限本人直接配對的手機測試",
       "failed": "測試失敗",
@@ -11081,10 +11079,19 @@
       "limitedComputer": "電腦網路限制了打洞，只能走中繼",
       "limitedBoth": "手機和電腦的網路都限制了打洞，只能走中繼",
       "notConnected": "兩邊沒有連上",
-      "note": "打洞測速約消耗 12 MiB 流量，不會切換目前線路。",
       "peer": "打洞直連",
       "signal": "請開啟優享中繼或直連以建立打洞連線。",
-      "routesTitle": "網路線路"
+      "routesTitle": "網路線路",
+      "off": "已關閉",
+      "relayOff": "未開啟優享中繼",
+      "upgrade": "請更新電腦上的 APIMes Studio",
+      "relayDown": "優享中繼暫時連不上，請稍後再試",
+      "wait": "請 {{seconds}} 秒後再測",
+      "again": "重測",
+      "test": "測速",
+      "testing": "測速中…",
+      "busy": "連線忙碌中，請稍後再試",
+      "usage": "每次測速最多約用 8 MB 流量，不會切換目前線路。"
     },
     "aboutScreen": {
       "tagline": "隨時隨地，用手機掌控電腦上的 AI 程式設計代理",

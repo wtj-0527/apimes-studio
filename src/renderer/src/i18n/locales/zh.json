@@ -38030,10 +38030,8 @@
     "network": "网络",
     "traffic": "从对方电脑传到本机的速度，不是宽带网速。测速不会切换当前线路。",
     "running": "测速中…",
-    "upgrade": "对方电脑需要更新后才能测速",
     "busy": "连接正忙，请稍后再试",
     "peerFailed": "P2P 不可用",
-    "relayFailed": "中继测速失败",
     "again": "重测",
     "test": "测速",
     "current": "当前线路",
@@ -38048,7 +38046,12 @@
     "unreachable": "允许使用的线路均无法连接。",
     "reconnect": "重新连接",
     "reconnectHint": "重新连接后优先使用新开的线路，会短暂断开",
-    "changeFailed": "无法保存网络设置。"
+    "changeFailed": "无法保存网络设置。",
+    "relayOff": "未开启优享中继",
+    "upgradeStudio": "请更新对方电脑上的 APIMes Studio",
+    "relayDown": "优享中继暂时连不上，请稍后再试",
+    "wait": "请 {{seconds}} 秒后再测",
+    "relayLimit": "电脑互连走优享中继时我们限速 3 Mbps，测速约为 0.3 MB/s，线路本身可能更快。"
   },
   "desktopPlugins": {
     "hostTitle": "{{host}} 上的插件",

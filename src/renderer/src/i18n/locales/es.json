@@ -38605,7 +38605,12 @@
     "description": "Elige un espacio de trabajo del mismo host."
   },
   "computers": {
-    "speedOffline": "Conecta un equipo para medir la velocidad."
+    "speedOffline": "Conecta un equipo para medir la velocidad.",
+    "relayOff": "Relay Premium está desactivado",
+    "upgradeStudio": "Actualiza APIMes Studio en el otro ordenador",
+    "relayDown": "No se puede acceder a Relay Premium ahora. Inténtalo más tarde.",
+    "wait": "Repetir en {{seconds}} s",
+    "relayLimit": "Limitamos Relay Premium entre tus ordenadores a 3 Mbps, unos 0,3 MB/s en una prueba. La línea puede ser más rápida."
   },
   "desktopPlugins": {
     "hostTitle": "Plugins de {{host}}",

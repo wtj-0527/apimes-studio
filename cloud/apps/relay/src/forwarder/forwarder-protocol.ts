@@ -43,7 +43,9 @@ const reservation = device.extend({
 export const FORWARDER_REQUESTS = {
   heartbeat: z.object({
     controls: z.array(identity).max(10_000),
-    trafficCounter: count
+    trafficCounter: count,
+    /** It carries links between computers too; older ones do not say. */
+    desktop: z.boolean().optional()
   }),
   admit: z.object({ relayHostId: hostId, credential: id }),
   verify: identity.extend({ assignmentEpoch: count }),

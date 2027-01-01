@@ -24,7 +24,7 @@ export class ForwarderClient {
   constructor(
     readonly schedulerUrl: string,
     private readonly key: string,
-    private readonly limits: { maxShareDevicesPerAccount?: number },
+    private readonly limits: { maxShareDevicesPerAccount?: number; desktop?: unknown },
     private readonly trafficDir: string,
     timing: Partial<ForwarderTiming> = {}
   ) {
@@ -87,7 +87,8 @@ export class ForwarderClient {
       })
       const answer = await this.ask<'heartbeat', HeartbeatAnswer>('heartbeat', {
         controls,
-        trafficCounter: await this.trafficCounter()
+        trafficCounter: await this.trafficCounter(),
+        desktop: Boolean(this.limits.desktop)
       })
       this.answeredAt = Date.now()
       this.silent = false

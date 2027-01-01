@@ -8,6 +8,8 @@ import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { SignJWT } from 'jose'
 import { z } from 'zod'
+import { readForwarderReach, RELAY_AWAY_HEADER, RELAY_REACH_HEADER } from './forwarder/forwarder-reach.js'
+import type { RelayRoute } from './forwarder/relay-route.js'
 import {
   createAdminIdentityVerifier,
   createRegionalRehomeRuntimeTokenVerifier,
@@ -20,7 +22,6 @@ import {
 import {
   RelayAssignmentRowBusyError,
   RelayCellInReserveModeError,
-  RelayHomeCellUnavailableError,
   type AssignedRelayAssignment,
   type AssignOptions,
   type CellFenceAttemptEvidence,
@@ -63,6 +64,11 @@ import {
   type AssignmentAdmissionRejection
 } from './assignment/public-admission/public-assignment-admission.js'
 import { relayHostLogDigest } from './observability/relay-host-log-digest.js'
+import {
+  assignmentUnavailableCause,
+  homeCellRejectionDetail,
+  isRelayAssignmentUnavailableError
+} from './assignment/assignment-unavailable.js'
 import type { RelayLocalReadinessVerdict } from './process-lifecycle/relay-local-readiness.js'
 import {
   classifyShadowSeat,
@@ -140,6 +146,7 @@ export function createRelayApp(
       | 'already-accepted'
       | 'host-not-connected'
       | Promise<'accepted' | 'already-accepted' | 'host-not-connected'>
+    relayRoute?: Pick<RelayRoute, 'reported' | 'awayFrom'>
     regionalRehomeIdentityToken?: (audience: string) => Promise<string>
     regionalRehomeFetch?: typeof fetch
     regionalRehomeTrustProbeHostExists?: (input: { userId: string; relayHostId: string }) => boolean
@@ -454,6 +461,10 @@ export function createRelayApp(
       return context.json({ error: 'host_identity_mismatch' }, 403)
     }
     const identity = { userId: claims.sub, relayHostId: claims.relayHostId }
+    const reach = readForwarderReach(context.req.header(RELAY_REACH_HEADER))
+    if (reach) {
+      operations.relayRoute?.reported(identity, reach)
+    }
     const requestedRegion =
       body.data.regionCorrection?.action === 'report' ? undefined : body.data.preferredRegion
     const targetRegion =
@@ -802,6 +813,10 @@ export function createRelayApp(
       )
     }
     const lease = await signAssignment(assignment)
+    const away = operations.relayRoute?.awayFrom(identity)
+    if (away) {
+      context.header(RELAY_AWAY_HEADER, away)
+    }
     return context.json({
       v: 1,
       cellUrl: assignment.cellUrl,
@@ -2517,34 +2532,6 @@ function logAssignmentRejection(input: {
       .filter(Boolean)
       .join(' ')
   )
-}
-
-// The home-cell reason is not capacity, but it is the same answer to the client:
-// retry, the director cannot place you right now.
-const RELAY_ASSIGNMENT_UNAVAILABLE_ERRORS = [
-  'relay_capacity_exhausted',
-  'relay_connection_headroom_exhausted',
-  'relay_home_cell_unavailable',
-  'relay_assignment_row_busy'
-] as const satisfies readonly AssignmentUnavailableCause[]
-
-function assignmentUnavailableCause(
-  error: unknown
-): (typeof RELAY_ASSIGNMENT_UNAVAILABLE_ERRORS)[number] | undefined {
-  if (!(error instanceof Error)) return undefined
-  return RELAY_ASSIGNMENT_UNAVAILABLE_ERRORS.find((message) => message === error.message)
-}
-
-function isRelayAssignmentUnavailableError(error: unknown): boolean {
-  return assignmentUnavailableCause(error) !== undefined
-}
-
-function homeCellRejectionDetail(
-  error: unknown
-): { cause: string; cell: string } | Record<string, never> {
-  return error instanceof RelayHomeCellUnavailableError
-    ? { cause: error.unavailableCause, cell: error.cellId }
-    : {}
 }
 
 function isCanonicalRelayOrigin(value: string): boolean {

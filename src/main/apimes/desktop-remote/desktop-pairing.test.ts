@@ -80,6 +80,7 @@ function setup(wrong = false) {
   const api = {
     local,
     publicKey: hostKey,
+    config: { relayDirectorUrl: 'https://relay.test' },
     current: () => true,
     save: async () => {},
     call: async (

@@ -21,6 +21,8 @@ export function serveProbe(
     filler = 'x'.repeat(chunk),
     reads = Infinity,
     pings = Infinity,
+    /** Whether another test over the relay may start; each one has an id of its own. */
+    admit = (): boolean => true,
     /** An answered channel closed, so nothing of its test is left. */
     ended = () => {}
   } = {}
@@ -28,6 +30,7 @@ export function serveProbe(
   const left = { read: reads, ping: pings }
   let peer: PeerSocket | undefined
   let timer: NodeJS.Timeout | undefined
+  let admitted: string | undefined
   const close = () => {
     clearTimeout(timer)
     peer?.close()
@@ -48,6 +51,11 @@ export function serveProbe(
       return
     }
     if (msg.offer === undefined) {
+      if (msg.id !== admitted && !admit()) {
+        reply(`${msg.id}:busy`)
+        return
+      }
+      admitted = msg.id
       send(msg.large ? filler : 'x')
       return
     }

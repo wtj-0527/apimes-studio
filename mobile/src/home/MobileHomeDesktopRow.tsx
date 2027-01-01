@@ -39,7 +39,16 @@ import { connectedRouteLabel } from '../components/host-connection/route-status-
 import { RouteBadge } from '../components/host-connection/RouteBadge'
 import { currentPath } from '../transport/connection/connection-route-status'
 
-const routeLine = { flexDirection: 'row', alignItems: 'center', minWidth: 0 } as const
+// Every part begins with a separator, and the clipped left margin hides it at the start of a line.
+const SEPARATOR_WIDTH = 12
+const routeLine = { overflow: 'hidden' } as const
+const routeLineParts = {
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  marginLeft: -SEPARATOR_WIDTH
+} as const
+const routeLinePart = { flexDirection: 'row', maxWidth: '100%' } as const
+const separatorText = { width: SEPARATOR_WIDTH, flexShrink: 0, textAlign: 'center' } as const
 const routeLineText = { flexShrink: 1 } as const
 
 const MACHINE_GLYPHS: Record<'laptop' | 'desktop' | 'server', AppIcon> = {
@@ -231,18 +240,25 @@ export function MobileHomeDesktopRow(props: {
         <Text style={styles.title} numberOfLines={1}>
           {display.title}
         </Text>
-        {/* Route, then state and machine on one line keeps a desktop to two lines. */}
+        {/* What does not fit beside the route takes the next line, so none of it is cut short. */}
         {connected && props.feed ? (
           <Text style={styles.subtitle} numberOfLines={1}>
             {connectedRouteLabel(props.path, t, statusLabel)}
           </Text>
         ) : connected ? (
           <View style={routeLine}>
-            <RouteBadge status={currentPath('connected', props.path)} />
-            <Text style={[styles.subtitle, routeLineText]} numberOfLines={1}>
-              {` · ${statusLine}`}
-              {display.machineLine ? ` · ${display.machineLine}` : ''}
-            </Text>
+            <View style={routeLineParts}>
+              <View style={routeLinePart}>
+                <Text style={[styles.subtitle, separatorText]}>·</Text>
+                <RouteBadge status={currentPath('connected', props.path)} />
+              </View>
+              {[statusLine, display.machineLine].filter(Boolean).map((part) => (
+                <View key={part} style={routeLinePart}>
+                  <Text style={[styles.subtitle, separatorText]}>·</Text>
+                  <Text style={[styles.subtitle, routeLineText]}>{part}</Text>
+                </View>
+              ))}
+            </View>
           </View>
         ) : (
           <Text style={styles.subtitle} numberOfLines={1}>

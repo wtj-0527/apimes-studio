@@ -18,6 +18,7 @@ import { RelayServerClock } from '../director/relay-server-clock'
 import { RelayUnavailableError } from '../authentication/relay-readiness'
 import { relayIdentityKey } from '../authentication/relay-auth-identity'
 import type { RelayControlRecovery } from '../authentication/relay-coordinated-broker'
+import { relayReachFor } from '../director/relay-reach'
 import { RelayOriginPool } from '../origin-lifecycle/relay-origin-pool'
 import { RelayRegionRefresh } from '../region-selection/relay-region-refresh'
 import { relayRenewalDelayMs } from './relay-renewal-jitter'
@@ -286,6 +287,7 @@ export class RelaySessionBroker {
         ? { regionCorrection: { v: 1 as const, action: 'issue-window' as const } }
         : {}),
       isCurrent: () => this.isCurrent(),
+      reach: relayReachFor(this.options.authConfig.relayDirectorUrl, this.relayHostId),
       fetch: this.options.fetch
     })
     this.assertCurrent()

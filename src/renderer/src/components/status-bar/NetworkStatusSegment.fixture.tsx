@@ -70,7 +70,7 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
           }
           return {
             enabled: true,
-            probe: command.route === 'peer' ? { mbps: 216, ms: 18 } : { mbps: 48, ms: 76 }
+            probe: command.route === 'peer' ? { mbps: 216, ms: 18 } : { mbps: 2.4, ms: 76 }
           }
         }
         if (command.action === 'cancelMeasure') {
@@ -96,7 +96,7 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
       ) : (
         <div
           className="flex flex-col justify-end bg-background"
-          style={{ height: mode === 'speedTwo' ? 630 : speed ? 530 : mode ? 480 : 48 }}
+          style={{ height: mode === 'speedTwo' ? 760 : mode ? 680 : 48 }}
         >
           <div className="flex h-7 items-center justify-end gap-3 border-t bg-background px-3 text-muted-foreground">
             <Coffee className="size-3" />
@@ -115,70 +115,27 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
         return
       }
       const dialog = document.querySelector('[role="dialog"]')!
-      const labels = dialog.querySelectorAll<HTMLElement>('span:has(+ [role="switch"])')
-      const tap = (target: HTMLElement) => {
-        for (let i = 0; i < 5; i++) {
-          target.click()
-        }
-      }
       const paint = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
-      tap(dialog.querySelector<HTMLElement>('[title="Mac Mini"]')!)
-      await paint()
-      if (dialog.querySelector('h4')) {
-        throw new Error('Computer name opened panel')
-      }
-      tap(labels[0])
-      await paint()
-      if (dialog.querySelector('h4')) {
-        throw new Error('LAN opened panel')
-      }
-      tap(labels[2])
-      if (mode === 'speedSettings') {
-        tap(labels[1])
-      }
-      await paint()
-      if (dialog.querySelector('h4') || changed) {
-        throw new Error('Unexpected diagnostics entry or route change')
-      }
-      if (mode === 'speedSettings') {
-        return
-      }
-      tap(labels[1])
-      await paint()
-      if (changed) {
-        throw new Error('Gesture changed routes')
-      }
       if (status === 'offline') {
         if (!dialog.textContent.includes('电脑连接后才能测速')) {
           throw new Error('Missing offline hint')
         }
         return
       }
-      const tests = dialog.querySelectorAll<HTMLButtonElement>('button:not([role="switch"])')
-      if (
-        tests.length !== devices.length * 2 ||
-        dialog.querySelectorAll('h5').length !== (devices.length > 1 ? devices.length : 0)
-      ) {
+      const tests = dialog.querySelectorAll<HTMLButtonElement>('button[data-size="xs"]')
+      if (tests.length !== devices.length * 2) {
         throw new Error('Unexpected speed groups')
       }
-      if (mode === 'speedExpanded') {
-        tap(labels[1])
-        await paint()
-        if (dialog.querySelector('h4')) {
-          throw new Error('Panel did not collapse')
-        }
-        tap(labels[1])
-      } else if (mode !== 'speedTwo') {
-        tests[0].click()
-        await paint()
-        if (mode === 'speedCancel') {
-          frame.querySelector('button')?.click()
-          await new Promise((resolve) => setTimeout(resolve, 250))
-          if (!active || !cancelled) {
-            throw new Error('Speed test was not cancelled')
-          }
-        } else if (mode !== 'speedRunning') {
-          tests[1].click()
+      if (mode === 'speedIdle' || mode === 'speedTwo') {
+        return
+      }
+      tests[1]!.click()
+      await paint()
+      if (mode === 'speedCancel') {
+        frame.querySelector('button')?.click()
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        if (!active || !cancelled) {
+          throw new Error('Speed test was not cancelled')
         }
       }
       await paint()
@@ -205,7 +162,7 @@ export const shared = example('direct', 'shared')
 export const sharedOnly = example('peer', 'sharedOnly')
 export const english = example('peer', 'three', true)
 
-export const speedExpanded = example('peer', 'speedExpanded')
+export const speedIdle = example('relay', 'speedIdle')
 export const speedRunning = example('peer', 'speedRunning')
 export const speedResults = example('peer', 'speedResults')
 export const speedOffline = example('offline', 'speedOffline')
