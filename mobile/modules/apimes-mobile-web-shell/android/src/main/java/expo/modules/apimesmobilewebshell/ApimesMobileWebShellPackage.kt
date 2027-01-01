@@ -18,9 +18,15 @@ class ApimesMobileWebShellPackage : Package {
     activityContext: Context
   ): List<ReactActivityLifecycleListener> = listOf(
     object : ReactActivityLifecycleListener {
+      override fun onNewIntent(intent: Intent): Boolean {
+        activityContext.acceptDownloadTap(intent)
+        return false
+      }
+
       override fun onCreate(activity: Activity, savedInstanceState: Bundle?) {
         val intent = activity.intent
         val fromIcon = intent?.action == Intent.ACTION_MAIN && intent.data == null && intent.extras == null
+        if (savedInstanceState == null) activity.acceptDownloadTap(intent)
         val coldStart = firstActivity
         firstActivity = false
         val launch = MobileWebShellLaunchPage.take(activity, fromIcon)

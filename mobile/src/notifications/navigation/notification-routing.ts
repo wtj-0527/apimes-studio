@@ -1,3 +1,4 @@
+import { nextPaneIntent } from '../../session/session-pane-intent'
 import {
   LOCAL_EXECUTION_HOST_ID,
   parseExecutionHostId
@@ -104,7 +105,17 @@ export function getNotificationNavigationTarget(
         ? sharedSessionId !== null
           ? {
               name: HOST_SHARED_AGENT_CHAT_ROUTE,
-              params: { hostId, environmentId: sharedEnvironmentId, sessionId: sharedSessionId }
+              params: {
+                hostId,
+                environmentId: sharedEnvironmentId,
+                sessionId: sharedSessionId,
+                ...(itemId
+                  ? {
+                      botItem: mobileSessionFileTarget(sharedSessionId, itemId),
+                      paneIntent: nextPaneIntent()
+                    }
+                  : {})
+              }
             }
           : {
               name: HOST_SHARED_AGENT_ROUTE,

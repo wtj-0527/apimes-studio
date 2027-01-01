@@ -5,6 +5,10 @@ import android.app.job.*
 import android.content.*
 import android.os.*
 import android.util.TypedValue
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ProgressBar
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.work.*
@@ -18,6 +22,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 
 private const val CHANNEL = "apimes-desktop-silent"
 private const val KEY = "downloadId"
@@ -32,25 +37,65 @@ internal fun Context.host() = (applicationContext as ReactApplication).reactHost
 private fun Context.notifications() = getSystemService(NotificationManager::class.java)
 private fun Context.label(id: String) = prefs().getString(id, null)?.substringAfterLast('/')?.substringAfterLast('\\')
 private fun sourceKey(id: String) = "$id:source"
-private fun Context.forget(id: String) = prefs().edit().remove(id).remove(sourceKey(id)).apply()
+private fun Context.forget(id: String, keepNotification: Boolean = false) {
+  val prefs = prefs()
+  val edit = prefs.edit().remove(id)
+  // A failed download still has a tappable notification after its job is gone.
+  if (keepNotification && prefs.contains(sourceKey(id))) {
+    val recent = listOf(id) + prefs.getString("recent", "").orEmpty().split(',').filter { it.isNotEmpty() && it != id }
+    for (old in recent.drop(12)) if (!prefs.contains(old)) edit.remove(sourceKey(old))
+    edit.putString("recent", recent.take(12).joinToString(","))
+  } else {
+    edit.remove(sourceKey(id))
+  }
+  edit.apply()
+}
 
 // Where the last tapped download came from, until JS takes it; Android may start the app for the tap.
-@Volatile private var opened: String? = null
+private val opened = AtomicReference<String?>()
+
+internal fun Context.acceptDownloadTap(intent: Intent?) {
+  val id = intent?.getStringExtra(SOURCE) ?: return
+  if (!id.matches(Regex("[0-9a-f-]{36}"))) return
+  intent.removeExtra(SOURCE)
+  if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+  // The launcher is exported. Only route with data from our own scheduled jobs.
+  opened.set(prefs().getString(sourceKey(id), null) ?: "null")
+  if (!prefs().contains(id)) forget(id)
+  host()?.currentReactContext?.emitDeviceEvent("ApimesDownloadOpened", null)
+}
+
+private fun View.hasProgress(): Boolean = visibility == View.VISIBLE &&
+  (this is ProgressBar || (this is ViewGroup && (0 until childCount).any { getChildAt(it).hasProgress() }))
+
+// Probe the framework's decorated template once, before enabling any fallback bar.
+@Volatile private var templateProgress: Boolean? = null
+private fun Context.hasTemplateProgress(notification: Notification): Boolean {
+  if (Build.VERSION.SDK_INT < 24) return false
+  return templateProgress ?: runCatching {
+    val builder = Notification.Builder.recoverBuilder(this, notification)
+    builder.createContentView().apply(this, FrameLayout(this)).hasProgress() &&
+      builder.createBigContentView()?.apply(this, FrameLayout(this))?.hasProgress() == true
+  }.getOrDefault(false).also { templateProgress = it }
+}
 
 /** The system hides a notification's buttons while it is collapsed, so Cancel is drawn beside the progress. */
-private fun Context.progressView(name: String, percent: Int, text: String, cancelLabel: String, cancel: PendingIntent, expanded: Boolean) =
+private fun Context.progressView(name: String, percent: Int, text: String, cancelLabel: String, cancel: PendingIntent, expanded: Boolean, fallback: Boolean) =
   RemoteViews(packageName, R.layout.download_notification).apply {
     setTextViewText(R.id.download_name, name)
     setTextViewText(R.id.download_text, text)
     setTextViewText(R.id.download_cancel, cancelLabel)
-    setProgressBar(R.id.download_bar, 100, percent.coerceAtLeast(0), percent < 0)
+    if (fallback) {
+      setViewVisibility(R.id.download_bar, View.VISIBLE)
+      setProgressBar(R.id.download_bar, 100, percent.coerceAtLeast(0), percent < 0)
+    }
     setOnClickPendingIntent(R.id.download_cancel, cancel)
     if (expanded) {
       setInt(R.id.download_name, "setMaxLines", 3)
       setInt(R.id.download_text, "setMaxLines", 2)
     } else {
       val scale = resources.configuration.fontScale.coerceAtMost(MAX_COLLAPSED_FONT_SCALE)
-      setTextViewTextSize(R.id.download_name, TypedValue.COMPLEX_UNIT_DIP, 14 * scale)
+      setTextViewTextSize(R.id.download_name, TypedValue.COMPLEX_UNIT_DIP, 16 * scale)
       setTextViewTextSize(R.id.download_text, TypedValue.COMPLEX_UNIT_DIP, 12 * scale)
       setTextViewTextSize(R.id.download_cancel, TypedValue.COMPLEX_UNIT_DIP, 12 * scale)
     }
@@ -72,9 +117,9 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
     putExtra("folderLabels", Bundle().apply { labels.forEach { (key, value) -> putString(key, value) } })
   } else null
   val downloads = saved(SHOW_SAVED_FOLDER)
-  val source = prefs().getString(sourceKey(id), null)
-  val chat = source?.let { Intent(this, DownloadSourceActivity::class.java).putExtra(SOURCE, it) }
-  val target = downloads ?: chat ?: packageManager.getLaunchIntentForPackage(packageName)
+  val target = downloads ?: packageManager.getLaunchIntentForPackage(packageName)
+    ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+    ?.putExtra(SOURCE, id)
   // Phones hide the buttons until a notification is expanded, so its text says what a tap does.
   val folderLabel = if (downloads == null) null
     else labels?.get("viewLocation")?.takeUnless { canOpenFolders(this) } ?: labels?.get("openFolder")
@@ -96,10 +141,18 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
     val cancel = Intent(this, CancelDownload::class.java).putExtra(KEY, id)
     val stop = PendingIntent.getBroadcast(this, number(id), cancel, flags)
     val label = prefs().getString("cancel", null) ?: "Cancel"
-    fun view(expanded: Boolean) = progressView(name, percent, text.joinToString(" · "), label, stop, expanded)
-    builder.setProgress(100, percent.coerceAtLeast(0), percent < 0)
-      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-      .setCustomContentView(view(false)).setCustomBigContentView(view(true))
+    fun views(fallback: Boolean): Notification {
+      fun view(expanded: Boolean) = progressView(name, percent, text.joinToString(" · "), label, stop, expanded, fallback)
+      return builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
+        .setCustomContentView(view(false)).setCustomBigContentView(view(true)).build()
+    }
+    if (templateProgress != false) {
+      builder.setProgress(100, percent.coerceAtLeast(0), percent < 0)
+      val system = views(false)
+      if (templateProgress == true || hasTemplateProgress(system)) return system
+      builder.setProgress(0, 0, false)
+    }
+    return views(true)
   }
   return builder.build()
 }
@@ -210,21 +263,6 @@ class CancelDownload : BroadcastReceiver() {
   }
 }
 
-/** Notes the chat a tapped download came from, then shows the app, whether or not it was running. */
-class DownloadSourceActivity : Activity() {
-  override fun onCreate(state: Bundle?) {
-    super.onCreate(state)
-    if (state == null) {
-      opened = intent.getStringExtra(SOURCE)
-      packageManager.getLaunchIntentForPackage(packageName)?.let {
-        startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
-      }
-      host()?.currentReactContext?.emitDeviceEvent("ApimesDownloadOpened", null)
-    }
-    finish()
-  }
-}
-
 class DownloadModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ApimesDownload")
@@ -252,7 +290,7 @@ class DownloadModule : Module() {
         true
       }
     }
-    Function("opened") { take: Boolean -> opened.also { if (take) opened = null } }
+    Function("opened") { take: Boolean -> if (take) opened.getAndSet(null) else opened.get() }
     Function("attach") { id: String ->
       running[id]?.let { it.attached = true; it.token }
     }
@@ -266,7 +304,9 @@ class DownloadModule : Module() {
         running[id]?.stop("done")
         if (message != null && app.label(id) != null) app.post(id, app.notification(id, 0, message, uri, folder, labels))
         else app.notifications().cancel(number(id))
-        if (message != app.prefs().getString("paused", null) || message == null) app.forget(id)
+        if (message == null || message != app.prefs().getString("paused", null)) {
+          app.forget(id, keepNotification = message != null && uri == null)
+        }
         if (Build.VERSION.SDK_INT >= 34) app.getSystemService(JobScheduler::class.java).cancel(number(id))
         else WorkManager.getInstance(app).cancelUniqueWork(id)
       }
