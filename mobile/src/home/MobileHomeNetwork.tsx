@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
@@ -61,9 +61,23 @@ function NetworkPanel({
   const colors = useMobileColors()
   const list = useThemedStyles(homeListStylesSheet)
   const [selected, open] = useState<string | null | undefined>(undefined)
-  const speed = useRouteSpeedTests(selected !== undefined)
+  const [expanded, setExpanded] = useState(false)
+  const taps = useRef({ count: 0, at: 0 })
+  const speed = useRouteSpeedTests(expanded)
   const shown = routes.filter((row) => !selected || row.id === selected)
-  const close = () => open(undefined)
+  const close = () => {
+    taps.current = { count: 0, at: 0 }
+    setExpanded(false)
+    open(undefined)
+  }
+  function onPeerTap() {
+    const now = Date.now()
+    const count = now - taps.current.at <= 600 ? taps.current.count + 1 : 1
+    taps.current = { count, at: now }
+    if (count === 5) {
+      setExpanded(true)
+    }
+  }
   const openSheet = useMemo(() => (hostId: string | null) => open(hostId), [])
   return (
     <NetworkContext value={openSheet}>
@@ -80,28 +94,39 @@ function NetworkPanel({
           ) : (
             <View style={list.group}>
               {shown.map((row, index) => (
-                <RouteRow key={row.key} row={row} separated={index > 0} speed={speed} />
+                <RouteRow
+                  key={row.key}
+                  row={row}
+                  separated={index > 0}
+                  speed={expanded ? speed : null}
+                />
               ))}
-              <Text style={[type.footnote, { color: colors.textSecondary, padding: spacing.lg }]}>
-                {t(
-                  'apimes.network.usage',
-                  'Each test uses up to about 8 MB of data and does not switch your connection.'
-                )}
-              </Text>
+              {expanded ? (
+                <Text style={[type.footnote, { color: colors.textSecondary, padding: spacing.lg }]}>
+                  {t(
+                    'apimes.network.usage',
+                    'Each test uses up to about 8 MB of data and does not switch your connection.'
+                  )}
+                </Text>
+              ) : null}
             </View>
           )}
           <MobileHomeSectionHeading
             title={t('apimes.route.allowedTitle', 'Routes this phone may use')}
             first={false}
           />
-          <RouteControls />
+          <RouteControls expanded={expanded} onPeerTap={onPeerTap} />
         </View>
       </BottomDrawer>
     </NetworkContext>
   )
 }
 
-function RouteRow(props: { row: HomeHostRoute; separated: boolean; speed: RouteSpeedTests }) {
+function RouteRow(props: {
+  row: HomeHostRoute
+  separated: boolean
+  speed: RouteSpeedTests | null
+}) {
   const list = useThemedStyles(homeListStylesSheet)
   const title = useHostDisplay({ id: props.row.id, name: props.row.name }).title
   return (
@@ -118,7 +143,7 @@ function RouteRow(props: { row: HomeHostRoute; separated: boolean; speed: RouteS
           {title}
         </Text>
         <RouteBadge status={props.row.status} />
-        <RouteSpeedRows row={props.row} title={title} speed={props.speed} />
+        {props.speed ? <RouteSpeedRows row={props.row} title={title} speed={props.speed} /> : null}
       </View>
     </>
   )

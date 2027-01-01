@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { Alert, Text } from 'react-native'
+import { Alert, Pressable, Text } from 'react-native'
 import { ROUTE_ICONS, routeStatusLabel } from '../components/host-connection/RouteBadge'
 import { MobileSwitch } from '../components/controls/MobileSwitch'
 import { LIST_LEADING_INSET, ListGroup, ListRow } from '../components/list/ListGroup'
@@ -20,8 +20,14 @@ const ROUTES = [
   { key: 'relay', status: 'relay' }
 ] as const
 
-/** The routes this phone may use. */
-export function RouteControls() {
+/** The routes this phone may use; five taps on P2P reveal its test. */
+export function RouteControls({
+  expanded,
+  onPeerTap
+}: {
+  expanded: boolean
+  onPeerTap: () => void
+}) {
   const prefs = useSyncExternalStore(onRoutesChanged, routeSettings)
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -39,13 +45,31 @@ export function RouteControls() {
         {ROUTES.map((route) => {
           const Icon = ROUTE_ICONS[route.status]
           const label = routeStatusLabel(route.status, t)
+          const icon = <Icon size={20} color={colors.textPrimary} />
           return (
             <ListRow
               key={route.key}
               title={label}
+              titleContent={
+                route.key === 'p2p' ? <Text onPress={onPeerTap}>{label}</Text> : undefined
+              }
               wrapTitle
               emphasis="content"
-              leading={<Icon size={20} color={colors.textPrimary} />}
+              leading={
+                route.key === 'p2p' ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    accessibilityState={{ expanded }}
+                    onPress={onPeerTap}
+                    hitSlop={spacing.sm}
+                  >
+                    {icon}
+                  </Pressable>
+                ) : (
+                  icon
+                )
+              }
               accessory={
                 <MobileSwitch
                   accessibilityLabel={label}

@@ -24,7 +24,7 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
   const first: Device = {
     id: 'a',
     environmentId: 'a',
-    name: 'Mac Mini',
+    name: 'Amber Mini',
     connecting: status === 'connecting',
     route: status === 'offline' || status === 'connecting' ? undefined : status,
     offerReconnect: mode === 'retry'
@@ -116,6 +116,28 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
       }
       const dialog = document.querySelector('[role="dialog"]')!
       const paint = () => new Promise<number>((resolve) => requestAnimationFrame(resolve))
+      const peer = dialog
+        .querySelectorAll<HTMLElement>('span:has(+ [role="switch"])')[1]
+        ?.querySelector('span')
+      if (!peer) {
+        throw new Error('Missing peer label')
+      }
+      const target = peer.querySelector('span') ?? peer
+      for (let i = 0; i < 4; i++) {
+        target.click()
+      }
+      await paint()
+      if (dialog.querySelector('h4')) {
+        throw new Error('Speed panel revealed early')
+      }
+      target.click()
+      await paint()
+      if (mode === 'speedSettings') {
+        if (dialog.querySelector('h4')) {
+          throw new Error('Speed panel in settings')
+        }
+        return
+      }
       if (status === 'offline') {
         if (!dialog.textContent.includes('电脑连接后才能测速')) {
           throw new Error('Missing offline hint')
@@ -131,11 +153,22 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
       }
       tests[1]!.click()
       await paint()
+      if (mode === 'speedRunning' && !tests[0]!.disabled) {
+        throw new Error('Concurrent tests allowed')
+      }
+      if (mode === 'speedResults' && (tests[0]!.disabled || !tests[1]!.disabled)) {
+        throw new Error('Unexpected cooldown')
+      }
       if (mode === 'speedCancel') {
         frame.querySelector('button')?.click()
         await new Promise((resolve) => setTimeout(resolve, 250))
         if (!active || !cancelled) {
           throw new Error('Speed test was not cancelled')
+        }
+        frame.querySelector('button')?.click()
+        await new Promise((resolve) => setTimeout(resolve, 250))
+        if (document.querySelector('[role="dialog"] h4')) {
+          throw new Error('Still expanded')
         }
       }
       await paint()
@@ -164,9 +197,10 @@ export const english = example('peer', 'three', true)
 
 export const speedIdle = example('relay', 'speedIdle')
 export const speedRunning = example('peer', 'speedRunning')
-export const speedResults = example('peer', 'speedResults')
+export const speedResults = example('relay', 'speedResults')
 export const speedOffline = example('offline', 'speedOffline')
 export const speedTwo = example('peer', 'speedTwo')
 export const speedEnglish = example('peer', 'speedResults', true)
 export const speedCancel = example('peer', 'speedCancel')
 export const speedSettings = example('peer', 'speedSettings')
+export const relayPanel = example('relay', 'one')
