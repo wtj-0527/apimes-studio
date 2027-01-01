@@ -118,6 +118,7 @@ const entries: Record<string, (bytes: number) => ReactElement> = {
     }),
   'agent install row': (bytes) =>
     el(ManagedRuntimeInstallRow, {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the row reads only the fields given here.
       observation: {
         kind: 'active',
         removable: false,
@@ -169,6 +170,7 @@ const entries: Record<string, (bytes: number) => ReactElement> = {
     }),
   'speech model row': (bytes) =>
     el(VoiceSpeechModelRow, {
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the row reads only the fields given here.
       row: {
         manifest: {
           id: 'demo',

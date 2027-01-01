@@ -17,7 +17,7 @@ import { useResponsiveLayout } from '../layout/responsive-layout'
 import { useWindowSafeAreaInsets } from '../layout/side-safe-area'
 import { DownloadProgressBar } from '../mobile-web-shell/presentation/DownloadProgressBar'
 import type { ShellOverlayDownload } from '../mobile-web-shell/presentation/shell-overlay-load'
-import { spacing, typography } from '../theme/mobile-theme'
+import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 
@@ -144,7 +144,7 @@ function DownloadProgress({ download }: { download: ShellOverlayDownload }) {
   )
 }
 
-const stylesSheet = themedStyleSheet((colors) => ({
+const stylesSheet = themedStyleSheet(() => ({
   body: {
     height: 96,
     alignItems: 'center',

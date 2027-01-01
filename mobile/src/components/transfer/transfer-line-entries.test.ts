@@ -118,6 +118,7 @@ it.each(Object.entries(entries))('%s shows speed and time left', (_name, entry) 
 
 it('asks the phone app how a save is going, and stops with it', async () => {
   let bytes = 0
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only progress() is asked here.
   const sharer = {
     progress: async () => ({ bytes: (bytes += MB), total: TOTAL })
   } as unknown as FileSharer
@@ -139,6 +140,7 @@ it('asks the phone app how a save is going, and stops with it', async () => {
 it('publishes the bytes the phone app reports for a card', async () => {
   const states: DownloadState[] = []
   const job = attachmentDownload(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a save calls only these three.
     {
       share: () => new Promise<void>(() => {}),
       progress: async () => ({ bytes: 14 * MB, total: TOTAL, state: 'running' as const }),

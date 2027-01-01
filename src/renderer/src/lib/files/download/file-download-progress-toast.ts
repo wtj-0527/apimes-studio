@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import { toast } from 'sonner'
+// upward-import-ok: the toast shows the same line as every download, and runtime/ raises it.
 import { TransferLine } from '@/components/transfer-progress/TransferLine'
 import { translate } from '@/i18n/i18n'
 import { DOWNLOAD_PAINT_INTERVAL_MS } from '#shared/attachment-text/download-progress'
