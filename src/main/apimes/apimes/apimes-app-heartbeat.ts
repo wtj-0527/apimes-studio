@@ -39,6 +39,8 @@ export type HeartbeatInfo = {
 export type HeartbeatAnswer = { status: number; body: unknown }
 
 export type HeartbeatDeps = {
+  followsStableChannel?: () => boolean
+  onStableChannel?: (enabled: boolean) => void | Promise<void>
   stats?: PhoneStats
   desktop?: DesktopStats
   installId: () => string | null | undefined
@@ -76,6 +78,21 @@ export function nextBeatMs(body: unknown): number {
   return Math.min(MAX_BEAT_MS, Math.max(MIN_BEAT_MS, Math.round(seconds * 1000)))
 }
 
+async function applyChannelReply(reply: unknown, deps: HeartbeatDeps): Promise<void> {
+  if (!isPlainRecord(reply) || 'error' in reply) {
+    return
+  }
+  if (reply.update_channel === 'stable') {
+    await deps.onStableChannel?.(true)
+  } else if (
+    !('update_channel' in reply) &&
+    typeof reply.next_beat_seconds === 'number' &&
+    reply.next_beat_seconds > 0
+  ) {
+    await deps.onStableChannel?.(false)
+  }
+}
+
 /** Starts beating now and returns a stop function. Never throws; failures back off. */
 export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
   let stopped = false
@@ -97,7 +114,11 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       return
     }
     try {
-      const base = { install_id: installId, ...(await deps.info()) }
+      const base = {
+        install_id: installId,
+        ...(await deps.info()),
+        ...(deps.followsStableChannel?.() ? { update_channel: 'stable' } : {})
+      }
       const stats = deps.stats ?? phoneStats
       let payload = base
       let body = JSON.stringify(payload)
@@ -157,6 +178,9 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
         }
         interval = nextBeatMs(answer.body)
         backoff = 0
+        if (!stopped && installId === deps.installId()) {
+          await applyChannelReply(answer.body, deps)
+        }
         deps.onUpdateRequired?.(parseUpdateRequired(answer.body))
         if (key && isPlainRecord(answer.body) && answer.body.device_signed_out === true) {
           deps.onDeviceSignedOut?.(key)

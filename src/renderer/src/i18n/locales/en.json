@@ -11697,6 +11697,7 @@
           "964acc6bb4": "Star"
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "This computer now receives only stable releases. You’ll get new stable versions automatically.",
           "ceb579abaf": "Check for app updates and install a newer Orca version.",
           "6d27bd46e3": "Check for updates",
           "externallyManagedVersionAvailable": "Version {{version}} is available. Update Orca through your system package manager — Orca cannot install this release itself."

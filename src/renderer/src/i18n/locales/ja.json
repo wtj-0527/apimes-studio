@@ -10319,6 +10319,7 @@
           "964acc6bb4": "スターを付ける"
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "このパソコンでは安定版のみを受け取るようになりました。新しい安定版は公開後に自動で届きます。",
           "ceb579abaf": "アプリのアップデートを確認し、新規 Orca バージョンをインストールします。",
           "6d27bd46e3": "アップデートをチェックする",
           "externallyManagedVersionAvailable": "バージョン {{version}} が利用できます。このバージョンは Orca からインストールできないため、システムのパッケージマネージャーで更新してください。"

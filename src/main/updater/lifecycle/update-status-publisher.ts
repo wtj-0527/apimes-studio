@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron'
+import { withStableChannel } from '../apimes-stable-channel'
 import { isMissingReleaseArtifactFailure, statusesEqual } from '../releases/updater-fallback'
 import { isWindowsSignatureCheckUnavailableFailure } from '#shared/updater/updater-windows-signature-check'
 import type { UpdateCheckOptions, UpdateStatus } from '#shared/updater/update-status-types'
@@ -144,7 +145,7 @@ export class UpdateStatusPublisher {
       // Deliver forced status before a queued check starts the next cycle.
       if (options?.force) {
         this.status = decoratedStatus
-        this.notifyWindow('updater:status', decoratedStatus)
+        this.notifyWindow('updater:status', withStableChannel(decoratedStatus))
       }
       this.launchQueuedUserCheck(queuedUserCheck)
       return
@@ -153,7 +154,7 @@ export class UpdateStatusPublisher {
       return
     }
     this.status = decoratedStatus
-    this.notifyWindow('updater:status', decoratedStatus)
+    this.notifyWindow('updater:status', withStableChannel(decoratedStatus))
   }
 
   sendError(

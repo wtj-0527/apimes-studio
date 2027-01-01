@@ -1,3 +1,4 @@
+import { followsStableChannel } from './apimes-stable-channel'
 import { app, net } from 'electron'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
@@ -99,7 +100,8 @@ export async function resolveApimesReleaseFeed(
   fetchImpl: FetchLike = (url, init) => net.fetch(url, { ...init, cache: 'no-store' }),
   platform: NodeJS.Platform = process.platform
 ): Promise<ApimesFeedResolution> {
-  if (isPreStableNightly(currentVersion)) {
+  const stableOnly = followsStableChannel()
+  if (!stableOnly && isPreStableNightly(currentVersion)) {
     // No stable build yet (404) or an unreadable one: keep following nightly.
     const stable = await readFeedLatest(feedBase, 'stable', fetchImpl, platform).catch(() => null)
     if (stable && compareVersions(stable.version, currentVersion) > 0) {
@@ -111,10 +113,13 @@ export async function resolveApimesReleaseFeed(
       }
     }
   }
-  const channel = apimesUpdateChannel(currentVersion)
+  const channel = stableOnly ? 'stable' : apimesUpdateChannel(currentVersion)
   const { version, macSigned } = await readFeedLatest(feedBase, channel, fetchImpl, platform)
   // A test installation may only graduate to a stable release, even if the feed is misconfigured.
-  if (/^0\.0\.4-test\.\d+$/.test(currentVersion) && !/^\d+\.\d+\.\d+$/.test(version)) {
+  if (
+    (stableOnly || /^0\.0\.4-test\.\d+$/.test(currentVersion)) &&
+    !/^\d+\.\d+\.\d+$/.test(version)
+  ) {
     return { state: 'current' }
   }
   if (compareVersions(version, currentVersion) <= 0) {

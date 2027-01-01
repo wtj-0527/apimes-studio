@@ -1,8 +1,10 @@
+import { withStableChannel } from './apimes-stable-channel'
 import { createListenerSet } from '#shared/collections/listener-set'
 import type { UpdateStatus } from '#shared/updater/update-status-types'
 import { memoizeSuccessfulLoad } from '#shared/concurrency/memoize-successful-load'
 
 export type RegisteredUpdaterService = {
+  applyStableChannelChange?: () => void
   getUpdateStatus: () => UpdateStatus
   isQuittingForUpdate: () => boolean
   isNativeUpdateInstallUnderWay: () => boolean
@@ -27,7 +29,7 @@ export function setStartupUpdateInstallInProgress(active: boolean): void {
 export const loadUpdaterService = memoizeSuccessfulLoad(() => import('./updater-service'))
 
 export function getLoadedUpdateStatus(): UpdateStatus {
-  return registered ? registered.getUpdateStatus() : { state: 'idle' }
+  return registered ? registered.getUpdateStatus() : withStableChannel({ state: 'idle' })
 }
 
 export function isQuittingForUpdate(): boolean {
@@ -47,6 +49,10 @@ export async function recordInstallOnNormalQuit(): Promise<void> {
   if (!isQuittingForUpdate()) {
     await registered?.recordInstallOnQuit()
   }
+}
+
+export function applyStableChannelChange(): void {
+  registered?.applyStableChannelChange?.()
 }
 
 export function applyAutomaticUpdatesSetting(): void {

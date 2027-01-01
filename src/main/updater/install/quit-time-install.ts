@@ -1,3 +1,4 @@
+import { followsStableChannel } from '../apimes-stable-channel'
 import { writeFile } from 'node:fs/promises'
 import { getQuitInstallMarkerPath } from '#shared/remote-runtime/bootstrap/quit-install-marker'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
@@ -10,6 +11,8 @@ import type { UpdateFeed } from '../releases/update-feed'
 
 /** Whether a download installs when Orca quits normally, or waits for a restart someone asked for. */
 export class QuitTimeInstall {
+  private withdrawn = false
+  private installOfferOnQuit = false
   private supported = false
   private hasFinishedDownload = false
   private requiredDownloadVersion: string | undefined
@@ -46,12 +49,20 @@ export class QuitTimeInstall {
     )
   }
 
+  // Windows and Linux can withdraw the download. Squirrel may still install one already staged Mac nightly.
+  withdrawDownload(): void {
+    this.withdrawn = true
+    if (this.updater.feed.loadedUpdater) {
+      this.updater.feed.loadedUpdater.autoInstallOnAppQuit = false
+    }
+  }
+
   applyToOffer(required: boolean): void {
     const { feed, teamRules } = this.updater
     if (feed.loadedUpdater && this.supported) {
       this.isMacStagingHeldForTeam = teamRules.defersMacStaging()
-      feed.loadedUpdater.autoInstallOnAppQuit =
-        !this.waitsForRestart && !required && !this.isMacStagingHeldForTeam
+      this.installOfferOnQuit = !this.waitsForRestart && !required && !this.isMacStagingHeldForTeam
+      feed.loadedUpdater.autoInstallOnAppQuit = !this.withdrawn && this.installOfferOnQuit
     }
   }
 
@@ -64,7 +75,17 @@ export class QuitTimeInstall {
       this.isMacStagingHeldForTeam = true
       feed.loadedUpdater.autoInstallOnAppQuit = false
     }
-    return !obsolete && !teamRules.hold(version)
+    if (obsolete || teamRules.hold(version)) {
+      if (followsStableChannel()) {
+        this.withdrawDownload()
+      }
+      return false
+    }
+    if (this.withdrawn && feed.loadedUpdater && this.supported && !this.isMacStagingHeldForTeam) {
+      feed.loadedUpdater.autoInstallOnAppQuit = this.installOfferOnQuit
+    }
+    this.withdrawn = false
+    return true
   }
 
   /** A required download restarts on the team's deadline, so quitting must not install it. */
@@ -77,6 +98,7 @@ export class QuitTimeInstall {
     if (feed.loadedUpdater && this.supported) {
       const version = status.pendingInstallVersion()
       feed.loadedUpdater.autoInstallOnAppQuit =
+        !this.withdrawn &&
         !this.waitsForRestart &&
         !this.isMacStagingDeferred() &&
         !teamRules.defersMacStaging() &&

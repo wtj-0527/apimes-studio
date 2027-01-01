@@ -10916,6 +10916,7 @@
           "computerDescription": "Conecte-se aos seus outros computadores e use-os a partir deste, mesmo em redes diferentes."
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "Este computador agora recebe apenas versões estáveis. Você receberá as novas versões estáveis automaticamente.",
           "ceb579abaf": "Verifica atualizações do app e instala uma versão mais recente do Orca.",
           "6d27bd46e3": "Verificar Atualizações",
           "externallyManagedVersionAvailable": "A versão {{version}} está disponível. Atualize o Orca pelo gerenciador de pacotes do sistema. O Orca não pode instalar essa versão por conta própria."

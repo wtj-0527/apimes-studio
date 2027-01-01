@@ -1,4 +1,6 @@
 // APIMes fork layer: wires the APIMes app heartbeat (apimes-app-heartbeat.ts) to Electron.
+import { followsStableChannel, setStableChannel } from '../../updater/apimes-stable-channel'
+import { applyStableChannelChange } from '../../updater/updater-service-slot'
 import { app, net } from 'electron'
 import { apimesBaseUrl } from '../../../shared/apimes/apimes/apimes-agent-routing'
 import { mainProcessState } from '../../startup/main-process-state'
@@ -68,6 +70,8 @@ export function startApimesStoreHeartbeat(store: Store): () => void {
     baseUrl: () => apimesBaseUrl(),
     info,
     post,
+    followsStableChannel,
+    onStableChannel: (enabled) => setStableChannel(enabled, applyStableChannelChange),
     onUpdateRequired: setUpdateRequired,
     onDeviceSignedOut: (key) => void deviceSignedOut(key),
     schedule: (run, ms) => {

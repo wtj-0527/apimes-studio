@@ -11676,6 +11676,7 @@
           "964acc6bb4": "加上星號"
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "這台電腦已改為只接收正式版，新正式版發布後會自動收到。",
           "ceb579abaf": "檢查應用程式更新並安裝較新的 Orca 版本。",
           "6d27bd46e3": "檢查更新",
           "externallyManagedVersionAvailable": "版本 {{version}} 已可使用。Orca 無法自行安裝此版本，請透過系統的套件管理程式更新。"

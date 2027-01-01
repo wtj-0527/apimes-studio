@@ -11670,6 +11670,7 @@
           "964acc6bb4": "Yıldızla"
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "Bu bilgisayar artık yalnızca kararlı sürümleri alacak. Yeni kararlı sürümleri otomatik olarak alacaksınız.",
           "ceb579abaf": "Uygulama güncellemelerini kontrol edin ve daha yeni bir Orca sürümü yükleyin.",
           "6d27bd46e3": "Güncellemeleri Kontrol Et",
           "externallyManagedVersionAvailable": "{{version}} sürümü kullanılabilir. Orca bu sürümü kendi başına yükleyemediği için sistem paket yöneticisini kullanarak güncelleyin."

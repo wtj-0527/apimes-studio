@@ -28,6 +28,7 @@ export function runUpdateCard(runtimeId: string, request: CardRequest) {
 }
 setDesktopReportUpdateStatus(() => updater.getUpdateStatus())
 registerUpdaterService({
+  applyStableChannelChange: () => updater.applyStableChannelChange(),
   getUpdateStatus: () => updater.getUpdateStatus(),
   isQuittingForUpdate: () => updater.isQuittingForUpdate(),
   isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),

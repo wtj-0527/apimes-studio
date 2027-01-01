@@ -281,6 +281,14 @@ export function UpdateStatusRow({
           </div>
         ) : null}
       </div>
+      {status.stableOnly ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t(
+            'auto.components.settings.GeneralUpdateSettingsSection.stableOnly',
+            'This computer now receives only stable releases. You’ll get new stable versions automatically.'
+          )}
+        </p>
+      ) : null}
       {showDetails ? (
         <UpdateStatusDetails
           text={details}

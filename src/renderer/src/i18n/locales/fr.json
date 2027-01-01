@@ -11349,6 +11349,7 @@
           "964acc6bb4": "Ajouter une étoile"
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "Cet ordinateur reçoit désormais uniquement les versions stables. Vous recevrez automatiquement les nouvelles versions stables.",
           "ceb579abaf": "Recherche les mises à jour de l'application et installe une version plus récente d'Orca.",
           "6d27bd46e3": "Rechercher des mises à jour",
           "externallyManagedVersionAvailable": "La version {{version}} est disponible. Mettez Orca à jour avec le gestionnaire de paquets de votre système. Orca ne peut pas installer cette version lui-même."

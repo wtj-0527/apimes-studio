@@ -1,8 +1,12 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { followsStableChannel, loadStableChannel, setStableChannel } from './apimes-stable-channel'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ app: { isPackaged: true }, net: { fetch: vi.fn() } }))
 
-import { setApimesUpstreamTestMode } from '../../shared/branding/apimes-fork-mode'
+import { setApimesUpstreamTestMode } from '#shared/branding/apimes-fork-mode'
 import {
   isApimesManualInstall,
   apimesPinnedReleasesAvailable,
@@ -27,6 +31,40 @@ describe('APIMes Studio update feed', () => {
     setApimesUpstreamTestMode(true)
     setApimesManualInstall({ state: 'current' })
     vi.unstubAllGlobals()
+  })
+
+  it('keeps a nightly on stable across restarts without falling back or downgrading', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'stable-feed-'))
+    const current = '0.0.8-nightly.12'
+    try {
+      await loadStableChannel(dir, 'fixture')
+      await setStableChannel(true)
+      await loadStableChannel(dir, 'other')
+      expect(followsStableChannel()).toBe(false)
+      await loadStableChannel(dir, 'fixture')
+      const older = manifest({ version: '0.0.7' })
+      expect(await resolveApimesReleaseFeed(current, FEED, older)).toEqual({ state: 'current' })
+      expect(older.mock.calls.map(([url]) => url)).toEqual([`${FEED}/stable/latest.json`])
+      const latest = manifest({ version: '0.0.8', macVersion: '0.0.7', macSigned: true })
+      expect(await resolveApimesReleaseFeed(current, FEED, latest, 'darwin')).toEqual({
+        state: 'current'
+      })
+      expect(await resolveApimesReleaseFeed(current, FEED, latest, 'linux')).toEqual({
+        state: 'newer',
+        version: '0.0.8',
+        url: `${FEED}/stable/0.0.8`,
+        macSigned: true
+      })
+      const nightly = manifest({ version: '0.0.8-nightly.13' })
+      expect(await resolveApimesReleaseFeed(current, FEED, nightly)).toEqual({ state: 'current' })
+      await setStableChannel(false)
+      expect(await resolveApimesReleaseFeed(current, FEED, nightly)).toMatchObject({
+        url: `${FEED}/nightly/0.0.8-nightly.13`
+      })
+    } finally {
+      await setStableChannel(false)
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('follows the channel of the running build', () => {
