@@ -254,7 +254,14 @@ export function HomeScopeLine({ children }: { children?: ReactNode }) {
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
+  // Bounded so large text is cut short instead of running under the bar's buttons.
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    maxWidth: '100%',
+    paddingRight: spacing.xs
+  },
   summaryText: { ...type.rowTitle, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
   scopeLine: { paddingTop: spacing.xs, paddingBottom: spacing.md },
   strip: { gap: spacing.sm, paddingHorizontal: layout.screenInset },

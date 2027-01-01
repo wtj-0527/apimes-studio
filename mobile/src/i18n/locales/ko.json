@@ -3594,7 +3594,7 @@
       "seeAll": "모든 에이전트 보기"
     },
     "fleet": {
-      "summary": "컴퓨터 {{count}}대 중 {{online}}대 온라인",
+      "summary": "{{count}}대 중 {{online}}대 온라인",
       "showAll": "모든 컴퓨터",
       "all": "전체"
     },

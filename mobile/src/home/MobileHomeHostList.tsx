@@ -102,7 +102,7 @@ export type MobileHomeHostRowProps = Pick<
   | 'worktreeInfo'
   | 'onOpen'
   | 'onOpenActions'
-> & { item: HostCatalogEntry; needsYou: number; feed?: boolean }
+> & { item: HostCatalogEntry; needsYou: number; feed?: boolean; showsActions?: boolean }
 
 /** One paired computer's row, opening it on tap and its actions on a long press. */
 export const MobileHomeHostRow = memo(function MobileHomeHostRow(props: MobileHomeHostRowProps) {
@@ -130,6 +130,7 @@ export const MobileHomeHostRow = memo(function MobileHomeHostRow(props: MobileHo
       needsYou={props.needsYou}
       onPress={open}
       onLongPress={openActions}
+      showsActions={props.showsActions}
     />
   )
 })

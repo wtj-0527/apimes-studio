@@ -1,7 +1,7 @@
-import { Animated as ScrollAnimated, View } from 'react-native'
+import { Animated as ScrollAnimated, Pressable, View } from 'react-native'
 import { canRemove } from '../../account/computers/account-computers'
 import { ComputerToConnectRow } from '../../account/screens/AccountComputers'
-import { Ellipsis, Plus } from '../../components/icons/app-icons'
+import { Plus } from '../../components/icons/app-icons'
 import { ListRow } from '../../components/list/ListRow'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -70,7 +70,7 @@ export function MobileHomeComputersTab(props: {
   )
 }
 
-/** A computer's card: its row opens it, then its usage in short and its actions. */
+/** A computer's card: a tap opens it, ⋯ holds its actions, and its usage in short sits below. */
 function ComputerCards(props: {
   data: MobileHomeData
   active: boolean
@@ -112,24 +112,22 @@ function ComputerCards(props: {
               needsYou={data.needsYouByHost[entry.id] ?? 0}
               onOpen={props.onOpenHost}
               onOpenActions={props.onOpenHostActions}
+              showsActions={profile !== null || canRemove(entry)}
             />
             {profile ? (
-              <ComputerUsageSummary
-                host={profile}
-                connected={data.hostStates[entry.id] === 'connected'}
-                snapshot={data.accountsByHost[entry.id] ?? null}
-                active={props.active}
-              />
-            ) : null}
-            {profile || canRemove(entry) ? (
-              <>
-                <View style={list.separator} />
-                <ListRow
-                  title={t('home.computers.actions', 'Computer actions')}
-                  leading={<Ellipsis size={18} color={colors.textSecondary} />}
-                  onPress={() => props.onOpenHostActions(entry)}
+              <Pressable
+                // The row above is its button; this only lets the rest of the card take the tap.
+                accessible={false}
+                style={({ pressed }) => pressed && list.rowPressed}
+                onPress={() => props.onOpenHost(entry)}
+              >
+                <ComputerUsageSummary
+                  host={profile}
+                  connected={data.hostStates[entry.id] === 'connected'}
+                  snapshot={data.accountsByHost[entry.id] ?? null}
+                  active={props.active}
                 />
-              </>
+              </Pressable>
             ) : null}
           </View>
         )

@@ -4,7 +4,7 @@ import {
   LIST_LEADING_SLOT,
   LIST_ROW_PADDING
 } from '../components/list/ListGroup'
-import { radii, spacing, type } from '../theme/mobile-theme'
+import { hitTarget, radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet } from '../theme/themed-styles'
 
 /** Where a row's text starts, as in a ListRow with a leading slot: separators and nested rows line up with it. */
@@ -79,6 +79,16 @@ export const homeListStylesSheet = themedStyleSheet((colors) => ({
     flexShrink: 0,
     gap: spacing.md,
     paddingRight: LIST_ROW_PADDING
+  },
+  rowWithActions: { flexDirection: 'row' },
+  rowBesideActions: { flex: 1, minWidth: 0 },
+  trailingBesideActions: { paddingRight: 0 },
+  rowActions: {
+    width: hitTarget,
+    marginRight: spacing.xs,
+    minHeight: hitTarget,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   meta: { ...type.meta, color: colors.textMuted }
 }))

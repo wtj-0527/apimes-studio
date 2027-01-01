@@ -3686,7 +3686,7 @@
       "seeAll": "Voir tous les agents"
     },
     "fleet": {
-      "summary": "Ordinateurs en ligne : {{online}} sur {{count}}",
+      "summary": "En ligne : {{online}} sur {{count}}",
       "showAll": "Tous les ordinateurs",
       "all": "Tous"
     },

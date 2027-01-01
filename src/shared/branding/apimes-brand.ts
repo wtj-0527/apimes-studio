@@ -26,6 +26,9 @@ export function mobileAppName(): string {
 // `ORCA-20`-style ticket ids are not.
 const UPSTREAM_BRAND = /\bOrca\b|\bORCA\b(?!-)/g
 
+// German's possessive ("Orcas Server"); a name that ends in s takes only the apostrophe.
+const UPSTREAM_BRAND_GENITIVE = /\bOrcas\b/g
+
 /** Replaces the upstream product name in user-facing copy. */
 // Folder names in copy (`~/.apimes-studio-remote`, `~/.orca`) follow apimes-machine-names.ts.
 const UPSTREAM_HOME_DIRS: readonly [RegExp, string][] = [
@@ -196,7 +199,10 @@ export const APIMES_BRAND_POST_PROCESSOR = {
     }
     const lookup = Array.isArray(key) ? key[0] : key
     return rewriteOutsideVerbatim(value, (copy) => {
-      const output = rebrandCopy(copy, APIMES_PRODUCT_NAME)
+      const output = rebrandCopy(
+        copy.replace(UPSTREAM_BRAND_GENITIVE, `${APIMES_PRODUCT_NAME}’`),
+        APIMES_PRODUCT_NAME
+      )
       return lookup && CLI_TRANSLATIONS.has(lookup)
         ? output.replace(/(^|[^\w./-])orca(?![\w/-]|\.\w)/g, '$1apimes')
         : output

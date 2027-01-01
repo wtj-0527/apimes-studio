@@ -3594,7 +3594,7 @@
       "seeAll": "すべての Agent を表示"
     },
     "fleet": {
-      "summary": "コンピュータ {{count}} 台中 {{online}} 台がオンライン",
+      "summary": "{{count}} 台中 {{online}} 台がオンライン",
       "showAll": "すべてのコンピュータ",
       "all": "すべて"
     },
