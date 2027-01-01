@@ -16,7 +16,7 @@ const device = vi.hoisted(() => ({
   sheet: Promise.withResolvers<boolean>(),
   presented: Promise.withResolvers<void>(),
   notified: new Array<number>(),
-  receive: null as ((progress: (bytes: number, total: number) => void) => void) | null
+  steps: new Array<number>()
 }))
 vi.mock('react-native', () => ({
   Platform: {
@@ -110,8 +110,8 @@ vi.mock('./download-file', () => ({
     signal: AbortSignal,
     progress: (bytes: number, total: number) => void
   ) => {
-    if (device.receive) {
-      device.receive(progress)
+    if (device.steps.length) {
+      device.steps.forEach((percent) => progress(percent, 100))
       return { uri: task.id }
     }
     if (device.platform === 'ios') {
@@ -167,7 +167,7 @@ beforeEach(() => {
   device.files.add('one')
   device.history.length = 0
   device.notified.length = 0
-  device.receive = null
+  device.steps.length = 0
   device.writers.clear()
 })
 afterEach(() => {
@@ -316,11 +316,7 @@ it('keeps a dismissed iOS file across restart and shares it offline without fetc
 
 it('notifies about once a second however fast the file arrives, and once more when it is whole', async () => {
   const queue = await start()
-  device.receive = (progress) => {
-    for (let percent = 0; percent <= 100; percent += 1) {
-      progress(percent, 100)
-    }
-  }
+  device.steps.push(...Array.from({ length: 101 }, (_, percent) => percent))
   const job = queue.runAndroidJob('one')
   // Saving is faked and answers no location, which fails the download after its last notification.
   await queue.enqueue('pc', { attachmentPath: 'one' }).promise.catch(() => undefined)
