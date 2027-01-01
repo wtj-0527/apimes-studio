@@ -42,13 +42,30 @@ export function catalogKeyFilter({ literals, dynamicPrefixes }) {
   }
 }
 
+/** Leaves out text that reads the same in English, which the page falls back to for a key it lacks. Plural
+ *  forms stay, as a family is picked by the forms its language has. */
+export function withoutEnglishText(keep, englishCatalog) {
+  const english = new Map()
+  const collect = (catalog, prefix) => {
+    for (const [key, value] of Object.entries(catalog)) {
+      if (typeof value === 'string') {
+        english.set(prefix + key, value)
+      } else if (typeof value === 'object' && value !== null) {
+        collect(value, `${prefix}${key}.`)
+      }
+    }
+  }
+  collect(englishCatalog, '')
+  return (key, value) => keep(key) && (PLURAL_FAMILY_RE.test(key) || english.get(key) !== value)
+}
+
 /** `catalog` with only the string entries `keep` accepts; groups left empty are dropped. */
 export function scopeLocaleCatalog(catalog, keep, prefix = '') {
   const scoped = {}
   for (const [key, value] of Object.entries(catalog)) {
     const path = prefix ? `${prefix}.${key}` : key
     if (typeof value === 'string') {
-      if (keep(path)) {
+      if (keep(path, value)) {
         scoped[key] = value
       }
     } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {

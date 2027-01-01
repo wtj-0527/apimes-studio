@@ -6,7 +6,6 @@ import {
   useState,
   useSyncExternalStore
 } from 'react'
-import { loadDocumentEditDraft } from '../../drafts/document-edit-draft-rows'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { MobileChatFileEditing } from './mobile-chat-file-editing'
 import { useMobileChatFileEdit } from './mobile-chat-file-edits'
@@ -15,7 +14,7 @@ import {
   type MobileChatFileRefusal,
   closeMobileChatFile,
   heldMobileChatFile,
-  openMobileChatFile
+  openMobileChatFileWithDraft
 } from './mobile-chat-file-saves'
 
 const LEAVE_WAIT_MS = 2_000
@@ -90,8 +89,8 @@ export function useMobileChatFileEditor({
     if (!ready) {
       return
     }
-    let current = true
     let opened = false
+    let stopOpening: (() => void) | undefined
     const show = (found: MobileChatFileEditing): void => {
       opened = true
       // An earlier page's saves may be newer than what this one read.
@@ -103,24 +102,15 @@ export function useMobileChatFileEditor({
     if (held) {
       show(held)
     } else {
-      void loadDocumentEditDraft(draftKey).then((draft) => {
-        const { hostText: text, client: now } = live.current
-        // Edits held from before are shown even where no more can be made.
-        if (current && now && (draft || (editable && text !== null))) {
-          show(
-            openMobileChatFile({
-              draftKey,
-              path,
-              client: now,
-              hostText: text,
-              draft: draft ?? null
-            })
-          )
-        }
-      })
+      stopOpening = openMobileChatFileWithDraft(
+        draftKey,
+        path,
+        () => ({ client: live.current.client, hostText: live.current.hostText, editable }),
+        show
+      )
     }
     return () => {
-      current = false
+      stopOpening?.()
       setEditing(null)
       if (opened) {
         closeMobileChatFile(draftKey)

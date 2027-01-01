@@ -554,3 +554,37 @@ it('keeps a tab listed whose draft or list the page could not open this time', a
   }
   publishPageDeviceStore(null)
 })
+
+it('asks an older page to read a draft again, not for good where that never opens', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const disk = createFakeGenerationFileSystem()
+  const store = storeOn(disk)
+  await sealIn(store, 'old', [CHAT_ROW, FILE_ROW])
+  const sealed = await disk.readBytes(FILE_FILE!.uri)
+  // What a page that knows of no `unread` sends.
+  const read = (...keys: string[]) =>
+    serveDeviceStoreVerb(store, 'old', { action: 'read', table: 'draft', keys })
+  const whole = await read(CHAT_ROW[0], FILE_ROW[0])
+  expect(whole).toEqual({ values: [expect.any(String), expect.any(String)], deferred: [] })
+  await disk.writeBytes(FILE_FILE!.uri, DAMAGED)
+  const unavailable = { refusal: 'unavailable' }
+  const retryFor = async (seconds: number) => {
+    const answers: unknown[] = []
+    for (let at = 0; at <= seconds; at += 10) {
+      answers.push(await read(CHAT_ROW[0], FILE_ROW[0]))
+      vi.setSystemTime(Date.now() + 10_000)
+    }
+    return answers
+  }
+  expect(await retryFor(20)).toEqual([unavailable, unavailable, unavailable])
+  await disk.writeBytes(FILE_FILE!.uri, sealed!)
+  expect(await read(CHAT_ROW[0], FILE_ROW[0])).toEqual(whole)
+  await disk.writeBytes(FILE_FILE!.uri, DAMAGED)
+  // A new wait each time it was open in between, or the page was gone.
+  expect(await retryFor(20)).toEqual([unavailable, unavailable, unavailable])
+  vi.setSystemTime(Date.now() + 3_600_000)
+  const answers = await retryFor(30)
+  expect(answers.slice(0, 3)).toEqual([unavailable, unavailable, unavailable])
+  expect(answers[3]).toEqual({ values: [expect.any(String), null], deferred: [] })
+  vi.useRealTimers()
+})

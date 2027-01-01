@@ -1,9 +1,11 @@
 // The one queue of chat files whose edits aren't in their chat yet. It outlives the page showing a file, and
 // leaving, reconnecting and sending a message all empty it.
 import {
+  loadDocumentEditDraft,
   releaseDocumentEditDraft,
   saveDocumentEditDraft
 } from '../../drafts/document-edit-draft-rows'
+import { DRAFT_READ_RETRY_MS } from '../../drafts/durable-draft-rows'
 import { onPageAppInactive } from '../../mobile-web-shell/bridge/page-lifecycle/bridge-app-inactive'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import {
@@ -138,6 +140,39 @@ export function openMobileChatFile({
     }
   })
   return editing
+}
+
+/** Opens the file once this phone's own draft of it has been read. One that can't be read now is asked
+ *  for again: taken for none, the next edit would replace it. Returns its stop. */
+export function openMobileChatFileWithDraft(
+  draftKey: string,
+  path: string,
+  /** As it is when the draft is in; null `client` or nothing to show opens nothing. */
+  live: () => { client: RpcClient | null; hostText: string | null; editable: boolean },
+  onOpen: (editing: MobileChatFileEditing) => void
+): () => void {
+  let stopped = false
+  let again: ReturnType<typeof setTimeout> | undefined
+  const read = async (): Promise<void> => {
+    const draft = await loadDocumentEditDraft(draftKey)
+    if (stopped) {
+      return
+    }
+    if (draft === undefined) {
+      again = setTimeout(() => void read(), DRAFT_READ_RETRY_MS)
+      return
+    }
+    const { client, hostText, editable } = live()
+    // Edits held from before are shown even where no more can be made.
+    if (client && (draft || (editable && hostText !== null))) {
+      onOpen(openMobileChatFile({ draftKey, path, client, hostText, draft }))
+    }
+  }
+  void read()
+  return () => {
+    stopped = true
+    clearTimeout(again)
+  }
 }
 
 /** The page showing it is gone; edits that aren't in the chat yet stay here until they are. */

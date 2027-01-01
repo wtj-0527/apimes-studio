@@ -15,6 +15,7 @@ import type { MobileNativeChatSavedDraft } from '../session/native-chat/composer
 import { appKey } from '../storage/app-storage-names'
 import {
   deviceStoreDraftBackend,
+  dropDurableDraftRow,
   durableDraftRow,
   isDraftUnsaved,
   resetDurableDraftRowsForTests,
@@ -162,6 +163,36 @@ function pageStore(rows: Map<string, string>, unread: Set<string>): PageDeviceSt
     }
   }
 }
+
+it.each(['while one is being written', 'while it waits to try again'])(
+  'tries no draft of a removed computer again, dropped %s',
+  async (when) => {
+    vi.useFakeTimers()
+    const writes: unknown[] = []
+    let answer = (_written: boolean): void => {}
+    const row = durableDraftRow('draft:chat:fixture:removed', {
+      backend: () => ({
+        read: async () => ({ ok: true, value: null }),
+        write: (value) => {
+          writes.push(value)
+          return new Promise((resolve) => (answer = resolve))
+        }
+      }),
+      snapshot: () => 'unsent',
+      restore: () => {}
+    })
+    row.save('immediate')
+    await vi.advanceTimersByTimeAsync(0)
+    if (when === 'while it waits to try again') {
+      answer(false)
+      await vi.advanceTimersByTimeAsync(0)
+    }
+    dropDurableDraftRow('draft:chat:fixture:removed')
+    answer(false)
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(writes).toEqual(['unsent'])
+  }
+)
 
 it('brings back a draft that opens at a later read, and types over none before that', async () => {
   vi.useFakeTimers()

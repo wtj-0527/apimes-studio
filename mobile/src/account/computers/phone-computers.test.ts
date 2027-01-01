@@ -53,26 +53,11 @@ vi.mock('expo-web-browser', () => ({
           url: `apimes-studio://auth?code=code&state=${new URL(pageUrl).searchParams.get('state')}`
         }
 }))
-vi.mock('expo-secure-store', () => ({
-  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
-  getItemAsync: async (key: string) => {
-    await device.beforeKeychain(key)
-    return device.keychain.get(key) ?? null
-  },
-  setItemAsync: async (key: string, value: string) => {
-    await device.beforeKeychain(key)
-    device.keychain.set(key, value)
-  },
-  deleteItemAsync: async (key: string) => void device.keychain.delete(key)
-}))
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: async (key: string) => device.storage.get(key) ?? null,
-    setItem: async (key: string, value: string) => void device.storage.set(key, value),
-    removeItem: async (key: string) => void device.storage.delete(key),
-    multiGet: async (keys: string[]) => keys.map((key) => [key, device.storage.get(key) ?? null]),
-    multiRemove: async (keys: string[]) => keys.forEach((key) => device.storage.delete(key))
-  }
+vi.mock('expo-secure-store', async () =>
+  (await import('../../test-support/phone-storage-fixture')).secureStoreOn(device)
+)
+vi.mock('@react-native-async-storage/async-storage', async () => ({
+  default: (await import('../../test-support/phone-storage-fixture')).asyncStorageOn(device)
 }))
 vi.mock('expo-crypto', () => ({
   getRandomBytes: (length: number) => crypto.getRandomValues(new Uint8Array(length)),
@@ -106,6 +91,12 @@ async function signedInApp() {
   const app = await startApp()
   expect(await app.phoneAccount.signIn()).toBe('signed-in')
   return app
+}
+
+async function openBoth(app: Awaited<ReturnType<typeof startApp>>) {
+  await app.open(STUDIO)
+  cloud.answer = codeFor(OFFICE.publicKey)
+  await app.open(OFFICE)
 }
 
 // The first load compiles every module; keep that out of the first test's time.
@@ -590,7 +581,7 @@ it('keeps a computer whose scan broke off and was finished by the opening', asyn
 })
 
 /** An opening of the first computer that the person leaves just before it is stored. */
-async function breakOff(app: Awaited<ReturnType<typeof signedInApp>>) {
+async function breakOff(app: Awaited<ReturnType<typeof signedInApp>>, again = false) {
   const leave = new AbortController()
   computer.beforeAnswer = async (method) => {
     if (method === 'pairing.getEndpoints') {
@@ -598,7 +589,8 @@ async function breakOff(app: Awaited<ReturnType<typeof signedInApp>>) {
       leave.abort()
     }
   }
-  expect(await app.open(STUDIO, leave.signal)).toEqual({ status: 'cancelled' })
+  const broken = await app.phoneComputers.open(STUDIO, leave.signal, undefined, again)
+  expect(broken).toEqual({ status: 'cancelled' })
 }
 
 it('keeps a scanned computer when an older opening of it is finished later', async () => {
@@ -619,15 +611,8 @@ it.each(['sign-out', 'new sign-in', 'scan'])(
     await scan(STUDIO.publicKey)
     const entry = () => JSON.parse(device.storage.get('orca:hosts') ?? '[]')
     const before = entry()
-    const leave = new AbortController()
-    computer.beforeAnswer = async (method) => {
-      if (method === 'pairing.getEndpoints') {
-        computer.beforeAnswer = async () => {}
-        leave.abort()
-      }
-    }
-    const broken = await app.phoneComputers.open(STUDIO, leave.signal, undefined, true)
-    expect([broken, entry()]).toEqual([{ status: 'cancelled' }, before])
+    await breakOff(app, true)
+    expect(entry()).toEqual(before)
     await (then === 'scan' ? scan(STUDIO.publicKey, { nearby: true }) : app.phoneAccount.signOut())
     if (then === 'new sign-in') {
       await app.phoneAccount.signIn()
@@ -648,6 +633,23 @@ it.each(['sign-out', 'new sign-in', 'scan'])(
     expect([...device.keychain]).toEqual(expect.arrayContaining(kept))
   }
 )
+
+it('leaves a scanned computer its owner’s when the sign-out comes as the opening is saved', async () => {
+  const app = await signedInApp()
+  await scan(STUDIO.publicKey)
+  const [{ id }] = JSON.parse(device.storage.get('orca:hosts') ?? '[]')
+  let leaving: Promise<void> | undefined
+  device.beforeKeychain = async (key) => {
+    // The new pairing's credentials are the last thing written before the entry.
+    if (key.includes(id) && computer.pairings > 1 && computer.installs.size > 1) {
+      leaving ??= app.phoneAccount.signOut()
+    }
+  }
+  await app.phoneComputers.open(STUDIO, new AbortController().signal, undefined, true)
+  expect(leaving).toBeDefined()
+  await leaving
+  expect([await app.hosts(), app.byCode()]).toEqual([[STUDIO.publicKey], [STUDIO.publicKey]])
+})
 
 it('does not finish an opening whose sign-in is over', async () => {
   const app = await signedInApp()
@@ -736,18 +738,20 @@ it('takes along a computer whose QR code was scanned in vain', async () => {
   expect(await app.hosts()).toEqual([])
 })
 
-it('does not let one slow removal keep the others', async () => {
-  let slow = ''
+it.each([
+  ['can’t be removed', () => Promise.reject(new Error('storage is full'))],
+  ['takes forever', () => new Promise<void>(() => {})]
+])('removes the others when one %s', async (_why, removeFirst) => {
+  let first = ''
   const app = await startApp(async (remove, hostId) => {
-    slow ||= hostId
-    await (slow === hostId ? new Promise(() => {}) : remove())
+    first ||= hostId
+    await (first === hostId ? removeFirst() : remove())
   })
   await app.phoneAccount.signIn()
-  await app.open(STUDIO)
-  cloud.answer = codeFor(OFFICE.publicKey)
-  await app.open(OFFICE)
+  await openBoth(app)
   await app.phoneAccount.signOut()
   await vi.waitFor(() => expect(app.stored()).toEqual([STUDIO.publicKey]))
+  expect(await app.hosts()).toEqual([])
 })
 
 it('removes only what is over, whatever happens while it does', async () => {
@@ -758,9 +762,7 @@ it('removes only what is over, whatever happens while it does', async () => {
     await remove()
   })
   await app.phoneAccount.signIn()
-  await app.open(STUDIO)
-  cloud.answer = codeFor(OFFICE.publicKey)
-  await app.open(OFFICE)
+  await openBoth(app)
   await app.phoneAccount.signOut()
   await reached.promise
   await scan(STUDIO.publicKey)

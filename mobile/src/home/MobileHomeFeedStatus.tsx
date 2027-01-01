@@ -6,6 +6,7 @@ import { useHostDisplay } from '../host-descriptors/use-host-display'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { spacing } from '../theme/mobile-theme'
 import { useHomeComputerChrome } from './scope/HomeComputerChrome'
+import { canReconnectAny } from './home-host-connection-projection'
 import { HomeComputersNoticeRow, useHomeComputersNotice } from './MobileHomeComputersNotice'
 import { MobileHomeHostList } from './MobileHomeHostList'
 import { MobileHomeTabEmpty } from './tabs/MobileHomeTabEmpty'
@@ -17,6 +18,7 @@ export type MobileHomeFeedStatusHandlers = {
   onOpenHostActions: (host: HostCatalogEntry) => void
   onPairDesktop: () => void
   onReconnectAll: () => void
+  onPairAgain: () => void
   onOpenComputers: () => void
   onOpenSessions: () => void
 }
@@ -58,7 +60,8 @@ export function MobileHomeFeedStatus(
         onOpen={props.onOpenHost}
         onOpenActions={props.onOpenHostActions}
         onPairDesktop={props.onPairDesktop}
-        onReconnectAll={props.onReconnectAll}
+        onReconnectAll={canReconnectAny(data.sortedHostCatalog, data) ? props.onReconnectAll : null}
+        onPairAgain={props.onPairAgain}
       />
     )
   }

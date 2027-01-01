@@ -37,6 +37,7 @@
       "usageSignInLabel": "Oturum kapalı"
     },
     "usage": {
+      "resetsIn": "{{duration}} içinde sıfırlanır",
       "percentLeft": "%{{value}} kaldı",
       "balance": "Bakiye",
       "balanceBreakdown": "Yüklenen: {{toppedUp}} · Verilen: {{granted}}",
@@ -1888,6 +1889,7 @@
       "answeredWith": "Yanıtlandı: {{answer}}"
     },
     "botFile": {
+      "playBlocked": "Telefonunuz oynatmayı başlatmadı. Oynat’a yeniden dokunun.",
       "download": "İndir",
       "retry": "İndirmeyi yeniden dene",
       "cancel": "İndirmeyi iptal et",

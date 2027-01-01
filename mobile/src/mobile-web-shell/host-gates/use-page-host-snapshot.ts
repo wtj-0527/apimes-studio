@@ -17,6 +17,7 @@ import {
   pageStorageKeysForRoute,
   type PageStorageForInit
 } from '../page-storage/page-storage-keys'
+import { isForgottenHostKey } from '../page-storage/removed-host-page-storage'
 
 export type PageHostSnapshot = {
   host: BridgeInitHost
@@ -116,7 +117,10 @@ export function usePageHostSnapshot(
   const writeStorage = useCallback(
     (key: string, value: string | null): void => {
       // Recheck the allowlist so the mirror cannot temporarily expose values its next refresh drops.
-      if (!isPageStorageKeyForRoute(key, hostId, routePathname, hostArea)) {
+      if (
+        !isPageStorageKeyForRoute(key, hostId, routePathname, hostArea) ||
+        isForgottenHostKey(key, hostId)
+      ) {
         return
       }
       writeMirroredStorage(key, value)

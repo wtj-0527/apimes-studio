@@ -123,6 +123,7 @@
       "usageSignInLabel": "로그아웃됨"
     },
     "usage": {
+      "resetsIn": "{{duration}} 후 초기화",
       "percentLeft": "{{value}}% 남음",
       "balance": "잔액",
       "balanceBreakdown": "충전액 {{toppedUp}} · 지급액 {{granted}}",
@@ -1968,6 +1969,7 @@
       "answeredWith": "답변함: {{answer}}"
     },
     "botFile": {
+      "playBlocked": "휴대폰에서 재생이 시작되지 않았습니다. 재생을 다시 탭하세요.",
       "download": "다운로드",
       "retry": "다운로드 다시 시도",
       "cancel": "다운로드 취소",

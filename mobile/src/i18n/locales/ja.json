@@ -123,6 +123,7 @@
       "usageSignInLabel": "サインアウト済み"
     },
     "usage": {
+      "resetsIn": "{{duration}}後にリセット",
       "percentLeft": "残り {{value}}%",
       "balance": "残高",
       "balanceBreakdown": "チャージ分 {{toppedUp}} · 付与分 {{granted}}",
@@ -1968,6 +1969,7 @@
       "answeredWith": "回答済み: {{answer}}"
     },
     "botFile": {
+      "playBlocked": "スマートフォンで再生を開始できませんでした。もう一度再生をタップしてください。",
       "download": "ダウンロード",
       "retry": "ダウンロードを再試行",
       "cancel": "ダウンロードをキャンセル",

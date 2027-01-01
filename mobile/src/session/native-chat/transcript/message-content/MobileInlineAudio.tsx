@@ -37,12 +37,13 @@ export function MobileInlineAudio({
   const { name, failed } = controls
   const [node, setNode] = useState<HostInstance | null>(null)
   const known = useMobileChatFileCover(client, path, controls.revision, node)?.durationSec
-  const { mediaRef, pressed, waiting, percent, press, playback } = useInlineMedia({
+  const media = useInlineMedia({
     client,
     path,
     kind: 'audio',
     onProblem
   })
+  const { mediaRef, pressed, waiting, percent, press, blocked } = media
   const [sounding, setSounding] = useState(false)
   // Released on leaving the chat, a player never reports that it paused.
   const playing = pressed && sounding
@@ -68,21 +69,25 @@ export function MobileInlineAudio({
       style={[styles.card, failed && { borderColor: colors.statusRed }]}
     >
       <MobileMediaPlayback
-        {...playback}
+        {...media.playback}
         title={name}
         inline={{
           mediaRef,
           controls: false,
-          onMetadata: (media) => {
-            setMeasured(Number.isFinite(media.duration) ? media.duration : 0)
+          onMetadata: (player) => {
+            setMeasured(Number.isFinite(player.duration) ? player.duration : 0)
             // Goes on where leaving the chat stopped it.
-            if (time > 0 && time < media.duration) {
-              media.currentTime = time
+            if (time > 0 && time < player.duration) {
+              player.currentTime = time
             }
           },
           onFailure: onProblem,
-          onPlayingChange: setSounding,
-          onTime: (media) => setTime(media.currentTime)
+          onBlocked: media.onBlocked,
+          onPlayingChange: (now) => {
+            setSounding(now)
+            media.onPlayingChange(now)
+          },
+          onTime: (player) => setTime(player.currentTime)
         }}
       />
       <View style={styles.row}>
@@ -135,6 +140,11 @@ export function MobileInlineAudio({
           </View>
           <Text style={styles.clock}>{duration > 0 ? mediaClock(duration) : '–:––'}</Text>
         </View>
+      ) : null}
+      {blocked ? (
+        <Text style={[styles.note, styles.noteInside]} accessibilityLiveRegion="polite">
+          {blocked}
+        </Text>
       ) : null}
       <MobileChatFileProgress controls={controls} />
     </View>

@@ -120,6 +120,10 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     fontSize: typography.metaSize,
     marginTop: spacing.xs
   },
+  noteInside: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm
+  },
   retry: {
     minHeight: 44,
     alignSelf: 'flex-start',

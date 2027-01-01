@@ -123,6 +123,7 @@
       "usageSignInLabel": "Déconnecté"
     },
     "usage": {
+      "resetsIn": "Réinitialisation dans {{duration}}",
       "percentLeft": "{{value}} % restant",
       "balance": "Solde",
       "balanceBreakdown": "Recharge : {{toppedUp}} · Crédit accordé : {{granted}}",
@@ -2030,6 +2031,7 @@
       "answeredWith": "Répondu : {{answer}}"
     },
     "botFile": {
+      "playBlocked": "Votre téléphone n’a pas lancé la lecture. Touchez à nouveau Lire.",
       "download": "Télécharger",
       "retry": "Réessayer le téléchargement",
       "cancel": "Annuler le téléchargement",

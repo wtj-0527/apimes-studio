@@ -7,6 +7,28 @@ import {
   type BridgeStoreWriteResult
 } from '../bridge/native-capabilities/bridge-store-verb'
 
+// An older page takes a draft that doesn't open for none, and may then drop its list of drafts. So it is
+// told to ask again, until one it keeps asking for has stayed shut this long: what it holds of its own
+// would never be saved otherwise, and a write keeps the shut one aside.
+const TOLD_TO_RETRY_MS = 30_000
+// Asked for again only after this is another visit, not the same wait.
+const SAME_WAIT_MS = 60_000
+const waits = new WeakMap<DeviceStore, Map<string, { since: number; asked: number }>>()
+
+function mustAskAgain(store: DeviceStore, id: string, isUnread: boolean): boolean {
+  const waiting = waits.get(store) ?? new Map<string, { since: number; asked: number }>()
+  waits.set(store, waiting)
+  if (!isUnread) {
+    waiting.delete(id)
+    return false
+  }
+  const now = Date.now()
+  const before = waiting.get(id)
+  const since = before && now - before.asked < SAME_WAIT_MS ? before.since : now
+  waiting.set(id, { since, asked: now })
+  return now - since < TOLD_TO_RETRY_MS
+}
+
 // The host comes from the shell screen, never from params: it is the only fence between hosts' values.
 export async function serveDeviceStoreVerb(
   store: DeviceStore,
@@ -36,6 +58,15 @@ export async function serveDeviceStoreVerb(
     )
     if (read.status === 'unavailable') {
       return { refusal: 'unavailable' }
+    }
+    if (!call.unread && call.table === 'draft') {
+      const asked = call.keys.slice(values.length, values.length + room)
+      const again = asked.filter((key) =>
+        mustAskAgain(store, `${hostId}\0${key}`, read.unread?.includes(key) === true)
+      )
+      if (again.length > 0) {
+        return { refusal: 'unavailable' }
+      }
     }
     for (const value of read.values) {
       if (read.unread?.includes(call.keys[values.length]!)) {

@@ -123,6 +123,7 @@
       "usageSignInLabel": "Abgemeldet"
     },
     "usage": {
+      "resetsIn": "Zurücksetzung in {{duration}}",
       "percentLeft": "{{value}} % übrig",
       "balance": "Guthaben",
       "balanceBreakdown": "Aufgeladen: {{toppedUp}} · Gewährt: {{granted}}",
@@ -1974,6 +1975,7 @@
       "answeredWith": "Beantwortet: {{answer}}"
     },
     "botFile": {
+      "playBlocked": "Dein Smartphone hat die Wiedergabe nicht gestartet. Tippe noch einmal auf „Abspielen“.",
       "download": "Herunterladen",
       "retry": "Download wiederholen",
       "cancel": "Download abbrechen",

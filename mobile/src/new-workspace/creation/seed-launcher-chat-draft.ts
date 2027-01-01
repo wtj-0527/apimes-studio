@@ -6,6 +6,7 @@ import {
   PAGE_STORAGE_MAX_VALUE_CHARS,
   workspaceScopedKey
 } from '../../mobile-web-shell/page-storage/page-storage-keys'
+import { isForgottenHostKey } from '../../mobile-web-shell/page-storage/removed-host-page-storage'
 import { encodeLegacySlot } from '../../session/native-chat/composer/drafts/mobile-native-chat-fallback-draft-slot'
 import {
   parseSavedDrafts,
@@ -32,7 +33,7 @@ export function seedLauncherChatDraft(
   pending = pending
     .then(async () => {
       const key = workspaceScopedKey(appKey('terminalDrafts:'), hostId, worktreeId)
-      if (!isPageStorageKey(key)) {
+      if (!isPageStorageKey(key) || isForgottenHostKey(key, hostId)) {
         return false
       }
       // A page may be importing the whole slot and will delete it, including any later additions.

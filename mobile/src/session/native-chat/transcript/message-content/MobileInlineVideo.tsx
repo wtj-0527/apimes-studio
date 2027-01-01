@@ -58,12 +58,13 @@ export function MobileInlineVideo({
   const [node, setNode] = useState<HostInstance | null>(null)
   const cover = useMobileChatFileCover(client, path, revision, node)
   const coverUri = cover ? mobileChatFileCoverUri(cover) : undefined
-  const { mediaRef, pressed, ready, waiting, percent, press, playback } = useInlineMedia({
+  const media = useInlineMedia({
     client,
     path,
     kind: 'video',
     onProblem
   })
+  const { mediaRef, pressed, ready, waiting, percent, press, blocked } = media
   const [measured, setMeasured] = useState(() => known.get(path)?.ratio ?? null)
   const [ownFullScreen, setOwnFullScreen] = useState(true)
   const ratio =
@@ -87,7 +88,6 @@ export function MobileInlineVideo({
       if (at > 0 && at < media.duration) {
         media.currentTime = at
       }
-      media.ontimeupdate = () => remember(path, { time: media.ended ? 0 : media.currentTime })
       setOwnFullScreen(
         document.fullscreenEnabled || Reflect.get(media, 'webkitSupportsFullscreen') === true
       )
@@ -108,9 +108,17 @@ export function MobileInlineVideo({
         ]}
       >
         <MobileMediaPlayback
-          {...playback}
+          {...media.playback}
           title={name}
-          inline={{ mediaRef, controls: Boolean(shown), onMetadata, onFailure: onProblem }}
+          inline={{
+            mediaRef,
+            controls: Boolean(shown),
+            onMetadata,
+            onFailure: onProblem,
+            onBlocked: media.onBlocked,
+            onPlayingChange: media.onPlayingChange,
+            onTime: (playing) => remember(path, { time: playing.ended ? 0 : playing.currentTime })
+          }}
         />
         {shown ? null : (
           <>
@@ -172,6 +180,11 @@ export function MobileInlineVideo({
           {caption}
         </Text>
       </View>
+      {blocked ? (
+        <Text style={styles.captionText} accessibilityLiveRegion="polite">
+          {blocked}
+        </Text>
+      ) : null}
     </View>
   )
 }

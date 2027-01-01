@@ -7,6 +7,7 @@ import {
   deleteHostPageCache,
   forgetHostUpdateFailures
 } from '../mobile-web-shell/generations/removed-host-shell-cache'
+import { dropHostDraftFields } from '../drafts/durable-draft-fields'
 import { forgetHostPageStorage } from '../mobile-web-shell/page-storage/removed-host-page-storage'
 import { unregisterPushForRemovedHost } from '../notifications/push-registration'
 import { forgetNativeHostQueries } from '../query/native-query-persistence'
@@ -45,6 +46,9 @@ export async function removeHostAndCloseClient(
   forgetHostInstallation(hostId)
   // Before the wipe, so nothing this world still holds is written back after it.
   forgetNativeHostQueries(queryClient, hostId)
+  if (!keepDrafts) {
+    dropHostDraftFields(hostId)
+  }
   forgetKeptBots(hostId)
   forgetBotAvatarClients(hostId)
   forgetHostAgentCliUpdates(hostId)

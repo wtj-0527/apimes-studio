@@ -37,6 +37,7 @@
       "usageSignInLabel": "已登出"
     },
     "usage": {
+      "resetsIn": "{{duration}}後重設",
       "percentLeft": "剩餘 {{value}}%",
       "noBalanceReported": "未回報餘額",
       "insufficientBalance": "餘額不足，無法呼叫 API",
@@ -1876,6 +1877,7 @@
       "saving": "正在儲存…"
     },
     "botFile": {
+      "playBlocked": "手機沒有開始播放，請再點一次播放。",
       "videoTooLarge": "影片太大，這裡無法播放，請下載後觀看。",
       "playVideo": "播放",
       "enlargeVideo": "全螢幕",

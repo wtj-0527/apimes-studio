@@ -2,6 +2,7 @@ import { useCallback, useSyncExternalStore, type SetStateAction } from 'react'
 import * as z from 'zod'
 import { hostDraftBackend } from './host-draft-backend'
 import {
+  dropDurableDraftRow,
   durableDraftRow,
   fitsDeviceStore,
   pageDraftRowBackend,
@@ -14,6 +15,8 @@ type DraftFields = Readonly<Record<string, string>>
 const savedFieldsSchema = z.record(z.string(), z.string())
 
 type Slot = {
+  // Set where the app itself keeps the row, which then belongs to this computer.
+  hostId: string | undefined
   fields: DraftFields
   // Fields set on this page, cleared ones included; a read that lands later never overwrites them.
   touched: Set<string>
@@ -38,6 +41,7 @@ function slotFor(key: string, hostId?: string): Slot {
     return existing
   }
   const slot: Slot = {
+    hostId,
     fields: {},
     touched: new Set(),
     overCap: Infinity,
@@ -78,6 +82,17 @@ function slotFor(key: string, hostId?: string): Slot {
   }
   slots.set(key, slot)
   return slot
+}
+
+/** Stops saving what a removed computer's forms still hold. Goes before its drafts are wiped. */
+export function dropHostDraftFields(hostId: string): void {
+  for (const [key, slot] of slots) {
+    if (slot.hostId === hostId) {
+      slots.delete(key)
+      dropDurableDraftRow(key)
+      notify(slot)
+    }
+  }
 }
 
 // Native Home and web launchers share a row. Another screen may have sent or edited it.

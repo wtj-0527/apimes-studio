@@ -3,7 +3,8 @@ import { AppState, Text, View } from 'react-native'
 import { MobileLoadErrorState } from '../../components/feedback/MobileStateView'
 import {
   guardMediaPlayback,
-  releaseMedia
+  releaseMedia,
+  startMedia
 } from '../../../../src/shared/media-playback/media-playback-guard'
 import { translate } from '../../i18n/mobile-i18n'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
@@ -26,6 +27,8 @@ export type MobileMediaPlaybackProps = {
     controls: boolean
     onMetadata: (media: HTMLMediaElement) => void
     onFailure: (message: string) => void
+    /** The phone didn't let it start without another press. */
+    onBlocked: () => void
     onPlayingChange?: (playing: boolean) => void
     onTime?: (media: HTMLMediaElement) => void
   }
@@ -59,11 +62,13 @@ export function MobileMediaPlayback({
   const fallbackRef = useRef(onStreamFallback)
   const streamErrorRef = useRef(onStreamError)
   const failureRef = useRef(inline?.onFailure)
+  const blockedRef = useRef(inline?.onBlocked)
   useEffect(() => {
     fallbackRef.current = onStreamFallback
     streamErrorRef.current = onStreamError
     failureRef.current = inline?.onFailure
-  }, [inline?.onFailure, onStreamError, onStreamFallback])
+    blockedRef.current = inline?.onBlocked
+  }, [inline?.onBlocked, inline?.onFailure, onStreamError, onStreamFallback])
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       const media = mediaRef.current
@@ -101,7 +106,7 @@ export function MobileMediaPlayback({
     const stopGuarding = media ? guardMediaPlayback(media) : undefined
     const play = (): void => {
       if (media && autoPlay && AppState.currentState !== 'background') {
-        void media.play().catch(() => {})
+        startMedia(media, () => blockedRef.current?.())
       }
     }
     if (stream && media) {
