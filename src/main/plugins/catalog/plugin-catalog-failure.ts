@@ -15,7 +15,6 @@ import { GitCommandTimeoutError } from '#shared/git/commands/git-command-timeout
 import { isGitAccessFailure, isGitConnectionFailure } from '#shared/git/remotes/git-access-failure'
 import { gitFetchFailureReason, isExecKilledError } from '#shared/git/remotes/git-remote-error'
 import { PLUGIN_GIT_TIMEOUT_CODE } from '#shared/plugins/installation/plugin-git-install-input'
-import { isTransientReviewHeadFetchError } from '../../git/remotes/fetch-error-classification'
 import { startSpan } from '../../observability/tracer'
 import {
   PLUGIN_GIT_PROXY_FAILED,
@@ -31,6 +30,9 @@ const CURL_FAILURE =
   /unable to access '[^'\n]*': (?!The requested URL returned error: 4(?!07|08|29))/i
 const TLS_OR_PROXY_FAILURE =
   /ssl certificate|certificate verif|schannel|gnutls|ssl_connect|ssl routines|connect tunnel failed|could not resolve proxy|returned error: 407\b/i
+// Not git/remotes/fetch-error-classification.ts: lazy Git code shares it, and would then load this plugin chunk.
+const DROPPED_CONNECTION =
+  /timed out|operation was aborted|network is unreachable|connection (?:refused|reset|closed)|early eof|remote end hung up|returned error: 5\d\d/i
 // Git ends every failed SSH connection with this line, whatever the cause.
 const SSH_TRAILER = /could not read from remote repository/gi
 
@@ -63,11 +65,7 @@ export function classifyCatalogFailure(error: unknown): PluginCatalogErrorCode {
   if (isGitAccessFailure(text.replace(SSH_TRAILER, ''))) {
     return CATALOG_ACCESS_DENIED
   }
-  if (
-    CURL_FAILURE.test(text) ||
-    TLS_OR_PROXY_FAILURE.test(text) ||
-    isTransientReviewHeadFetchError(text)
-  ) {
+  if (CURL_FAILURE.test(text) || TLS_OR_PROXY_FAILURE.test(text) || DROPPED_CONNECTION.test(text)) {
     return CATALOG_UNREACHABLE
   }
   return isGitAccessFailure(text) ? CATALOG_ACCESS_DENIED : CATALOG_FAILED
