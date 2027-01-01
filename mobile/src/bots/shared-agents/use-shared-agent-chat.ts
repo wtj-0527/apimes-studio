@@ -1,3 +1,4 @@
+import { useMobileSessionItemLink } from '../../session/use-mobile-session-item-link'
 // The phone's chat for one of a teammate's chats with a shared agent: the regular native chat
 // controller and composer, on the client to the agent's host. There is no workspace, terminal or tab
 // around it; the chat is the page.
@@ -71,7 +72,9 @@ export function useSharedAgentChat(args: {
     }),
     [args.capabilities]
   )
+  const itemLink = useMobileSessionItemLink(showToast)
   const controller = useMobileNativeChatController({
+    itemLink,
     botChat: true,
     client,
     pairedHostClient: args.pairedHostClient,

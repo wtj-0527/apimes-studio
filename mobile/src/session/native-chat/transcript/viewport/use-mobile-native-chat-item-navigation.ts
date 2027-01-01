@@ -9,6 +9,7 @@ import type { MobileNativeChatTailFollow } from './use-mobile-native-chat-tail-f
 const MAX_SEARCH_PAGES = 40
 
 export type MobileNativeChatItemJump = {
+  highlight?: boolean
   rowKey: string
   beforeScroll: () => void
   complete: () => void
@@ -72,6 +73,7 @@ export function useMobileNativeChatItemNavigation(args: {
   }, [navigation, ready, row, rows, hasMore, olderPages, loadEarlier])
   return navigation && ready && !navigation.pendingPrompt && row
     ? {
+        highlight: navigation.target.quiet,
         rowKey: rowKeys.keyOf(row),
         beforeScroll: tail.beginUserScroll,
         complete: () => navigation.complete('landed')

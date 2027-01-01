@@ -13,6 +13,7 @@ type Phone = {
   cache: string
   tapped: string | null
   scheduled: (string | null)[]
+  onResume: () => void
   onTap: () => void
   arrival: { value: string }
 }
@@ -20,12 +21,19 @@ const phone = vi.hoisted((): Phone => ({
   cache: '',
   tapped: null,
   scheduled: [],
+  onResume: () => {},
   onTap: () => {},
   arrival: { value: '' }
 }))
 vi.mock('react-native', () => ({
   Platform: { OS: 'android', Version: 35 },
-  AppState: { currentState: 'active' },
+  AppState: {
+    currentState: 'active',
+    addEventListener: (_: string, cb: (state: string) => void) => {
+      phone.onResume = () => cb('active')
+      return { remove() {} }
+    }
+  },
   DeviceEventEmitter: {
     addListener: (_: string, cb: () => void) => {
       phone.onTap = cb
@@ -162,6 +170,9 @@ it('a tap that starts the app opens the chat at the message a restored download 
   phone.tapped = JSON.stringify({ ...SOURCE, hostId: 'pc' })
   await act(async () => phone.onTap())
   expect(open).toHaveBeenCalledTimes(2)
+  expect(open.mock.calls[1]![0].sessionTarget.params.paneIntent).not.toBe(
+    sessionTarget.params.paneIntent
+  )
 })
 
 it('restores a download saved before sources were, whose tap only opens the app', async () => {
@@ -184,6 +195,10 @@ it('opens a room on its thread and a shared chat on itself', async () => {
     executionHost: 'runtime:shared-bot-share1'
   })
   expect(shared?.sessionTarget?.params).toMatchObject({ sessionId: SESSION })
+  expect(JSON.parse(shared!.sessionTarget!.params.botItem!)).toMatchObject({
+    sessionId: SESSION,
+    itemId: 'item-9'
+  })
 })
 
 it('finds the message a file is in, and no source for a file no open chat shows', async () => {
@@ -225,4 +240,29 @@ it('stays in the chat without an error when the message of a download is gone', 
   expect(showToast).not.toHaveBeenCalled()
   await missing(JSON.stringify({ sessionId: SESSION, itemId: 'item-9' }))
   expect(showToast).toHaveBeenCalledTimes(1)
+})
+
+it('keeps a cold tap through an effect restart and ignores corrupt source data', async () => {
+  const { StrictMode } = await import('react')
+  const { useDownloadTaps } = await import('../../notifications/navigation/use-download-taps')
+  const open = vi.fn()
+  phone.tapped = JSON.stringify({ ...SOURCE, hostId: 'pc' })
+  function Probe() {
+    useDownloadTaps(open)
+    return null
+  }
+  await act(async () => void create(createElement(StrictMode, null, createElement(Probe))))
+  expect(open).toHaveBeenCalledTimes(1)
+  for (const source of ['null', '{', JSON.stringify({ ...SOURCE, hostId: 'gone' })]) {
+    phone.tapped = source
+    await act(async () => phone.onTap())
+  }
+  expect(open).toHaveBeenCalledTimes(1)
+  expect(phone.tapped).toBeNull()
+  const { downloadTapDiagnostic } = await import('../../diagnostics/download-tap')
+  expect(downloadTapDiagnostic()).toMatch(/^Download tap \d+ unknown-host$/)
+  phone.tapped = JSON.stringify({ ...SOURCE, hostId: 'pc' })
+  await act(async () => phone.onResume())
+  expect(open).toHaveBeenCalledTimes(2)
+  expect(downloadTapDiagnostic()).toMatch(/^Download tap \d+ message$/)
 })
