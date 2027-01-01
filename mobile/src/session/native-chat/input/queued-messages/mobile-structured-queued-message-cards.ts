@@ -95,7 +95,7 @@ function queuedMessageCardCaption(
         agent: mobileTuiAgentLabel(card.switchesTo)
       })
       return card.waitsForBackgroundTasks
-        ? `${destination} · ${t('session.writeNotice.backgroundTasksRunning', 'Background tasks are still running.')}`
+        ? `${destination} · ${t('session.failure.backgroundTasksRunning', 'Background tasks are still running.')}`
         : destination
   }
 }

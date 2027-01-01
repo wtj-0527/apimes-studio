@@ -5,6 +5,7 @@ export type HostLoad = {
   cpuTotalMs: number
   usedMemory: number
   totalMemory: number
+  disk?: { free: number; total: number }
 }
 
 /** Whole-machine CPU use between two replies, 0-100; null when they can't be compared. */

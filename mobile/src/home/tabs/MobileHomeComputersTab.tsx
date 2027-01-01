@@ -1,3 +1,5 @@
+import { SectionHeader } from '../../components/list/ListGroup'
+import { ComputerMonitor } from './ComputerMonitor'
 import type { ReactNode } from 'react'
 import { Animated as ScrollAnimated, Pressable, View } from 'react-native'
 import { canRemove } from '../../account/computers/account-computers'
@@ -57,20 +59,8 @@ export function MobileHomeComputersTab(props: {
   const styles = useThemedStyles(stylesSheet)
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const tabTitle = useMobileHomeTabTitle()
-  const header = (
-    <MobileHomeTabHeader
-      tabTitle={tabTitle}
-      trailing={
-        single ? (
-          <ComputerUsageRefreshButton
-            refreshing={usage.refreshing}
-            disabled={!usage.canRefresh}
-            onRefresh={() => void usage.refresh()}
-          />
-        ) : undefined
-      }
-    />
-  )
+  const t = useMobileTranslation()
+  const header = <MobileHomeTabHeader tabTitle={tabTitle} />
   if (data.hostCatalogLoaded && data.hostCatalog.length === 0) {
     return (
       <>
@@ -104,16 +94,34 @@ export function MobileHomeComputersTab(props: {
             onPick={(hostId) => scope?.pick(hostId)}
           >
             {single ? (
-              <HostUsage
-                active={props.active}
-                host={single}
-                connected={connected}
-                snapshot={snapshot}
-                apimesCards={usage.apimesCards}
-                first={false}
-                onOpenAccounts={props.onOpenAccounts}
-                unifiedSeat={usage.unifiedSeat}
-              />
+              <>
+                <ComputerMonitor
+                  key={single.id}
+                  hostId={single.id}
+                  connected={connected}
+                  active={props.active}
+                />
+                <SectionHeader
+                  title={t('computerMeters.plans', 'Plan usage')}
+                  action={
+                    <ComputerUsageRefreshButton
+                      refreshing={usage.refreshing}
+                      disabled={!usage.canRefresh}
+                      onRefresh={() => void usage.refresh()}
+                    />
+                  }
+                />
+                <HostUsage
+                  active={props.active}
+                  host={single}
+                  connected={connected}
+                  snapshot={snapshot}
+                  apimesCards={usage.apimesCards}
+                  first
+                  onOpenAccounts={props.onOpenAccounts}
+                  unifiedSeat={usage.unifiedSeat}
+                />
+              </>
             ) : null}
           </ComputerCards>
         </View>

@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { spacing } from '../../../../theme/mobile-theme'
+import { getMobilePalette, spacing } from '../../../../theme/mobile-theme'
 import {
   mobileNativeChatRowId,
   type MobileNativeChatScrollNode
@@ -41,6 +41,15 @@ export function useMobileNativeChatPageItemJump({
     if (box.top < view.top + spacing.lg || box.bottom > view.bottom) {
       itemJump.beforeScroll()
       write(s, s.scrollTop + box.top - view.top - spacing.lg)
+    }
+    if (itemJump.highlight && typeof Element !== 'undefined' && node instanceof Element) {
+      node.animate?.(
+        [
+          { backgroundColor: getMobilePalette().skillTokenSurface },
+          { backgroundColor: 'transparent' }
+        ],
+        { duration: 1500, easing: 'ease-in' }
+      )
     }
     keepDrawn(first)
     itemJump.complete()

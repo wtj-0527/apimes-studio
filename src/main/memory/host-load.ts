@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, statfs } from 'node:fs/promises'
 import os from 'node:os'
 import type { HostLoad } from '#shared/diagnostics/host-load'
 import { readHostMemoryUse } from './host-memory'
@@ -23,8 +23,22 @@ export function readHostLoad(): Promise<HostLoad> {
 }
 
 async function collectHostLoad(): Promise<HostLoad> {
-  const [cpu, memory] = await Promise.all([readCpuTimes(), readHostMemoryUse()])
-  return { ...cpu, ...memory }
+  const root =
+    process.platform === 'win32'
+      ? `${process.env.SystemDrive ?? 'C:'}/`
+      : process.platform === 'darwin'
+        ? '/System/Volumes/Data'
+        : '/'
+  const [cpu, memory, disk] = await Promise.all([
+    readCpuTimes(),
+    readHostMemoryUse(),
+    statfs(root)
+      .then(({ bavail, blocks, bsize }) =>
+        blocks > 0 ? { free: Math.max(0, bavail) * bsize, total: blocks * bsize } : undefined
+      )
+      .catch(() => undefined)
+  ])
+  return { ...cpu, ...memory, ...(disk && { disk }) }
 }
 
 async function readCpuTimes(): Promise<CpuTimes> {

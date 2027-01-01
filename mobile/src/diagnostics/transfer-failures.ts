@@ -1,3 +1,4 @@
+import { downloadTapDiagnostic } from './download-tap'
 import {
   connectionDiagnosticCodes,
   type ConnectionLogEntry
@@ -111,6 +112,10 @@ export async function appendTransferFailures(report: string) {
   const entries = await read().catch((): z.infer<typeof failure>[] => [])
   const opens = await documentOpenFaultLines()
   const shown = opens.length ? [report, '', 'Documents that did not open (ms)', ...opens] : [report]
+  const tap = downloadTapDiagnostic()
+  if (tap) {
+    shown.push(tap)
+  }
   if (!entries.length) {
     return shown.join('\n')
   }
