@@ -1,4 +1,5 @@
 // APIMes fork layer: the P2P diagnostic's RPC calls to the phone's own desktop.
+import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import * as z from 'zod'
 import {
   P2P_DIAGNOSTICS_RELAY_BYTES,
@@ -107,7 +108,8 @@ export async function closeP2pDiagnostics(
 async function readRelayChunk(
   client: UnvalidatedRpcRequestPort,
   length: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  binaryTimeoutMs = 5_000
 ): Promise<Uint8Array> {
   const slot = expectFileChunkBinaryReply()
   try {
@@ -120,20 +122,24 @@ async function readRelayChunk(
     )
     return reply.contentBase64 !== undefined
       ? decodeChunkBase64(reply.contentBase64)
-      : await slot.take(5_000, signal)
+      : await slot.take(binaryTimeoutMs, signal)
   } finally {
     slot.release()
   }
 }
 
 const SPEED_WINDOW = 12
-const FIRST_CHUNK_MS = 15_000
+export const RELAY_SPEED_TEST_MS = 40_000
 
-async function medianRoundTrip(client: UnvalidatedRpcRequestPort, signal: AbortSignal) {
+async function medianRoundTrip(
+  client: UnvalidatedRpcRequestPort,
+  signal: AbortSignal,
+  binaryTimeoutMs?: number
+) {
   const rtts: number[] = []
   for (let n = 0; n < 5; n++) {
     const sent = Date.now()
-    await readRelayChunk(client, 1, signal)
+    await readRelayChunk(client, 1, signal, binaryTimeoutMs)
     rtts.push(Date.now() - sent)
   }
   return rtts.sort((a, b) => a - b)[2]!
@@ -141,50 +147,82 @@ async function medianRoundTrip(client: UnvalidatedRpcRequestPort, signal: AbortS
 
 /** Round trip and MB/s of a relay link, over 4 MB or five seconds, whichever ends first. */
 export async function measureRelaySpeed(
-  client: UnvalidatedRpcRequestPort,
-  signal: AbortSignal
+  client: Pick<RpcClient, 'sendRequest' | 'onStateChange'>,
+  signal: AbortSignal,
+  onRead: (bytes: number) => void = () => {}
 ): Promise<{ rttMs: number; mbps: number }> {
-  const rttMs = await medianRoundTrip(client, signal)
+  const disconnected = new AbortController()
+  const unsubscribe = client.onStateChange((state) => {
+    if (state !== 'connected') {
+      disconnected.abort()
+    }
+  })
+  try {
+    const connected = AbortSignal.any([signal, disconnected.signal])
+    const rttMs = await medianRoundTrip(client, connected, RELAY_SPEED_TEST_MS)
+    onRead(0)
+    return await measureThroughput(client, connected, rttMs, onRead)
+  } finally {
+    unsubscribe()
+  }
+}
+
+async function measureThroughput(
+  client: UnvalidatedRpcRequestPort,
+  signal: AbortSignal,
+  rttMs: number,
+  onRead: (bytes: number) => void
+) {
   const started = Date.now()
   const limit = new AbortController()
   const reading = AbortSignal.any([signal, limit.signal])
   let asked = 0
   let read = 0
   let last = started
-  let failure: unknown
-  const pull = async () => {
+  const pull = async (): Promise<void> => {
     while (asked < P2P_DIAGNOSTICS_RELAY_BYTES && !reading.aborted) {
       asked += SPEED_CHUNK_BYTES
-      const bytes = await readRelayChunk(client, SPEED_CHUNK_BYTES, reading)
-      if (!limit.signal.aborted) {
-        read += bytes.byteLength
-        last = Date.now()
+      const bytes = await readRelayChunk(client, SPEED_CHUNK_BYTES, reading, RELAY_SPEED_TEST_MS)
+      if (reading.aborted) {
+        return
+      }
+      if (!bytes.length) {
+        throw new Error('Empty relay chunk')
+      }
+      read += bytes.length
+      last = Date.now()
+      onRead(read)
+      const elapsed = last - started
+      if (elapsed >= P2P_DIAGNOSTICS_RELAY_MS) {
+        limit.abort()
+      } else if (read === bytes.length) {
+        // Two reads keep a slow link busy after the initial three probes.
+        if (elapsed - rttMs >= P2P_DIAGNOSTICS_RELAY_MS / SPEED_WINDOW) {
+          return
+        }
+        // Expand only when a full window fits in the sample at the observed rate.
+        await Promise.all(Array.from({ length: SPEED_WINDOW - 2 }, () => pull()))
+        return
       }
     }
   }
-  // A slow line still gets its first chunk, so it shows a speed and not a failure.
-  const end = setInterval(() => {
-    const elapsed = Date.now() - started
-    if (elapsed >= FIRST_CHUNK_MS || (read > 0 && elapsed >= P2P_DIAGNOSTICS_RELAY_MS)) {
+  const end = setTimeout(() => {
+    if (read) {
       limit.abort()
     }
-  }, 100)
+  }, P2P_DIAGNOSTICS_RELAY_MS)
   try {
-    await Promise.all(
-      Array.from({ length: SPEED_WINDOW }, () =>
-        pull().catch((error: unknown) => {
-          if (!limit.signal.aborted) {
-            failure ??= error
-            limit.abort()
-          }
-        })
-      )
-    )
+    await Promise.all([pull(), pull(), pull()])
+  } catch (error) {
+    if (!limit.signal.aborted) {
+      throw error
+    }
   } finally {
-    clearInterval(end)
+    clearTimeout(end)
+    limit.abort()
   }
-  if (failure) {
-    throw failure
+  if (signal.aborted) {
+    throw new Error('Relay speed test interrupted')
   }
   if (!read) {
     throw new Error('relay speed test read nothing')
