@@ -62,7 +62,7 @@ export function useMobileSessionPanelRouteActions(
       t
     })
   const createTabAgentStatusRow = agentStatusRow(
-    t('session.usePanelRouteActions.checkHostHint', 'Check the host connection')
+    t('session.usePanelRouteActions.checkHostHint', 'Check the computer connection')
   )
   const sendDiffNotesStatusRow = agentStatusRow(
     t('session.usePanelRouteActions.copyNotesHint', 'Copy notes instead')

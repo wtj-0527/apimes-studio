@@ -61,7 +61,7 @@ export function MobileHomeBotsTab(props: {
   onBarHeightChange: (height: number) => void
   onPairDesktop: () => void
   onReconnect: ForceReconnect
-  onOpenFeed: () => void
+  onOpenComputers: () => void
   /** A connected computer takes a new bot. */
   canCreateBot: boolean
   onNewBot: () => void
@@ -201,8 +201,11 @@ export function MobileHomeBotsTab(props: {
         <MobileStateView
           icon={Bot}
           title={t('home.bots.unavailable', 'Bots unavailable')}
-          message={t('home.bots.checkComputers', 'Check your computer connections in Feed.')}
-          action={{ label: t('home.bots.openFeed', 'Open Feed'), onPress: props.onOpenFeed }}
+          message={t('home.bots.checkConnections', 'Check your computer connections in Computers.')}
+          action={{
+            label: t('home.bots.openComputers', 'Open Computers'),
+            onPress: props.onOpenComputers
+          }}
           bottomInset={props.bottomInset}
         />
         {waiting}
@@ -248,7 +251,7 @@ export function MobileHomeBotsTab(props: {
             }
             message={
               pair
-                ? t('home.bots.pairComputer', 'Pair a computer to see its bots here.')
+                ? t('home.bots.pairComputer', 'Add a computer to see its bots here.')
                 : t(
                     'home.bots.firstBody',
                     'Start with a template or describe what you want your bot to do.'
@@ -257,7 +260,7 @@ export function MobileHomeBotsTab(props: {
             action={
               pair
                 ? {
-                    label: t('home.computers.pairComputer', 'Pair a computer'),
+                    label: t('home.replies.addComputer', 'Add computer'),
                     onPress: props.onPairDesktop
                   }
                 : canCreate

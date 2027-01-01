@@ -155,7 +155,7 @@ export function MobileAccountsScreen() {
       }
       const host = hosts.find((h) => h.id === hostId)
       if (!host) {
-        setHostError(t('accounts.screen.hostNotFound', 'Host not found'))
+        setHostError(t('accounts.screen.hostNotFound', 'Computer not found'))
         return
       }
       setHostName(host.name)

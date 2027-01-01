@@ -137,7 +137,7 @@ export function AgentHistoryHandoffDrawer({
       agentStatusRow={mobileAgentLoadStatusRow({
         loadState: agents.loadState,
         optionCount: agents.options.length,
-        errorHint: t('session.usePanelRouteActions.checkHostHint', 'Check the host connection'),
+        errorHint: t('session.usePanelRouteActions.checkHostHint', 'Check the computer connection'),
         t
       })}
     />

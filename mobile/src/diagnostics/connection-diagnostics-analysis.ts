@@ -124,7 +124,7 @@ function diagnoseFailure(
     const path =
       relayLiveness || (!structuredDirectLiveness && args.activePath === 'relay')
         ? 'Relay'
-        : t('diagnostics.analysis.connectedHost', 'The connected host')
+        : t('diagnostics.analysis.connectedHost', 'The connected computer')
     return makeDiagnosis(
       t(
         'diagnostics.analysis.livenessTimeout',

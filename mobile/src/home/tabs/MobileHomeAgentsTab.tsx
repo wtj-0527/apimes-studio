@@ -226,7 +226,7 @@ export function MobileHomeAgentsTab(props: {
       return (
         <AgentsEmpty
           title={t('homeSessions.emptyTitle', 'No threads yet')}
-          message={t('homeSessions.pairComputer', 'Pair a computer to see its threads here.')}
+          message={t('homeSessions.pairComputer', 'Add a computer to see its threads here.')}
         />
       )
     }

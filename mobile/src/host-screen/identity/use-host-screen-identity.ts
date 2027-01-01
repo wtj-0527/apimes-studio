@@ -108,7 +108,7 @@ export function useHostScreenIdentity(args: {
       }
       const host = hosts.find((h) => h.id === hostId)
       if (!host) {
-        setError(translate('hostScreen.identity.hostNotFound', 'Host not found'))
+        setError(translate('hostScreen.identity.hostNotFound', 'Computer not found'))
         return
       }
       setHostName(host.name)

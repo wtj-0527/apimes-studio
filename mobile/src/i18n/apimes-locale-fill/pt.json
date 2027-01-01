@@ -7,7 +7,7 @@
       "loading": "Carregando atividade…",
       "noComputerBody": "A atividade aparecerá aqui assim que um computador se conectar.",
       "noUnread": "Nenhuma atividade não lida",
-      "pairComputer": "Emparelhe um computador para ver a atividade dele aqui."
+      "pairComputer": "Adicione um computador para ver a atividade dele aqui."
     },
     "options": {
       "clearRead": "Limpar itens lidos",
@@ -35,7 +35,7 @@
       "usage": "Uso"
     },
     "usage": {
-      "pairComputer": "Pareie um desktop para ver o uso das contas de agentes."
+      "pairComputer": "Adicione um computador para ver o uso das contas de agentes."
     }
   },
   "worktree": {

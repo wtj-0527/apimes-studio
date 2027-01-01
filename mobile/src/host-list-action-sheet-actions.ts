@@ -10,6 +10,8 @@ export function getHostListActionSheetActions(args: {
   state: ConnectionState
   hasEverConnected: boolean
   needsPairing: boolean
+  /** False for a computer the account keeps on this phone. */
+  removable: boolean
   onDismiss: () => void
   onReconnect: (hostId: string) => void
   onDisconnect: (hostId: string) => void
@@ -62,13 +64,17 @@ export function getHostListActionSheetActions(args: {
       args.onDismiss()
       args.onEdit(host.id)
     }, t),
-    {
-      id: 'remove',
-      label: t('common.remove', 'Remove'),
-      destructive: true,
-      closeBeforePress: true,
-      onPress: () => onRemove(host)
-    }
+    ...(args.removable
+      ? [
+          {
+            id: 'remove',
+            label: t('common.remove', 'Remove'),
+            destructive: true,
+            closeBeforePress: true,
+            onPress: () => onRemove(host)
+          }
+        ]
+      : [])
   ]
 }
 

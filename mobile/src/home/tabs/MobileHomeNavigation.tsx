@@ -15,7 +15,6 @@ import type { HostProfile } from '../../host-catalog/host-profile'
 import { useConnectedHostPicker } from '../../host-catalog/selection/use-connected-host-picker'
 import { SideRail, useSideRailStrip } from '../../layout/side-rail'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { useRouteHandoff } from '../../navigation/route-handoff'
 import { useOpenMobileTasks } from '../../tasks/use-open-mobile-tasks'
 import { lastVisitedHostId } from '../../worktree/navigation/last-visited-worktree-by-host'
 import type { HomeHostConnections } from '../home-host-connection-projection'
@@ -41,11 +40,10 @@ export function MobileHomeNavigation(props: {
   const { badges, connectedHosts, hostConnections, onSelect } = props
   const scopedHostId = useHomeScopeHostId()
   const t = useMobileTranslation()
-  const router = useRouteHandoff()
   const order = useHomeTabOrder()
   const [moreOpen, setMoreOpen] = useState(false)
   const afterMore = useRef<{
-    id: 'tasks' | 'settings' | 'artifacts'
+    id: 'tasks' | 'artifacts'
     hostIds: string
     offer: ArtifactOffer
   } | null>(null)
@@ -97,11 +95,9 @@ export function MobileHomeNavigation(props: {
     [props.focused, props.active, hostIds]
   )
 
-  const open = (id: HomeBarItemId | 'settings') => {
+  const open = (id: HomeBarItemId) => {
     const request = ++navigationRequest.current
-    if (id === 'settings') {
-      router.push('/settings')
-    } else if (id === 'tasks') {
+    if (id === 'tasks') {
       if (connectedHosts.length === 0) {
         Alert.alert(t('home.more.tasksNeedsComputer', 'Connect a computer to see its tasks'))
       } else {
@@ -132,8 +128,8 @@ export function MobileHomeNavigation(props: {
   }
 
   const openFromMore = useCallback(
-    (id: HomeBarItemId | 'settings') => {
-      if (id === 'settings' || id === 'tasks' || id === 'artifacts') {
+    (id: HomeBarItemId) => {
+      if (id === 'tasks' || id === 'artifacts') {
         // A picker, alert or screen follows, and iOS can't present it over the sheet.
         afterMore.current = { id, hostIds, offer: currentOffer.current }
       } else {
@@ -184,7 +180,7 @@ export function MobileHomeNavigation(props: {
           const next = afterMore.current
           afterMore.current = null
           setPreviewed(null)
-          if (next && next.id !== 'settings' && next.hostIds !== hostIds) {
+          if (next && next.hostIds !== hostIds) {
             Alert.alert(t('home.more.hostsChanged', 'Connected computers changed. Try again.'))
           } else if (next?.id === 'artifacts' && next.offer.hosts.length > 0) {
             showArtifacts(next.offer)

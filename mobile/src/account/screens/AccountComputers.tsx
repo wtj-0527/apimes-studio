@@ -11,17 +11,9 @@ import { SettingsSection } from '../../settings/settings-screen-frame'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import { useAppScreenFocused } from '../../navigation/use-app-screen-focus'
-import { useAccountComputersRefresh, useListedComputers } from '../computers/use-account-computers'
 import type { RefusedComputer } from '../computers/open-listed-computer'
 import { useOpenComputer, type OpeningComputer } from '../computers/use-open-computer'
 import { computerRefusalMessage } from './computer-refusal-message'
-
-/** The account's computers, read again often while the screen is in front. */
-export function useAccountComputers(): readonly ListedComputer[] {
-  useAccountComputersRefresh(useAppScreenFocused(), true)
-  return useListedComputers()
-}
 
 /** Opens one of the account's computers, with the sheet that shows how it goes. */
 export function useComputerOpening(): {
@@ -78,43 +70,23 @@ export function ComputerToConnectRow({
   )
 }
 
-/** One row per computer; a tap connects this phone to it. */
+/** The account's computers on a phone that has none of them yet; a tap connects it. */
 export function AccountComputers({
   computers,
   title,
-  first,
-  toConnect = false
+  first
 }: {
   computers: readonly ListedComputer[]
   title?: string
   first?: boolean
-  /** The phone has none of them yet, so each row says a tap connects. */
-  toConnect?: boolean
 }) {
-  const t = useMobileTranslation()
-  const colors = useMobileColors()
   const { open, sheet } = useComputerOpening()
   return (
     <>
       <SettingsSection title={title} first={first} separatorInset={LIST_LEADING_INSET}>
-        {computers.map((computer) =>
-          toConnect ? (
-            <ComputerToConnectRow key={computer.computerId} computer={computer} onConnect={open} />
-          ) : (
-            <ListRow
-              key={computer.computerId}
-              title={computer.name}
-              subtitle={
-                computer.online
-                  ? t('account.computers.online', 'Online')
-                  : t('account.computers.offline', 'Offline')
-              }
-              leading={<Laptop size={18} color={colors.textSecondary} />}
-              navigates
-              onPress={() => open(computer)}
-            />
-          )
-        )}
+        {computers.map((computer) => (
+          <ComputerToConnectRow key={computer.computerId} computer={computer} onConnect={open} />
+        ))}
       </SettingsSection>
       {sheet}
     </>

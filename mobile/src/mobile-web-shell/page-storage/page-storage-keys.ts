@@ -108,7 +108,6 @@ const APP_PAGE_PATHNAMES: ReadonlySet<string> = new Set([
   '/browser-settings',
   '/native-chat-settings',
   '/terminal-settings',
-  '/host-settings',
   '/terminal-font-settings',
   '/terminal-keys',
   '/notifications',

@@ -53,7 +53,7 @@ export function AgentLaunchNotice({
     : availability === 'unverified'
       ? t(
           'components.agentLaunchNotice.statusUnreadable',
-          "Could not read this host's status. Retrying…"
+          "Could not read this computer's status. Retrying…"
         )
       : null
   const message = availabilityMessage ?? error

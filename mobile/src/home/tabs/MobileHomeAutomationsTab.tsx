@@ -81,7 +81,7 @@ export function MobileHomeAutomationsTab(props: {
               title={t('home.automationsTab.emptyTitle', 'Schedule agent work')}
               message={t(
                 'home.automationsTab.pairComputer',
-                'Pair a computer to view and run automations.'
+                'Add a computer to view and run automations.'
               )}
             />
           ) : shown.length === 1 && shown[0] ? (

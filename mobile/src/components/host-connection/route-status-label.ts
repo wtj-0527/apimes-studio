@@ -29,7 +29,7 @@ export function routeStatusLabel(status: NetworkStatus, t: Translate): string {
     case 'reconnecting':
       return t('session.routeHelpers.reconnecting', 'Reconnecting')
     case 'empty':
-      return t('diagnostics.connectionDiagnosticsView.noHosts', 'No paired hosts.')
+      return t('diagnostics.connectionDiagnosticsView.noHosts', 'No paired computers.')
     case 'loading':
       return t('common.loading', 'Loading…')
     default:

@@ -250,7 +250,7 @@ export function ShareSheet({
                         : t('bots.chats.none', 'No chats yet')
                       : t(
                           'incomingShare.pairHint',
-                          'Connect a computer first. Your items are saved here.'
+                          'Add a computer first. Your items are saved here.'
                         )}
                 </Text>
               </View>
@@ -295,7 +295,7 @@ export function ShareSheet({
                 disabled={!!needsUpdate || (!valid.length && !note.trim()) || (paired && !selected)}
                 label={
                   !paired
-                    ? t('incomingShare.connect', 'Connect computer')
+                    ? t('incomingShare.connect', 'Add computer')
                     : t('incomingShare.addToDraft', 'Add to draft')
                 }
                 onPress={() => {

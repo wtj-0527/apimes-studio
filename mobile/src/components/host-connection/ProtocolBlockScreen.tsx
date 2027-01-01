@@ -64,7 +64,7 @@ function blockBody(
   if (remedy === 'refresh-bundle') {
     return t(
       'components.protocolBlockScreen.refreshWorkspaceBody',
-      'The workspace cached for this host is older than the host expects. Reconnect to this host to download the current one.'
+      'The workspace cached for this computer is older than the computer expects. Reconnect to this computer to download the current one.'
     )
   }
   if (verdict.reason === 'mobile-too-old') {
@@ -72,12 +72,12 @@ function blockBody(
       case 'app-store':
         return t(
           'components.protocolBlockScreen.mobileTooOldAppStore',
-          'This host needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this host again.'
+          'This computer needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this computer again.'
         )
       case 'google-play':
         return t(
           'components.protocolBlockScreen.mobileTooOldGooglePlay',
-          'This host needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this host again.'
+          'This computer needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this computer again.'
         )
       case 'apk':
       case 'web':
@@ -92,12 +92,12 @@ function blockBody(
     case 'app-store':
       return t(
         'components.protocolBlockScreen.workspaceNeedsUpdateAppStore',
-        "This host's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this host again."
+        "This computer's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this computer again."
       )
     case 'google-play':
       return t(
         'components.protocolBlockScreen.workspaceNeedsUpdateGooglePlay',
-        "This host's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this host again."
+        "This computer's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this computer again."
       )
     case 'apk':
     case 'web':
@@ -140,7 +140,7 @@ function DesktopUpdateWall({ reachable }: { reachable: boolean }) {
   const t = useMobileTranslation()
   const router = useRouteHandoff()
   const back = {
-    label: t('components.protocolBlockScreen.backToHosts', 'Back to hosts'),
+    label: t('components.protocolBlockScreen.backToHosts', 'Back to computers'),
     onPress: () => leaveHostRoute(router)
   }
   return (
@@ -178,11 +178,11 @@ function PhoneSideWall({
     remedy === 'refresh-bundle'
       ? t(
           'components.protocolBlockScreen.refreshRecoveryNote',
-          'If this message stays, remove this host and pair it again.'
+          'If this message stays, remove this computer and pair it again.'
         )
       : t(
           'components.protocolBlockScreen.updateRecoveryNote',
-          'Already updated? Go back to Hosts and refresh the connection. If this message stays, remove this host and pair it again.'
+          'Already updated? Go back to Computers and refresh the connection. If this message stays, remove this computer and pair it again.'
         )
 
   return (
@@ -209,7 +209,7 @@ function PhoneSideWall({
           }}
         >
           <Text style={styles.secondaryButtonText}>
-            {t('components.protocolBlockScreen.backToHosts', 'Back to hosts')}
+            {t('components.protocolBlockScreen.backToHosts', 'Back to computers')}
           </Text>
         </Pressable>
         <Text style={styles.recoveryNote}>{recoveryNote}</Text>

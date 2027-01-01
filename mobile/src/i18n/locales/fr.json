@@ -88,12 +88,12 @@
   "accounts": {
     "screen": {
       "agentLogin": "Utiliser l'authentification de l'agent",
-      "connecting": "Connexion à l'hôte…",
+      "connecting": "Connexion à l'ordinateur…",
       "connectingTo": "Connexion à {{name}}…",
       "default": "Valeur par défaut du système",
       "fableWindow": "Fable",
-      "hostNotFound": "Hôte introuvable",
-      "invalidSnapshot": "État des comptes invalide reçu de l'hôte",
+      "hostNotFound": "Ordinateur introuvable",
+      "invalidSnapshot": "État des comptes invalide reçu de l'ordinateur",
       "loadingAccounts": "Chargement des comptes…",
       "manageAccountsHint": "Ajoutez ou réauthentifiez des comptes dans Paramètres → Comptes sur l'ordinateur.",
       "mcpWindow": "MCP",
@@ -177,8 +177,8 @@
       "skipped_one": "{{count}} transcript ignoré",
       "skipped_other": "{{count}} transcripts ignorés",
       "title": "Historique des agents",
-      "unknownHostPlatform": "Impossible de déterminer la plateforme de l'hôte.",
-      "waitingForHost": "En attente de l'hôte…",
+      "unknownHostPlatform": "Impossible de déterminer la plateforme de l'ordinateur.",
+      "waitingForHost": "En attente de l'ordinateur…",
       "workspace": "Espace de travail"
     },
     "resumeTarget": {
@@ -200,16 +200,16 @@
       "thisWorkspace": "Cet espace de travail"
     },
     "useAgentHistoryState": {
-      "hostUnreachable": "Impossible de joindre l'hôte",
+      "hostUnreachable": "Impossible de joindre l'ordinateur",
       "loadFailed": "Impossible de charger les discussions d'agent",
-      "waitingForHost": "En attente de l'hôte…"
+      "waitingForHost": "En attente de l'ordinateur…"
     },
     "worktreeNavigationActions": {
       "agentSessionHistory": "Historique des agents",
       "sourceControl": "Contrôle de code source"
     },
     "resume": {
-      "hostConnectionChanged": "La connexion à l'hôte a changé. Réessayez de reprendre la discussion.",
+      "hostConnectionChanged": "La connexion à l'ordinateur a changé. Réessayez de reprendre la discussion.",
       "metadataFailed": "Impossible de charger les métadonnées de l'espace de travail."
     },
     "interrupted": {
@@ -2091,8 +2091,8 @@
     },
     "offline": {
       "waitingFor": "En attente de {{host}}",
-      "waiting": "En attente de l'hôte",
-      "message": "Vérifiez que l'hôte n'est pas en veille et qu'APIMes est en cours d'exécution.",
+      "waiting": "En attente de l'ordinateur",
+      "message": "Vérifiez que l'ordinateur n'est pas en veille et qu'APIMes est en cours d'exécution.",
       "reconnect": "Reconnecter"
     },
     "noMatch": {
@@ -2118,8 +2118,8 @@
     "save": "Enregistrer",
     "settings": "Paramètres",
     "unknown": "Inconnu",
-    "waitingForHost": "En attente de l'hôte…",
-    "connectingToHost": "Connexion à l'hôte…",
+    "waitingForHost": "En attente de l'ordinateur…",
+    "connectingToHost": "Connexion à l'ordinateur…",
     "loading": "Chargement…",
     "listSeparator": ", ",
     "listAnd": "{{head}} et {{last}}",
@@ -2127,12 +2127,12 @@
   },
   "components": {
     "accountsSnapshot": {
-      "invalidSnapshot": "Instantané des comptes invalide reçu de l'hôte"
+      "invalidSnapshot": "Instantané des comptes invalide reçu de l'ordinateur"
     },
     "agentLaunchNotice": {
       "copyFailed": "Impossible de copier",
       "copyPrompt": "Copier le prompt",
-      "statusUnreadable": "Impossible de lire l'état de cet hôte. Nouvelle tentative…"
+      "statusUnreadable": "Impossible de lire l'état de cet ordinateur. Nouvelle tentative…"
     },
     "agentSpinner": {
       "monitoring": "Surveillance des tâches en arrière-plan",
@@ -2275,7 +2275,7 @@
       "anAgentInWorkspace": "Agent dans cet espace de travail",
       "gitHubOnPr": "GitHub, sur la PR #{{number}}",
       "sendUnsentNotes": "Envoyer les notes non envoyées",
-      "statusUnreadable": "Impossible de lire l'état de cet hôte. Nouvelle tentative…",
+      "statusUnreadable": "Impossible de lire l'état de cet ordinateur. Nouvelle tentative…",
       "terminal": "Terminal",
       "terminalLabel": "{{title}} ({{id}})",
       "unsentNotes_many": "{{count}} notes non envoyées",
@@ -2341,7 +2341,7 @@
       "tapToRetry": "Touchez pour réessayer"
     },
     "hostProtocolGate": {
-      "checkingCompatibility": "Vérification de la compatibilité de l'hôte"
+      "checkingCompatibility": "Vérification de la compatibilité de l'ordinateur"
     },
     "hostRouteNoticeBanner": {
       "dismissNotice": "Masquer l'avis"
@@ -2425,20 +2425,20 @@
       "retryLoadingMr": "Réessayer le chargement de la merge request"
     },
     "protocolBlockScreen": {
-      "backToHosts": "Retour aux hôtes",
+      "backToHosts": "Retour aux ordinateurs",
       "getVersion": "Obtenir APIMes {{version}}",
-      "mobileTooOldAppStore": "Cet hôte nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis l'App Store, puis réessayez de vous connecter à cet hôte.",
-      "mobileTooOldGooglePlay": "Cet hôte nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis Google Play, puis réessayez de vous connecter à cet hôte.",
+      "mobileTooOldAppStore": "Cet ordinateur nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis l'App Store, puis réessayez de vous connecter à cet ordinateur.",
+      "mobileTooOldGooglePlay": "Cet ordinateur nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis Google Play, puis réessayez de vous connecter à cet ordinateur.",
       "openAppStore": "Ouvrir l'App Store",
       "openGooglePlay": "Ouvrir Google Play",
-      "refreshRecoveryNote": "Si ce message persiste, supprimez cet hôte et appairez-le à nouveau.",
-      "refreshWorkspaceBody": "La version de l'espace de travail en cache pour cet hôte est antérieure à celle attendue par l'hôte. Reconnectez-vous à cet hôte pour télécharger la version actuelle.",
+      "refreshRecoveryNote": "Si ce message persiste, supprimez cet ordinateur et appairez-le à nouveau.",
+      "refreshWorkspaceBody": "La version de l'espace de travail en cache pour cet ordinateur est antérieure à celle attendue par l'ordinateur. Reconnectez-vous à cet ordinateur pour télécharger la version actuelle.",
       "desktopUpdateFeature": "Ce téléphone nécessite une version plus récente d’APIMes sur l’ordinateur. Ouvrez-y APIMes et recherchez des mises à jour.",
       "refreshWorkspaceTitle": "Actualiser l'espace de travail mobile",
       "updateMobileTitle": "Mettre à jour APIMes Mobile",
-      "updateRecoveryNote": "Déjà à jour ? Revenez à l'écran Hôtes et actualisez la connexion. Si ce message persiste, supprimez cet hôte et appairez-le à nouveau.",
-      "workspaceNeedsUpdateAppStore": "L'espace de travail mobile de cet hôte nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis l'App Store, puis réessayez de vous connecter à cet hôte.",
-      "workspaceNeedsUpdateGooglePlay": "L'espace de travail mobile de cet hôte nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis Google Play, puis réessayez de vous connecter à cet hôte."
+      "updateRecoveryNote": "Déjà à jour ? Revenez à l'écran Ordinateurs et actualisez la connexion. Si ce message persiste, supprimez cet ordinateur et appairez-le à nouveau.",
+      "workspaceNeedsUpdateAppStore": "L'espace de travail mobile de cet ordinateur nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis l'App Store, puis réessayez de vous connecter à cet ordinateur.",
+      "workspaceNeedsUpdateGooglePlay": "L'espace de travail mobile de cet ordinateur nécessite une version plus récente d'APIMes Mobile. Mettez APIMes Mobile à jour depuis Google Play, puis réessayez de vous connecter à cet ordinateur."
     },
     "richMarkdownEditor": {
       "imageUrl": "URL de l'image",
@@ -2957,8 +2957,8 @@
   "diagnostics": {
     "connectionDiagnosticsView": {
       "copyReport": "Copier le rapport",
-      "noEvents": "Aucun événement de connexion pour le moment. Les événements s'affichent lorsque l'application tente de se connecter à cet hôte.",
-      "noHosts": "Aucun hôte appairé.",
+      "noEvents": "Aucun événement de connexion pour le moment. Les événements s'affichent lorsque l'application tente de se connecter à cet ordinateur.",
+      "noHosts": "Aucun ordinateur appairé.",
       "status": {
         "connecting": "Connexion",
         "handshaking": "Sécurisation de la connexion",
@@ -2987,8 +2987,8 @@
       "elapsedMilliseconds": "{{elapsedMs}} ms",
       "fetchBundle": "Récupérer le paquet web mobile",
       "fetching": "Récupération du paquet…",
-      "host": "Hôte",
-      "unknownHost": "hôte inconnu"
+      "host": "Ordinateur",
+      "unknownHost": "ordinateur inconnu"
     },
     "mobileWebShellUpdateFailureRow": {
       "title": "Mises à jour des espaces de travail"
@@ -3015,7 +3015,7 @@
       "restartDesktop": "Essayez de redémarrer APIMes — le serveur compagnon démarre au lancement.",
       "restartTailscale": "Sous iOS/Android, le tunnel peut se bloquer sans avertissement : désactivez puis réactivez Tailscale dans l'application Tailscale.",
       "restrictedNetwork": "Les réseaux d'entreprise ou d'établissement scolaire peuvent bloquer le P2P — essayez un point d'accès personnel.",
-      "retryHost": "Revenez à la liste des hôtes et touchez votre hôte pour réessayer.",
+      "retryHost": "Revenez à la liste des ordinateurs et touchez votre ordinateur pour réessayer.",
       "sameNetwork": "Les deux appareils doivent être sur le même LAN (sauf s'ils sont connectés via Tailscale).",
       "sameSubnet": "Ethernet et le WiFi doivent utiliser le même sous-réseau.",
       "updateTailscale": "Mettez à jour l'application Tailscale — les versions récentes corrigent des bugs de reconnexion.",
@@ -3036,14 +3036,14 @@
     },
     "useTroubleshootDiagnostics": {
       "connected": "Connecté",
-      "hostDataFailed": "Impossible de lire les données des hôtes",
+      "hostDataFailed": "Impossible de lire les données des ordinateurs",
       "hostTestFailed": "Test impossible",
-      "hosts": "Hôtes",
+      "hosts": "Ordinateurs",
       "internet": "Internet",
       "noConnection": "Aucune connexion",
       "noPairedHosts": "Aucun — scannez un QR code pour appairer",
       "pairedCount": "Appairages : {{count}}",
-      "pairedHosts": "Hôtes appairés",
+      "pairedHosts": "Ordinateurs appairés",
       "platform": "Plateforme",
       "reachable": "Accessible à l'adresse {{endpoint}}",
       "unexpectedResponse": "Réponse inattendue"
@@ -3102,7 +3102,7 @@
       "boundaryAppResumed": "la dernière reprise de l'application",
       "boundaryNetworkChanged": "le dernier changement de réseau",
       "checkNetworkAndDesktop": "Vérifiez le réseau local/VPN et confirmez que l'ordinateur n'est pas en veille.",
-      "connectedHost": "L'hôte connecté",
+      "connectedHost": "L'ordinateur connecté",
       "directTimeout": "Le point de terminaison direct enregistré n'a pas répondu avant l'expiration du délai de connexion.",
       "handshakeTimeout": "Le point de terminaison s'est ouvert, mais la négociation chiffrée APIMes ne s'est pas terminée.",
       "handshakeTimeoutNextStep": "Vérifiez que l'ordinateur exécute une version compatible d'APIMes puis réessayez.",
@@ -3537,7 +3537,7 @@
       "newAutomation": "Nouvelle automatisation",
       "scheduled": "Planifiées",
       "toggleFailed": "Impossible de mettre à jour {{name}}",
-      "pairComputer": "Appairez un ordinateur pour afficher et exécuter des automatisations.",
+      "pairComputer": "Ajoutez un ordinateur pour afficher et exécuter des automatisations.",
       "needsNewerOrca": "Les automatisations nécessitent une version plus récente.",
       "loading": "Chargement des automatisations…",
       "newOn": "Nouvelle automatisation sur"
@@ -3551,8 +3551,8 @@
     "screen": {
       "pairingCheckFailed": "Impossible de vérifier l'appairage",
       "tryAgain": "Veuillez réessayer.",
-      "removeComputerFailed": "Impossible de supprimer l'hôte",
-      "removeComputerTitle": "Supprimer l'hôte",
+      "removeComputerFailed": "Impossible de supprimer l'ordinateur",
+      "removeComputerTitle": "Supprimer l'ordinateur",
       "removeComputerMessage": "Supprimer « {{name}} » ? Vous pourrez l'appairer à nouveau plus tard.",
       "sameNetworkOnly": "Se connecte sur le même Wi-Fi ou via Tailscale. Pour vous connecter de partout, connectez-vous à Orca sur votre ordinateur, puis refaites l’appairage."
     },
@@ -3607,14 +3607,12 @@
         "items_many": "{{count}} éléments",
         "items_other": "{{count}} éléments"
       },
-      "pairComputer": "Appairez un ordinateur pour voir ses bots ici.",
+      "pairComputer": "Ajoutez un ordinateur pour voir ses bots ici.",
       "needsNewerOrca": "Les bots nécessitent une version plus récente.",
       "search": "Rechercher des bots",
       "new": "Nouveau bot ou groupe",
       "loading": "Chargement des bots…",
       "unavailable": "Bots indisponibles",
-      "checkComputers": "Vérifiez les connexions de vos ordinateurs dans l’onglet Fil.",
-      "openFeed": "Ouvrir le fil",
       "pairTitle": "Vos bots sur mobile",
       "firstBody": "Choisissez un modèle ou décrivez ce que votre bot doit faire.",
       "discoveryFailed": "Impossible de charger les serveurs de {{host}}.",
@@ -3623,10 +3621,11 @@
       "filterNeedsYou": "À traiter uniquement",
       "filterPaused": "En pause",
       "filterPausedLabel": "Afficher les bots en pause",
-      "clearSearchAndFilters": "Effacer la recherche et les filtres"
+      "clearSearchAndFilters": "Effacer la recherche et les filtres",
+      "checkConnections": "Vérifiez les connexions de vos ordinateurs dans Ordinateurs.",
+      "openComputers": "Ouvrir Ordinateurs"
     },
     "computers": {
-      "pairComputer": "Appairer un ordinateur",
       "actions": "Actions de l’ordinateur"
     },
     "hostCard": {
@@ -3655,7 +3654,8 @@
       "hold": "Maintenez pour afficher les bots"
     },
     "more": {
-      "artifacts": "Artefacts"
+      "artifacts": "Artefacts",
+      "arrange": "Organiser la barre d’onglets"
     },
     "feed": {
       "ask": {
@@ -3709,6 +3709,13 @@
       "readFailed": "Impossible de lire les brouillons d’une ancienne entrée",
       "someUnreadable": "Certains brouillons d’une ancienne entrée sont illisibles",
       "damaged": "Certains anciens brouillons sont endommagés et illisibles."
+    },
+    "feedEmpty": {
+      "title": "Rien ne vous attend",
+      "message": "Vos bots et les sessions en attente de réponse s’affichent ici.",
+      "openSessions": "Voir les sessions",
+      "computerAway": "{{name}} n’est pas connecté",
+      "computerAwayMessage": "Reconnectez-le dans Ordinateurs."
     }
   },
   "hooks": {
@@ -3736,12 +3743,12 @@
       "computerNotFound": "Cet hôte n'est pas enregistré sur ce téléphone.",
       "goBack": "Précédent",
       "name": "Nom",
-      "editComputer": "Modifier l'hôte",
-      "computerRemoved": "Cet hôte a été supprimé de ce téléphone.",
-      "couldNotLoad": "Impossible de charger l'hôte.",
-      "couldNotSave": "Impossible d'enregistrer l'hôte.",
+      "editComputer": "Modifier l'ordinateur",
+      "computerRemoved": "Cet ordinateur a été supprimé de ce téléphone.",
+      "couldNotLoad": "Impossible de charger l'ordinateur.",
+      "couldNotSave": "Impossible d'enregistrer l'ordinateur.",
       "save": "Enregistrer",
-      "removeComputer": "Supprimer l'hôte",
+      "removeComputer": "Supprimer l'ordinateur",
       "updateStepsServerOld": "Ce serveur utilise une ancienne version qui ne prend pas en charge les mises à jour entre machines. Mettez-le à jour une fois sur le serveur lui-même, puis vous pourrez le mettre à jour d’ici."
     },
     "updates": {
@@ -3800,8 +3807,8 @@
       "updateAnyway": "Mettre à jour quand même",
       "notNow": "Pas maintenant",
       "updateAnywayLegacyChats": "Les chats et terminaux en cours peuvent rester actifs. Cet ancien serveur risque d’interrompre la transmission des messages envoyés pendant la mise à jour. Attendez la fin de la mise à jour avant d’envoyer d’autres messages.",
-      "updateAnywayUncounted": "APIMes n’a pas pu compter les terminaux de cet hôte. La mise à jour n’a lieu que si aucun daemon de terminal n’y est en cours d’exécution, et tous les terminaux exécutés par le serveur d’APIMes lui-même seront fermés.",
-      "updateAnywayCounted": "Des terminaux sont en cours d’exécution sur cet hôte. Ils continuent de tourner pendant la mise à jour, et leurs volets se reconnectent au redémarrage du serveur APIMes.",
+      "updateAnywayUncounted": "APIMes n’a pas pu compter les terminaux de cet ordinateur. La mise à jour n’a lieu que si aucun daemon de terminal n’y est en cours d’exécution, et tous les terminaux exécutés par le serveur d’APIMes lui-même seront fermés.",
+      "updateAnywayCounted": "Des terminaux sont en cours d’exécution sur cet ordinateur. Ils continuent de tourner pendant la mise à jour, et leurs volets se reconnectent au redémarrage du serveur APIMes.",
       "serverUpdatedTo": "{{server}} mis à jour vers {{version}}",
       "updateComputerFirst": "Mettez d’abord à jour {{computer}}",
       "updateInstructions": "Instructions de mise à jour :",
@@ -3823,10 +3830,10 @@
       "title": "Mettre à jour APIMes sur {{host}}"
     },
     "removalRefusal": {
-      "useAppHostList": "Supprimez cet hôte depuis la liste des hôtes dans l'application APIMes."
+      "useAppHostList": "Supprimez cet ordinateur depuis la liste des ordinateurs dans l'application APIMes."
     },
     "routeNotice": {
-      "worktreeMissing": "Cet espace de travail n'existe plus sur cet hôte."
+      "worktreeMissing": "Cet espace de travail n'existe plus sur cet ordinateur."
     }
   },
   "hostScreen": {
@@ -3835,7 +3842,7 @@
       "disconnect": "Déconnecter",
       "networkDiagnostics": "Diagnostic réseau",
       "reconnect": "Reconnecter",
-      "editComputer": "Modifier l'hôte"
+      "editComputer": "Modifier l'ordinateur"
     },
     "hostPendingCreationRow": {
       "creatingWorkspace": "Création de l'espace de travail…"
@@ -3873,7 +3880,7 @@
       "deleteDestroysEnvironment": "Cela détruit aussi l’environnement « {{environment}} » qu’APIMes a créé pour lui, avec les modifications non validées et les terminaux en cours qui s’y trouvent.",
       "deleteKeepsEnvironment": "L’environnement « {{environment}} » qu’APIMes a créé pour lui continue de tourner : sa recette n’a pas d’étape de destruction.",
       "pin": "Épingler",
-      "removeHost": "Supprimer l'hôte",
+      "removeHost": "Supprimer l'ordinateur",
       "removeHostMessage": "Supprimer « {{name}} » ? Vous pourrez l'appairer à nouveau plus tard.",
       "deleteFailed": "Impossible de supprimer « {{name}} »",
       "sleep": "Mettre en veille",
@@ -3977,7 +3984,7 @@
       "new": "Nouveau"
     },
     "identity": {
-      "hostNotFound": "Hôte introuvable"
+      "hostNotFound": "Ordinateur introuvable"
     },
     "serverOwnPairing": {
       "updateDesktop": "Mettez à jour APIMes sur {{desktop}} pour que {{server}} reste joignable.",
@@ -3996,7 +4003,7 @@
       "desktopRejected": "L'application de bureau n'a pas pris en compte cette modification."
     },
     "worktreeActions": {
-      "removeHostFailed": "Impossible de supprimer l'hôte. Veuillez réessayer."
+      "removeHostFailed": "Impossible de supprimer l'ordinateur. Veuillez réessayer."
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Échec de l'approbation du script d'archivage.",
@@ -4010,7 +4017,7 @@
       "accounts": "Comptes",
       "agentSessionHistory": "Historique des agents",
       "changes": "Modifications",
-      "host": "Hôte",
+      "host": "Ordinateur",
       "pullRequest": "Pull Request",
       "sourceControl": "Contrôle de code source",
       "tasks": "Tâches",
@@ -4018,7 +4025,7 @@
       "workspace": "Espace de travail",
       "automations": "Automatisations",
       "mcpServers": "Serveurs MCP",
-      "editComputer": "Modifier l'hôte"
+      "editComputer": "Modifier l'ordinateur"
     }
   },
   "newWorkspace": {
@@ -5282,7 +5289,7 @@
       "terminalNotReady": "Commande d'arrêt non envoyée (terminal pas prêt)"
     },
     "usePanelRouteActions": {
-      "checkHostHint": "Vérifiez la connexion à l'hôte",
+      "checkHostHint": "Vérifiez la connexion à l'ordinateur",
       "copyNotesHint": "Copiez plutôt les notes",
       "detectingAgents": "Détection des agents",
       "newSessionHint": "Nouvelle discussion d'agent",
@@ -5765,7 +5772,7 @@
     "nativeNotificationDeliverySettings": {
       "loadFailed": "Impossible de charger les paramètres de réception. Rouvrez cet écran pour réessayer.",
       "saveFailed": "Impossible d'enregistrer les paramètres de réception. Réessayez.",
-      "updateDesktopHint": "Appairez un hôte sur lequel APIMes est à jour pour recevoir des notifications sur ce téléphone.",
+      "updateDesktopHint": "Appairez un ordinateur sur lequel APIMes est à jour pour recevoir des notifications sur ce téléphone.",
       "needsNewerOrca": "Les notifications sur ce téléphone nécessitent une version plus récente."
     },
     "notificationDisplayTest": {
@@ -6600,7 +6607,7 @@
       "loading": "Chargement des tâches…"
     },
     "connectionPresentation": {
-      "connectToHost": "Connectez-vous à un hôte pour charger les tâches",
+      "connectToHost": "Connectez-vous à un ordinateur pour charger les tâches",
       "noMatchingTasks": "Aucune tâche correspondante"
     },
     "runtimeHydration": {
@@ -7169,17 +7176,17 @@
       "megabytes": "{{received}} sur {{total}} Mo"
     },
     "shellStateScreen": {
-      "checkingHost": "Vérification de l'hôte",
-      "connectToDownload": "Connectez-vous à cet hôte pour télécharger la dernière version de l'application",
+      "checkingHost": "Vérification de l'ordinateur",
+      "connectToDownload": "Connectez-vous à cet ordinateur pour télécharger la dernière version de l'application",
       "documentLoadFailed": "Impossible d'ouvrir l'application téléchargée.",
-      "downloadFailed": "Impossible de télécharger la dernière version de l'application depuis cet hôte.",
-      "hostProfileUnreadable": "Impossible de lire les informations de cet hôte sur votre appareil. Réessayez.",
+      "downloadFailed": "Impossible de télécharger la dernière version de l'application depuis cet ordinateur.",
+      "hostProfileUnreadable": "Impossible de lire les informations de cet ordinateur sur votre appareil. Réessayez.",
       "isolationUnavailable": "La WebView de cet appareil est trop ancienne pour ouvrir l'espace de travail en toute sécurité.",
       "isolationUnavailableAndroid": "APIMes nécessite Android System WebView ou Chrome 99 ou version ultérieure. Mettez-le à jour depuis le Play Store, ou choisissez une version plus récente dans Options pour les développeurs > Implémentation WebView.",
       "webViewInUse": "Cet appareil dispose de {{name}} {{version}}.",
       "openingWorkspace": "Ouverture de l'espace de travail",
       "renderProcessGone": "L'espace de travail ne répond plus.",
-      "statusUnreadable": "Impossible de lire l'état de cet hôte. Revenez en arrière, puis rouvrez-le.",
+      "statusUnreadable": "Impossible de lire l'état de cet ordinateur. Revenez en arrière, puis rouvrez-le.",
       "tryAgain": "Réessayer",
       "sameBuildFailed": "Votre ordinateur fournit toujours la même version de l’application. Mettez à jour APIMes sur votre ordinateur ou consultez le diagnostic.",
       "generationUnreadableDetail": "Impossible de lire les fichiers en cache de l’application.",
@@ -7259,11 +7266,11 @@
     "hostWorkspaceListStates": {
       "empty": "Aucun espace de travail",
       "tapPlusToStart": "Appuyez sur + pour en créer un",
-      "loadFailed": "Impossible de charger les espaces de travail de cet hôte",
+      "loadFailed": "Impossible de charger les espaces de travail de cet ordinateur",
       "clearFilters": "Réinitialiser les filtres",
       "noFilterMatches": "Aucun espace de travail ne correspond aux filtres",
       "reopen": "Rouvrir pour mettre à jour",
-      "reopenDetail": "Cet hôte fournit une liste d'espaces de travail dans un format que cette page ne reconnaît pas encore.",
+      "reopenDetail": "Cet ordinateur fournit une liste d'espaces de travail dans un format que cette page ne reconnaît pas encore.",
       "loading": "Chargement des espaces de travail…",
       "computerOffline": "Cet ordinateur est hors ligne"
     },
@@ -7978,9 +7985,9 @@
       "openRequestFailed": "Impossible d’ouvrir la demande",
       "botNotFound": "Bot introuvable",
       "openOn": "Ouvrir {{name}} sur",
-      "pairTitle": "Jumeler un ordinateur",
+      "pairTitle": "Ajouter un ordinateur",
       "pairRequired": "Pour ouvrir ce lien, jumelez ce téléphone à un ordinateur, puis rouvrez le lien.",
-      "pairAction": "Jumeler un ordinateur",
+      "pairAction": "Ajouter un ordinateur",
       "openFailed": "Impossible d’ouvrir ce lien",
       "ambiguous": "Ce bot se trouve sur {{names}}. Ouvrez la conversation dans APIMes sur l’ordinateur de votre choix.",
       "ambiguousUnnamed": "Ce bot se trouve sur plusieurs ordinateurs. Ouvrez la conversation dans APIMes sur l’ordinateur de votre choix.",
@@ -11156,7 +11163,7 @@
     "search": "Rechercher des discussions",
     "noMatches": "Aucune discussion ne correspond à « {{query}} »",
     "emptyTitle": "Aucune discussion pour l'instant",
-    "pairComputer": "Appairez un ordinateur pour voir ses discussions ici.",
+    "pairComputer": "Ajoutez un ordinateur pour voir ses discussions ici.",
     "loading": "Chargement des discussions…",
     "noComputerBody": "Les discussions apparaissent ici dès qu'un ordinateur se connecte.",
     "emptyBody": "Lancez un agent et sa discussion apparaîtra ici.",
@@ -11168,7 +11175,7 @@
     "groupByComputer": "Ordinateur",
     "noMatches": "Aucun espace de travail ne correspond à « {{query}} »",
     "emptyTitle": "Aucun espace de travail",
-    "pairComputer": "Appairez un ordinateur pour voir ses espaces de travail ici.",
+    "pairComputer": "Ajoutez un ordinateur pour voir ses espaces de travail ici.",
     "loading": "Chargement des espaces de travail…",
     "noComputerBody": "Les espaces de travail apparaissent ici dès qu'un ordinateur se connecte.",
     "filteredTitle": "Aucun espace de travail ne correspond à ces filtres",
@@ -11456,9 +11463,9 @@
     "offline": "Hors ligne",
     "addNote": "Ajouter une note (facultatif)",
     "offlineHint": "Enregistré sur ce téléphone. Envoyez après la reconnexion.",
-    "pairHint": "Connectez d’abord un ordinateur. Vos éléments sont enregistrés ici.",
+    "pairHint": "Ajoutez d’abord un ordinateur. Vos éléments sont enregistrés ici.",
     "saveError": "Échec de l’enregistrement. Réessayez.",
-    "connect": "Connecter un ordinateur",
+    "connect": "Ajouter un ordinateur",
     "addToDraft": "Ajouter au brouillon",
     "notUploaded": "Non transféré",
     "reconnect": "Envoyer après la reconnexion",

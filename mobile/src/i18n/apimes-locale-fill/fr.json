@@ -7,7 +7,7 @@
       "loading": "Chargement de l’activité…",
       "noComputerBody": "L’activité s’affichera ici dès qu’un ordinateur se connectera.",
       "noUnread": "Aucune activité non lue",
-      "pairComputer": "Appairez un ordinateur pour voir son activité ici."
+      "pairComputer": "Ajoutez un ordinateur pour voir son activité ici."
     },
     "options": {
       "clearRead": "Effacer les éléments lus",
@@ -35,7 +35,7 @@
       "usage": "Utilisation"
     },
     "usage": {
-      "pairComputer": "Appairez un ordinateur pour voir l'utilisation des comptes d'agent."
+      "pairComputer": "Ajoutez un ordinateur pour voir l'utilisation des comptes d'agent."
     }
   },
   "worktree": {

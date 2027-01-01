@@ -1,10 +1,6 @@
 import { memo, useCallback } from 'react'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { ConnectionState } from '../transport/connection/connection-state'
-import { phoneAccount } from '../account/phone-account'
-import { OrcaUnreachableLine, UpdateNeededLine } from '../account/screens/SignedOutLine'
-import { needsUpdate } from '../account/computers/account-computers'
-import { usePhoneComputersState } from '../account/computers/use-account-computers'
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
 import {
   classifyHomeHostConnection,
@@ -15,7 +11,10 @@ import { MobileHomeDesktopRow } from './MobileHomeDesktopRow'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
 import type { ListedComputer } from '../../../src/shared/connector-computer-contract'
 import { ComputerToConnectRow } from '../account/screens/AccountComputers'
-import { ListGroup } from '../components/list/ListGroup'
+import { RefreshCw } from '../components/icons/app-icons'
+import { ListGroup, ListRow } from '../components/list/ListGroup'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
+import { HomeComputersNoticeLine, useHomeComputersNotice } from './MobileHomeComputersNotice'
 import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
 
 type MobileHomeHostListProps = {
@@ -36,18 +35,15 @@ type MobileHomeHostListProps = {
   onOpenActions: (host: HostCatalogEntry) => void
   now: number
   onPairDesktop: () => void
+  onReconnectAll: () => void
 }
 
-/** Home's Computers section: one row per computer, paired or the account's, with pairing in the header. */
+/** Home's Computers section, while none is connected: one row per computer, paired or the account's, with pairing in the header. */
 export function MobileHomeHostList(props: MobileHomeHostListProps) {
   const t = useMobileTranslation()
   const { onConnect } = props
-  const account = usePhoneComputersState()
-  // A computer the sign-in opened takes only a pass that is still good, which comes from APIMes.
-  const waitsForAccount =
-    account.problem === 'unreachable' &&
-    props.hosts.some((host) => host.openedBy && props.hostStates[host.id] !== 'connected') &&
-    (phoneAccount.heldSession()?.phonePass?.expiresAt ?? 0) <= props.now
+  const colors = useMobileColors()
+  const notice = useHomeComputersNotice(props)
   return (
     <>
       <MobileHomeSectionHeading
@@ -84,9 +80,14 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
               />
             ))
           : null}
+        <ListRow
+          title={t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')}
+          accent
+          leading={<RefreshCw size={18} color={colors.accentBlue} />}
+          onPress={props.onReconnectAll}
+        />
       </ListGroup>
-      {waitsForAccount ? <OrcaUnreachableLine /> : null}
-      {!waitsForAccount && needsUpdate(props.hosts, account) ? <UpdateNeededLine /> : null}
+      <HomeComputersNoticeLine notice={notice} />
     </>
   )
 }

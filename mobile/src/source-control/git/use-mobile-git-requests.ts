@@ -31,7 +31,7 @@ type Params = {
 }
 
 function waitingForHost(): Error {
-  return new Error(translate('common.waitingForHost', 'Waiting for host…'))
+  return new Error(translate('common.waitingForHost', 'Waiting for computer…'))
 }
 
 function acceptGitReply<T>(response: RpcResponse): T {

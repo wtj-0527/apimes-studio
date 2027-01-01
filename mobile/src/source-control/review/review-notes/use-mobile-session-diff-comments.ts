@@ -106,7 +106,7 @@ export function useMobileSessionDiffComments(
       try {
         await enqueueReviewNotesRequest(sync, async () => {
           if (!client || connState !== 'connected') {
-            throw new Error(translate('common.waitingForHost', 'Waiting for host…'))
+            throw new Error(translate('common.waitingForHost', 'Waiting for computer…'))
           }
           // Why: send the host's list plus only this change; an older host stores the list whole.
           const base = sync.host

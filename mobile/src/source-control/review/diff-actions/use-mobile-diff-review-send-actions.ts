@@ -114,7 +114,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
       )
       try {
         if (!client || connState !== 'connected') {
-          throw new Error(translate('common.waitingForHost', 'Waiting for host…'))
+          throw new Error(translate('common.waitingForHost', 'Waiting for computer…'))
         }
         triggerSelection()
         setActionError(translate('session.useDiffReviewSendActions.sending', 'Sending…'))
@@ -179,7 +179,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
       // Report instead of throwing because the sheet drops the promise.
       if (!client || connState !== 'connected') {
         triggerError()
-        setActionError(translate('common.waitingForHost', 'Waiting for host…'))
+        setActionError(translate('common.waitingForHost', 'Waiting for computer…'))
         return
       }
       const comments = claimNotes(requested)
@@ -227,7 +227,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
 
   const openSendSheet = useCallback(async () => {
     if (!client || connState !== 'connected') {
-      setActionError(translate('common.waitingForHost', 'Waiting for host…'))
+      setActionError(translate('common.waitingForHost', 'Waiting for computer…'))
       return
     }
     openSheet({ kind: 'send', load: { kind: 'loading' } })
@@ -261,7 +261,7 @@ export function useMobileDiffReviewSendActions(input: SendActionsInput) {
 
   const loadTerminals = useCallback(async () => {
     if (!client || connState !== 'connected') {
-      throw new Error(translate('common.waitingForHost', 'Waiting for host…'))
+      throw new Error(translate('common.waitingForHost', 'Waiting for computer…'))
     }
     const response = await reviewTerminalListRead.request(client, {
       worktree: `id:${worktreeId}`

@@ -7,7 +7,7 @@
       "loading": "Aktivität wird geladen…",
       "noComputerBody": "Sobald ein Computer verbunden ist, siehst du hier seine Aktivitäten.",
       "noUnread": "Keine ungelesenen Einträge",
-      "pairComputer": "Kopple einen Computer, um seine Aktivitäten hier zu sehen."
+      "pairComputer": "Füge einen Computer hinzu, um seine Aktivitäten hier zu sehen."
     },
     "options": {
       "clearRead": "Gelesene entfernen",
@@ -21,7 +21,7 @@
     "more": {
       "alwaysFirst": "Immer zuerst",
       "artifactsNeedsComputer": "Verbinde einen Computer mit Artefakten, um sie zu sehen",
-      "artifactsOn": "Artefakte auf Host öffnen",
+      "artifactsOn": "Artefakte auf Computer öffnen",
       "hostsChanged": "Die verbundenen Computer haben sich geändert. Versuche es erneut.",
       "inMore": "In „Mehr“",
       "reorderExplainerHomeFixed": "{{home}} bleibt immer in der Tab-Leiste. Zum Sortieren ziehen: Die ersten {{slots}} nach {{home}} stehen ebenfalls dort.",
@@ -35,7 +35,7 @@
       "usage": "Nutzung"
     },
     "usage": {
-      "pairComputer": "Kopple einen Computer, um die Nutzung der Agentenkonten zu sehen."
+      "pairComputer": "Füge einen Computer hinzu, um die Nutzung der Agentenkonten zu sehen."
     }
   },
   "worktree": {

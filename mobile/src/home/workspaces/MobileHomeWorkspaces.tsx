@@ -185,7 +185,7 @@ export function MobileHomeWorkspaces(props: {
       return (
         <WorkspacesEmpty
           title={t('homeWorkspaces.emptyTitle', 'No workspaces')}
-          message={t('homeWorkspaces.pairComputer', 'Pair a computer to see its workspaces here.')}
+          message={t('homeWorkspaces.pairComputer', 'Add a computer to see its workspaces here.')}
         />
       )
     }

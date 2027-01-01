@@ -161,7 +161,7 @@ export function useMobileTasksConnectionPresentation(
     : query.trim() !== baseQuery
   const emptyLabel =
     connState !== 'connected'
-      ? t('tasks.connectionPresentation.connectToHost', 'Connect to a host to load tasks')
+      ? t('tasks.connectionPresentation.connectToHost', 'Connect to a computer to load tasks')
       : hasSearch
         ? t('tasks.connectionPresentation.noMatchingTasks', 'No matching tasks')
         : tasksEmptyLabel(t, tasksView, taskState)

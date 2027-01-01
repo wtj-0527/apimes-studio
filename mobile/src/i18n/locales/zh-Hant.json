@@ -2,12 +2,12 @@
   "accounts": {
     "screen": {
       "agentLogin": "使用代理程式本身的登入資訊",
-      "connecting": "正在連線至主機…",
+      "connecting": "正在連線至電腦…",
       "connectingTo": "正在連線至 {{name}}…",
       "default": "系統預設",
       "fableWindow": "Fable",
-      "hostNotFound": "找不到主機",
-      "invalidSnapshot": "主機傳回的帳戶快照無效",
+      "hostNotFound": "找不到電腦",
+      "invalidSnapshot": "電腦傳回的帳戶快照無效",
       "loadingAccounts": "正在載入帳戶…",
       "manageAccountsHint": "請至桌面版的「設定」→「帳戶」，新增帳戶或重新驗證。",
       "mcpWindow": "MCP",
@@ -90,8 +90,8 @@
       "skipped_one": "跳過了 {{count}} 個記錄",
       "skipped_other": "跳過了 {{count}} 個記錄",
       "title": "代理程式歷史記錄",
-      "unknownHostPlatform": "無法判斷主機平台。",
-      "waitingForHost": "正在等待主機…",
+      "unknownHostPlatform": "無法判斷電腦平台。",
+      "waitingForHost": "正在等待電腦…",
       "workspace": "工作區"
     },
     "resumeTarget": {
@@ -112,16 +112,16 @@
       "thisWorkspace": "此工作區"
     },
     "useAgentHistoryState": {
-      "hostUnreachable": "無法連上主機",
+      "hostUnreachable": "無法連上電腦",
       "loadFailed": "無法載入代理程式討論串",
-      "waitingForHost": "正在等待主機…"
+      "waitingForHost": "正在等待電腦…"
     },
     "worktreeNavigationActions": {
       "agentSessionHistory": "代理程式歷史記錄",
       "sourceControl": "原始碼控制"
     },
     "resume": {
-      "hostConnectionChanged": "主機連線已變更。請再次嘗試繼續討論串。",
+      "hostConnectionChanged": "電腦連線已變更。請再次嘗試繼續討論串。",
       "metadataFailed": "無法載入工作區中繼資料。"
     },
     "interrupted": {
@@ -1943,8 +1943,8 @@
     "save": "儲存",
     "settings": "設定",
     "unknown": "未知",
-    "waitingForHost": "正在等待主機…",
-    "connectingToHost": "正在連線至主機…",
+    "waitingForHost": "正在等待電腦…",
+    "connectingToHost": "正在連線至電腦…",
     "loadError": {
       "title": "無法載入",
       "generic": "出了點問題。請重試。",
@@ -1952,8 +1952,8 @@
     },
     "offline": {
       "waitingFor": "正在等待 {{host}}",
-      "waiting": "正在等待主機",
-      "message": "確認主機已喚醒，且 APIMes 正在執行。",
+      "waiting": "正在等待電腦",
+      "message": "確認電腦已喚醒，且 APIMes 正在執行。",
       "reconnect": "重新連線"
     },
     "noMatch": {
@@ -1967,12 +1967,12 @@
   },
   "components": {
     "accountsSnapshot": {
-      "invalidSnapshot": "主機傳回的帳戶快照無效"
+      "invalidSnapshot": "電腦傳回的帳戶快照無效"
     },
     "agentLaunchNotice": {
       "copyFailed": "無法複製",
       "copyPrompt": "複製提示詞",
-      "statusUnreadable": "無法讀取此主機的狀態。正在重試…"
+      "statusUnreadable": "無法讀取此電腦的狀態。正在重試…"
     },
     "agentSpinner": {
       "monitoring": "監控背景任務",
@@ -2111,7 +2111,7 @@
       "anAgentInWorkspace": "此工作區中的代理程式",
       "gitHubOnPr": "GitHub 的 PR #{{number}}",
       "sendUnsentNotes": "傳送未傳送的備註",
-      "statusUnreadable": "無法讀取此主機的狀態。正在重試…",
+      "statusUnreadable": "無法讀取此電腦的狀態。正在重試…",
       "terminal": "終端機",
       "terminalLabel": "{{title}} ({{id}})",
       "unsentNotes_one": "{{count}} 則未傳送的備註",
@@ -2174,7 +2174,7 @@
       "tapToRetry": "點一下重試"
     },
     "hostProtocolGate": {
-      "checkingCompatibility": "正在檢查主機相容性"
+      "checkingCompatibility": "正在檢查電腦相容性"
     },
     "hostRouteNoticeBanner": {
       "dismissNotice": "關閉通知"
@@ -2258,20 +2258,20 @@
       "retryLoadingMr": "重試載入合併請求"
     },
     "protocolBlockScreen": {
-      "backToHosts": "返回主機清單",
+      "backToHosts": "返回電腦清單",
       "getVersion": "取得 APIMes {{version}}",
-      "mobileTooOldAppStore": "此主機需要較新版本的 APIMes Mobile。請從 App Store 更新 APIMes Mobile，再重新連線至此主機。",
-      "mobileTooOldGooglePlay": "此主機需要較新版本的 APIMes Mobile。請從 Google Play 更新 APIMes Mobile，再重新連線至此主機。",
+      "mobileTooOldAppStore": "此電腦需要較新版本的 APIMes Mobile。請從 App Store 更新 APIMes Mobile，再重新連線至此電腦。",
+      "mobileTooOldGooglePlay": "此電腦需要較新版本的 APIMes Mobile。請從 Google Play 更新 APIMes Mobile，再重新連線至此電腦。",
       "openAppStore": "開啟 App Store",
       "openGooglePlay": "開啟 Google Play",
-      "refreshRecoveryNote": "如果仍顯示此訊息，請移除此主機並重新配對。",
-      "refreshWorkspaceBody": "此主機的工作區快取版本低於主機要求的版本。請重新連線至此主機，以下載目前版本。",
+      "refreshRecoveryNote": "如果仍顯示此訊息，請移除此電腦並重新配對。",
+      "refreshWorkspaceBody": "此電腦的工作區快取版本低於電腦要求的版本。請重新連線至此電腦，以下載目前版本。",
       "desktopUpdateFeature": "若要在此手機上使用，那台電腦上需要有較新版本的 APIMes。請在電腦上開啟 APIMes 並檢查更新。",
       "refreshWorkspaceTitle": "重新整理行動版工作區",
       "updateMobileTitle": "更新 APIMes Mobile",
-      "updateRecoveryNote": "已經更新了嗎？請返回「主機」並重新整理連線。如果仍顯示此訊息，請移除此主機並重新配對。",
-      "workspaceNeedsUpdateAppStore": "此主機的行動版工作區需要較新版本的 APIMes Mobile。請從 App Store 更新 APIMes Mobile，再重新連線至此主機。",
-      "workspaceNeedsUpdateGooglePlay": "此主機的行動版工作區需要較新版本的 APIMes Mobile。請從 Google Play 更新 APIMes Mobile，再重新連線至此主機。"
+      "updateRecoveryNote": "已經更新了嗎？請返回「電腦」並重新整理連線。如果仍顯示此訊息，請移除此電腦並重新配對。",
+      "workspaceNeedsUpdateAppStore": "此電腦的行動版工作區需要較新版本的 APIMes Mobile。請從 App Store 更新 APIMes Mobile，再重新連線至此電腦。",
+      "workspaceNeedsUpdateGooglePlay": "此電腦的行動版工作區需要較新版本的 APIMes Mobile。請從 Google Play 更新 APIMes Mobile，再重新連線至此電腦。"
     },
     "richMarkdownEditor": {
       "imageUrl": "圖片網址",
@@ -2779,8 +2779,8 @@
   "diagnostics": {
     "connectionDiagnosticsView": {
       "copyReport": "複製報告",
-      "noEvents": "尚無連線事件。App 嘗試連線至此主機時，就會顯示事件。",
-      "noHosts": "沒有已配對的主機。",
+      "noEvents": "尚無連線事件。App 嘗試連線至此電腦時，就會顯示事件。",
+      "noHosts": "沒有已配對的電腦。",
       "status": {
         "connecting": "連線中",
         "handshaking": "正在建立安全連線",
@@ -2809,8 +2809,8 @@
       "elapsedMilliseconds": "{{elapsedMs}} 毫秒",
       "fetchBundle": "取得行動版網頁套件",
       "fetching": "正在取得套件…",
-      "host": "主機",
-      "unknownHost": "未知主機"
+      "host": "電腦",
+      "unknownHost": "未知電腦"
     },
     "mobileWebShellUpdateFailureRow": {
       "title": "工作區更新"
@@ -2837,7 +2837,7 @@
       "restartDesktop": "試著重新啟動 APIMes，行動版連線伺服器會隨之啟動。",
       "restartTailscale": "iOS/Android 可能導致通道卡住而沒有任何提示。請在 Tailscale 應用程式中關閉 Tailscale，再重新開啟。",
       "restrictedNetwork": "公司或學校的網路可能封鎖 P2P，請試著改用個人熱點。",
-      "retryHost": "返回主機清單，點一下主機以重試。",
+      "retryHost": "返回電腦清單，點一下電腦以重試。",
       "sameNetwork": "兩部裝置必須連上同一個區域網路（LAN），透過 Tailscale 連線時除外。",
       "sameSubnet": "乙太網路（Ethernet）和 WiFi 必須位於同一個子網路。",
       "updateTailscale": "請更新 Tailscale 應用程式，近期版本已修正重新連線的錯誤。",
@@ -2857,14 +2857,14 @@
     },
     "useTroubleshootDiagnostics": {
       "connected": "已連線",
-      "hostDataFailed": "無法讀取主機資料",
+      "hostDataFailed": "無法讀取電腦資料",
       "hostTestFailed": "無法測試",
-      "hosts": "主機",
+      "hosts": "電腦",
       "internet": "網際網路",
       "noConnection": "未連線",
       "noPairedHosts": "尚無主機，請掃描 QR Code 配對",
       "pairedCount": "已配對 {{count}} 台",
-      "pairedHosts": "已配對的主機",
+      "pairedHosts": "已配對的電腦",
       "platform": "平台",
       "reachable": "可透過 {{endpoint}} 連線",
       "unexpectedResponse": "非預期的回應"
@@ -2929,7 +2929,7 @@
       "keepOpenRetryAuto": "請保持 APIMes 開啟，復原機制會自動重試。",
       "suspendedDial": "連線逾時通知延遲送達，應用程式可能曾進入背景暫停。",
       "suspendedDialNextStep": "APIMes 正在重新撥號以檢查連線。重試期間請保持應用程式開啟。",
-      "connectedHost": "已連線的主機",
+      "connectedHost": "已連線的電腦",
       "livenessTimeout": "{{path}} 停止回應已驗證的連線狀態檢查。",
       "livenessTimeoutNextStep": "APIMes 已關閉失效的工作階段並開始復原。",
       "relaySessionFailed": "使用中的 Relay 工作階段意外關閉。",
@@ -3345,7 +3345,7 @@
       "newAutomation": "新增自動化",
       "scheduled": "已排定",
       "toggleFailed": "無法更新 {{name}}",
-      "pairComputer": "請先配對電腦，才能檢視及執行自動化。",
+      "pairComputer": "請先新增電腦，才能檢視及執行自動化。",
       "needsNewerOrca": "自動化需要較新版本的 APIMes。",
       "loading": "正在載入自動化…",
       "newOn": "新增自動化到"
@@ -3410,15 +3410,13 @@
         "workers_one": "{{count}} 個工作者",
         "items_one": "{{count}} 個項目"
       },
-      "pairComputer": "請先配對電腦，才能在這裡查看其 bots。",
+      "pairComputer": "請先新增電腦，才能在這裡查看其助手。",
       "needsNewerOrca": "機器人需要較新版本的 APIMes。",
       "search": "搜尋 bots",
       "newGroupOn": "在哪台電腦建立新群組",
       "new": "新 bot 或群組",
       "loading": "正在載入 bots…",
       "unavailable": "無法載入 bots",
-      "checkComputers": "請在「動態」中檢查電腦的連線狀態。",
-      "openFeed": "開啟動態",
       "pairTitle": "在手機上使用 bots",
       "firstBody": "選擇範本，或描述你想讓 bot 做的事。",
       "discoveryFailed": "無法載入 {{host}} 上的伺服器。",
@@ -3427,10 +3425,11 @@
       "filterNeedsYou": "只看需要你的機器人",
       "filterPaused": "已暫停",
       "filterPausedLabel": "顯示已暫停的機器人",
-      "clearSearchAndFilters": "清除搜尋和篩選"
+      "clearSearchAndFilters": "清除搜尋和篩選",
+      "checkConnections": "請在「電腦」中檢查連線狀態。",
+      "openComputers": "開啟「電腦」"
     },
     "computers": {
-      "pairComputer": "配對電腦",
       "actions": "電腦操作"
     },
     "hostCard": {
@@ -3458,7 +3457,8 @@
       "hold": "長按以查看 bots"
     },
     "more": {
-      "artifacts": "成品"
+      "artifacts": "成品",
+      "arrange": "調整底部列"
     },
     "feed": {
       "ask": {
@@ -3510,6 +3510,13 @@
       "readFailed": "無法讀取舊記錄的草稿",
       "someUnreadable": "舊記錄中有部分草稿無法讀取",
       "damaged": "有部分舊草稿已損毀，無法讀取。"
+    },
+    "feedEmpty": {
+      "title": "目前沒有要處理的事",
+      "message": "助手和等你回覆的工作階段會顯示在這裡。",
+      "openSessions": "查看工作階段",
+      "computerAway": "{{name}} 未連線",
+      "computerAwayMessage": "請在「電腦」中重新連線。"
     }
   },
   "hooks": {
@@ -3599,8 +3606,8 @@
       "updateAnyway": "仍要更新",
       "notNow": "暫時不要",
       "updateAnywayLegacyChats": "目前的聊天和終端機可以繼續執行。此伺服器版本較舊，更新期間傳送的訊息可能無法送達。請等更新完成後再傳送新訊息。",
-      "updateAnywayUncounted": "APIMes 無法計算此主機上的終端機數量。只有在該處沒有執行終端機常駐程式時才會進行更新，且由 APIMes 伺服器自行執行的終端機都會結束。",
-      "updateAnywayCounted": "此主機上有終端機正在執行。更新期間會持續執行，APIMes 伺服器重新啟動後，終端機窗格會重新連線。",
+      "updateAnywayUncounted": "APIMes 無法計算此電腦上的終端機數量。只有在該處沒有執行終端機常駐程式時才會進行更新，且由 APIMes 伺服器自行執行的終端機都會結束。",
+      "updateAnywayCounted": "此電腦上有終端機正在執行。更新期間會持續執行，APIMes 伺服器重新啟動後，終端機窗格會重新連線。",
       "serverUpdatedTo": "{{server}} 已更新至 {{version}}",
       "updateComputerFirst": "請先更新 {{computer}}",
       "terminals_one": "{{count}} 個終端機",
@@ -3623,10 +3630,10 @@
       "title": "更新 {{host}} 上的 APIMes"
     },
     "removalRefusal": {
-      "useAppHostList": "請在 APIMes 應用程式的主機清單中移除此主機。"
+      "useAppHostList": "請在 APIMes 應用程式的電腦清單中移除此電腦。"
     },
     "routeNotice": {
-      "worktreeMissing": "此主機上已找不到該工作區。"
+      "worktreeMissing": "此電腦上已找不到該工作區。"
     }
   },
   "hostScreen": {
@@ -3672,7 +3679,7 @@
       "deleteDestroysEnvironment": "這也會銷毀 APIMes 為其建立的環境「{{environment}}」，包括其中未提交的變更和正在執行的終端機。",
       "deleteKeepsEnvironment": "APIMes 為其建立的環境「{{environment}}」會繼續執行：其範本沒有銷毀步驟。",
       "pin": "固定",
-      "removeHost": "移除主機",
+      "removeHost": "移除電腦",
       "removeHostMessage": "要移除「{{name}}」嗎？之後可重新配對。",
       "deleteFailed": "無法刪除「{{name}}」",
       "markRead": "標記為已讀",
@@ -3775,7 +3782,7 @@
       "new": "新增"
     },
     "identity": {
-      "hostNotFound": "找不到主機"
+      "hostNotFound": "找不到電腦"
     },
     "serverOwnPairing": {
       "updateDesktop": "請更新 {{desktop}} 上的 APIMes，讓 {{server}} 保持可連線。",
@@ -3794,7 +3801,7 @@
       "desktopRejected": "電腦未套用該項變更。"
     },
     "worktreeActions": {
-      "removeHostFailed": "無法移除主機。請重試。"
+      "removeHostFailed": "無法移除電腦。請重試。"
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "無法將封存指令碼設為信任。",
@@ -3808,7 +3815,7 @@
       "accounts": "帳戶",
       "agentSessionHistory": "代理程式歷史記錄",
       "changes": "變更",
-      "host": "主機",
+      "host": "電腦",
       "pullRequest": "PR",
       "sourceControl": "原始碼控制",
       "tasks": "任務",
@@ -5033,7 +5040,7 @@
       "terminalNotReady": "未送出停止命令（終端機尚未就緒）"
     },
     "usePanelRouteActions": {
-      "checkHostHint": "請檢查主機連線",
+      "checkHostHint": "請檢查電腦連線",
       "copyNotesHint": "改為複製備註",
       "detectingAgents": "正在偵測代理程式",
       "newSessionHint": "新增代理程式討論串",
@@ -5509,7 +5516,7 @@
     "nativeNotificationDeliverySettings": {
       "loadFailed": "無法載入通知傳送設定。請重新開啟此畫面再試一次。",
       "saveFailed": "無法儲存通知傳送設定，請再試一次。",
-      "updateDesktopHint": "請配對已更新 APIMes 的主機，即可在此手機上接收通知。",
+      "updateDesktopHint": "請配對已更新 APIMes 的電腦，即可在此手機上接收通知。",
       "needsNewerOrca": "在此手機上接收通知需要更新的版本。"
     },
     "notificationDisplayTest": {
@@ -6320,7 +6327,7 @@
       "loading": "正在載入任務…"
     },
     "connectionPresentation": {
-      "connectToHost": "連線至主機以載入任務",
+      "connectToHost": "連線至電腦以載入任務",
       "noMatchingTasks": "沒有符合的任務"
     },
     "runtimeHydration": {
@@ -6879,17 +6886,17 @@
       "megabytes": "{{received}} / {{total}} MB"
     },
     "shellStateScreen": {
-      "checkingHost": "正在檢查主機",
-      "connectToDownload": "連線至此主機以下載最新版應用程式",
+      "checkingHost": "正在檢查電腦",
+      "connectToDownload": "連線至此電腦以下載最新版應用程式",
       "documentLoadFailed": "無法開啟已下載的應用程式。",
-      "downloadFailed": "無法從此主機下載最新版應用程式。",
-      "hostProfileUnreadable": "裝置無法讀取此主機的資料。請重試。",
+      "downloadFailed": "無法從此電腦下載最新版應用程式。",
+      "hostProfileUnreadable": "裝置無法讀取此電腦的資料。請重試。",
       "isolationUnavailable": "此裝置的 WebView 版本過舊，無法安全開啟工作區。",
       "isolationUnavailableAndroid": "APIMes 需要 Android System WebView 或 Chrome 99 以上版本。請從 Play 商店更新，或在「開發人員選項」>「WebView 實作」中選擇較新的版本。",
       "webViewInUse": "此裝置使用的是 {{name}} {{version}}。",
       "openingWorkspace": "正在開啟工作區",
       "renderProcessGone": "工作區已停止回應。",
-      "statusUnreadable": "無法讀取此主機的狀態。請返回後重新開啟。",
+      "statusUnreadable": "無法讀取此電腦的狀態。請返回後重新開啟。",
       "tryAgain": "重試",
       "sameBuildFailed": "你的電腦仍在提供相同的應用程式建置版本。請在電腦上更新 APIMes 或查看診斷資訊。",
       "generationUnreadableDetail": "無法讀取已快取的應用程式檔案。",
@@ -6966,7 +6973,7 @@
       "clearFilters": "清除篩選",
       "noFilterMatches": "沒有符合篩選條件的工作區",
       "reopen": "重新開啟以更新",
-      "reopenDetail": "此頁面尚不支援這台主機列出工作區的方式。",
+      "reopenDetail": "此頁面尚不支援這台電腦列出工作區的方式。",
       "loading": "正在載入工作區…",
       "computerOffline": "此電腦已離線"
     },
@@ -7682,9 +7689,9 @@
       "openRequestFailed": "無法開啟請求",
       "botNotFound": "找不到 bot",
       "openOn": "選擇開啟 {{name}} 的位置",
-      "pairTitle": "配對電腦",
+      "pairTitle": "新增電腦",
       "pairRequired": "若要開啟此連結，請將這部手機與電腦配對，然後重新開啟該連結。",
-      "pairAction": "配對電腦",
+      "pairAction": "新增電腦",
       "openFailed": "無法開啟此連結",
       "ambiguous": "此 bot 位於 {{names}}。請在你想用的電腦上透過 APIMes 開啟聊天。",
       "ambiguousUnnamed": "此 bot 位於多台電腦上。請在你想用的電腦上透過 APIMes 開啟聊天。",
@@ -10798,7 +10805,7 @@
     "search": "搜尋討論串",
     "noMatches": "沒有符合「{{query}}」的討論串",
     "emptyTitle": "尚無討論串",
-    "pairComputer": "配對電腦後即可在此查看其討論串。",
+    "pairComputer": "新增電腦後即可在此查看其工作階段。",
     "loading": "正在載入討論串…",
     "noComputerBody": "電腦連線後，討論串會顯示在這裡。",
     "emptyBody": "啟動代理程式後，其討論串會顯示在這裡。",
@@ -10810,7 +10817,7 @@
     "groupByComputer": "電腦",
     "noMatches": "沒有符合「{{query}}」的工作區",
     "emptyTitle": "沒有工作區",
-    "pairComputer": "配對電腦後即可在此查看其工作區。",
+    "pairComputer": "新增電腦後即可在此查看其工作區。",
     "loading": "正在載入工作區…",
     "noComputerBody": "電腦連線後，工作區會顯示在這裡。",
     "filteredTitle": "沒有符合這些篩選條件的工作區",
@@ -11101,9 +11108,9 @@
     "offline": "離線",
     "addNote": "加一句話（選填）",
     "offlineHint": "內容已儲存在此手機，重新連線後再傳送。",
-    "pairHint": "請先連線至電腦，內容已儲存在此手機。",
+    "pairHint": "請先新增電腦，內容已儲存在此手機。",
     "saveError": "無法儲存，請再試一次",
-    "connect": "連線至電腦",
+    "connect": "新增電腦",
     "addToDraft": "放入輸入框",
     "notUploaded": "尚未上傳",
     "reconnect": "重新連線後可傳送",

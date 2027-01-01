@@ -246,11 +246,11 @@ export function MobileOfflineState({
       title={
         hostName
           ? t('common.offline.waitingFor', 'Waiting for {{host}}', { host: hostName })
-          : t('common.offline.waiting', 'Waiting for host')
+          : t('common.offline.waiting', 'Waiting for computer')
       }
       message={
         message ??
-        t('common.offline.message', 'Check that the host is awake and APIMes is running.')
+        t('common.offline.message', 'Check that the computer is awake and APIMes is running.')
       }
       action={
         onReconnect

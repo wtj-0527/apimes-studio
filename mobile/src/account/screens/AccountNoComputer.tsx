@@ -30,7 +30,6 @@ export function AccountNoComputer(props: {
         {computers.length > 0 ? (
           <AccountComputers
             first
-            toConnect
             computers={computers}
             title={t('account.computers.title', 'My computers')}
           />

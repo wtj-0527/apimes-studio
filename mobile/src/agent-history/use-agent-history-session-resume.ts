@@ -72,7 +72,7 @@ export function useAgentHistorySessionResume({
         return
       }
       if (!client || connState !== 'connected') {
-        setResumeMessage(t('agentHistory.panel.waitingForHost', 'Waiting for host...'))
+        setResumeMessage(t('agentHistory.panel.waitingForHost', 'Waiting for computer...'))
         triggerError()
         return
       }
@@ -121,7 +121,7 @@ export function useAgentHistorySessionResume({
         assertCurrentOwner()
         const hostStatus = interpretOrThrowRefusalMessage(
           () => agentHistoryHostStatusRead.interpret(statusReply),
-          t('agentHistory.useAgentHistoryState.hostUnreachable', 'Unable to reach host')
+          t('agentHistory.useAgentHistoryState.hostUnreachable', 'Unable to reach computer')
         )
         const resumeHost = readMobileAiVaultResumeHost(hostStatus)
         const preparedTarget = await prepareMobileHistoryResumeTarget({
@@ -132,7 +132,7 @@ export function useAgentHistorySessionResume({
           hostPlatform: resumeHost.platform,
           assertCurrentOwner,
           unknownPlatformMessage: () =>
-            t('agentHistory.panel.unknownHostPlatform', 'Unable to determine host platform.')
+            t('agentHistory.panel.unknownHostPlatform', 'Unable to determine computer platform.')
         })
         if (preparedTarget.status !== 'ready') {
           setResumeMessage(preparedTarget.message)

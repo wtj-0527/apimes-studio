@@ -13,7 +13,6 @@ export const MOBILE_WEB_APP_SCREENS = new Map([
   ['./browser-settings.tsx', 'src/settings/browser-settings-screen.tsx'],
   ['./native-chat-settings.tsx', 'src/settings/native-chat-settings-screen.tsx'],
   ['./terminal-settings.tsx', 'src/settings/screens/terminal-settings.tsx'],
-  ['./host-settings.tsx', 'src/settings/screens/host-settings.tsx'],
   ['./terminal-font-settings.tsx', 'src/settings/screens/terminal-font-settings.tsx'],
   ['./terminal-keys.tsx', 'src/settings/screens/terminal-keys.tsx'],
   ['./notifications.tsx', 'src/settings/screens/notifications.tsx'],
