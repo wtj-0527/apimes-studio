@@ -11218,7 +11218,8 @@
       "testing": "Testing…",
       "upgrade": "Update APIMes Studio on the computer",
       "busy": "Connection busy. Try again later.",
-      "relayDown": "Premium Relay can’t be reached right now. Try again later.",
+      "relayDown": "The relay speed test failed. Try again later.",
+      "relayTestFailedActive": "The speed test failed. Your current connection is unaffected. Try again later.",
       "usage": "Each test uses up to about 8 MB of data and does not switch your connection."
     },
     "relayPlan": {

@@ -3,7 +3,22 @@ import { prepareMobileDeviceKeyAuthSession } from '../../transport/encryption/mo
 import { readMobileRelayCredentialBundle } from '../../host-credentials/mobile-relay-credential-bundle'
 import { showPassOf } from '../../account/computers/phone-pass'
 import { randomSecureBytes } from '../../platform/random-secure-bytes'
-import { resolveRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
+import { toError } from '../../../../src/shared/errors/to-error'
+import {
+  dialRelayThroughDirectorFallback,
+  RelayDialAbortedError
+} from '../../../../src/shared/remote-runtime/relay/client/relay-director-fallback'
+import { isPhoneDirectorResolutionFailure } from '../../transport/relay/mobile-relay-director-fallback'
+import { relayDialCandidates } from '../../transport/relay/mobile-relay-credential-selection'
+import {
+  RelayCredentialEligibility,
+  isExplicitCredentialRejection
+} from '../../transport/relay/relay-credential-eligibility'
+import {
+  RelayResolveTimeoutBudget,
+  RelayDirectorResolveTimeoutError,
+  resolveRelayEndpoint
+} from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
 import { encodeBase64Url } from '../../../../src/shared/text/base64-url'
 import { routeSettings } from '../../transport/connection/route-settings'
 import { connectMobileRelayRpcSession } from '../../transport/relay/mobile-relay-rpc-session'
@@ -16,6 +31,36 @@ const TEST_MS = 40_000
 export type RelaySpeed =
   | { ok: true; rttMs: number; mbps: number }
   | { ok: false; reason: 'off' | 'down' | 'upgrade' | 'busy' }
+
+async function resolveForTest(
+  input: Parameters<typeof resolveRelayEndpoint>[0],
+  signal: AbortSignal
+) {
+  const budget = new RelayResolveTimeoutBudget()
+  const resolve = () =>
+    resolveRelayEndpoint({
+      ...input,
+      timeoutMs: budget.timeoutMs,
+      fetchImpl: (url, init) => {
+        if (signal.aborted) {
+          throw new RelayDialAbortedError()
+        }
+        return fetch(url, {
+          ...init,
+          signal: init.signal ? AbortSignal.any([signal, init.signal]) : signal
+        })
+      }
+    })
+  try {
+    return await resolve()
+  } catch (error) {
+    if (signal.aborted || !(error instanceof RelayDirectorResolveTimeoutError)) {
+      throw error
+    }
+    budget.failed(error)
+    return resolve()
+  }
+}
 
 /** Measures the relay on a connection of its own, and leaves the computer's own one alone. */
 export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promise<RelaySpeed> {
@@ -33,31 +78,68 @@ export async function testRelaySpeed(hostId: string, signal: AbortSignal): Promi
   const timer = setTimeout(stop, TEST_MS)
   signal.addEventListener('abort', stop)
   try {
-    const relay = await resolveRelayEndpoint({
-      relay: host.relay,
-      resumeToken: bundle.current.token
-    })
-    if (signal.aborted) {
-      return { ok: false, reason: 'down' }
+    let relay = host.relay
+    let queried = false
+    const aborted = () => signal.aborted || deadline.signal.aborted
+    const credentials = new RelayCredentialEligibility(Date.now).eligible(
+      ...relayDialCandidates(bundle)
+    )
+    const open = (credential: typeof bundle.current) =>
+      connectMobileRelayRpcSession({
+        relay,
+        resumeToken: credential.token,
+        resumeCredentialVersion: credential.version,
+        resumeConfirmReqId: `speed-${encodeBase64Url(randomSecureBytes(12))}`,
+        deviceToken: host.deviceToken,
+        desktopPublicKeyB64: host.publicKeyB64,
+        hostId,
+        showPass: showPassOf(host),
+        prepareDeviceKeyAuth: (allowDeviceKey) =>
+          prepareMobileDeviceKeyAuthSession({
+            hostId,
+            allowDeviceKey,
+            deviceToken: host.deviceToken
+          })
+      })
+    for (const credential of credentials) {
+      const result = await dialRelayThroughDirectorFallback({
+        relay: () => relay,
+        resumeToken: credential.token,
+        canResolve: !queried,
+        redialUnchanged: credential.token !== bundle.pending?.token,
+        isResolutionFailure: isPhoneDirectorResolutionFailure,
+        resolveRelay: (input) => {
+          queried = true
+          return resolveForTest(input, deadline.signal)
+        },
+        // A diagnostic must never overwrite routing adopted by the live connection.
+        persistResolvedRelay: async (resolved) => {
+          relay = resolved
+        },
+        dial: async () => {
+          if (aborted()) {
+            return { ok: false, error: new RelayDialAbortedError() }
+          }
+          try {
+            session = open(credential)
+            await waitForAuthenticated(session, CONNECT_MS, aborted)
+            return { ok: true }
+          } catch (error) {
+            const failure = session?.getFailure() ?? toError(error)
+            session?.close()
+            session = undefined
+            return { ok: false, error: aborted() ? new RelayDialAbortedError() : failure }
+          }
+        }
+      })
+      if (result.ok && session && !aborted()) {
+        return { ok: true, ...(await measureRelaySpeed(session, deadline.signal)) }
+      }
+      if (result.ok || !isExplicitCredentialRejection(result.error)) {
+        break
+      }
     }
-    session = connectMobileRelayRpcSession({
-      relay,
-      resumeToken: bundle.current.token,
-      resumeCredentialVersion: bundle.current.version,
-      resumeConfirmReqId: `speed-${encodeBase64Url(randomSecureBytes(12))}`,
-      deviceToken: host.deviceToken,
-      desktopPublicKeyB64: host.publicKeyB64,
-      hostId,
-      showPass: showPassOf(host),
-      prepareDeviceKeyAuth: (allowDeviceKey) =>
-        prepareMobileDeviceKeyAuthSession({
-          hostId,
-          allowDeviceKey,
-          deviceToken: host.deviceToken
-        })
-    })
-    await waitForAuthenticated(session, CONNECT_MS, () => deadline.signal.aborted)
-    return { ok: true, ...(await measureRelaySpeed(session, deadline.signal)) }
+    return { ok: false, reason: 'down' }
   } catch (error) {
     const message = error instanceof Error ? error.message : ''
     const reason =
