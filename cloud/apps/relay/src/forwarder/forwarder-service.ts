@@ -52,6 +52,8 @@ export class ForwarderService {
   private readonly moved = new Map<string, { move: string; told: number }>()
   private readonly handlers: Handlers
   private readonly links: ForwardedLinks
+  private reports = Promise.resolve()
+  private pendingReports = 0
 
   constructor(
     private readonly config: RelayConfig,
@@ -112,7 +114,22 @@ export class ForwarderService {
     const body: unknown = await request.json().catch(() => null)
     const name = pathname.slice(FORWARDER_PATH.length)
     if (name === 'site/report') {
-      return await this.siteReport(body)
+      // A sender timeout can leave the previous batch awaiting confirmation here.
+      // Bound the queue to one periodic report and the two shutdown attempts.
+      if (this.pendingReports >= 3) {
+        return Response.json({ error: 'report_busy' }, { status: 503 })
+      }
+      this.pendingReports++
+      const report = this.reports.then(() => this.siteReport(body))
+      this.reports = report.then(
+        () => undefined,
+        () => undefined
+      )
+      try {
+        return await report
+      } finally {
+        this.pendingReports--
+      }
     }
     if (name === 'site/ended-sessions') {
       return await this.endedSessions(body)

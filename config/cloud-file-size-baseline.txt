@@ -14,5 +14,5 @@
 893 cloud/apps/relay/src/credentials/credential-store.ts
 1428 cloud/apps/relay/src/database/database.ts
 822 cloud/apps/relay/src/observability/relay-observability.ts
-1110 cloud/apps/relay/src/relay-server.ts
+1106 cloud/apps/relay/src/relay-server.ts
 620 cloud/packages/cloud-database/src/cloud-database.ts

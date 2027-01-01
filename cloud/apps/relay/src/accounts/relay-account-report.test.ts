@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { ReportBatches } from '../forwarder/forwarder-settlement.js'
 import { RelayAccountMeter } from './relay-account-meter.js'
 import { RELAY_ACCOUNT_REPORT_MS, reportRelayAccounts, startRelayAccountReport, type RelayAccountActivityRow } from './relay-account-report.js'
 
 type Sent = { url: string; auth: string; body: { cell: string; accounts: { user_id: string; hosts: number; phones: number; bytes: number }[] } }
 
-function harness(answers: (Response | Error)[], rows: RelayAccountActivityRow[]) {
+function harness(answers: (Response | Promise<Response> | Error)[], rows: RelayAccountActivityRow[]) {
   const sent: Sent[] = []
   const closed: [string, string][] = []
   const meter = new RelayAccountMeter(5)
@@ -176,4 +177,61 @@ describe('relay account report', () => {
     expect(timers.at(-1)!.ms).toBe(15_000)
     stop()
   })
+})
+
+it('waits for the periodic batch and retries only the remaining phone and desktop traffic', async () => {
+  const pending = Promise.withResolvers<Response>()
+  const h = harness([pending.promise, new Error('lost reply')], [])
+  let tick = () => {}
+  let traffic = new Map<string, number>()
+  const stop = startRelayAccountReport({
+    ...h.deps,
+    batches: new ReportBatches('run'),
+    schedule(run) {
+      tick = run
+      return () => {}
+    },
+    desktop: {
+      take() {
+        const bytes = traffic
+        traffic = new Map()
+        return { bytes, counts: new Map() }
+      },
+      restore(bytes) {
+        traffic = bytes
+      }
+    }
+  })
+  h.meter.addBytes('7', 50)
+  tick()
+  const flush = stop()
+  h.meter.addBytes('7', 20)
+  traffic.set('7', 30)
+  const done = flush(Date.now() + 5000)
+  await Promise.resolve()
+  expect(h.sent).toHaveLength(1)
+  pending.resolve(Response.json({}))
+  await done
+  expect(h.sent.map(({ body }) => body)).toMatchObject([
+    { batch: { number: 1, confirmed: 0 }, accounts: [{ bytes: 50 }] },
+    { batch: { number: 2, confirmed: 1 }, accounts: [{ bytes: 20, desktop_bytes: 30 }] },
+    { batch: { number: 3, confirmed: 1 }, accounts: [{ bytes: 20, desktop_bytes: 30 }] }
+  ])
+})
+
+it('logs only the combined unconfirmed bytes after both attempts fail', async () => {
+  const h = harness([new Error('private'), new Error('private')], [])
+  const lines: string[] = []
+  h.meter.addBytes('private', 12)
+  const stop = startRelayAccountReport({
+    ...h.deps,
+    desktop: {
+      take: () => ({ bytes: new Map([['private', 17]]), counts: new Map() }),
+      restore: () => {}
+    },
+    log: (line) => lines.push(line)
+  })
+  await stop()(Date.now() + 5000)
+  expect(h.sent).toHaveLength(2)
+  expect(lines).toEqual(['[apimes-relay] unconfirmed usage: 29 bytes'])
 })
