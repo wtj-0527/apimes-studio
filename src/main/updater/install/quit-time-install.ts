@@ -1,5 +1,4 @@
-import { apimesUpdateChannel } from '#shared/apimes/apimes-studio-downloads'
-import { isApimesForkActive } from '#shared/branding/apimes-fork-mode'
+import { followsStableChannel } from '../apimes-stable-channel'
 import { writeFile } from 'node:fs/promises'
 import { getQuitInstallMarkerPath } from '#shared/remote-runtime/bootstrap/quit-install-marker'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
@@ -17,7 +16,7 @@ export class QuitTimeInstall {
   private supported = false
   private hasFinishedDownload = false
   private requiredDownloadVersion: string | undefined
-  private deferMacStaging = false
+  private isMacStagingHeldForTeam = false
 
   constructor(
     private readonly updater: {
@@ -45,10 +44,12 @@ export class QuitTimeInstall {
   isMacStagingDeferred(): boolean {
     return (
       process.platform === 'darwin' &&
-      (this.deferMacStaging || this.updater.settings.installMode === 'supervised-headless-serve')
+      (this.isMacStagingHeldForTeam ||
+        this.updater.settings.installMode === 'supervised-headless-serve')
     )
   }
 
+  // Windows and Linux can withdraw the download. Squirrel may still install one already staged Mac nightly.
   withdrawDownload(): void {
     this.withdrawn = true
     if (this.updater.feed.loadedUpdater) {
@@ -56,16 +57,11 @@ export class QuitTimeInstall {
     }
   }
 
-  applyToOffer(required: boolean, version = ''): void {
+  applyToOffer(required: boolean): void {
     const { feed, teamRules } = this.updater
     if (feed.loadedUpdater && this.supported) {
-      // Squirrel cannot unstage a nightly if the heartbeat changes channels later.
-      this.deferMacStaging =
-        teamRules.defersMacStaging() ||
-        (process.platform === 'darwin' &&
-          isApimesForkActive() &&
-          apimesUpdateChannel(version) === 'nightly')
-      this.installOfferOnQuit = !this.waitsForRestart && !required && !this.deferMacStaging
+      this.isMacStagingHeldForTeam = teamRules.defersMacStaging()
+      this.installOfferOnQuit = !this.waitsForRestart && !required && !this.isMacStagingHeldForTeam
       feed.loadedUpdater.autoInstallOnAppQuit = !this.withdrawn && this.installOfferOnQuit
     }
   }
@@ -76,14 +72,16 @@ export class QuitTimeInstall {
     this.hasFinishedDownload = true
     // MacUpdater reads this flag after it emits update-downloaded, before handing the ZIP to Squirrel.
     if (feed.loadedUpdater && teamRules.defersMacStaging()) {
-      this.deferMacStaging = true
+      this.isMacStagingHeldForTeam = true
       feed.loadedUpdater.autoInstallOnAppQuit = false
     }
     if (obsolete || teamRules.hold(version)) {
-      this.withdrawDownload()
+      if (followsStableChannel()) {
+        this.withdrawDownload()
+      }
       return false
     }
-    if (this.withdrawn && feed.loadedUpdater && this.supported && !this.deferMacStaging) {
+    if (this.withdrawn && feed.loadedUpdater && this.supported && !this.isMacStagingHeldForTeam) {
       feed.loadedUpdater.autoInstallOnAppQuit = this.installOfferOnQuit
     }
     this.withdrawn = false
