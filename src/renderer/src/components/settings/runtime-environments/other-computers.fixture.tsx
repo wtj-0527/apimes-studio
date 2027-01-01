@@ -116,7 +116,7 @@ export const zhConnecting = rows('zh', 720, { id: 'air' })
 export const enConnectingNarrow = rows('en', 276, { id: 'long' })
 export const zhRemoved = rows('zh', 720, { id: 'air', error: 'computer_removed' })
 export const enRemovedNarrow = rows('en', 276, { id: 'long', error: 'computer_removed' })
-export const zhOff = rows('zh', 720, { id: 'air', error: 'direct_off' })
+export const zhOlderOff = rows('zh', 720, { id: 'air', error: 'direct_off' })
 export const zhTrialNeeded = rows('zh', 720, { id: 'air', error: 'trial_needed' })
 const confirmSignIn = (language: Language, width: number) =>
   defineFixture({

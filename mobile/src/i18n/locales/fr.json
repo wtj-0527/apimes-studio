@@ -2074,6 +2074,8 @@
       "tapToPlay": "Touchez pour lire",
       "seek": "Position de lecture",
       "audioTooLarge": "Cet enregistrement est trop volumineux pour être lu ici. Téléchargez-le pour l’écouter.",
+      "audioUnplayable": "Ce téléphone ne peut pas lire cet enregistrement. Téléchargez-le pour l’écouter dans une autre app.",
+      "loadingPercent": "Chargement : {{percent}} %",
       "saveOrShare": "Enregistrer ou partager…",
       "more": "Plus",
       "downloading": "Téléchargement : {{percent}} %",

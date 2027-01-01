@@ -323,9 +323,7 @@ describe('offline recovery excludes runtime admission', () => {
     failure.mockRestore()
     await rollback(profile)
 
-    // The first try moved the live settings away, so nobody can tell any more whether it was off.
-    const settings = { ...backupState.settings, apimesSameAccountComputers: false }
-    expect(JSON.parse(state(profile.databasePath).json)).toEqual({ ...backupState, settings })
+    expect(JSON.parse(state(profile.databasePath).json)).toEqual(backupState)
     acquireProfileStateRuntimeAdmission(profile.root).release()
   })
 })

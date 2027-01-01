@@ -18,8 +18,6 @@ export const desktopLinks: {
   /** This computer's way to the account's computers; set while it is one of them. */
   callComputers?: CallComputers
   installMark?: () => Promise<string | null>
-  /** The user's switch for computers of the account connecting without a code. */
-  allowsDirect?: () => boolean
   /** The key other computers know this one by, once it can answer them. */
   deviceKey?: () => string | undefined
   /** 'later' to be asked again soon; null when there is nothing to send. */

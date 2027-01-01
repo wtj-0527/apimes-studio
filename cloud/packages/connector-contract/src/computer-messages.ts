@@ -32,10 +32,10 @@ export const COMPUTER_REFUSALS = [
   // The computer already has as many phones as the plan allows, or its owner turned phone sign-in off.
   'phones_full',
   'phone_access_off',
-  // To another computer of the account only: its owner turned direct connection off, or removed that
-  // computer there; it asks too often; connecting would start the trial nobody was told about; or the
-  // account has no plan.
+  // Only from an older computer, whose own switch for direct connections is off.
   'direct_off',
+  // To another computer of the account only: its owner removed that computer there; it asks too often;
+  // connecting would start the trial nobody was told about; or the account has no plan.
   'computer_removed',
   'too_many',
   'trial_needed',

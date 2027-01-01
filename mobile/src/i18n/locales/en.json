@@ -5739,6 +5739,8 @@
       "tapToPlay": "Tap to play",
       "seek": "Playback position",
       "audioTooLarge": "This recording is too large to play here. Download it to listen.",
+      "audioUnplayable": "This phone can’t play this recording. Download it to listen in another app.",
+      "loadingPercent": "Loading {{percent}}%",
       "saveOrShare": "Save or share…",
       "more": "More",
       "downloading": "Downloading {{percent}}%",

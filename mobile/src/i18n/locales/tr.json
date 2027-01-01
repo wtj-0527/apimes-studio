@@ -1932,6 +1932,8 @@
       "tapToPlay": "Oynatmak için dokunun",
       "seek": "Oynatma konumu",
       "audioTooLarge": "Bu kayıt burada oynatılamayacak kadar büyük. Dinlemek için indirin.",
+      "audioUnplayable": "Bu telefon bu kaydı oynatamıyor. Başka bir uygulamada dinlemek için indirin.",
+      "loadingPercent": "Yükleniyor: %{{percent}}",
       "saveOrShare": "Kaydet veya paylaş…",
       "more": "Diğer",
       "downloading": "İndiriliyor: %{{percent}}",

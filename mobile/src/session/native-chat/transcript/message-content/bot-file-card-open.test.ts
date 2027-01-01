@@ -4,6 +4,8 @@ import { expect, it, vi } from 'vitest'
 import { MobileNativeChatOpenFileContext } from '../../links/mobile-native-chat-open-file-context'
 import { MobileDocumentPreview } from '../../../../files/media/MobileDocumentPreview'
 import { createMobileFilePreviewHref } from '../../../../files/preview/mobile-file-preview-route'
+import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
+import { MobileBotCardHostContext, type MobileBotCardHost } from '../bot-cards/mobile-bot-card-host'
 import { MobileBotFileCard } from './MobileBotFileCard'
 
 const phone = vi.hoisted(() => {
@@ -139,6 +141,38 @@ it('opens a file this app can show in this app, before and after it is saved', a
   expect(await tap('report.docx', true)).toBe('other app')
   expect(await tap('files.zip', true)).toBe('other app')
   expect(await tap('app.apk', true)).toBe('other app')
+})
+
+it('plays a recording or video on its card, which has nothing to open', async () => {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the card only watches the connection and asks for the file's size, which it never gets.
+  const client = {
+    getState: () => 'disconnected',
+    onStateChange: () => () => {},
+    sendRequest: async () => ({ ok: false })
+  } as unknown as RpcClient
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a file card reads nothing but the client.
+  const host = { client } as MobileBotCardHost
+  const drawn = async (name: string) => {
+    let page = create(createElement('View'))
+    await act(async () => {
+      page = create(
+        createElement(
+          MobileBotCardHostContext.Provider,
+          { value: host },
+          createElement(MobileBotFileCard, { path: stored(name) })
+        )
+      )
+    })
+    const has = (type: string) => page.root.findAll((node) => String(node.type) === type).length > 0
+    const shown = has('MobileInlineAudio') ? 'audio' : has('MobileInlineVideo') ? 'video' : 'file'
+    act(() => page.unmount())
+    return shown
+  }
+  for (const name of ['测试录音.mp3', 'voice.m4a', 'voice.aac', 'voice.wav', 'VOICE.MP3']) {
+    expect([name, await drawn(name)]).toEqual([name, 'audio'])
+  }
+  expect(await drawn('film.mp4')).toBe('video')
+  expect(await drawn('notes.md')).toBe('file')
 })
 
 it('opens a file that was never saved in one tap', async () => {

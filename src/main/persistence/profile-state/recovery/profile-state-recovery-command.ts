@@ -33,11 +33,6 @@ import { readProfileStateDomain } from '../documents/profile-state-domain-reader
 import { clearJsonRestoreRecord } from '../database/profile-state-authority-marker'
 import { cutOffJsonRestore, recordJsonRestore } from './cut-off-json-restore'
 import { repairProfileStateSections } from './profile-state-section-repair'
-import {
-  turnSameAccountOff,
-  wasSameAccountOff,
-  withSameAccountOffInJson
-} from './same-account-switch-recovery'
 import { profileHasPendingProjectMove } from '../../../orca-profiles/project-transfer/profile-project-move-record'
 import {
   invalidateHttp1CompatibilityMarker,
@@ -130,11 +125,7 @@ export function rollbackProfileState(
     dataFile: result.dataFile,
     exportPath,
     profileId: result.profileId,
-    ...(cutOff
-      ? { edit: () => cutOff.json }
-      : wasSameAccountOff(result)
-        ? { edit: withSameAccountOffInJson }
-        : {}),
+    ...(cutOff ? { edit: () => cutOff.json } : {}),
     ...(revision === null ? { reason: 'profile-state-adopt-current-json' } : {}),
     ...(selector.kind === 'latest-json' && revision !== null
       ? {
@@ -203,9 +194,6 @@ function restoreDatabaseBackup(
     dataFile: result.dataFile,
     backupPath: backup.path,
     profileId: result.profileId,
-    ...(wasSameAccountOff(result)
-      ? { edit: (databaseFile) => turnSameAccountOff({ ...result, databaseFile }) }
-      : {}),
     beforeRestore: () => beginAnotherRecovery(userDataPath, result)
   })
   syncHttp1CompatibilityMarkerFromDatabase(userDataPath, result)

@@ -1925,6 +1925,8 @@
       "tapToPlay": "点按播放",
       "seek": "播放进度",
       "audioTooLarge": "这段录音太大，这里放不了。请下载后收听。",
+      "audioUnplayable": "这部手机放不了这段录音。请下载后用其他应用收听。",
+      "loadingPercent": "正在加载 {{percent}}%",
       "saveOrShare": "另存或分享…",
       "more": "更多",
       "downloading": "正在下载 {{percent}}%",

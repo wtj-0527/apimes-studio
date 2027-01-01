@@ -889,11 +889,10 @@
 4 src/main/persistence/profile-state/recovery/cut-off-json-restore.ts # one-shot recovery command: tells once whether an earlier try was cut off
 5 src/main/persistence/profile-state/recovery/profile-state-database-quarantine.ts
 16 src/main/persistence/profile-state/recovery/profile-state-database-recovery.ts
-43 src/main/persistence/profile-state/recovery/profile-state-recovery-command.ts # one-shot recovery command: reads the damaged settings once before restoring, and keeps a record while the database is taken away
+42 src/main/persistence/profile-state/recovery/profile-state-recovery-command.ts # one-shot recovery command: reads the damaged settings once before restoring, and keeps a record while the database is taken away
 2 src/main/persistence/profile-state/recovery/profile-state-recovery-copy.ts
 7 src/main/persistence/profile-state/recovery/profile-state-recovery-required.ts
 16 src/main/persistence/profile-state/recovery/profile-state-section-repair.ts
-4 src/main/persistence/profile-state/recovery/same-account-switch-recovery.ts # one-shot recovery command, before any window: one settings read and write in the restored database
 13 src/main/persistence/profile-state/startup/profile-state-authority-bootstrap.ts
 3 src/main/persistence/profile-state/startup/profile-state-live-store-factory.ts # +2: pre-repair profile copy once per startup, switch-on only; +1: fatal pre-ready worker-crash fallback verifies integrity before exit so corrupt DBs keep recovery guidance
 9 src/main/persistence/profile-state/startup/profile-state-migration.ts

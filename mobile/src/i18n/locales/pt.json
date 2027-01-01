@@ -2074,6 +2074,8 @@
       "tapToPlay": "Toque para reproduzir",
       "seek": "Posição da reprodução",
       "audioTooLarge": "Esta gravação é grande demais para tocar aqui. Baixe-a para ouvir.",
+      "audioUnplayable": "Este celular não consegue tocar a gravação. Baixe-a para ouvir em outro app.",
+      "loadingPercent": "Carregando {{percent}}%",
       "saveOrShare": "Salvar ou compartilhar…",
       "more": "Mais",
       "downloading": "Baixando {{percent}}%",

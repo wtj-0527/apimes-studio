@@ -31,11 +31,16 @@ export type MobileMediaPlaybackProps = {
   }
 }
 
-const unsupportedCodecMessage = (): string =>
-  translate(
-    'files.fileMediaPreview.unsupportedCodec',
-    'Unable to play this media file. Its codec may not be supported on this device.'
-  )
+const unsupportedCodecMessage = (recordingCard: boolean): string =>
+  recordingCard
+    ? translate(
+        'chat.botFile.audioUnplayable',
+        'This phone can’t play this recording. Download it to listen in another app.'
+      )
+    : translate(
+        'files.fileMediaPreview.unsupportedCodec',
+        'Unable to play this media file. Its codec may not be supported on this device.'
+      )
 
 export function MobileMediaPlayback({
   autoPlay = false,
@@ -70,6 +75,7 @@ export function MobileMediaPlayback({
   }, [])
   const [failure, setFailure] = useState('')
   const isAudio = mimeType.startsWith('audio/')
+  const recordingCard = isAudio && inline !== undefined
   // A 1ms media fragment nudges mobile WebViews to paint the first video frame before Play is tapped.
   const playbackSrc =
     !stream && uri ? (!isAudio && uri.startsWith('blob:') ? `${uri}#t=0.001` : uri) : ''
@@ -106,7 +112,9 @@ export function MobileMediaPlayback({
         },
         onError: (error) => {
           const message =
-            error instanceof Error && error.message ? error.message : unsupportedCodecMessage()
+            error instanceof Error && error.message
+              ? error.message
+              : unsupportedCodecMessage(recordingCard)
           failWith(message)
           streamErrorRef.current?.(message)
         }
@@ -133,7 +141,7 @@ export function MobileMediaPlayback({
         releaseMedia(media)
       }
     }
-  }, [autoPlay, playbackSrc, stream])
+  }, [autoPlay, playbackSrc, recordingCard, stream])
   if (failure && !inline) {
     return <MobileLoadErrorState error={failure} onRetry={onRetry} />
   }
@@ -159,7 +167,7 @@ export function MobileMediaPlayback({
         fallbackRef.current()
         return
       }
-      const message = unsupportedCodecMessage()
+      const message = unsupportedCodecMessage(recordingCard)
       setFailure((current) => current || message)
       failureRef.current?.(message)
       if (stream !== undefined) {
@@ -179,7 +187,12 @@ export function MobileMediaPlayback({
         onMetadata(event.currentTarget),
       onPlay: () => onPlayingChange?.(true),
       onPause: () => onPlayingChange?.(false),
-      onTimeUpdate: (event: { currentTarget: HTMLMediaElement }) => onTime?.(event.currentTarget)
+      onTimeUpdate: ({ currentTarget }: { currentTarget: HTMLMediaElement }) => {
+        // Releasing the source reports a last time of 0.
+        if (currentTarget.getAttribute('src')) {
+          onTime?.(currentTarget)
+        }
+      }
     }
     return isAudio ? (
       <audio {...shared} style={{ display: 'none' }} />

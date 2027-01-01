@@ -35,8 +35,6 @@ type Asker = AskPayload & Pick<DesktopPass, 'session' | 'logins'> & { deviceKey:
 type HostSession = {
   api: Pick<DesktopApi, 'local' | 'save' | 'current' | 'userId'>
   publicKey: () => string | null
-  /** The user's switch for direct connections. */
-  allowsDirect: () => boolean
   /** Whether connecting would start the account's trial. */
   startsTrial: () => boolean
   /** Learns which install each removed computer is, so another computer isn't taken for one. */
@@ -172,12 +170,9 @@ export class SameAccountHost {
   }
 
   private switchedOff({ trial }: AskPayload): ComputerRefusal | null {
-    const { api, allowsDirect, startsTrial } = this.session
+    const { api, startsTrial } = this.session
     if (!api.current()) {
       return 'not_this_account'
-    }
-    if (!allowsDirect()) {
-      return 'direct_off'
     }
     return startsTrial() && !trial ? 'trial_needed' : null
   }
