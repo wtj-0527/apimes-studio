@@ -19,8 +19,7 @@ import {
   useCoverUntilBotItemsPage,
   useBotItemsPagePublished
 } from '../bots/items/bot-items-page-host'
-import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
-import { botHomeChatReset, botSessionStart } from '../bots/core/bot-sheet-operations'
+import { botSessionStart } from '../bots/core/bot-sheet-operations'
 import { mobileAgentSessionRefusalText } from './native-chat/agent-session/mobile-agent-session-refusal-text'
 import { readAgentSessionErrorRefusal } from '../../../src/shared/agent-session/failures/agent-session-write-failure'
 import { readHostNewChatAgents } from '../bots/create/new-bot-host-reads'
@@ -318,7 +317,6 @@ export function useMobileSessionBot(
     agentChoices?.client === client && agentChoices.key === sideChatsKey
       ? agentChoices.agents
       : null
-  const [confirmingHomeChat, setConfirmingHomeChat] = useState(false)
 
   // Opens the chat the host made, armed before asking so a tab picked meanwhile wins over it.
   const openBotChat = async (ask: () => Promise<string>) => {
@@ -354,31 +352,9 @@ export function useMobileSessionBot(
     }
   }
 
-  const startNewHomeChat = (botId: string) => {
-    setConfirmingHomeChat(false)
-    if (client) {
-      void openBotChat(async () => {
-        const { sessionId } = botHomeChatReset.interpret(
-          await botHomeChatReset.request(client, { botId })
-        )
-        // The bot's Home Chat is now this one.
-        routeBot?.refresh()
-        return sessionId
-      })
-    }
-  }
-
   let botNewTabActions: MobileNewTabBotActions | null = null
   if (routeBot) {
-    const homeChatHint = t('bots.newHomeChat.hint', 'starts fresh')
     botNewTabActions = {
-      homeChat: {
-        label: t('bots.newHomeChat.sheetLabel', 'Home chat'),
-        status: homeChatHint,
-        accessibilityLabel: `${t('bots.newHomeChat.action', 'New Home Chat')}, ${homeChatHint}`,
-        renderIcon: () => <MobileBotAvatar avatar={routeBot.avatar} size={16} />,
-        onPress: () => setConfirmingHomeChat(true)
-      },
       sideChatsTitle: t('bots.sideChatsWith', 'Side chats with {{name}}', {
         name: routeBot.bot.name
       }),
@@ -425,9 +401,6 @@ export function useMobileSessionBot(
     botPanel,
     openBotPanel,
     openItemNumber: itemsOnPhone ? openItemNumber : null,
-    botNewTabActions,
-    confirmingHomeChat,
-    setConfirmingHomeChat,
-    startNewHomeChat
+    botNewTabActions
   }
 }

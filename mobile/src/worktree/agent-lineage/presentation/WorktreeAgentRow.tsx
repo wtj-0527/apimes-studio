@@ -1,5 +1,4 @@
 import { agentShownMessage } from '../../../../../src/shared/agent-status/presentation/agent-shown-message'
-import { agentNoUpdateLabel } from '../../../../../src/shared/agent-status/presentation/agent-row-decay-state'
 import { MobileForkMarkedName } from '../../../session/fork/MobileForkMarkedName'
 import { mobileForkAccessibleName } from '../../../session/fork/mobile-fork-marked-name'
 import { memo, type ReactNode } from 'react'
@@ -22,7 +21,7 @@ import {
 import { AgentStateDot } from '../../../agents/presentation/AgentStateDot'
 import { MobileAgentIcon } from '../../../components/icons/MobileAgentIcon'
 import type { AgentChildRowModel } from '../../../../../src/shared/agent-status/presentation/agent-child-row-model'
-import { mobileAgentChildRowText } from '../mobile-agent-child-row-text'
+import { mobileAgentChildRowText, mobileAgentNoUpdateText } from '../mobile-agent-child-row-text'
 
 export const AGENT_ROW_INDENT_PER_DEPTH = 14
 
@@ -75,7 +74,7 @@ function WorktreeAgentRowComponent({
     childRow && timeAt <= 0
       ? ''
       : !childRow && dotState === 'unverifiable'
-        ? agentNoUpdateLabel(agent, now)
+        ? mobileAgentNoUpdateText(agent, now, t)
         : formatTimeAgo(timeAt, now, t)
 
   const content = (

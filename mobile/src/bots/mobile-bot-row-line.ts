@@ -27,6 +27,7 @@ import {
   botOthersWorkScope,
   type BotOthersWork
 } from '../../../src/shared/bots/sharing/bot-others-work'
+import { mobileAgentNoUpdateText } from '../worktree/agent-lineage/mobile-agent-child-row-text'
 import { mobileUsageLimitStopText } from './core/mobile-usage-limit-copy'
 import { botRowMessagePreview } from '../../../src/shared/bots/chats/bot-chat-preview-text'
 import { PREVIEW_SOURCE_CHARS } from '../components/markdown/parsing/markdown-preview-line'
@@ -56,7 +57,8 @@ const phoneRows = (t: Translate): BotRowLineReader<RuntimeWorktreeAgentRow> => (
       now,
       labels: {
         stopping: t('worktree.agentRowDisplay.stopping', 'Stopping…'),
-        monitoring: t('worktree.agentRowDisplay.monitoring', 'Monitoring background tasks')
+        monitoring: t('worktree.agentRowDisplay.monitoring', 'Monitoring background tasks'),
+        noUpdate: (silent, at) => mobileAgentNoUpdateText(silent, at, t)
       }
     })
   },

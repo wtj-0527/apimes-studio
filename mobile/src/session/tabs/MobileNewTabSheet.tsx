@@ -26,9 +26,8 @@ import {
   type BuiltInWindowsTerminalShell
 } from '../../../../src/shared/shell/launch/windows-terminal-shell'
 
-/** A bot's home: a new Home Chat, then a side chat with the bot on each agent, in place of the agents. */
+/** A bot's home: a side chat with the bot on each agent, in place of the agents. */
 export type MobileNewTabBotActions = {
-  homeChat: ActionSheetAction
   sideChatsTitle: string
   sideChats: ActionSheetAction[]
 }
@@ -125,11 +124,7 @@ export function MobileNewTabSheet({
       />
       {bot ? (
         <>
-          {/* The Home Chat's confirm opens once this sheet has gone. */}
-          <ActionSheetContent
-            actions={[{ ...bot.homeChat, onPress: () => closeThen(bot.homeChat.onPress) }]}
-          />
-          <SectionHeader title={bot.sideChatsTitle} />
+          <SectionHeader title={bot.sideChatsTitle} first />
           <ActionSheetContent
             actions={bot.sideChats.map((action) => ({
               ...action,

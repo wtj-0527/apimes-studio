@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
-import { selectActiveAgents, type AgentListInput } from '../agents/agent-list-rows'
+import { useEffect, useState } from 'react'
+import type { AgentListInput } from '../agents/agent-list-rows'
 import { resolveHomeHostConnectionState } from '../transport/hosts/home-host-auto-connect'
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
 
 // Counts proven since this moment come from this launch's reads, which end a computer's first try.
 const HOME_LAUNCHED_AT = Date.now()
-// How long, once a computer's read has landed, Active still waits on computers still dialing. Long
+// How long, once a computer's read has landed, Home still waits on computers still dialing. Long
 // enough for a computer dialing alongside it to answer, short of a Relay dial that is timing out.
 export const HOME_ACTIVE_DIAL_GRACE_MS = 1_500
 
@@ -19,29 +19,25 @@ function landed(info: HostWorktreeInfo | undefined): boolean {
 }
 
 /**
- * Feed's Active rows, and whether a computer's first try since launch is still out. Once that try is over
- * (a retry, a drop, a refused read, a read that landed), it stays over for the launch, so a computer that
- * keeps retrying never reopens Active's placeholders. Rows kept from its last connection count as landed.
+ * Whether a computer's first try since launch is still out, so Home's chats can't settle yet. Once that try is
+ * over (a retry, a drop, a refused read, a read that landed), it stays over for the launch, so a computer that
+ * keeps retrying never reopens the placeholders. Rows kept from its last connection count as landed.
  *
- * A connected computer always holds Active until its read lands, since that read is moments away. A
+ * A connected computer always holds them until its read lands, since that read is moments away. A
  * computer still dialing (a sleeping laptop over Relay can take the full dial timeout) holds it only
  * until HOME_ACTIVE_DIAL_GRACE_MS after the first computer's read lands; its rows join when they arrive.
- * With no read landed yet, dialing computers hold Active until their first try is over.
- * Once Active settles it stays settled for the mount, even if a computer it let go connects later.
+ * With no read landed yet, dialing computers hold them until their first try is over.
+ * Once settled it stays settled for the mount, even if a computer it let go connects later.
  */
-export function useHomeActiveAgents(
+export function useHomeAgentsPending(
   agentList: AgentListInput,
   autoConnectHostIds: readonly string[],
   hostAttempts: Readonly<Record<string, number>>,
   unreachableHosts: ReadonlySet<string>,
-  /** Until the catalog read lands, an empty host list says nothing, so Active can't settle on it. */
+  /** Until the catalog read lands, an empty host list says nothing, so nothing can settle on it. */
   hostCatalogLoaded: boolean
-): { activeAgents: ReturnType<typeof selectActiveAgents>; activePending: boolean } {
+): boolean {
   const { hostStates, hosts, worktreeInfo } = agentList
-  const activeAgents = useMemo(
-    () => selectActiveAgents(agentList, (hostId) => !unreachableHosts.has(hostId)),
-    [agentList, unreachableHosts]
-  )
   const stateOf = (hostId: string) =>
     resolveHomeHostConnectionState(hostId, hostStates[hostId], autoConnectHostIds)
   const firstTryOver = (hostId: string): boolean => {
@@ -85,5 +81,5 @@ export function useHomeActiveAgents(
   if (hostCatalogLoaded && !holding && !settled) {
     setSettled(true)
   }
-  return { activeAgents, activePending: holding && !settled }
+  return holding && !settled
 }

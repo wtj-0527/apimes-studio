@@ -2691,6 +2691,126 @@
         "sentAt": "Gönderildi · {{time}}",
         "original": "Özgün sürüm",
         "current": "Geçerli sürüm"
+      },
+      "automationRun": {
+        "waitOver": "Bekleme sona erdi",
+        "scheduled": "Zamanlanmış",
+        "runNow": "Şimdi çalıştır",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "Webhook",
+        "gmail": "Gmail",
+        "calendar": "Takvim",
+        "instructions": "Talimatlar",
+        "event": "Olay",
+        "startError": "Hata",
+        "couldNotStart": "Başlatılamadı",
+        "queued": "Sırada",
+        "deadlineReached": "Son tarihe ulaşıldı",
+        "dueRan": "planlanan: {{due}}, çalıştı: {{ran}}",
+        "reusedFrom": "Yeniden kullanılan olay: {{what}} · {{time}}",
+        "whatOn": "{{where}} üzerinde: {{what}}",
+        "whatIn": "{{where}} içinde: {{what}}",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "Biri şunu yazdı",
+        "personWrote": "{{name}} şunu yazdı",
+        "callerSent": "Çağıran şunu gönderdi",
+        "external": "Harici içerik · bota bilgi olarak gönderildi, talimat olarak değil",
+        "shortened": "Bota gönderildiği şekliyle 4.096 karaktere kısaltıldı.",
+        "memberAccess": "Bu çalıştırıldığında {{name}}, Kimler sorabilir listesindeydi.",
+        "someMemberAccess": "Bu çalıştırıldığında Kimler sorabilir listesindeki biri gönderdi.",
+        "otherAccess": "Kimler sorabilir listesinde değil veya erişim bilinmiyor.",
+        "ownerAccess": "Botun sahibinden.",
+        "sampleCall": "Örnek çağrı",
+        "webhookCall": "Webhook çağrısı",
+        "openOnGitHub": "GitHub'da aç",
+        "openInSlack": "Slack'te aç",
+        "openInLinear": "Linear'da aç",
+        "openLink": "Bağlantıyı aç",
+        "copyInstructions": "Talimatları kopyala",
+        "copyEvent": "Olayı kopyala",
+        "openAutomation": "Otomasyonu aç",
+        "sendAgain": "Yeniden gönder",
+        "sentAgain": "Yeniden gönderildi",
+        "showAll": "Tümünü göster",
+        "showLess": "Daha az göster",
+        "waiting": "Bekliyor",
+        "cancelled": "İptal edildi",
+        "until": "{{time}} zamanına kadar",
+        "noDeadline": "Son tarih yok",
+        "replied": "{{actor}} yanıtladı",
+        "happened": "Gerçekleşti",
+        "noReplyBy": "{{time}} zamanına kadar yanıt yok",
+        "nothingBy": "{{time}} zamanına kadar bir şey olmadı",
+        "afterThirtyDays": "30 gün sonra",
+        "thenAt": "{{time}} zamanında bir kez çalışır",
+        "thenOnce": "Gerçekleştiğinde bir kez çalışır",
+        "thenOnceBy": "Bir kez çalışır; hiçbir şey gelmezse {{time}} zamanında",
+        "finished": "Tamamlandı",
+        "couldNotFinish": "Tamamlanamadı",
+        "what": {
+          "github": {
+            "issue_opened": "Sorun açıldı",
+            "pr_opened": "Pull request açıldı",
+            "pr_pushed": "Push",
+            "pr_merged": "Merge edildi",
+            "comment": "Yorum",
+            "review_comment": "İnceleme yorumu",
+            "review": "İnceleme",
+            "mentioned": "Bahsetme",
+            "review_requested": "İnceleme istendi",
+            "assigned": "Atandı",
+            "ci_failed": "CI başarısız oldu",
+            "ci_passed": "CI başarılı oldu",
+            "ci_finished": "CI tamamlandı",
+            "pr_conflicted": "Conflict'ler",
+            "pr_closed": "Kapatıldı",
+            "pr_ready": "İncelemeye hazır",
+            "labeled": "Etiketlendi",
+            "issue_closed": "Sorun kapatıldı",
+            "deploy_finished": "Dağıtım tamamlandı",
+            "security_alert": "Güvenlik uyarısı",
+            "workflow_finished": "Workflow çalıştırması tamamlandı"
+          },
+          "slack": {
+            "mentioned": "Bahsetme",
+            "message": "Mesaj",
+            "reaction": "Tepki"
+          },
+          "lark": {
+            "message": "Mesaj"
+          },
+          "telegram": {
+            "message": "Mesaj"
+          },
+          "teams": {
+            "mentioned": "Bahsetme",
+            "message": "Mesaj"
+          },
+          "linear": {
+            "assigned": "Atandı",
+            "mentioned": "Bahsetme",
+            "issue_created": "Sorun oluşturuldu",
+            "issue_moved": "Sorun taşındı"
+          },
+          "gmail": {
+            "new_email": "Yeni e-posta"
+          },
+          "calendar": {
+            "starting_soon": "Toplantı yakında başlıyor"
+          },
+          "other": "Olay"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}} bunu sonraki mesajınızla birlikte okudu.",
+        "cleared": "Sohbet temizlenmeden önce ulaştı. {{name}} bunu görmeyecek.",
+        "notRead": "{{name}} bunu henüz okumadı. Sonraki mesajınızla birlikte gönderilecek."
       }
     },
     "pullDownMenu": {
@@ -3513,9 +3633,7 @@
       "addComputer": "Bilgisayar ekle"
     },
     "activeAgents": {
-      "heading": "Etkin",
-      "nothingRunning": "Çalışan bir şey yok",
-      "seeAll": "Tüm ajanları gör"
+      "heading": "Devam ediyor"
     },
     "fleet": {
       "summary": "{{online}}/{{count}} bilgisayar çevrimiçi",
@@ -3541,11 +3659,14 @@
       "damaged": "Bazı eski taslaklar bozuk ve okunamıyor."
     },
     "feedEmpty": {
-      "title": "Sizi bekleyen bir şey yok",
-      "message": "Botlarınız ve yanıt bekleyen oturumlar burada görünür.",
-      "openSessions": "Oturumları gör",
       "computerAway": "{{name}} bağlı değil",
-      "computerAwayMessage": "Bilgisayarlar sekmesinden yeniden bağlayın."
+      "computerAwayMessage": "Bilgisayarlar sekmesinden yeniden bağlayın.",
+      "noChats": "Henüz sohbet yok",
+      "noChatsMessage": "Yeni bir sohbet başlatın, burada görünür.",
+      "newChat": "Yeni sohbet"
+    },
+    "recentChats": {
+      "heading": "Son sohbetler"
     }
   },
   "hooks": {
@@ -8404,13 +8525,6 @@
       "tidyEveryWeekLine": "Her 7 günde bir {{time}} sonrası",
       "backToChat": "Sohbete dön"
     },
-    "newHomeChat": {
-      "action": "Yeni Ana sohbet",
-      "hint": "sıfırdan başlar",
-      "title": "Yeni bir Ana sohbet başlatılsın mı?",
-      "description": "{{name}} ruhunu ve belleğini korur ama bu konuşmayı korumaz.",
-      "sheetLabel": "Ana sohbet"
-    },
     "sideChatsWith": "{{name}} ile yan sohbetler",
     "newAgentChat": "Yeni {{agent}} sohbeti",
     "lookAround": {
@@ -9521,7 +9635,11 @@
       "startAgent": "{{agent}} ajanını başlat"
     },
     "accessRequest": {
-      "review": "İncele"
+      "review": "İncele",
+      "notOwner": "Bu istek başka bir Orca hesabına ait. İncelemek için botun sahibi olarak oturum açın.",
+      "expired": "Bu istek daha önce açılmış veya süresi dolmuş. Bekleyen istekleri görmek için botun ayarlarını açın.",
+      "failed": "İstek açılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
+      "unsupportedFromPhone": "Bu isteği bilgisayarınızdaki Orca’da inceleyin."
     },
     "picture": {
       "invalid": "Bu görsel kullanılamadı. PNG veya JPG bir görsel seçin.",
@@ -10421,6 +10539,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "Çalışıyor"
+    },
+    "windowMarker": {
+      "inOtherWindows": "Diğer pencerelerde"
     }
   },
   "chats": {

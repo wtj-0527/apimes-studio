@@ -1,10 +1,8 @@
 // An item's Activity lines for its linked automations, through the desktop's shared copy: "<agent> set
-// wait <name>", and how each ended with the chat its run woke. The event's own word ("CI finished")
-// reads in English, as the phone's run rows do.
+// wait <name>", and how each ended with the chat its run woke.
 import { createContext, useContext } from 'react'
 import { Text } from 'react-native'
 import { automationWaitLabel } from '../../../../src/shared/automations/automation-wait-label'
-import { sayAutomationRunEnglish } from '../../../../src/shared/automations/automation-run-row-copy'
 import {
   itemWaitEndedText,
   itemWaitSetText
@@ -13,6 +11,7 @@ import {
   itemWaitEnded,
   type ItemWaitFacts
 } from '../../../../src/shared/automations/item-wait-events'
+import { mobileAutomationRunSay } from '../../automations/mobile-automation-run-say'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { typography } from '../../theme/mobile-theme'
@@ -49,7 +48,7 @@ export function MobileItemWaitEndedLine({ data }: { data: Record<string, unknown
   const label = automationWaitLabel(ended, t, 'activity')
   return (
     <Text style={styles.line}>
-      {itemWaitEndedText(ended, label, t, sayAutomationRunEnglish)}
+      {itemWaitEndedText(ended, label, t, mobileAutomationRunSay(t))}
       {chatId && openChat ? (
         <>
           {' · '}

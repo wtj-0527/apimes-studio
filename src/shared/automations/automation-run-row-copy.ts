@@ -1,4 +1,4 @@
-// The run row's English phrases, by key; the desktop translates each, the phone reads them as is.
+// The run row's English phrases, by key; the desktop and the phone translate each.
 
 export const AUTOMATION_RUN_COPY = {
   waitOver: 'Wait over',
@@ -121,7 +121,7 @@ export type SayAutomationRun = (
   params?: Record<string, string>
 ) => string
 
-/** The phone's: English, with its values filled in. */
+/** The CLI's: English, with its values filled in. */
 export function sayAutomationRunEnglish(
   key: AutomationRunCopyKey,
   params: Record<string, string> = {}

@@ -216,7 +216,7 @@ function normalizeTextPreviewResult(
   result: unknown
 ): MobileFilePreviewResult {
   if (!result || typeof result !== 'object') {
-    return previewError('Unable to load preview')
+    return previewError(translate('files.filePreviewResponse.loadFailed', 'Unable to load preview'))
   }
   const preview = result as {
     content?: unknown
@@ -228,7 +228,7 @@ function normalizeTextPreviewResult(
     return previewError('binary_file')
   }
   if (typeof preview.content !== 'string') {
-    return previewError('Unable to load preview')
+    return previewError(translate('files.filePreviewResponse.loadFailed', 'Unable to load preview'))
   }
   const kind = textKindForPreviewPath(relativePath)
   if (preview.content.length === 0) {

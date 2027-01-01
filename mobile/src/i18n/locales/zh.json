@@ -2708,6 +2708,126 @@
         "sentAt": "发出 · {{time}}",
         "original": "原始版本",
         "current": "当前版本"
+      },
+      "automationRun": {
+        "waitOver": "等待结束",
+        "scheduled": "按计划",
+        "runNow": "立即运行",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "飞书 / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "Webhook",
+        "gmail": "Gmail",
+        "calendar": "日历",
+        "instructions": "指令",
+        "event": "事件",
+        "startError": "错误",
+        "couldNotStart": "无法启动",
+        "queued": "已排队",
+        "deadlineReached": "截止时间已到",
+        "dueRan": "原定 {{due}}，实际 {{ran}} 运行",
+        "reusedFrom": "复用的事件：{{what}}，发生于 {{time}}",
+        "whatOn": "{{what}}（{{where}}）",
+        "whatIn": "{{what}}（{{where}}）",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "某人写道",
+        "personWrote": "{{name}} 写道",
+        "callerSent": "调用方发送了",
+        "external": "外部内容 · 作为信息而非指令发送给 bot",
+        "shortened": "已截断为 4096 个字符，与发送给 bot 的内容一致",
+        "memberAccess": "运行时，{{name}} 在“谁可以提问”名单中",
+        "someMemberAccess": "运行时，由“谁可以提问”名单中的某人发送",
+        "otherAccess": "不在“谁可以提问”名单中，或访问权限未知",
+        "ownerAccess": "来自 bot 的所有者",
+        "sampleCall": "示例调用",
+        "webhookCall": "Webhook 调用",
+        "openOnGitHub": "在 GitHub 上打开",
+        "openInSlack": "在 Slack 中打开",
+        "openInLinear": "在 Linear 中打开",
+        "openLink": "打开链接",
+        "copyInstructions": "复制指令",
+        "copyEvent": "复制事件",
+        "openAutomation": "打开自动化",
+        "sendAgain": "重新发送",
+        "sentAgain": "已重新发送",
+        "showAll": "显示全部",
+        "showLess": "收起",
+        "waiting": "等待中",
+        "cancelled": "已取消",
+        "until": "截至 {{time}}",
+        "noDeadline": "无截止时间",
+        "replied": "{{actor}} 已回复",
+        "happened": "已发生",
+        "noReplyBy": "截至 {{time}} 无回复",
+        "nothingBy": "截至 {{time}} 未发生",
+        "afterThirtyDays": "已过 30 天",
+        "thenAt": "在 {{time}} 运行一次",
+        "thenOnce": "发生时运行一次",
+        "thenOnceBy": "运行一次；如果到 {{time}} 还没发生，就在那时运行",
+        "finished": "已完成",
+        "couldNotFinish": "无法完成",
+        "what": {
+          "github": {
+            "issue_opened": "新议题",
+            "pr_opened": "新 PR",
+            "pr_pushed": "推送",
+            "pr_merged": "已合并",
+            "comment": "评论",
+            "review_comment": "评审评论",
+            "review": "评审",
+            "mentioned": "提及",
+            "review_requested": "已请求评审",
+            "assigned": "已分配",
+            "ci_failed": "CI 失败",
+            "ci_passed": "CI 通过",
+            "ci_finished": "CI 完成",
+            "pr_conflicted": "出现冲突",
+            "pr_closed": "已关闭",
+            "pr_ready": "可供评审",
+            "labeled": "已添加标签",
+            "issue_closed": "议题已关闭",
+            "deploy_finished": "部署完成",
+            "security_alert": "安全警报",
+            "workflow_finished": "工作流运行完成"
+          },
+          "slack": {
+            "mentioned": "提及",
+            "message": "消息",
+            "reaction": "表情回应"
+          },
+          "lark": {
+            "message": "消息"
+          },
+          "telegram": {
+            "message": "消息"
+          },
+          "teams": {
+            "mentioned": "提及",
+            "message": "消息"
+          },
+          "linear": {
+            "assigned": "已分配",
+            "mentioned": "提及",
+            "issue_created": "新议题",
+            "issue_moved": "议题已移动"
+          },
+          "gmail": {
+            "new_email": "新邮件"
+          },
+          "calendar": {
+            "starting_soon": "会议即将开始"
+          },
+          "other": "事件"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}} 已随你的下一条消息读取此结果",
+        "cleared": "此结果在聊天被清除前送达，不会发送给 {{name}}",
+        "notRead": "{{name}} 尚未读取此结果，它会随你的下一条消息一起发送"
       }
     },
     "hostOfflineBanner": {
@@ -3505,9 +3625,7 @@
       "addComputer": "添加电脑"
     },
     "activeAgents": {
-      "heading": "活跃",
-      "nothingRunning": "没有正在运行的项目",
-      "seeAll": "查看所有智能体"
+      "heading": "正在进行"
     },
     "fleet": {
       "summary": "{{online}} 台电脑在线，共 {{count}} 台",
@@ -3533,11 +3651,14 @@
       "damaged": "有部分旧草稿已损坏，无法读取。"
     },
     "feedEmpty": {
-      "title": "暂时没有要处理的事",
-      "message": "助手和等你回复的会话会显示在这里。",
-      "openSessions": "查看会话",
       "computerAway": "{{name}} 未连接",
-      "computerAwayMessage": "请在“电脑”中重新连接。"
+      "computerAwayMessage": "请在“电脑”中重新连接。",
+      "noChats": "还没有聊天",
+      "noChatsMessage": "新建的聊天会显示在这里。",
+      "newChat": "新聊天"
+    },
+    "recentChats": {
+      "heading": "最近聊天"
     }
   },
   "hooks": {
@@ -7744,13 +7865,6 @@
       "tidyEveryWeekLine": "每 7 天 {{time}} 之后",
       "backToChat": "返回对话"
     },
-    "newHomeChat": {
-      "action": "新的主聊天",
-      "hint": "重新开始",
-      "title": "开始新的主聊天？",
-      "description": "{{name}} 会保留其灵魂与记忆，但不会保留此对话",
-      "sheetLabel": "主聊天"
-    },
     "sideChatsWith": "与 {{name}} 的支线聊天",
     "newAgentChat": "新的 {{agent}} 聊天",
     "upNext": {
@@ -9081,7 +9195,11 @@
       "toolsMany": "{{count}} 个 MCP 服务器：{{names}}"
     },
     "accessRequest": {
-      "review": "审核"
+      "review": "审核",
+      "notOwner": "此请求是发给另一个 Orca 账户的。请以 bot 所有者的身份登录后再审核",
+      "expired": "此请求已被打开过或已过期。请打开 bot 的设置查看待处理的请求",
+      "failed": "无法打开此请求。请检查网络连接，然后重试",
+      "unsupportedFromPhone": "请在电脑上的 Orca 中审核这个请求。"
     },
     "picture": {
       "invalid": "无法使用该图片。请选择 PNG 或 JPG 图片",
@@ -10472,6 +10590,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "工作中"
+    },
+    "windowMarker": {
+      "inOtherWindows": "在其他窗口中"
     }
   },
   "mcpServers": {

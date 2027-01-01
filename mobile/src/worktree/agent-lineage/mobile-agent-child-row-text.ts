@@ -6,6 +6,7 @@ import {
 } from '../../../../src/shared/agent-status/presentation/agent-child-row-lead-trail'
 import type { AgentChildRowModel } from '../../../../src/shared/agent-status/presentation/agent-child-row-model'
 import type { AgentChildDisplayState } from '../../../../src/shared/agent-status/child-work/agent-status-child-work-display'
+import { agentStatusEvidenceObservedAt } from '../../../../src/shared/agent-status/contracts/agent-status-freshness'
 import { mobileBackgroundTaskSay } from '../../session/native-chat/input/tasks/mobile-background-task-copy'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { agentStateLabel } from './agent-row-display'
@@ -20,13 +21,24 @@ function mobileAgentChildRowCopy(t: Translate): AgentChildRowCopy {
   return {
     stateLabel: (state) => mobileAgentChildStateLabel(state, t),
     ended: () => t('session.agentChildRow.ended', 'Ended'),
-    noUpdate: ({ updatedAt }, now) =>
-      t('session.agentChildRow.noUpdate', 'No update in {{value0}}', {
-        value0: noUpdateDuration(now - updatedAt, t)
-      }),
+    noUpdate: ({ updatedAt }, now) => noUpdateText(now - updatedAt, t),
     sayBackgroundTask: mobileBackgroundTaskSay(t)
   }
 }
+
+/** How long an agent has been silent, by its evidence clock. */
+export function mobileAgentNoUpdateText(
+  entry: Parameters<typeof agentStatusEvidenceObservedAt>[0],
+  now: number,
+  t: Translate
+): string {
+  return noUpdateText(now - agentStatusEvidenceObservedAt(entry), t)
+}
+
+const noUpdateText = (deltaMs: number, t: Translate): string =>
+  t('session.agentChildRow.noUpdate', 'No update in {{value0}}', {
+    value0: noUpdateDuration(deltaMs, t)
+  })
 
 function noUpdateDuration(deltaMs: number, t: Translate): string {
   const minutes = Math.max(0, Math.floor(deltaMs / 60_000))

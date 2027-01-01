@@ -7,7 +7,6 @@ import { folderWorkspaceToWorktree } from '../../../../src/shared/folder-workspa
 import { getFolderWorkspaceHostId } from '../../../../src/shared/sidebar-list/hosts/folder-workspace-host-id'
 import type { HostSectionRow } from '../../../../src/shared/sidebar-list/hosts/host-section-rows'
 import type { GroupHeaderRow } from '../../../../src/shared/sidebar-list/row-types'
-import { PR_GROUP_LABELS } from '../../../../src/shared/workspace-view/workspace-pr-groups'
 import type { Worktree as HostWorktree } from '../../../../src/shared/worktree/types'
 import { composeWorktreeHostIdentity } from '../../../../src/shared/worktree/host-qualified-identity'
 import type {
@@ -32,6 +31,8 @@ import {
 import type { HiddenProjects } from '../../../../src/shared/project/catalog/hidden-projects'
 import type { ProjectGroup } from '../../../../src/shared/project/groups/project-group-types'
 import { buildProjectGroupSearchScope } from '../../worktree/workspace-list/workspace-list-search'
+import { workspaceGroupLabels } from '../../worktree/workspace-list/workspace-status-label'
+import type { Translate } from '../../i18n/mobile-i18n'
 import { narrowFeedSections } from './narrow-feed-sections'
 
 export type HostFeedListSources = {
@@ -42,21 +43,23 @@ export type HostFeedListSources = {
   hostContextOf: WorktreeHostContextOf
   repoHostIdByRepoId: ReadonlyMap<string, ExecutionHostId>
   search: string
+  t: Translate
   projectGroups?: readonly ProjectGroup[]
   repos?: readonly SectionRepo[]
 }
 
 // Clients name Pinned/All/PR lanes themselves; the builder names data headers.
-function headerTitle(row: GroupHeaderRow): string {
+function headerTitle(row: GroupHeaderRow, t: Translate): string {
+  const labels = workspaceGroupLabels(t)
   switch (row.icon.kind) {
     case 'pinned':
-      return row.label ?? 'Pinned'
+      return row.label ?? labels.pinned
     case 'all':
-      return row.label ?? 'All'
+      return row.label ?? labels.all
     case 'other-windows':
-      return row.label ?? 'In other windows'
+      return row.label ?? t('sidebar.windowMarker.inOtherWindows', 'In other windows')
     case 'pr-status':
-      return row.label ?? PR_GROUP_LABELS[row.icon.prGroup]
+      return row.label ?? labels[row.icon.prGroup]
     case 'project':
     case 'workspace-status':
       return row.label ?? ''
@@ -170,7 +173,7 @@ export function buildHostFeedSections(sources: HostFeedListSources): Section[] {
         }
         push({
           ...hostSectionKeys(row.collapseKey ?? row.key, sectionHostId),
-          title: headerTitle(row),
+          title: headerTitle(row, sources.t),
           count: row.count,
           ...(row.icon.kind === 'pinned' ? { icon: 'pin' as const } : {}),
           ...(row.repo ? { repo: row.repo } : {}),

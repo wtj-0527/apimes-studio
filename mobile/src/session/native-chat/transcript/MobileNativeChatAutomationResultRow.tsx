@@ -4,7 +4,8 @@ import {
   type AutomationResultNote
 } from '../../../../../src/shared/bots/automations/bot-automation-result-note'
 import type { AutomationRowMark } from '../../../../../src/shared/automations/automation-chat-row'
-import { sayAutomationRunEnglish as say } from '../../../../../src/shared/automations/automation-run-row-words'
+import { mobileAutomationRunSay } from '../../../automations/mobile-automation-run-say'
+import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { MobileNativeChatMarkdown } from './message-content/MobileNativeChatMarkdown'
 import { useNativeChatProseText } from '../preferences/native-chat-text-settings'
 import { spacing, typography } from '../../../theme/mobile-theme'
@@ -24,6 +25,8 @@ export function MobileNativeChatAutomationResultRow({
   cleared?: boolean
   fontScale: number
 }): React.JSX.Element {
+  const t = useMobileTranslation()
+  const say = mobileAutomationRunSay(t)
   const finished = note.outcome === 'finished'
   const mark: AutomationRowMark = note.trigger === 'schedule' ? 'schedule' : 'event'
   const label = note.trigger === 'schedule' ? say('scheduled') : say('event')
@@ -57,15 +60,18 @@ export function MobileAutomationResultDetails({
   fontScale: number
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
   const prose = useNativeChatProseText(fontScale)
+  const name = { name: note.botName }
   return (
     <>
       <MobileNativeChatMarkdown content={note.result} rangeSelectable {...prose} />
       <Text style={[styles.caption, scaledType(typography.metaSize, fontScale, 4)]}>
-        {(note.readWith !== undefined ? COPY.read : cleared ? COPY.cleared : COPY.notRead).replace(
-          '{{name}}',
-          note.botName
-        )}
+        {note.readWith !== undefined
+          ? t('components.native-chat.automationResult.read', COPY.read, name)
+          : cleared
+            ? t('components.native-chat.automationResult.cleared', COPY.cleared, name)
+            : t('components.native-chat.automationResult.notRead', COPY.notRead, name)}
       </Text>
     </>
   )

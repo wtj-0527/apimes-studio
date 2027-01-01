@@ -1,4 +1,4 @@
-// Why an owner's "Review in Orca" link didn't open, in English: the desktop's translate fallbacks and the phone's text.
+// Why an owner's "Review in Orca" link didn't open, in English: the desktop's and the phone's translate fallbacks.
 
 export const BOT_ACCESS_LINK_COPY = {
   notOwner: 'This request is for another Orca account. Sign in as the bot’s owner to review it.',

@@ -20,24 +20,20 @@ import { markdownPreviewLine } from '../components/markdown/parsing/markdown-pre
 /** A Simple session row's text: the name with the agent's mark, then where and when, then its workers. */
 export function MobileAgentSimpleRowContent(props: {
   row: AgentListRow
-  footer: AgentListSection['footer']
+  lines: SimpleSessionLines
   /** Undefined when the row has no workers to show. */
   workersOpen?: boolean
   onToggleWorkers: () => void
-  /** The row's computer when the list names computers; a bot with no request shows it. */
-  computer: string | null
-  feedLead?: FeedRowLead
   /** Whose chat it is, when a teammate's. */
   shared: string | null
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  const { row, shared } = props
+  const { row, lines, shared } = props
   const count = row.workers.length
   const { agent } = row.entry
   const age = useAgentAge(row.timeAt)
   // The age sits under the mark, so the right edge scans for recency.
-  const lines = simpleSessionLines(row, props.footer, props.computer, props.feedLead)
   const where = shared || lines.detail || lines.place
   const mark = row.entry.bot ? (
     <MobileBotAvatar
@@ -74,7 +70,10 @@ export function MobileAgentSimpleRowContent(props: {
               <SessionRowLine capped text={shared ? ` · ${lines.detail}` : lines.detail} />
             ) : null}
             {lines.place ? (
-              <SessionRowLine text={shared || lines.detail ? ` · ${lines.place}` : lines.place} />
+              <SessionRowLine
+                firm={!!lines.detail}
+                text={shared || lines.detail ? ` · ${lines.place}` : lines.place}
+              />
             ) : null}
           </>
         ) : null
@@ -121,14 +120,26 @@ export type SimpleSessionLines = {
  *  (its name, else the first message) under it; Feed (`feedLead`) puts its project there instead. A
  *  bot's Home leads with the bot's name, its other chats with their title, over the last request; a
  *  worker, and a row whose section already names its workspace, keep the chat's title. With neither
- *  detail nor place the row is one line, its name centred. */
+ *  detail nor place the row is one line, its name centred. Home (`lastSaid`) lists chats, so each leads
+ *  with its own name over the last thing said. */
 export function simpleSessionLines(
   row: AgentListRow,
   footer: AgentListSection['footer'],
   computer: string | null,
-  feedLead?: FeedRowLead
+  feedLead?: FeedRowLead,
+  lastSaid?: string
 ): SimpleSessionLines {
   const at = [row.entry.executionHost?.label, computer].filter(Boolean).join(' · ') || null
+  if (lastSaid !== undefined) {
+    const ownName = simpleSessionLines(row, footer, computer)
+    const workspace = row.title === row.entry.workspaceName.trim() ? '' : row.entry.workspaceName
+    return {
+      title: row.entry.bot ? ownName.title : row.title,
+      chatTitle: !row.entry.bot || ownName.chatTitle,
+      detail: lastSaid || workspace || null,
+      place: at
+    }
+  }
   // Beside a chat's name or message the computer only crowds it; the list's filter picks one.
   const placeBy = (detail: string | null) => (feedLead || !detail ? at : null)
   if (row.entry.bot) {

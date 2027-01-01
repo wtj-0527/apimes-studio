@@ -2875,6 +2875,126 @@
         "sentAt": "Enviado · {{time}}",
         "original": "Original",
         "current": "Versión actual"
+      },
+      "automationRun": {
+        "waitOver": "Espera terminada",
+        "scheduled": "Programada",
+        "runNow": "Ejecutar ahora",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "Webhook",
+        "gmail": "Gmail",
+        "calendar": "Calendar",
+        "instructions": "Instrucciones",
+        "event": "Evento",
+        "startError": "Error",
+        "couldNotStart": "No se pudo iniciar",
+        "queued": "En cola",
+        "deadlineReached": "Fecha límite alcanzada",
+        "dueRan": "prevista: {{due}}, ejecutada: {{ran}}",
+        "reusedFrom": "Evento reutilizado: {{what}} · de {{time}}",
+        "whatOn": "{{what}} en {{where}}",
+        "whatIn": "{{what}} en {{where}}",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "Alguien escribió",
+        "personWrote": "{{name}} escribió",
+        "callerSent": "El emisor envió",
+        "external": "Contenido externo · enviado al bot como información, no como instrucciones",
+        "shortened": "Acortado a 4096 caracteres, tal como se envió al bot.",
+        "memberAccess": "{{name}} estaba en «Quién puede preguntar» cuando se ejecutó esto.",
+        "someMemberAccess": "Alguien de «Quién puede preguntar» envió esto cuando se ejecutó.",
+        "otherAccess": "No está en «Quién puede preguntar» o se desconoce su acceso.",
+        "ownerAccess": "Del propietario del bot.",
+        "sampleCall": "Llamada de prueba",
+        "webhookCall": "Llamada al webhook",
+        "openOnGitHub": "Abrir en GitHub",
+        "openInSlack": "Abrir en Slack",
+        "openInLinear": "Abrir en Linear",
+        "openLink": "Abrir enlace",
+        "copyInstructions": "Copiar instrucciones",
+        "copyEvent": "Copiar evento",
+        "openAutomation": "Abrir automatización",
+        "sendAgain": "Volver a enviar",
+        "sentAgain": "Enviado de nuevo",
+        "showAll": "Mostrar todo",
+        "showLess": "Mostrar menos",
+        "waiting": "En espera",
+        "cancelled": "Cancelada",
+        "until": "Hasta {{time}}",
+        "noDeadline": "Sin fecha límite",
+        "replied": "{{actor}} respondió",
+        "happened": "Ocurrió",
+        "noReplyBy": "Sin respuesta hasta {{time}}",
+        "nothingBy": "Nada hasta {{time}}",
+        "afterThirtyDays": "Tras 30 días",
+        "thenAt": "Se ejecuta una vez: {{time}}",
+        "thenOnce": "Se ejecuta una vez, cuando ocurra",
+        "thenOnceBy": "Se ejecuta una vez; si no llega nada, se ejecuta igualmente: {{time}}",
+        "finished": "Finalizado",
+        "couldNotFinish": "No se pudo completar",
+        "what": {
+          "github": {
+            "issue_opened": "Issue abierto",
+            "pr_opened": "Pull request abierta",
+            "pr_pushed": "Push",
+            "pr_merged": "Fusionada",
+            "comment": "Comentario",
+            "review_comment": "Comentario de revisión",
+            "review": "Revisión",
+            "mentioned": "Mención",
+            "review_requested": "Revisión solicitada",
+            "assigned": "Asignado",
+            "ci_failed": "CI fallida",
+            "ci_passed": "CI superada",
+            "ci_finished": "CI completada",
+            "pr_conflicted": "Conflictos",
+            "pr_closed": "Cerrada",
+            "pr_ready": "Lista para revisión",
+            "labeled": "Etiquetado",
+            "issue_closed": "Issue cerrado",
+            "deploy_finished": "Despliegue completado",
+            "security_alert": "Alerta de seguridad",
+            "workflow_finished": "Ejecución de flujo de trabajo completada"
+          },
+          "slack": {
+            "mentioned": "Mención",
+            "message": "Mensaje",
+            "reaction": "Reacción"
+          },
+          "lark": {
+            "message": "Mensaje"
+          },
+          "telegram": {
+            "message": "Mensaje"
+          },
+          "teams": {
+            "mentioned": "Mención",
+            "message": "Mensaje"
+          },
+          "linear": {
+            "assigned": "Asignado",
+            "mentioned": "Mención",
+            "issue_created": "Issue creado",
+            "issue_moved": "Issue movido"
+          },
+          "gmail": {
+            "new_email": "Correo nuevo"
+          },
+          "calendar": {
+            "starting_soon": "Una reunión empieza pronto"
+          },
+          "other": "Evento"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}} leyó esto con tu siguiente mensaje.",
+        "cleared": "Llegó antes de que se borrara el chat. No se enviará a {{name}}.",
+        "notRead": "{{name}} aún no ha leído esto. Se enviará con tu próximo mensaje."
       }
     },
     "hostOfflineBanner": {
@@ -3684,9 +3804,7 @@
       "addComputer": "Añadir equipo"
     },
     "activeAgents": {
-      "heading": "Activos",
-      "nothingRunning": "Nada en ejecución",
-      "seeAll": "Ver todos los agentes"
+      "heading": "En curso"
     },
     "fleet": {
       "summary": "{{online}} de {{count}} equipos en línea",
@@ -3714,11 +3832,14 @@
       "damaged": "Algunos borradores antiguos están dañados y no se pueden leer."
     },
     "feedEmpty": {
-      "title": "No hay nada pendiente",
-      "message": "Aquí aparecen tus bots y las sesiones que esperan respuesta.",
-      "openSessions": "Ver sesiones",
       "computerAway": "{{name}} no está conectado",
-      "computerAwayMessage": "Vuelve a conectarlo en Equipos."
+      "computerAwayMessage": "Vuelve a conectarlo en Equipos.",
+      "noChats": "Aún no hay chats",
+      "noChatsMessage": "Inicia uno y aparecerá aquí.",
+      "newChat": "Nuevo chat"
+    },
+    "recentChats": {
+      "heading": "Chats recientes"
     }
   },
   "hooks": {
@@ -8099,13 +8220,6 @@
       "tidyEveryWeekLine": "Cada 7 días después de las {{time}}",
       "backToChat": "Volver al chat"
     },
-    "newHomeChat": {
-      "action": "Nuevo Home Chat",
-      "hint": "empieza de cero",
-      "title": "¿Iniciar un nuevo Home Chat?",
-      "description": "{{name}} conserva su alma y su memoria, pero no esta conversación.",
-      "sheetLabel": "Home Chat"
-    },
     "sideChatsWith": "Chats secundarios con {{name}}",
     "newAgentChat": "Nuevo chat de {{agent}}",
     "upNext": {
@@ -9346,7 +9460,11 @@
       "startAgent": "Iniciar {{agent}}"
     },
     "accessRequest": {
-      "review": "Revisar"
+      "review": "Revisar",
+      "notOwner": "Esta solicitud es para otra cuenta de Orca. Inicia sesión como propietario del bot para revisarla.",
+      "expired": "Esta solicitud ya se abrió o ha caducado. Abre los ajustes del bot para ver qué está pendiente.",
+      "failed": "No se pudo abrir esta solicitud. Comprueba tu conexión y vuelve a intentarlo.",
+      "unsupportedFromPhone": "Revisa esta solicitud en Orca en tu equipo."
     },
     "picture": {
       "invalid": "No se pudo usar esa imagen. Elige una imagen PNG o JPG.",
@@ -10807,6 +10925,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "Trabajando"
+    },
+    "windowMarker": {
+      "inOtherWindows": "En otras ventanas"
     }
   },
   "chats": {

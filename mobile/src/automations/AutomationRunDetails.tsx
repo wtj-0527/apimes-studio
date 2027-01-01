@@ -1,10 +1,7 @@
 import type { Translate } from '../i18n/mobile-i18n'
 import { intlLocaleFor } from '../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
-import {
-  automationRunEventSourceKey,
-  sayAutomationRunEnglish
-} from '../../../src/shared/automations/automation-run-row-words'
+import { automationRunEventSourceKey } from '../../../src/shared/automations/automation-run-row-words'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, Text, View, type HostInstance } from 'react-native'
 import { Copy, Ellipsis, SquareTerminal } from '../components/icons/app-icons'
@@ -23,6 +20,7 @@ import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { SettingsNote, SettingsSection } from '../settings/settings-screen-frame'
 import type { AutomationHeaderBar } from './AutomationControls'
 import { mobileUsageLimitClock } from '../bots/core/mobile-usage-limit-copy'
+import { mobileAutomationRunSay } from './mobile-automation-run-say'
 import { automationRunErrorText, automationRunStatusLabel } from './automation-run-presentation'
 import { canOpenAutomationRunAgent } from './automation-run-agent'
 import type { MobileAutomationRun } from './automation-reply-schema'
@@ -158,7 +156,7 @@ export function AutomationRunDetails(props: {
     run.trigger === 'manual'
       ? t('automations.mobile.runNow', 'Run now')
       : run.trigger === 'event'
-        ? sayAutomationRunEnglish(automationRunEventSourceKey(run))
+        ? mobileAutomationRunSay(t)(automationRunEventSourceKey(run))
         : t('automations.mobile.schedule', 'Schedule')
   const workspace = run.workspaceDisplayName ?? run.runContext?.path ?? run.workspaceId
   // Only a cut output earns a line; when it was captured adds nothing the run's time doesn't say.

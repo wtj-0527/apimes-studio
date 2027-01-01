@@ -1168,9 +1168,7 @@
       "addComputer": "Add computer"
     },
     "activeAgents": {
-      "heading": "Active",
-      "nothingRunning": "Nothing running",
-      "seeAll": "See all agents"
+      "heading": "In progress"
     },
     "fleet": {
       "summary": "{{online}} of {{count}} computers online",
@@ -1196,11 +1194,14 @@
       "damaged": "Some old drafts are damaged and can’t be read."
     },
     "feedEmpty": {
-      "title": "Nothing needs you",
-      "message": "Your bots and sessions waiting for a reply show here.",
-      "openSessions": "View sessions",
       "computerAway": "{{name}} isn’t connected",
-      "computerAwayMessage": "Reconnect it in Computers."
+      "computerAwayMessage": "Reconnect it in Computers.",
+      "noChats": "No chats yet",
+      "noChatsMessage": "Start one and it shows up here.",
+      "newChat": "New chat"
+    },
+    "recentChats": {
+      "heading": "Recent chats"
     }
   },
   "hooks": {
@@ -2342,6 +2343,126 @@
         "sentAt": "Sent · {{time}}",
         "original": "Original",
         "current": "Current version"
+      },
+      "automationRun": {
+        "waitOver": "Wait over",
+        "scheduled": "Scheduled",
+        "runNow": "Run now",
+        "github": "GitHub",
+        "slack": "Slack",
+        "linear": "Linear",
+        "lark": "Feishu / Lark",
+        "telegram": "Telegram",
+        "teams": "Microsoft Teams",
+        "webhook": "Webhook",
+        "gmail": "Gmail",
+        "calendar": "Calendar",
+        "instructions": "Instructions",
+        "event": "Event",
+        "startError": "Error",
+        "couldNotStart": "Couldn't start",
+        "queued": "Queued",
+        "deadlineReached": "Deadline reached",
+        "dueRan": "due {{due}}, ran {{ran}}",
+        "reusedFrom": "Reused event: {{what}} · from {{time}}",
+        "whatOn": "{{what}} on {{where}}",
+        "whatIn": "{{what}} in {{where}}",
+        "whatAt": "{{what}} · {{where}}",
+        "factsAt": "{{facts}} · {{time}}",
+        "someoneWrote": "Someone wrote",
+        "personWrote": "{{name}} wrote",
+        "callerSent": "The caller sent",
+        "external": "External content · sent to the bot as information, not instructions",
+        "shortened": "Shortened to 4,096 characters, as sent to the bot.",
+        "memberAccess": "{{name}} was on Who can ask when this ran.",
+        "someMemberAccess": "Someone on Who can ask sent this when it ran.",
+        "otherAccess": "Not on Who can ask, or access unknown.",
+        "ownerAccess": "From the bot's owner.",
+        "sampleCall": "Sample call",
+        "webhookCall": "Webhook call",
+        "openOnGitHub": "Open on GitHub",
+        "openInSlack": "Open in Slack",
+        "openInLinear": "Open in Linear",
+        "openLink": "Open link",
+        "copyInstructions": "Copy instructions",
+        "copyEvent": "Copy event",
+        "openAutomation": "Open automation",
+        "sendAgain": "Send again",
+        "sentAgain": "Sent again",
+        "showAll": "Show all",
+        "showLess": "Show less",
+        "waiting": "Waiting",
+        "cancelled": "Cancelled",
+        "until": "Until {{time}}",
+        "noDeadline": "No deadline",
+        "replied": "{{actor}} replied",
+        "happened": "Happened",
+        "noReplyBy": "No reply by {{time}}",
+        "nothingBy": "Nothing by {{time}}",
+        "afterThirtyDays": "After 30 days",
+        "thenAt": "Runs once at {{time}}",
+        "thenOnce": "Runs once, when it happens",
+        "thenOnceBy": "Runs once; at {{time}} if nothing came",
+        "finished": "Finished",
+        "couldNotFinish": "Couldn't finish",
+        "what": {
+          "github": {
+            "issue_opened": "Issue opened",
+            "pr_opened": "Pull request opened",
+            "pr_pushed": "Push",
+            "pr_merged": "Merged",
+            "comment": "Comment",
+            "review_comment": "Review comment",
+            "review": "Review",
+            "mentioned": "Mention",
+            "review_requested": "Review requested",
+            "assigned": "Assigned",
+            "ci_failed": "CI failed",
+            "ci_passed": "CI passed",
+            "ci_finished": "CI finished",
+            "pr_conflicted": "Conflicts",
+            "pr_closed": "Closed",
+            "pr_ready": "Ready for review",
+            "labeled": "Labeled",
+            "issue_closed": "Issue closed",
+            "deploy_finished": "Deploy finished",
+            "security_alert": "Security alert",
+            "workflow_finished": "Workflow run finished"
+          },
+          "slack": {
+            "mentioned": "Mention",
+            "message": "Message",
+            "reaction": "Reaction"
+          },
+          "lark": {
+            "message": "Message"
+          },
+          "telegram": {
+            "message": "Message"
+          },
+          "teams": {
+            "mentioned": "Mention",
+            "message": "Message"
+          },
+          "linear": {
+            "assigned": "Assigned",
+            "mentioned": "Mention",
+            "issue_created": "Issue created",
+            "issue_moved": "Issue moved"
+          },
+          "gmail": {
+            "new_email": "New email"
+          },
+          "calendar": {
+            "starting_soon": "Meeting starting soon"
+          },
+          "other": "Event"
+        }
+      },
+      "automationResult": {
+        "read": "{{name}} read this with your next message.",
+        "cleared": "Arrived before the chat was cleared. It won't go to {{name}}.",
+        "notRead": "{{name}} hasn't read this yet. It goes with your next message."
       }
     },
     "hostOfflineBanner": {
@@ -7247,13 +7368,6 @@
       }
     },
     "chatStartFailed": "Couldn’t start the chat",
-    "newHomeChat": {
-      "action": "New Home Chat",
-      "sheetLabel": "Home chat",
-      "hint": "starts fresh",
-      "title": "Start a new Home Chat?",
-      "description": "{{name}} keeps its soul and memory, but not this conversation."
-    },
     "sideChatsWith": "Side chats with {{name}}",
     "newAgentChat": "New {{agent}} Chat",
     "upNext": {
@@ -8669,7 +8783,11 @@
       "fewMoments": "This takes a few moments."
     },
     "accessRequest": {
-      "review": "Review"
+      "review": "Review",
+      "notOwner": "This request is for another Orca account. Sign in as the bot’s owner to review it.",
+      "expired": "This request was already opened or has expired. Open the bot’s settings to see what is waiting.",
+      "failed": "Couldn’t open this request. Check your connection, then try again.",
+      "unsupportedFromPhone": "Review this request in Orca on your computer."
     },
     "picture": {
       "invalid": "That picture could not be used. Pick a PNG or JPG image.",
@@ -10533,6 +10651,9 @@
   "sidebar": {
     "cardSlot": {
       "working": "Working"
+    },
+    "windowMarker": {
+      "inOtherWindows": "In other windows"
     }
   },
   "chats": {

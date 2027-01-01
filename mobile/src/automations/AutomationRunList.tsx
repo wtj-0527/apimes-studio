@@ -5,10 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { intlLocaleFor } from '../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import {
-  automationRunEventSourceKey,
-  sayAutomationRunEnglish
-} from '../../../src/shared/automations/automation-run-row-words'
+import { automationRunEventSourceKey } from '../../../src/shared/automations/automation-run-row-words'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { MobileLoadErrorState, MobileStateView } from '../components/feedback/MobileStateView'
 import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
@@ -30,6 +27,7 @@ import {
   includesComposedSearchText,
   toComposedSearchQuery
 } from '../../../src/shared/quick-open/quick-open-path-search'
+import { mobileAutomationRunSay } from './mobile-automation-run-say'
 import { automationRunStatusLabel, runMatchesOutcome } from './automation-run-presentation'
 import { automationRunPrecheckSkipText } from './automation-run-precheck-text'
 
@@ -48,7 +46,7 @@ const AutomationRunRow = memo(function AutomationRunRow(props: {
     run.trigger === 'manual'
       ? t('automations.mobile.runNow', 'Run now')
       : run.trigger === 'event'
-        ? sayAutomationRunEnglish(automationRunEventSourceKey(run))
+        ? mobileAutomationRunSay(t)(automationRunEventSourceKey(run))
         : t('automations.mobile.scheduled', 'Scheduled')
   const summary = props.ownPage ? trigger : `${status} · ${trigger}`
   const precheck = automationRunPrecheckSkipText(run, t)

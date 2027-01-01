@@ -21,7 +21,7 @@ export function compactAgentStatusLine(args: {
   state: AgentRowState
   presentation: ProgramStatusPresentation
   now: number
-  /** Without `noUpdate` the silence line reads in English, as mobile shows it. */
+  /** Without `noUpdate` the silence line reads in English. */
   labels: { stopping: string; monitoring: string; noUpdate?: typeof agentNoUpdateLabel }
   lastAssistantMessage?: string
 }): string | null {

@@ -22,7 +22,6 @@ agent-hook-consent.ts isAgentHookConsentGranted
 agent-hook-consent.ts withAgentHookConsent
 agent-hook-consent.ts withoutAgentHookConsent
 agent-launch-route-input.ts AgentLaunchRouteKeysAreComplete
-agent-list-rows.ts rowWorks
 agent-session-context-usage-schema.ts CanonicalContextUsageIsAdmissible
 agent-session-journal-schemas.ts CanonicalJournalTypesAreAdmissible
 agent-session-journal-submission-schema.ts CanonicalJournalSubmissionIsAdmissible

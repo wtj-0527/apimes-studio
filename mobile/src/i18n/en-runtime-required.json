@@ -214,6 +214,12 @@
       "yourAccess": "Their requests use your access, not their own. Anything {{name}} can do {{there}}, they can ask it to do.",
       "yourComputer": "your computer"
     },
+    "accessRequest": {
+      "expired": "This request was already opened or has expired. Open the bot’s settings to see what is waiting.",
+      "failed": "Couldn’t open this request. Check your connection, then try again.",
+      "notOwner": "This request is for another Orca account. Sign in as the bot’s owner to review it.",
+      "unsupportedFromPhone": "Review this request in Orca on your computer."
+    },
     "apps": {
       "composioLine": {
         "airtable": "Bases, tables and records",
@@ -644,6 +650,126 @@
       "needsYou_other": "{{count}} need you"
     },
     "native-chat": {
+      "automationResult": {
+        "cleared": "Arrived before the chat was cleared. It won't go to {{name}}.",
+        "notRead": "{{name}} hasn't read this yet. It goes with your next message.",
+        "read": "{{name}} read this with your next message."
+      },
+      "automationRun": {
+        "afterThirtyDays": "After 30 days",
+        "calendar": "Calendar",
+        "callerSent": "The caller sent",
+        "cancelled": "Cancelled",
+        "copyEvent": "Copy event",
+        "copyInstructions": "Copy instructions",
+        "couldNotFinish": "Couldn't finish",
+        "couldNotStart": "Couldn't start",
+        "deadlineReached": "Deadline reached",
+        "dueRan": "due {{due}}, ran {{ran}}",
+        "event": "Event",
+        "external": "External content · sent to the bot as information, not instructions",
+        "factsAt": "{{facts}} · {{time}}",
+        "finished": "Finished",
+        "github": "GitHub",
+        "gmail": "Gmail",
+        "happened": "Happened",
+        "instructions": "Instructions",
+        "lark": "Feishu / Lark",
+        "linear": "Linear",
+        "memberAccess": "{{name}} was on Who can ask when this ran.",
+        "noDeadline": "No deadline",
+        "noReplyBy": "No reply by {{time}}",
+        "nothingBy": "Nothing by {{time}}",
+        "openAutomation": "Open automation",
+        "openInLinear": "Open in Linear",
+        "openInSlack": "Open in Slack",
+        "openLink": "Open link",
+        "openOnGitHub": "Open on GitHub",
+        "otherAccess": "Not on Who can ask, or access unknown.",
+        "ownerAccess": "From the bot's owner.",
+        "personWrote": "{{name}} wrote",
+        "queued": "Queued",
+        "replied": "{{actor}} replied",
+        "reusedFrom": "Reused event: {{what}} · from {{time}}",
+        "runNow": "Run now",
+        "sampleCall": "Sample call",
+        "scheduled": "Scheduled",
+        "sendAgain": "Send again",
+        "sentAgain": "Sent again",
+        "shortened": "Shortened to 4,096 characters, as sent to the bot.",
+        "showAll": "Show all",
+        "showLess": "Show less",
+        "slack": "Slack",
+        "someMemberAccess": "Someone on Who can ask sent this when it ran.",
+        "someoneWrote": "Someone wrote",
+        "startError": "Error",
+        "teams": "Microsoft Teams",
+        "telegram": "Telegram",
+        "thenAt": "Runs once at {{time}}",
+        "thenOnce": "Runs once, when it happens",
+        "thenOnceBy": "Runs once; at {{time}} if nothing came",
+        "until": "Until {{time}}",
+        "waitOver": "Wait over",
+        "waiting": "Waiting",
+        "webhook": "Webhook",
+        "webhookCall": "Webhook call",
+        "what": {
+          "calendar": {
+            "starting_soon": "Meeting starting soon"
+          },
+          "github": {
+            "assigned": "Assigned",
+            "ci_failed": "CI failed",
+            "ci_finished": "CI finished",
+            "ci_passed": "CI passed",
+            "comment": "Comment",
+            "deploy_finished": "Deploy finished",
+            "issue_closed": "Issue closed",
+            "issue_opened": "Issue opened",
+            "labeled": "Labeled",
+            "mentioned": "Mention",
+            "pr_closed": "Closed",
+            "pr_conflicted": "Conflicts",
+            "pr_merged": "Merged",
+            "pr_opened": "Pull request opened",
+            "pr_pushed": "Push",
+            "pr_ready": "Ready for review",
+            "review": "Review",
+            "review_comment": "Review comment",
+            "review_requested": "Review requested",
+            "security_alert": "Security alert",
+            "workflow_finished": "Workflow run finished"
+          },
+          "gmail": {
+            "new_email": "New email"
+          },
+          "lark": {
+            "message": "Message"
+          },
+          "linear": {
+            "assigned": "Assigned",
+            "issue_created": "Issue created",
+            "issue_moved": "Issue moved",
+            "mentioned": "Mention"
+          },
+          "other": "Event",
+          "slack": {
+            "mentioned": "Mention",
+            "message": "Message",
+            "reaction": "Reaction"
+          },
+          "teams": {
+            "mentioned": "Mention",
+            "message": "Message"
+          },
+          "telegram": {
+            "message": "Message"
+          }
+        },
+        "whatAt": "{{what}} · {{where}}",
+        "whatIn": "{{what}} in {{where}}",
+        "whatOn": "{{what}} on {{where}}"
+      },
       "botContext": {
         "memory": "Memory edited outside this chat",
         "soul": "Updated soul applied"

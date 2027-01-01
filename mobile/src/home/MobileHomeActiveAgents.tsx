@@ -7,108 +7,129 @@ import {
   useState,
   type ReactNode
 } from 'react'
-import { Text, useWindowDimensions, View } from 'react-native'
+import { useWindowDimensions, View } from 'react-native'
 import type { AgentListRow } from '../agents/agent-list-rows'
 import { MobileAgentListRows, type AgentListRowHandlers } from '../agents/MobileAgentListRows'
 import { ArrivalFade } from '../components/motion/ArrivalFade'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { HostProfile } from '../host-catalog/host-profile'
 import { useReduceMotion } from '../platform/accessibility/use-reduced-motion'
-import { type } from '../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useThemedStyles } from '../theme/themed-styles'
 import { areStructurallyEqual } from '../worktree/catalog/structural-equality'
 import { recordFeedPreviewLayout } from './feed-preview-layout'
-import { HOME_ROW_TEXT_INSET, homeListStylesSheet } from './home-list-styles'
+import { homeListStylesSheet } from './home-list-styles'
+import { ACTIVE_ROWS_SHOWN, RECENT_ROWS_SHOWN } from './home-threads'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
+import { useHeldListOrder, type ListOrderHold } from './tabs/use-list-order-hold'
 
-// Enough to act on without pushing Desktops off the first screen; the Agents tab has the rest.
-export const ACTIVE_ROWS_SHOWN = 3
-// An agent row with its preview line: the height "Nothing running" keeps.
-export const ACTIVE_ROW_HEIGHT = 82
-
-type ActiveAgentsProps = {
+type ThreadsSectionProps = {
   handlers: AgentListRowHandlers
   rows: readonly AgentListRow[]
   hosts: readonly HostProfile[]
+  nameDesktop: boolean
+  holdOrder: ListOrderHold
   /** No section sits above it. */
   first: boolean
   /** A connected computer's first read is still out, or a dialing one is still in its grace. */
   pending: boolean
-  /** Fills the rows not in yet while pending; a card of its own when no row is. */
+  /** Some computer answered, so the rows' shape is worth keeping for the next launch. */
+  answered: boolean
+  /** Fills the rows not in yet while pending; null when none are expected. */
   placeholder: ReactNode
   onSeeAll: () => void
 }
 
+/** Home's chats at work. Gone when nothing runs. */
+export function MobileHomeActiveAgents(props: ThreadsSectionProps) {
+  const t = useMobileTranslation()
+  return (
+    <ThreadsSection
+      {...props}
+      kind="active"
+      title={t('home.activeAgents.heading', 'In progress')}
+      count={props.rows.length}
+    />
+  )
+}
+
+/** The chats that moved last, less those already listed above. */
+export function MobileHomeRecentChats(props: ThreadsSectionProps) {
+  const t = useMobileTranslation()
+  return (
+    <ThreadsSection
+      {...props}
+      kind="recent"
+      title={t('home.recentChats.heading', 'Recent chats')}
+    />
+  )
+}
+
+const ROWS_SHOWN = { active: ACTIVE_ROWS_SHOWN, recent: RECENT_ROWS_SHOWN } as const
+const rowKey = (row: AgentListRow) => row.key
+
 /**
- * Feed's short list of agents waiting on the user or working, those waiting first. While a computer's
- * first read is out, placeholders keep the rows' room; once the reads are in it shows the rows, or one
- * "Nothing running" row, so Computers below don't move. A computer still dialing after the others have
- * answered and a short grace has passed doesn't hold the room: its rows join when they arrive, which
- * can grow the section then. The recorded preview follows those rows, so the next launch keeps room.
+ * A short list of chats. While a computer's first read is out, placeholders keep the room its rows took
+ * last time; once the reads are in it shows the rows, or nothing. A computer still dialing after the
+ * others have answered and a short grace has passed doesn't hold the room: its rows join when they arrive.
  */
-export const MobileHomeActiveAgents = memo(function MobileHomeActiveAgents(
-  props: ActiveAgentsProps
+const ThreadsSection = memo(function ThreadsSection(
+  props: ThreadsSectionProps & { kind: keyof typeof ROWS_SHOWN; title: string; count?: number }
 ) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(homeListStylesSheet)
-  const ownStyles = useThemedStyles(stylesSheet)
   const reduceMotion = useReduceMotion()
   const { width, fontScale } = useWindowDimensions()
-  const shown = props.rows.slice(0, ACTIVE_ROWS_SHOWN)
+  const { kind, pending, answered } = props
+  const shown = useHeldListOrder(props.rows, rowKey, props.holdOrder).slice(0, ROWS_SHOWN[kind])
   // Rows that land in a placeholder's room fade in; rows Home already had at launch just draw.
-  const [arriving] = useState(props.rows.length === 0 && props.pending)
-  const count = props.rows.length
+  const [arriving] = useState(props.rows.length === 0 && pending)
   const shownCount = shown.length
-  const shownKeys = JSON.stringify(shown.map((row) => row.key))
+  const shownKeys = JSON.stringify(shown.map(rowKey))
   const { keys, heights, onRowLayout } = useShownRowHeights(shownKeys)
   useEffect(() => {
-    if (props.pending || keys !== shownKeys) {
+    if (pending || !answered || keys !== shownKeys) {
       return
     }
-    recordFeedPreviewLayout({ active: { count: shownCount, heights, width, fontScale } })
-  }, [props.pending, keys, heights, shownKeys, shownCount, width, fontScale])
-  const settled = !props.pending && count > 0
-  const rows =
-    shown.length > 0 ? (
-      <ArrivalFade animate={arriving && !reduceMotion}>
-        <MobileAgentListRows
-          rows={shown}
-          footer="workspace"
-          nameDesktop={props.hosts.length > 1}
-          hosts={props.hosts}
-          handlers={props.handlers}
-          staleStateEmpty
-          onRowLayout={onRowLayout}
-        />
-      </ArrivalFade>
-    ) : null
+    recordFeedPreviewLayout({ [kind]: { count: shownCount, heights, width, fontScale } })
+  }, [kind, pending, answered, keys, heights, shownKeys, shownCount, width, fontScale])
+  const placeholder = pending ? props.placeholder : null
+  if (shownCount === 0 && !placeholder) {
+    return null
+  }
+  const seeAll = t('home.replies.seeAll', 'See all')
   return (
     <>
       <MobileHomeSectionHeading
         flush
-        title={t('home.activeAgents.heading', 'Active')}
-        count={settled ? count : undefined}
-        aside={settled ? t('home.activeAgents.seeAll', 'See all agents') : undefined}
-        onAsidePress={settled ? props.onSeeAll : undefined}
+        title={props.title}
+        count={pending ? undefined : props.count}
+        aside={seeAll}
+        asideAccessibilityLabel={`${props.title}, ${seeAll}`}
+        onAsidePress={props.onSeeAll}
         first={props.first}
       />
-      {props.pending && shown.length === 0 ? (
-        props.placeholder
+      {shownCount === 0 ? (
+        placeholder
       ) : (
         <View style={styles.group}>
-          {rows ?? (
-            <View style={ownStyles.empty}>
-              <Text style={ownStyles.emptyText} numberOfLines={1}>
-                {t('home.activeAgents.nothingRunning', 'Nothing running')}
-              </Text>
-            </View>
-          )}
-          {props.pending ? props.placeholder : null}
+          <ArrivalFade animate={arriving && !reduceMotion}>
+            <MobileAgentListRows
+              rows={shown}
+              footer="workspace"
+              nameDesktop={props.nameDesktop}
+              hosts={props.hosts}
+              handlers={props.handlers}
+              staleStateEmpty
+              lastSaid
+              onRowLayout={onRowLayout}
+            />
+          </ArrivalFade>
+          {placeholder}
         </View>
       )}
     </>
   )
-}, areActivePropsEqual)
+}, areSectionPropsEqual)
 
 type ShownHeights = { keys: string; heights: readonly number[] }
 
@@ -157,13 +178,8 @@ function useShownRowHeights(shownKeys: string) {
 }
 
 // The placeholder is drawn by Feed per render; it is memoized there, so compare it by identity.
-function areActivePropsEqual(previous: ActiveAgentsProps, next: ActiveAgentsProps): boolean {
+function areSectionPropsEqual<P extends ThreadsSectionProps>(previous: P, next: P): boolean {
   const { placeholder: previousPlaceholder, ...previousRest } = previous
   const { placeholder: nextPlaceholder, ...nextRest } = next
   return previousPlaceholder === nextPlaceholder && areStructurallyEqual(previousRest, nextRest)
 }
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  empty: { height: ACTIVE_ROW_HEIGHT, justifyContent: 'center', paddingLeft: HOME_ROW_TEXT_INSET },
-  emptyText: { ...type.rowTitle, color: colors.textMuted }
-}))

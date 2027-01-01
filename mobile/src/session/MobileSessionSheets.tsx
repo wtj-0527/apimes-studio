@@ -26,10 +26,6 @@ import {
 } from './MobileSessionLeaveDraftsSheet'
 import { MobileNewTabSheet } from './tabs/MobileNewTabSheet'
 import {
-  MobileNewHomeChatConfirm,
-  type MobileNewHomeChatConfirmController
-} from './MobileNewHomeChatConfirm'
-import {
   MobileBrowserProfilePicker,
   useMobileNewBrowserProfile
 } from './tabs/MobileBrowserProfilePicker'
@@ -60,7 +56,6 @@ export type MobileSessionSheetsController = Pick<
 > &
   MobileSessionBotItemsHostController &
   MobileSessionTerminalLayoutSheetController &
-  MobileNewHomeChatConfirmController &
   MobileSessionLeaveDraftsSheetController &
   MobileSessionTabRenameModalController
 
@@ -139,7 +134,6 @@ export const MobileSessionSheets = memo(function MobileSessionSheets({
         agentPromptMaxLength={controller.hostFeatures.quickCommandAgentPromptMaxLength}
         onLaunch={launchQuickCommand}
       />
-      <MobileNewHomeChatConfirm controller={controller} />
       <MobileNewTabSheet
         visible={showCreateTabDrawer}
         workspaceName={worktreeName}

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RuntimeWorktreeAgentRow } from '../../../src/shared/worktree/catalog/runtime-worktree-contracts'
 import type { AgentListInput } from '../agents/agent-list-rows'
 import type { HomeAgentEntry, HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
-import { HOME_ACTIVE_DIAL_GRACE_MS, useHomeActiveAgents } from './use-home-active-agents'
+import { HOME_ACTIVE_DIAL_GRACE_MS, useHomeAgentsPending } from './use-home-agents-pending'
 
 type Props = {
   agentList: AgentListInput
@@ -32,20 +32,15 @@ afterEach(() => {
 function mount(initial: Props) {
   const root = createRoot(document.createElement('div'))
   roots.push(root)
-  const latest: { activePending: boolean; activeKeys: string[] } = {
-    activePending: true,
-    activeKeys: []
-  }
+  const latest = { activePending: true }
   function Probe(props: Props) {
-    const result = useHomeActiveAgents(
+    latest.activePending = useHomeAgentsPending(
       props.agentList,
       props.autoConnectHostIds,
       props.hostAttempts,
       props.unreachableHosts,
       props.hostCatalogLoaded
     )
-    latest.activePending = result.activePending
-    latest.activeKeys = result.activeAgents.map((row) => row.key)
     return null
   }
   const render = (props: Props) => {
@@ -115,7 +110,7 @@ function props(overrides: Partial<AgentListInput> & Partial<Omit<Props, 'agentLi
   }
 }
 
-describe('useHomeActiveAgents', () => {
+describe('useHomeAgentsPending', () => {
   it('does not settle on the empty list before the catalog loads', () => {
     const { latest, render } = mount(props({ hosts: [], hostCatalogLoaded: false }))
     expect(latest.activePending).toBe(false)
@@ -153,10 +148,9 @@ describe('useHomeActiveAgents', () => {
       })
     )
     expect(latest.activePending).toBe(false)
-    expect(latest.activeKeys).toHaveLength(2)
   })
 
-  it('stops waiting on a dialing computer once the grace after the first read ends, then adds its rows', () => {
+  it('stops waiting on a dialing computer once the grace after the first read ends', () => {
     const dialing = { a: 'connected', b: 'connecting' } as const
     const { latest, render } = mount(props({ hostStates: dialing }))
     expect(latest.activePending).toBe(true)
@@ -167,7 +161,6 @@ describe('useHomeActiveAgents', () => {
     expect(latest.activePending).toBe(true)
     advance(1)
     expect(latest.activePending).toBe(false)
-    expect(latest.activeKeys).toHaveLength(1)
     render(
       props({
         hostStates: { a: 'connected', b: 'connected' },
@@ -175,7 +168,6 @@ describe('useHomeActiveAgents', () => {
       })
     )
     expect(latest.activePending).toBe(false)
-    expect(latest.activeKeys).toHaveLength(2)
   })
 
   it('stays settled when a computer the grace let go connects before its read lands', () => {
@@ -197,7 +189,6 @@ describe('useHomeActiveAgents', () => {
     )
     seen.push(latest.activePending)
     expect(seen).toEqual([true, false, false, false])
-    expect(latest.activeKeys).toHaveLength(1)
   })
 
   it('holds for a computer that connects inside the grace until its read lands', () => {
@@ -217,7 +208,6 @@ describe('useHomeActiveAgents', () => {
       })
     )
     expect(latest.activePending).toBe(false)
-    expect(latest.activeKeys).toHaveLength(1)
   })
 
   it('clears the grace timer when unmounted during the grace', () => {

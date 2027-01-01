@@ -1,5 +1,5 @@
-// What an automation run's row says, from Orca's own record of the run. The desktop translates each
-// phrase by its key; the phone reads the English.
+// What an automation run's row says, from Orca's own record of the run. The desktop and the phone
+// translate each phrase by its key.
 import type { AutomationRunMessage, AutomationRunMessageEvent } from './automation-run-message'
 import { SCHEDULED_START_WINDOW_MS } from './scheduling/automation-schedule-spread'
 import {
@@ -10,7 +10,6 @@ import {
 
 export {
   AUTOMATION_RUN_COPY,
-  sayAutomationRunEnglish,
   type AutomationRunCopyKey,
   type SayAutomationRun
 } from './automation-run-row-copy'
