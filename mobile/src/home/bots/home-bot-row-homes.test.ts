@@ -153,7 +153,7 @@ describe('Home bot dots by host-qualified home', () => {
     expect(
       getNotificationNavigationTarget({
         hostId: 'mac-2',
-        executionHost: 'runtime:' + share.environmentId
+        executionHost: `runtime:${share.environmentId}`
       })?.sessionTarget
     ).toEqual({
       name: '[hostId]/shared/[environmentId]',
