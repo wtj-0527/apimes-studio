@@ -160,7 +160,8 @@ export class RelaySessionBroker {
       relay: {
         v: 1,
         directorUrl: this.options.authConfig.relayDirectorUrl,
-        cellUrl: assignment.cellUrl,
+        // A teammate keeps this address for good; the host's current relay may be a temporary one.
+        cellUrl: shareDevice ? this.options.authConfig.relayDirectorUrl : assignment.cellUrl,
         assignmentEpoch: assignment.assignmentEpoch,
         relayHostId: this.relayHostId,
         inviteToken: invite.inviteToken,

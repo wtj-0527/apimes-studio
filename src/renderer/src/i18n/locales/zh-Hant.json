@@ -3029,6 +3029,11 @@
     "keepAwake": {
       "teamDisabled": "你的團隊已關閉「保持電腦處於喚醒狀態」。"
     },
+    "keepWifiActive": {
+      "title": "保持 Wi-Fi 活躍",
+      "description": "降低手機連線延遲，使用有線網路時不生效",
+      "battery": "使用電池時暫停"
+    },
     "keepScreenOn": {
       "title": "保持螢幕開啟",
       "description": "Orca 讓此電腦保持喚醒時，螢幕會保持開啟。關閉此設定後，螢幕可以關閉並鎖定。",

@@ -1,0 +1,26 @@
+{
+	admin off
+	servers {
+		# No HTTP/3: only TCP 443 is open.
+		protocols h1 h2
+		keepalive_interval 30s
+		timeouts {
+			read_header 10s
+			idle 5m
+		}
+	}
+}
+
+{$FORWARDER_DOMAIN} {
+	@relay path /health /v1/connect/* /v1/host/control /v1/host/data/*
+	handle @relay {
+		reverse_proxy relay:8080 {
+			# The relay reads the entry before the last. {remote_host} is the TCP peer, so nothing a client sends counts.
+			header_up X-Forwarded-For "{remote_host}, caddy"
+			flush_interval -1
+		}
+	}
+	handle {
+		respond 404
+	}
+}

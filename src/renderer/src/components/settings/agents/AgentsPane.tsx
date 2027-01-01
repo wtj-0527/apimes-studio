@@ -1,3 +1,4 @@
+import { WifiActiveSetting } from './behavior/WifiActiveSetting'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { useConsentFleet } from './agent-cli-consent-fleet'
 import { BulkCliConsent } from './BulkCliConsent'
@@ -254,6 +255,7 @@ export function AgentsPane({
           <>
             <AgentAwakeSetting settings={settings} updateSettings={updateSettings} />
             <KeepScreenOnSetting settings={settings} updateSettings={updateSettings} />
+            <WifiActiveSetting />
           </>
         ) : null}
       </SettingsGroup>

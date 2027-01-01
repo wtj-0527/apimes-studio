@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useComputerAwakeStatus } from '../settings/agents/behavior/use-computer-awake-status'
+import { WifiActiveMenuItem } from '../settings/agents/behavior/WifiActiveSetting'
 import { Coffee } from 'lucide-react'
 import {
   DropdownMenu,
@@ -23,17 +24,11 @@ import {
 import {
   computerAwakeSettingsForMode,
   normalizeComputerAwakeMode,
-  type ComputerAwakeMode,
-  type ComputerAwakeStatus
+  type ComputerAwakeMode
 } from '../../../../shared/app-lifecycle/computer-awake-mode'
 import { KeepScreenOnMenuItem } from './KeepScreenOnMenuItem'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from './composition/status-bar-context-menu-policy'
 import { appStoreActions } from '@/store/actions'
-
-const INACTIVE_STATUS: ComputerAwakeStatus = {
-  mode: 'off',
-  active: false
-}
 
 function activityLabel(active: boolean, t: Translate = translate): string {
   return active
@@ -75,28 +70,7 @@ export function CaffeinateStatusSegment(): React.JSX.Element | null {
     )
   )
   const updateSettings = appStoreActions.updateSettings
-  const [serviceStatus, setServiceStatus] = useState<ComputerAwakeStatus>(INACTIVE_STATUS)
-
-  useEffect(() => {
-    let mounted = true
-    const unsubscribe = window.api.agentAwake.onChanged((status) => {
-      if (mounted) {
-        setServiceStatus(status)
-      }
-    })
-    void window.api.agentAwake
-      .getStatus()
-      .then((status) => {
-        if (mounted) {
-          setServiceStatus(status)
-        }
-      })
-      .catch(() => {})
-    return () => {
-      mounted = false
-      unsubscribe()
-    }
-  }, [])
+  const serviceStatus = useComputerAwakeStatus()
 
   if (isPairedWebClientWindow() || blocked) {
     return null
@@ -186,6 +160,7 @@ export function CaffeinateStatusSegment(): React.JSX.Element | null {
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <KeepScreenOnMenuItem awakeOff={mode === 'off'} />
+        {serviceStatus.wifi && <WifiActiveMenuItem battery={serviceStatus.wifi === 'battery'} />}
       </DropdownMenuContent>
     </DropdownMenu>
   )

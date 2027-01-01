@@ -85,6 +85,9 @@ export function updateSettings(
     sanitizedUpdates.windowBackgroundBlur = windowMaterial !== 'off'
   }
   // Normalize at the store boundary so every writer rejects truthy non-booleans.
+  if ('keepWifiActive' in updates) {
+    sanitizedUpdates.keepWifiActive = updates.keepWifiActive === true
+  }
   if ('keepScreenOn' in updates) {
     sanitizedUpdates.keepScreenOn = updates.keepScreenOn === true
   }

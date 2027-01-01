@@ -3199,6 +3199,11 @@
     "keepAwake": {
       "teamDisabled": "„Computer wach halten“ ist vom Team ausgeschaltet."
     },
+    "keepWifiActive": {
+      "title": "WLAN aktiv halten",
+      "description": "Verringert die Verzögerung bei Smartphone-Verbindungen. Ohne Wirkung im Kabelnetz.",
+      "battery": "Im Akkubetrieb pausiert"
+    },
     "keepScreenOn": {
       "title": "Bildschirm eingeschaltet lassen",
       "description": "Der Bildschirm bleibt an, während Orca diesen Computer wach hält. Ist dies deaktiviert, kann er sich ausschalten und gesperrt werden.",

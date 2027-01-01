@@ -2232,6 +2232,11 @@
     "keepAwake": {
       "teamDisabled": "你的团队已关闭“保持电脑唤醒”。"
     },
+    "keepWifiActive": {
+      "title": "保持 Wi-Fi 活跃",
+      "description": "减少手机连接的延迟，用网线时不生效",
+      "battery": "电池供电，已暂停"
+    },
     "keepScreenOn": {
       "title": "保持屏幕常亮",
       "description": "Orca 防止此电脑休眠期间，屏幕保持常亮。关闭此设置后，屏幕可以关闭并锁定。",

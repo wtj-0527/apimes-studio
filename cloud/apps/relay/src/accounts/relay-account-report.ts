@@ -21,6 +21,7 @@ type ReportAnswer = {
   next_report_seconds?: unknown
   require_app_attestation?: unknown
   limit_exempt_hosts?: unknown
+  relay_route?: unknown
 }
 
 export type RelayAccountReportDeps = {
@@ -35,6 +36,10 @@ export type RelayAccountReportDeps = {
   activity: () => RelayAccountActivityRow[]
   /** The cell's network health since the last report; a failed report hands it back. */
   health?: { take: () => RelayReportHealth; restore: (health: RelayReportHealth) => void }
+  /** Which relay carries whom, when this one has a forwarder: its state, and APIMes' settings. */
+  route?: { status(): object; applySettings(settings: unknown): void }
+  /** Numbers the reports of a relay whose reports another one passes on. */
+  batches?: { next(): object; confirmed(): void }
   closePhones: (userId: string, refusal: RelayAccountRefusal) => number
   fetch?: typeof fetch
   schedule?: (run: () => void, ms: number) => () => void
@@ -63,9 +68,17 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
   const rows = deps.activity()
   const bytes = deps.meter.takeBytes()
   const health = deps.health?.take()
-  const accounts = new Map<string, { user_id: string; hosts: number; phones: number; bytes: number }>()
+  const accounts = new Map<
+    string,
+    { user_id: string; hosts: number; phones: number; bytes: number }
+  >()
   for (const row of rows) {
-    accounts.set(row.userId, { user_id: row.userId, hosts: row.hosts, phones: row.phones, bytes: 0 })
+    accounts.set(row.userId, {
+      user_id: row.userId,
+      hosts: row.hosts,
+      phones: row.phones,
+      bytes: 0
+    })
   }
   for (const [userId, n] of bytes) {
     const row = accounts.get(userId) ?? { user_id: userId, hosts: 0, phones: 0, bytes: 0 }
@@ -90,13 +103,20 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
     const response = await (deps.fetch ?? fetch)(deps.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.secret}` },
-      body: JSON.stringify({ cell: deps.cellId, accounts: [...accounts.values()], health }),
+      body: JSON.stringify({
+        cell: deps.cellId,
+        accounts: [...accounts.values()],
+        health,
+        relay_route: deps.route?.status(),
+        batch: deps.batches?.next()
+      }),
       signal: AbortSignal.timeout(REPORT_TIMEOUT_MS)
     })
     if (!response.ok) {
       throw new Error(`status ${response.status}`)
     }
     answer = (await response.json()) as ReportAnswer
+    deps.batches?.confirmed()
   } catch (error) {
     // Keep the bytes for the next report; keep enforcing the last answer.
     deps.meter.restoreBytes(bytes)
@@ -107,6 +127,10 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
       deps.health?.restore(health)
     }
     throw error
+  }
+  // APIMes without the switch (older releases) sends none: the last settings hold.
+  if (answer.relay_route !== undefined && answer.relay_route !== null) {
+    deps.route?.applySettings(answer.relay_route)
   }
   const blocked = strings(answer.blocked)
   deps.meter.apply({
@@ -136,7 +160,10 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
   if (closed > 0) {
     deps.log?.(`[apimes-relay] account report closed ${closed} phone(s) of blocked accounts`)
   }
-  const seconds = typeof answer.next_report_seconds === 'number' ? answer.next_report_seconds * 1000 : RELAY_ACCOUNT_REPORT_MS
+  const seconds =
+    typeof answer.next_report_seconds === 'number'
+      ? answer.next_report_seconds * 1000
+      : RELAY_ACCOUNT_REPORT_MS
   return Math.min(MAX_REPORT_MS, Math.max(MIN_REPORT_MS, seconds))
 }
 
@@ -166,7 +193,9 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => voi
       })
       .catch((error: unknown) => {
         if (!failing) {
-          log(`[apimes-relay] account report failed: ${error instanceof Error ? error.message : String(error)}`)
+          log(
+            `[apimes-relay] account report failed: ${error instanceof Error ? error.message : String(error)}`
+          )
         }
         failing = true
         if (!stopped) {
