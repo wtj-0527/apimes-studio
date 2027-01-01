@@ -1,5 +1,6 @@
+import { loadWindowsPowerAddon } from './windows-power-addon'
 import { runProcess } from '@orca/process-host'
-import type { OutputVolume, VolumeChange } from '../../shared/diagnostics/output-volume'
+import type { OutputVolume, VolumeChange } from '#shared/diagnostics/output-volume'
 
 async function command(file: string, args: string[]) {
   const { stdout, code, timedOut } = await runProcess({
@@ -80,8 +81,7 @@ export async function outputVolume(change: VolumeChange): Promise<OutputVolume> 
     return linuxVolume(change)
   }
   if (process.platform === 'win32') {
-    const { windowsOutputVolume } = await import('./windows-power-request')
-    return windowsOutputVolume(change.level, change.muted) ?? 'absent'
+    return loadWindowsPowerAddon().outputVolume(change.level, change.muted) ?? 'absent'
   }
   if (process.platform !== 'darwin') {
     return 'hidden'

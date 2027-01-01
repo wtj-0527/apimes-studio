@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { DIAGNOSTICS_METHODS } from './diagnostics'
 import type { RpcContext } from '../../core'
 import { denyRpcMethodForCaller } from '../../callers/rpc-caller-scope'
-import { OutputVolumeParams } from '../../../../../shared/diagnostics/output-volume'
+import { OutputVolumeParams } from '#shared/diagnostics/output-volume'
 
 vi.mock('../../../../power/output-volume', () => ({
   outputVolume: async () => ({ level: 36, muted: false })

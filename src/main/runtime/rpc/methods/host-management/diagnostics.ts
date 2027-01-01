@@ -1,4 +1,4 @@
-import { OutputVolumeParams } from '../../../../../shared/diagnostics/output-volume'
+import { OutputVolumeParams } from '#shared/diagnostics/output-volume'
 import { outputVolume } from '../../../../power/output-volume'
 import { isHostOwnPhone } from '../../callers/host-own-phone'
 import { DiagnosticsMemoryParams } from '../../../../../shared/rpc-contract/host-management/diagnostics-memory-params'

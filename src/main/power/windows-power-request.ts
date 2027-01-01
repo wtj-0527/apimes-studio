@@ -1,16 +1,9 @@
 import { powerMonitor } from 'electron'
-import { createRequire } from 'node:module'
-import type * as WindowsPower from '@orca/windows-power'
+import { loadWindowsPowerAddon } from './windows-power-addon'
 import { holdPowerSaveBlocker } from './power-save-blocker-hold'
 import { onSystemResume } from './system-power-lifecycle'
 
-const requireFromMain = createRequire(__filename)
-
-export function windowsOutputVolume(level?: number, muted?: boolean) {
-  return loadWindowsPowerAddon().outputVolume(level, muted)
-}
-
-type WindowsPowerAddon = Omit<typeof WindowsPower, 'outputVolume'>
+type WindowsPowerAddon = Omit<ReturnType<typeof loadWindowsPowerAddon>, 'outputVolume'>
 type Logger = Pick<Console, 'warn'>
 
 type WindowsAwakeHoldOptions = {
@@ -96,10 +89,6 @@ function probeWindowsPower(
 /** Whether staying awake holds the screen on here anyway: Modern Standby, or hardware Orca can't read. */
 export function windowsNeedsScreenOn(): boolean {
   return probeWindowsPower(console) ? !traditionalSleep : confirmedModernStandby
-}
-
-function loadWindowsPowerAddon(): typeof WindowsPower {
-  return requireFromMain('@orca/windows-power')
 }
 
 /** Electron holds only one request type, so only confirmed Modern Standby falls back to display sleep; unknown or missing-addon hosts keep app suspension for disconnected RDP (#63214). */

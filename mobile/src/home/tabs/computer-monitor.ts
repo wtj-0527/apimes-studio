@@ -1,3 +1,4 @@
+import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
 import * as z from 'zod'
 import { cpuPercentBetween, type HostLoad } from '../../../../src/shared/diagnostics/host-load'
 import type { OutputVolume, VolumeChange } from '../../../../src/shared/diagnostics/output-volume'
@@ -38,10 +39,11 @@ const volumeOperation = defineRpcOperation({
 export type Sample = HostLoad & { at: number; cpu: number | null; start: boolean }
 export type Failure = 'update' | 'failed'
 function failure(error: unknown): Failure {
-  return error instanceof Error &&
-    /^(method_not_found:|forbidden: .*not available to mobile clients)/.test(error.message)
-    ? 'update'
-    : 'failed'
+  if (!(error instanceof Error)) {
+    return 'failed'
+  }
+  const [code] = error.message.split(':', 1)
+  return isMobileMethodUnavailableError(code, error.message) ? 'update' : 'failed'
 }
 const options = { failWhenDisconnected: true, timeoutMs: 5000, budgetSpansConnect: true }
 export function monitorComputer(

@@ -9,6 +9,7 @@ afterEach(() => {
 it('waits for counters before scheduling, accepts pre-disk hosts and stops on disposal or missing methods', async () => {
   vi.useFakeTimers()
   let n = 0
+  const gates = Array.from({ length: 3 }, () => Promise.withResolvers<void>())
   const samples: Sample[] = []
   const volumes: unknown[] = []
   const session = monitorComputer(
@@ -17,8 +18,7 @@ it('waits for counters before scheduling, accepts pre-disk hosts and stops on di
         if (method === 'diagnostics.outputVolume') {
           return { ok: false, id: 'v', error: { code: 'method_not_found', message: 'old' } }
         }
-        n++
-        await new Promise((resolve) => setTimeout(resolve, 6000))
+        await gates[n++].promise
         return {
           ok: true,
           id: 'l',
@@ -40,11 +40,15 @@ it('waits for counters before scheduling, accepts pre-disk hosts and stops on di
   )
   await vi.advanceTimersByTimeAsync(7000)
   expect(n).toBe(1)
-  await vi.advanceTimersByTimeAsync(6500)
+  gates[0].resolve()
+  await vi.advanceTimersByTimeAsync(1500)
+  gates[1].resolve()
+  await vi.advanceTimersByTimeAsync(0)
   expect(samples.map((s) => s.cpu)).toEqual([null, 25])
   expect(volumes).toEqual(['update'])
   await vi.advanceTimersByTimeAsync(5000)
   session.stop()
+  gates[2].resolve()
   await vi.advanceTimersByTimeAsync(30000)
   expect(samples).toHaveLength(2)
   expect(n).toBe(3)
