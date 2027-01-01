@@ -16,7 +16,8 @@ const device = vi.hoisted(() => ({
   sheet: Promise.withResolvers<boolean>(),
   presented: Promise.withResolvers<void>(),
   notified: new Array<number>(),
-  steps: new Array<number>()
+  steps: new Array<number>(),
+  sources: new Array<string | null>()
 }))
 vi.mock('react-native', () => ({
   Platform: {
@@ -46,7 +47,8 @@ vi.mock('react-native', () => ({
 vi.mock('expo-modules-core', () => ({
   requireOptionalNativeModule: () => ({
     enabled: () => true,
-    schedule: () => {
+    schedule: (...args: (string | null)[]) => {
+      device.sources.push(args[5] ?? null)
       device.pending = true
       return true
     },
@@ -94,6 +96,7 @@ vi.mock('./download-file', () => ({
     dir: { exists: true, delete: () => device.files.delete(request.attachmentPath) }
   }),
   persist: ({ id }: { id: string }) => device.files.add(id),
+  saveRequest: () => {},
   restore: () =>
     Array.from(device.files, (id) => ({
       id,
@@ -111,7 +114,7 @@ vi.mock('./download-file', () => ({
     progress: (bytes: number, total: number) => void
   ) => {
     if (device.steps.length) {
-      device.steps.forEach((percent) => progress(percent, 100))
+      device.steps.forEach((percent) => progress(percent, percent < 0 ? 0 : 100))
       return { uri: task.id }
     }
     if (device.platform === 'ios') {
@@ -168,6 +171,7 @@ beforeEach(() => {
   device.history.length = 0
   device.notified.length = 0
   device.steps.length = 0
+  device.sources.length = 0
   device.writers.clear()
 })
 afterEach(() => {
@@ -322,4 +326,21 @@ it('notifies about once a second however fast the file arrives, and once more wh
   await queue.enqueue('pc', { attachmentPath: 'one' }).promise.catch(() => undefined)
   await job
   expect(device.notified).toEqual([0, 100])
+})
+
+it('tells the notification that a file of unknown size has no percent', async () => {
+  const queue = await start()
+  device.steps.push(-1)
+  const job = queue.runAndroidJob('one')
+  await queue.enqueue('pc', { attachmentPath: 'one' }).promise.catch(() => undefined)
+  await job
+  expect(new Set(device.notified)).toEqual(new Set([-1]))
+})
+
+it('gives a download saved without its chat the one it is resumed from', async () => {
+  const queue = await start()
+  const source = { paneKey: 'chat', itemId: 'item' }
+  void queue.enqueue('pc', { attachmentPath: 'one', source }).promise.catch(() => undefined)
+  await settle()
+  expect(device.sources).toEqual([JSON.stringify({ ...source, hostId: 'pc' })])
 })

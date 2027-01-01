@@ -3510,7 +3510,9 @@
       "updatedAgo": "{{time}}前更新",
       "updatedJustNow": "剛剛更新",
       "addAccountsOnComputer": "請在電腦上的 APIMes 中，前往「設定」→「帳戶」新增帳戶。",
-      "openComputerAccountsHint": "開啟這台電腦的帳戶"
+      "openComputerAccountsHint": "開啟這台電腦的帳戶",
+      "morePlans_one": "還有 {{count}} 個方案",
+      "morePlans_other": "還有 {{count}} 個方案"
     },
     "bots": {
       "noBotsTitle": "還沒有 bots",

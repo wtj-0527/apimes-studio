@@ -8,8 +8,18 @@ import type { DownloadRecord } from './download-file'
 type JobModule = {
   enabled: () => boolean
   configure: (enabled: boolean) => void
-  schedule: (id: string, name: string, cancel: string, paused: string, waiting: string) => boolean
+  schedule: (
+    id: string,
+    name: string,
+    cancel: string,
+    paused: string,
+    waiting: string,
+    source: string | null
+  ) => boolean
+  /** The source of the download whose notification opened the app, until taken. */
+  opened: (take: boolean) => string | null
   attach: (id: string) => string | null
+  /** A percent below 0 is a download of unknown size. */
   progress: (id: string, percent: number, text: string) => boolean
   finish: (
     id: string,
@@ -36,7 +46,10 @@ export function schedule(task: DownloadRecord) {
         task.name,
         translate('downloads.cancel', 'Cancel'),
         translate('downloads.return', 'Resume in the app'),
-        translate('downloads.waiting', 'Waiting for connection')
+        translate('downloads.waiting', 'Waiting for connection'),
+        'source' in task.request && task.request.source
+          ? JSON.stringify({ ...task.request.source, hostId: task.hostId })
+          : null
       )
     ) {
       scheduled.add(task.id)

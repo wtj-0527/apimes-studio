@@ -18,6 +18,7 @@ import {
   downloadKey,
   downloadRecord,
   persist,
+  saveRequest,
   restore,
   restoredProgress,
   readyDownload
@@ -122,6 +123,14 @@ export function enqueue(hostId: string, request: HostFileRequest) {
     task = downloadRecord(hostId, peer, request)
     persist(task)
     queue.add(task)
+  } else if ('source' in request && request.source) {
+    // Resumed from a chat: a record an earlier version wrote, or one started elsewhere, learns it.
+    task.request = request
+    try {
+      saveRequest(task)
+    } catch {
+      /* The notification of this run still knows it. */
+    }
   }
   const target = task
   target.promise ??= new Promise<Result>((resolve, reject) => {

@@ -62,7 +62,7 @@ export async function runTransfer(
     const { done, detail } = transferParts({ bytes, total }, meter.read(), translate)
     return androidJobs?.progress(
       task.id,
-      transferPercent(bytes, total),
+      total > 0 ? transferPercent(bytes, total) : -1,
       [done, detail].filter(Boolean).join(' · ')
     )
   }

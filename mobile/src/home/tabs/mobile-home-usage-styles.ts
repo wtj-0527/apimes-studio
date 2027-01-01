@@ -10,7 +10,23 @@ export const mobileHomeUsageStylesSheet = themedStyleSheet((colors) => ({
   screen: { flex: 1 },
   // A computer card's usage, under its row.
   summary: { paddingHorizontal: spacing.lg, paddingBottom: 14, gap: 2 },
-  summaryTitle: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: colors.textSecondary },
+  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  summaryTitle: {
+    flexShrink: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '600',
+    color: colors.textSecondary
+  },
+  // Padded for the finger; a long plan name gives way to it.
+  summaryMore: {
+    flexShrink: 0,
+    maxWidth: '65%',
+    paddingVertical: spacing.sm,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.accentBlue
+  },
   content: { paddingHorizontal: spacing.lg },
   card: { paddingVertical: 14, paddingHorizontal: spacing.lg, backgroundColor: colors.sheetGroup },
   cardSeparated: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.separator },

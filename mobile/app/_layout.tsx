@@ -24,7 +24,11 @@ import { useMobileColorScheme, useMobileColors } from '../src/theme/use-mobile-c
 import { navigationThemeForScheme } from '../src/theme/navigation-theme'
 import { RpcClientProvider, useRpcClientContext } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
-import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
+import {
+  getNotificationNavigationTarget,
+  notificationNavigationOptions
+} from '../src/notifications/navigation/notification-routing'
+import { useDownloadTaps } from '../src/notifications/navigation/use-download-taps'
 import { useOpenNotificationRoute } from '../src/notifications/navigation/use-open-notification-route'
 import {
   isRemotePushTrigger,
@@ -184,6 +188,7 @@ export default function RootLayout() {
   const statusBarStyle = colorScheme === 'dark' ? 'light' : 'dark'
   useFollowDeviceUiLocale()
   const openNotificationRoute = useOpenNotificationRoute()
+  useDownloadTaps(openNotificationRoute)
   usePairingLinks()
   const splashHiddenRef = useRef(false)
 
@@ -232,12 +237,7 @@ export default function RootLayout() {
         hosts ?? [],
         isRemotePushTrigger(notification.request.trigger)
       )
-      return getNotificationNavigationTarget(routeData, {
-        knownHostIds: hosts ? new Set(hosts.map((host) => host.id)) : undefined,
-        credentialStatusByHostId: hosts
-          ? new Map(hosts.map((host) => [host.id, host.credentialStatus]))
-          : undefined
-      })
+      return getNotificationNavigationTarget(routeData, notificationNavigationOptions(hosts))
     }
 
     async function handleNotificationResponse(response: Notifications.NotificationResponse) {

@@ -38,6 +38,25 @@ import { MobileStateView } from '../components/feedback/MobileStateView'
 import { MobileSessionMarkdownPane } from '../files/session-documents/MobileSessionMarkdownReader'
 import { workspaceDraftRowKey } from '../drafts/durable-draft-rows'
 import type { MobileSessionActiveContentController } from './mobile-session-active-content-controller'
+import type { MobileSessionTab } from './tabs/mobile-session-tabs'
+import type { ChatFileSource } from '../mobile-web-shell/bridge/native-capabilities/bridge-file-share-verb'
+import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
+import { isTerminalLeafId, makePaneKey } from '../../../src/shared/workspace-layout/stable-pane-id'
+
+/** Where a tap on the notification of a file downloaded from this tab's chat goes. */
+function chatFilePlace(
+  tab: MobileSessionTab | null,
+  worktreeId: string,
+  executionHost: string | undefined
+): ChatFileSource | undefined {
+  const paneKey =
+    tab?.type === 'agent-session'
+      ? chatPaneKey(tab.sessionId)
+      : tab?.type === 'terminal' && tab.leafId && isTerminalLeafId(tab.leafId)
+        ? makePaneKey(tab.parentTabId ?? tab.id, tab.leafId)
+        : null
+  return paneKey ? { paneKey, worktreeId, executionHost } : undefined
+}
 
 export function MobileSessionActiveContent(props: {
   controller: MobileSessionActiveContentController
@@ -337,6 +356,11 @@ export function MobileSessionActiveContent(props: {
                     imageSource={nativeChatImageSource}
                     hostId={hostId}
                     executionHost={executionHost}
+                    filePlace={chatFilePlace(
+                      controller.selection.activeSessionTab,
+                      worktreeId,
+                      executionHost
+                    )}
                     worktreePath={controller.workspace.worktreePath}
                     worktreeHostId={controller.workspace.worktreeHostId}
                     connState={controller.connection.connState}

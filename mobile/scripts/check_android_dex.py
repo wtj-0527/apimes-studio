@@ -17,6 +17,7 @@ REQUIRED = {
     APP + "DownloadJob": "()V",
     APP + "CancelDownload": "()V",
     APP + "DownloadFolderActivity": "()V",
+    APP + "DownloadSourceActivity": "()V",
     APP + "DownloadModule": "()V",
 }
 for worker in ("ConstraintTrackingWorker", "CombineContinuationsWorker", "DiagnosticsWorker"):

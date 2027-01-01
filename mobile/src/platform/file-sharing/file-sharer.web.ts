@@ -17,6 +17,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { usePageBridgeClient } from '../../transport/connection/client-context.web'
 import { needsAttachmentSaveUpdate } from './attachment-share-compatibility'
 import { hostOs } from '../host-os'
+import { chatFileSource } from '../../files/attachments/chat-file-source'
 
 function openRefusalCopy(error: unknown): string {
   const reason = error instanceof NativeVerbError ? error.reason : null
@@ -142,7 +143,21 @@ export function useFileSharer(): FileSharer | null {
           ...(executionHost ? { executionHost } : {})
         }
         try {
-          await verbs.shareFile(params)
+          const source =
+            hostOs() === 'android' && 'attachmentPath' in file
+              ? chatFileSource(file.attachmentPath)
+              : undefined
+          await verbs.shareFile(source ? { ...params, source } : params).catch((error: unknown) => {
+            // An older shell refuses the source; the file downloads the same without it.
+            if (
+              !source ||
+              !(error instanceof NativeVerbError) ||
+              error.reason !== 'native_verb_params'
+            ) {
+              throw error
+            }
+            return verbs.shareFile(params)
+          })
         } catch (error) {
           if (error instanceof NativeVerbError && error.reason === 'native_save_cancelled') {
             throw new FileShareCancelledError()

@@ -51,15 +51,17 @@ export function downloadRecord(
   return { id, dir, name, key, hostId, peer, request, created }
 }
 export type DownloadRecord = ReturnType<typeof downloadRecord>
+export function saveRequest({ dir, hostId, peer, request, created }: DownloadRecord) {
+  new File(dir, 'request.json').writeSync(
+    JSON.stringify({ hostId, peer, request: { ...request, action: 'open' }, created })
+  )
+}
 export function persist(record: DownloadRecord) {
-  const { dir, hostId, peer, request, created } = record
-  dir.create({ intermediates: true })
+  record.dir.create({ intermediates: true })
   try {
-    new File(dir, 'request.json').writeSync(
-      JSON.stringify({ hostId, peer, request: { ...request, action: 'open' }, created })
-    )
+    saveRequest(record)
   } catch (error) {
-    dir.delete()
+    record.dir.delete()
     throw error
   }
 }

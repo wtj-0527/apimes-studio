@@ -3699,7 +3699,10 @@
       "updatedAgo": "Atualizado há {{time}}",
       "updatedJustNow": "Atualizado agora mesmo",
       "addAccountsOnComputer": "Adicione contas em Configurações → Contas no desktop.",
-      "openComputerAccountsHint": "Abre as contas deste desktop"
+      "openComputerAccountsHint": "Abre as contas deste desktop",
+      "morePlans_one": "Mais {{count}} plano",
+      "morePlans_other": "Mais {{count}} planos",
+      "morePlans_many": "Mais {{count}} planos"
     },
     "bots": {
       "noBotsTitle": "Ainda não há bots",

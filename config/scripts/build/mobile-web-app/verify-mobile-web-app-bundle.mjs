@@ -76,7 +76,8 @@ export const MOBILE_WEB_APP_HOST_CATALOG_MAX_BYTES = 1024 * 1024
 // +64 KiB when main reached 13,137,419, ~20 KB more than two hours before (2026-12-30).
 // +576 KiB for the v1.4.328 sync, at 13,692,299 (2026-12-31): upstream's page is 570 KB smaller, which is our
 // icon set (~310 KB), brand sentences (~120 KB) and own screens; both pages took on the new-workspace launcher (~185 KB).
-export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 13 * 1024 * 1024 + 144 * 1024
+// +16 KiB at 13,780,730 (2027-01-01): main had 254 bytes left, and naming the message a download came from takes ~2 KB.
+export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 13 * 1024 * 1024 + 160 * 1024
 // What only the app's own screens (Home, Settings) load; phones fetch it once per page update.
 export const MOBILE_WEB_APP_BUNDLE_MAX_APP_BYTES = 1024 * 1024
 export const MOBILE_WEB_APP_BUNDLE_MAX_ON_DEMAND_BYTES = 1024 * 1024

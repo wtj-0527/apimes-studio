@@ -4,6 +4,8 @@ import android.app.*
 import android.app.job.*
 import android.content.*
 import android.os.*
+import android.util.TypedValue
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.work.*
 import com.facebook.react.ReactApplication
@@ -19,6 +21,9 @@ import java.util.concurrent.CountDownLatch
 
 private const val CHANNEL = "apimes-desktop-silent"
 private const val KEY = "downloadId"
+private const val SOURCE = "downloadSource"
+// Larger text than this would push the last line out of a collapsed notification's 48dp.
+private const val MAX_COLLAPSED_FONT_SCALE = 1.15f
 private val main = Handler(Looper.getMainLooper())
 private val running = ConcurrentHashMap<String, Lease>()
 private fun number(id: String) = (id.hashCode() and 0x3fffffff) or 0x40000000
@@ -26,7 +31,32 @@ private fun Context.prefs() = getSharedPreferences("apimes-download-jobs", Conte
 internal fun Context.host() = (applicationContext as ReactApplication).reactHost
 private fun Context.notifications() = getSystemService(NotificationManager::class.java)
 private fun Context.label(id: String) = prefs().getString(id, null)?.substringAfterLast('/')?.substringAfterLast('\\')
+private fun sourceKey(id: String) = "$id:source"
+private fun Context.forget(id: String) = prefs().edit().remove(id).remove(sourceKey(id)).apply()
 
+// Where the last tapped download came from, until JS takes it; Android may start the app for the tap.
+@Volatile private var opened: String? = null
+
+/** The system hides a notification's buttons while it is collapsed, so Cancel is drawn beside the progress. */
+private fun Context.progressView(name: String, percent: Int, text: String, cancelLabel: String, cancel: PendingIntent, expanded: Boolean) =
+  RemoteViews(packageName, R.layout.download_notification).apply {
+    setTextViewText(R.id.download_name, name)
+    setTextViewText(R.id.download_text, text)
+    setTextViewText(R.id.download_cancel, cancelLabel)
+    setProgressBar(R.id.download_bar, 100, percent.coerceAtLeast(0), percent < 0)
+    setOnClickPendingIntent(R.id.download_cancel, cancel)
+    if (expanded) {
+      setInt(R.id.download_name, "setMaxLines", 3)
+      setInt(R.id.download_text, "setMaxLines", 2)
+    } else {
+      val scale = resources.configuration.fontScale.coerceAtMost(MAX_COLLAPSED_FONT_SCALE)
+      setTextViewTextSize(R.id.download_name, TypedValue.COMPLEX_UNIT_DIP, 14 * scale)
+      setTextViewTextSize(R.id.download_text, TypedValue.COMPLEX_UNIT_DIP, 12 * scale)
+      setTextViewTextSize(R.id.download_cancel, TypedValue.COMPLEX_UNIT_DIP, 12 * scale)
+    }
+  }
+
+/** A `percent` below 0 is a download of unknown size. */
 private fun Context.notification(id: String, percent: Int, message: String? = null, uri: String? = null, folder: String? = null, labels: Map<String, String>? = null, progressText: String? = null): Notification {
   val name = label(id).orEmpty()
   if (Build.VERSION.SDK_INT >= 26 && notifications().getNotificationChannel(CHANNEL) == null) {
@@ -42,7 +72,9 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
     putExtra("folderLabels", Bundle().apply { labels.forEach { (key, value) -> putString(key, value) } })
   } else null
   val downloads = saved(SHOW_SAVED_FOLDER)
-  val target = downloads ?: packageManager.getLaunchIntentForPackage(packageName)
+  val source = prefs().getString(sourceKey(id), null)
+  val chat = source?.let { Intent(this, DownloadSourceActivity::class.java).putExtra(SOURCE, it) }
+  val target = downloads ?: chat ?: packageManager.getLaunchIntentForPackage(packageName)
   // Phones hide the buttons until a notification is expanded, so its text says what a tap does.
   val folderLabel = if (downloads == null) null
     else labels?.get("viewLocation")?.takeUnless { canOpenFolders(this) } ?: labels?.get("openFolder")
@@ -62,8 +94,12 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
   }
   if (message == null) {
     val cancel = Intent(this, CancelDownload::class.java).putExtra(KEY, id)
-    builder.setProgress(100, percent, false)
-      .addAction(0, prefs().getString("cancel", "Cancel"), PendingIntent.getBroadcast(this, number(id), cancel, flags))
+    val stop = PendingIntent.getBroadcast(this, number(id), cancel, flags)
+    val label = prefs().getString("cancel", null) ?: "Cancel"
+    fun view(expanded: Boolean) = progressView(name, percent, text.joinToString(" · "), label, stop, expanded)
+    builder.setProgress(100, percent.coerceAtLeast(0), percent < 0)
+      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+      .setCustomContentView(view(false)).setCustomBigContentView(view(true))
   }
   return builder.build()
 }
@@ -167,10 +203,25 @@ class CancelDownload : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val id = intent.getStringExtra(KEY) ?: return
     if (!id.matches(Regex("[0-9a-f-]{36}"))) return
-    context.prefs().edit().remove(id).apply()
+    context.forget(id)
     running[id]?.stop("cancel")
     context.notifications().cancel(number(id))
     java.io.File(context.cacheDir, "apimes-downloads/$id").deleteRecursively()
+  }
+}
+
+/** Notes the chat a tapped download came from, then shows the app, whether or not it was running. */
+class DownloadSourceActivity : Activity() {
+  override fun onCreate(state: Bundle?) {
+    super.onCreate(state)
+    if (state == null) {
+      opened = intent.getStringExtra(SOURCE)
+      packageManager.getLaunchIntentForPackage(packageName)?.let {
+        startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+      }
+      host()?.currentReactContext?.emitDeviceEvent("ApimesDownloadOpened", null)
+    }
+    finish()
   }
 }
 
@@ -183,10 +234,11 @@ class DownloadModule : Module() {
       if (!value) main.post { running.values.toList().forEach { it.stop("paused") } }
       Unit
     }
-    Function("schedule") { id: String, name: String, cancel: String, paused: String, waiting: String ->
+    Function("schedule") { id: String, name: String, cancel: String, paused: String, waiting: String, source: String? ->
       val activity = appContext.currentActivity ?: return@Function false
       if (!activity.hasWindowFocus()) return@Function false
-      activity.prefs().edit().putString(id, name).putString("cancel", cancel).putString("paused", paused).putString("waiting", waiting).apply()
+      activity.prefs().edit().putString(id, name).putString("cancel", cancel).putString("paused", paused).putString("waiting", waiting)
+        .putString(sourceKey(id), source).apply()
       if (Build.VERSION.SDK_INT >= 34) {
         val job = JobInfo.Builder(number(id), ComponentName(activity, DownloadJob::class.java))
           .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setUserInitiated(true)
@@ -200,11 +252,12 @@ class DownloadModule : Module() {
         true
       }
     }
+    Function("opened") { take: Boolean -> opened.also { if (take) opened = null } }
     Function("attach") { id: String ->
       running[id]?.let { it.attached = true; it.token }
     }
     Function("progress") { id: String, percent: Int, text: String? ->
-      running[id]?.app?.let { it.post(id, it.notification(id, percent.coerceIn(0, 99), progressText = text)) }
+      running[id]?.app?.let { it.post(id, it.notification(id, percent.coerceIn(-1, 99), progressText = text)) }
       running.containsKey(id)
     }
     Function("finish") { id: String, message: String?, uri: String?, folder: String?, labels: Map<String, String>? ->
@@ -213,7 +266,7 @@ class DownloadModule : Module() {
         running[id]?.stop("done")
         if (message != null && app.label(id) != null) app.post(id, app.notification(id, 0, message, uri, folder, labels))
         else app.notifications().cancel(number(id))
-        if (message != app.prefs().getString("paused", null) || message == null) app.prefs().edit().remove(id).apply()
+        if (message != app.prefs().getString("paused", null) || message == null) app.forget(id)
         if (Build.VERSION.SDK_INT >= 34) app.getSystemService(JobScheduler::class.java).cancel(number(id))
         else WorkManager.getInstance(app).cancelUniqueWork(id)
       }

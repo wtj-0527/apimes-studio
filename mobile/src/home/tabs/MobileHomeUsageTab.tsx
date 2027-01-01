@@ -142,6 +142,7 @@ function ComputerUsageCard(props: {
         connected={props.connected}
         snapshot={props.snapshot}
         active={props.active}
+        onShowAll={props.onPick}
       />
     </View>
   )
