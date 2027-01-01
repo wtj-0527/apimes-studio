@@ -36,7 +36,7 @@ export function pluginCatalogGitCopy(cause: unknown, t: Translate): string | und
     case CATALOG_NOT_FOUND:
       return t(
         'plugins.catalogNotFound',
-        'This branch doesn’t exist in the repository. Check the branch name.'
+        'The repository has no such branch, tag or commit. Check what you entered.'
       )
     case CATALOG_INVALID:
       return t(

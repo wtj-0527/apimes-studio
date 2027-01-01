@@ -36680,7 +36680,7 @@
     "catalogGitMissing": "Orca can’t find Git. Install Git on this computer or add it to PATH, then restart Orca and refresh.",
     "catalogUnreachable": "Couldn’t connect to the server. Check your network, proxy and certificates, then try again.",
     "catalogAccessDenied": "Git couldn’t open this repository. Check that the address is right, you’re signed in to Git and your account has access.",
-    "catalogNotFound": "This branch doesn’t exist in the repository. Check the branch name.",
+    "catalogNotFound": "The repository has no such branch, tag or commit. Check what you entered.",
     "catalogInvalid": "The catalog’s content isn’t valid. Update Orca and try again, or contact the catalog’s maintainer.",
     "catalogFailed": "Something went wrong while loading it. Try again, and restart Orca if it keeps failing.",
     "blockedByTeam": "Blocked by your team.",

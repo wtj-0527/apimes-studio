@@ -23,17 +23,18 @@ import {
 import { PluginCatalogContentError } from './plugin-catalog-content-error'
 import { isMissingCatalogGit } from './plugin-marketplace-git-missing'
 
-// A repository reported missing may be a private one this account can't see, so only a branch counts.
-const BRANCH_NOT_FOUND =
-  /remote branch .* not found in upstream|couldn['’]t find remote ref|could not find remote ref/i
+// A repository reported missing may be a private one this account can't see, so only a branch, tag or commit counts.
+const REF_NOT_FOUND =
+  /remote branch .* not found in upstream|couldn['’]t find remote ref|could not find remote ref|not our ref/i
 // Git puts curl's own failures (DNS, connect, timeout, proxy, TLS) after this; HTTP statuses read differently.
 const CURL_FAILURE =
   /unable to access '[^'\n]*': (?!The requested URL returned error: 4(?!07|08|29))/i
 const TLS_OR_PROXY_FAILURE =
   /ssl certificate|certificate verif|schannel|gnutls|ssl_connect|ssl routines|connect tunnel failed|could not resolve proxy|returned error: 407\b/i
 // Not git/remotes/fetch-error-classification.ts: lazy Git code shares it, and would then load this plugin chunk.
-const DROPPED_CONNECTION =
-  /timed out|operation was aborted|network is unreachable|connection (?:refused|reset|closed)|early eof|remote end hung up|returned error: 5\d\d/i
+// A timeout only counts as a word of its own, not as part of an address.
+const NETWORK_FAILURE =
+  /timed out|(?<![\w/.:-])timeout(?![\w/-]|\.\w)|operation was aborted|network error|network is unreachable|no route to host|could not resolve host|temporary failure in name resolution|(?:couldn['’]t|could not) connect to server|connection (?:refused|reset|closed)|early eof|remote end hung up|rpc failed; curl (?!22\b)|returned error: 5\d\d/i
 // Git ends every failed SSH connection with this line, whatever the cause.
 const SSH_TRAILER = /could not read from remote repository/gi
 
@@ -60,13 +61,13 @@ export function classifyCatalogFailure(error: unknown): PluginCatalogErrorCode {
   ) {
     return CATALOG_UNREACHABLE
   }
-  if (BRANCH_NOT_FOUND.test(text)) {
+  if (REF_NOT_FOUND.test(text)) {
     return CATALOG_NOT_FOUND
   }
   if (isGitAccessFailure(text.replace(SSH_TRAILER, ''))) {
     return CATALOG_ACCESS_DENIED
   }
-  if (CURL_FAILURE.test(text) || TLS_OR_PROXY_FAILURE.test(text) || DROPPED_CONNECTION.test(text)) {
+  if (CURL_FAILURE.test(text) || TLS_OR_PROXY_FAILURE.test(text) || NETWORK_FAILURE.test(text)) {
     return CATALOG_UNREACHABLE
   }
   return isGitAccessFailure(text) ? CATALOG_ACCESS_DENIED : CATALOG_FAILED

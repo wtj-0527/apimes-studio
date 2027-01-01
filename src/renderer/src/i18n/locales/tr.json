@@ -36267,7 +36267,7 @@
     "catalogGitMissing": "Orca, Git'i bulamıyor. Bu bilgisayara Git'i yükleyin veya PATH'e ekleyin, ardından Orca'yı yeniden başlatıp yenileyin.",
     "catalogUnreachable": "Sunucuya bağlanılamadı. Ağınızı, proxy ayarınızı ve sertifikalarınızı kontrol edip yeniden deneyin.",
     "catalogAccessDenied": "Git bu depoyu açamadı. Adresin doğru olduğunu, Git’te oturum açtığınızı ve hesabınızın erişimi olduğunu kontrol edin.",
-    "catalogNotFound": "Bu dal depoda yok. Dal adını kontrol edin.",
+    "catalogNotFound": "Depoda böyle bir dal, etiket veya commit yok. Girdiğiniz değeri kontrol edin.",
     "catalogInvalid": "Kataloğun içeriği geçerli değil. Orca'yı güncelleyip yeniden deneyin veya kataloğun sahibiyle iletişime geçin.",
     "catalogFailed": "Yüklenirken bir sorun oluştu. Yeniden deneyin, sorun sürerse Orca'yı yeniden başlatın.",
     "blockedByTeam": "Ekibiniz tarafından engellendi.",

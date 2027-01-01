@@ -31,6 +31,16 @@ it.each([
     "fatal: unable to access 'https://git.test/a/b.git/': The requested URL returned error: 503",
     'unreachable'
   ],
+  ['error: RPC failed; curl 6 Could not resolve host: git.test', 'unreachable'],
+  [
+    'error: RPC failed; curl 18 transfer closed with outstanding read data remaining',
+    'unreachable'
+  ],
+  ['fatal: Temporary failure in name resolution', 'unreachable'],
+  ["fatal: couldn't connect to server", 'unreachable'],
+  ['error: Timeout was reached', 'unreachable'],
+  // Plink, the SSH client many Windows setups use.
+  [`FATAL ERROR: Network error: No route to host${SSH_TRAILER}`, 'unreachable'],
   [`Connection closed by 192.0.2.1 port 22${SSH_TRAILER}`, 'unreachable'],
   [
     "fatal: unable to access 'https://git.test/a/b.git/': The requested URL returned error: 403",
@@ -48,6 +58,13 @@ it.each([
   ],
   [`ERROR: Repository not found.${SSH_TRAILER}`, 'access_denied'],
   ['fatal: Remote branch nope not found in upstream origin', 'not_found'],
+  ["fatal: couldn't find remote ref v9.9.9", 'not_found'],
+  [
+    'fatal: remote error: upload-pack: not our ref deadbeefdeadbeefdeadbeefdeadbeefdeadbeef',
+    'not_found'
+  ],
+  ['error: RPC failed; HTTP 403 curl 22 The requested URL returned error: 403', 'access_denied'],
+  ["fatal: something new in 'https://git.test/a/timeout.git'", 'failed'],
   ['fatal: something new', 'failed']
 ])('reads %s as %s', (stderr, code) => {
   expect(classifyCatalogFailure(gitError(stderr))).toBe(`plugin_catalog_${code}`)

@@ -36662,7 +36662,7 @@
     "catalogGitMissing": "Orca 找不到 Git。请在此电脑上安装 Git 或将其添加到 PATH，然后重启 Orca 并刷新。",
     "catalogUnreachable": "连不上服务器。请检查网络、代理和证书，然后重试。",
     "catalogAccessDenied": "Git 无法访问这个仓库。请检查地址是否正确、是否已登录 Git，以及账户是否有权限。",
-    "catalogNotFound": "仓库里没有这个分支。请检查分支名称。",
+    "catalogNotFound": "仓库里没有这个分支、标签或提交。请检查填写的内容。",
     "catalogInvalid": "目录内容无效。请更新 Orca 后重试，或联系目录维护者。",
     "catalogFailed": "加载时出错。请重试，如果仍然失败，请重启 Orca。",
     "blockedByTeam": "已被你的团队阻止",

@@ -36443,7 +36443,7 @@
     "catalogGitMissing": "Orca 找不到 Git。請在這台電腦上安裝 Git 或將其新增至 PATH，然後重新啟動 Orca 並重新整理。",
     "catalogUnreachable": "無法連線到伺服器。請檢查網路、代理伺服器和憑證，然後再試一次。",
     "catalogAccessDenied": "Git 無法存取這個儲存庫。請檢查網址是否正確、是否已登入 Git，以及帳戶是否有權限。",
-    "catalogNotFound": "儲存庫裡沒有這個分支。請檢查分支名稱。",
+    "catalogNotFound": "儲存庫裡沒有這個分支、標籤或提交。請檢查填寫的內容。",
     "catalogInvalid": "目錄內容無效。請更新 Orca 後再試一次，或聯絡目錄維護者。",
     "catalogFailed": "載入時發生錯誤。請再試一次，如果仍然失敗，請重新啟動 Orca。",
     "blockedByTeam": "已被你的團隊封鎖。",
