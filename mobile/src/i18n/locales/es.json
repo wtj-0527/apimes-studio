@@ -3703,7 +3703,10 @@
       "updatedJustNow": "Actualizado ahora mismo",
       "pairComputer": "Añade un equipo para ver el uso de las cuentas de agentes.",
       "addAccountsOnComputer": "En tu equipo, añade cuentas en Orca desde Ajustes → Cuentas.",
-      "openComputerAccountsHint": "Abre las cuentas de este equipo"
+      "openComputerAccountsHint": "Abre las cuentas de este equipo",
+      "morePlans_one": "{{count}} plan más",
+      "morePlans_other": "{{count}} planes más",
+      "morePlans_many": "{{count}} planes más"
     },
     "bots": {
       "noBotsTitle": "Aún no hay bots",

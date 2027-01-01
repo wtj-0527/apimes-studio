@@ -3653,7 +3653,9 @@
       "updatedAgo": "{{time}} 전 업데이트됨",
       "updatedJustNow": "방금 업데이트됨",
       "addAccountsOnComputer": "컴퓨터의 Orca에서 설정 → 계정으로 이동해 계정을 추가하세요.",
-      "openComputerAccountsHint": "이 컴퓨터의 계정을 엽니다"
+      "openComputerAccountsHint": "이 컴퓨터의 계정을 엽니다",
+      "morePlans_one": "요금제 {{count}}개 더",
+      "morePlans_other": "요금제 {{count}}개 더"
     },
     "hostCard": {
       "activeCount": "{{count}}개 활성",

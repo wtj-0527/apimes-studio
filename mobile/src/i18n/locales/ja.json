@@ -3615,7 +3615,9 @@
       "updatedAgo": "{{time}}前に更新",
       "updatedJustNow": "たった今更新",
       "addAccountsOnComputer": "コンピュータの Orca で「設定」→「AI プロバイダーアカウント」を開き、アカウントを追加してください。",
-      "openComputerAccountsHint": "このコンピュータのアカウントを開きます"
+      "openComputerAccountsHint": "このコンピュータのアカウントを開きます",
+      "morePlans_one": "ほか {{count}} 件のプラン",
+      "morePlans_other": "ほか {{count}} 件のプラン"
     },
     "bots": {
       "noBotsTitle": "ボットはまだありません",

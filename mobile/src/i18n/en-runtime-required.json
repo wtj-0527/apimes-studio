@@ -900,6 +900,10 @@
       "attachments_other": "{{count}} attachments",
       "notice_one": "{{count}} draft from a merged computer",
       "notice_other": "{{count}} drafts from a merged computer"
+    },
+    "usage": {
+      "morePlans_one": "{{count}} more plan",
+      "morePlans_other": "{{count}} more plans"
     }
   },
   "homeWorkspaces": {

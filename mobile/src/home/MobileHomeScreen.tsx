@@ -381,6 +381,7 @@ export function MobileHomeScreen() {
                         onOpenHostActions={openHostActions}
                         onPairDesktop={pairDesktop}
                         onPastePairingCode={pastePairingCode}
+                        onOpenAccounts={openMobileAccounts}
                       />
                     )}
                   </HomeTabPane>

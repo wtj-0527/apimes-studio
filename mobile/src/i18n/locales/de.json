@@ -3622,7 +3622,9 @@
       "updatedAgo": "Vor {{time}} aktualisiert",
       "updatedJustNow": "Gerade eben aktualisiert",
       "addAccountsOnComputer": "Konten in Orca auf dem Computer unter Einstellungen → Konten bei KI-Anbietern hinzufügen.",
-      "openComputerAccountsHint": "Öffnet die Konten dieses Computers"
+      "openComputerAccountsHint": "Öffnet die Konten dieses Computers",
+      "morePlans_one": "{{count}} weiterer Tarif",
+      "morePlans_other": "{{count}} weitere Tarife"
     },
     "bots": {
       "noBotsTitle": "Noch keine Bots",

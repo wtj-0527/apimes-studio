@@ -39,12 +39,16 @@ import type { MobileNativeChatHostOutage } from './status/mobile-native-chat-hos
 import { MobileMarkdownLinksContext } from '../../components/markdown/links/mobile-markdown-links-context'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import { useChatFileSource } from '../../files/attachments/chat-file-source'
+import type { ChatFileSource } from '../../mobile-web-shell/bridge/native-capabilities/bridge-file-share-verb'
 
 export type MobileNativeChatOverlayProps = {
   controller: MobileNativeChatController
   imageSource?: MobileNativeChatImageSource
   hostId?: string
   executionHost?: string
+  /** This chat, for a tap on the notification of a file downloaded from it. */
+  filePlace?: ChatFileSource
   /** The workspace's folder on its host; null until known, which leaves chat paths unchecked. */
   worktreePath: string | null
   worktreeHostId?: string | null
@@ -90,6 +94,7 @@ export function MobileNativeChatOverlayContent({
   imageSource,
   hostId,
   executionHost,
+  filePlace,
   worktreePath,
   worktreeHostId,
   connState,
@@ -138,6 +143,7 @@ export function MobileNativeChatOverlayContent({
     ],
     controller.nativeChatShowsCiResultLines
   )
+  useChatFileSource(filePlace, folded)
   const taskList = useMobileNativeChatDockedTaskList(folded, controller.nativeChatTurnJournal)
   const streaming = controller.nativeChatStreamingText ?? null
   const senderSource = useContext(MobileAgentMessageContext)

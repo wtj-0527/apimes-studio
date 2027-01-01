@@ -25,6 +25,7 @@ import {
 import { scopeRpcClientToExecutionHost } from '../../worktree/execution-hosts/execution-host-scoped-rpc-client'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
 import { discardUnreturnedMediaFile, freshCacheFolder } from '../media-picking/native-media-device'
+import type { ChatFileSource } from '../../mobile-web-shell/bridge/native-capabilities/bridge-file-share-verb'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { recomputeOn } from '../../hooks/recompute-on'
 import { clientToken } from '../../transport/rpc/rpc-client-token'
@@ -47,6 +48,8 @@ export type HostFileRequest =
       executionHost?: `runtime:${string}`
       /** The version of a chat's file, once it was edited there. */
       revision?: number
+      /** Where a tap on its download notification goes. */
+      source?: ChatFileSource
     }
 
 /** The host-side name of the requested file: its workspace path or its attachment store path. */

@@ -4,6 +4,7 @@ import {
   filePreviewForPath,
   streamsPreviewByRange
 } from '../../../../../src/shared/file-preview/file-preview-kind'
+import { isRecord } from '../../../../../src/shared/validation/record'
 import * as z from 'zod'
 import { isChatAttachmentStorePath } from '../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 
@@ -43,6 +44,15 @@ export const fileShareResultSchema = z.strictObject({
     .optional()
 })
 
+/** The chat a download started in, in a notification's terms, and the message its file is in. */
+export type ChatFileSource = {
+  paneKey: string
+  worktreeId?: string
+  executionHost?: string
+  threadId?: string
+  itemId?: string
+}
+
 // As native.pdf.view, for any file: the shell downloads it and opens the system share sheet. Cancel abandons a download the user walked away from.
 const downloadTarget = z
   .union([
@@ -65,7 +75,11 @@ export const fileShareParamsSchema = z.union([
     })
     .refine(({ attachmentPath }) => streamsPreviewByRange(filePreviewForPath(attachmentPath))),
   z.strictObject({ action: z.literal('progress'), target: downloadTarget }),
-  fileOpenSavedParamsSchema.extend({ action: z.literal('open') }),
+  // `source` is a ChatFileSource, read as a notification's data is; older shells refuse it as params.
+  fileOpenSavedParamsSchema.extend({
+    action: z.literal('open'),
+    source: z.custom<ChatFileSource>(isRecord).optional()
+  }),
   z.strictObject({
     action: z.literal('open'),
     worktreeId: z.string().min(1),

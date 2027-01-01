@@ -7,8 +7,11 @@ import { chatPaneKeySessionId } from '../../../../src/shared/agent-session/view/
 import { shareIdOfSharedHostEnvironment } from '../../../../src/shared/workspace/identity/shared-folder-workspace-id'
 import { botGroupIdOfRoomPaneKey } from '../../../../src/shared/bots/chats/bot-notification-pane-keys'
 import { mobileSessionRouteTarget } from '../../session/mobile-session-route'
-import { mobileSessionAccessTarget } from '../../session/mobile-session-item-target'
-import type { HostCredentialStatus } from '../../host-catalog/host-profile'
+import {
+  mobileSessionAccessTarget,
+  mobileSessionFileTarget
+} from '../../session/mobile-session-item-target'
+import type { HostCatalogEntry, HostCredentialStatus } from '../../host-catalog/host-profile'
 
 export const HOST_SHARED_AGENT_ROUTE = '[hostId]/shared/[environmentId]'
 export const HOST_SHARED_AGENT_CHAT_ROUTE = '[hostId]/shared/[environmentId]/[sessionId]'
@@ -16,6 +19,18 @@ export const HOST_SHARED_AGENT_CHAT_ROUTE = '[hostId]/shared/[environmentId]/[se
 export type NotificationNavigationOptions = {
   knownHostIds?: ReadonlySet<string>
   credentialStatusByHostId?: ReadonlyMap<string, HostCredentialStatus>
+}
+
+/** Null hosts are a catalog that couldn't be read, which proves no computer unpaired. */
+export function notificationNavigationOptions(
+  hosts: readonly HostCatalogEntry[] | null
+): NotificationNavigationOptions {
+  return hosts
+    ? {
+        knownHostIds: new Set(hosts.map((host) => host.id)),
+        credentialStatusByHostId: new Map(hosts.map((host) => [host.id, host.credentialStatus]))
+      }
+    : {}
 }
 
 function readNonEmptyString(value: unknown): string | null {
@@ -77,6 +92,10 @@ export function getNotificationNavigationTarget(
   const sharedSessionId =
     sharedEnvironmentId !== null && paneKey ? chatPaneKeySessionId(paneKey) : null
   const accessRequestId = readNonEmptyString(record.accessRequestId)
+  // A download's own: the thread of its room, and the message its file is in.
+  const threadId = readNonEmptyString(record.threadId)
+  const itemId = readNonEmptyString(record.itemId)
+  const itemSessionId = itemId && paneKey ? chatPaneKeySessionId(paneKey) : null
   const credentialStatus = options.credentialStatusByHostId?.get(hostId)
   return {
     hostId,
@@ -99,6 +118,7 @@ export function getNotificationNavigationTarget(
                 params: {
                   hostId,
                   groupId,
+                  ...(threadId ? { threadId } : {}),
                   ...(executionHost?.kind === 'runtime' ? { executionHost: executionHost.id } : {})
                 }
               }
@@ -108,7 +128,11 @@ export function getNotificationNavigationTarget(
                 worktreeId,
                 paneKey: paneKey ?? undefined,
                 // An access request's push opens its decision in the bot's panel.
-                ...(accessRequestId ? { botItem: mobileSessionAccessTarget(accessRequestId) } : {}),
+                ...(accessRequestId
+                  ? { botItem: mobileSessionAccessTarget(accessRequestId) }
+                  : itemId && itemSessionId
+                    ? { botItem: mobileSessionFileTarget(itemSessionId, itemId) }
+                    : {}),
                 ...(executionHost?.kind === 'runtime' ? { executionHost: executionHost.id } : {})
               })
             : null,
