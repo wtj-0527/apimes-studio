@@ -749,6 +749,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'desktopBrowserBridge.setUnroutedStatus': CALLERS_0,
   'diagnostics.hostLoad': CALLERS_2,
   'diagnostics.memory': CALLERS_2,
+  'diagnostics.outputVolume': CALLERS_2,
   'emulator.addFile': CALLERS_10,
   'emulator.attach': CALLERS_10,
   'emulator.availability': CALLERS_10,

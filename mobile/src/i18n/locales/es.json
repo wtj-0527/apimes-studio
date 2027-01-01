@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "Uso de los planes",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "Rendimiento del equipo",
+    "memory": "Memoria",
+    "disk": "Disco",
+    "free": "{{free}} de {{total}} GB libres",
+    "volume": "Volumen",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "unsupported": "Este dispositivo no permite ajustar el volumen",
+    "absent": "No hay dispositivo de salida de audio",
+    "update": "Actualiza la aplicación de escritorio",
+    "offline": "Sin conexión",
+    "failed": "No disponible temporalmente"
+  },
   "account": {
     "title": "Cuenta",
     "signIn": {

@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "套餐用量",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "电脑性能",
+    "memory": "内存",
+    "disk": "磁盘",
+    "free": "剩余 {{free}} / {{total}} GB",
+    "volume": "音量",
+    "mute": "静音",
+    "unmute": "取消静音",
+    "unsupported": "这个声音设备不能调音量",
+    "absent": "没有声音输出设备",
+    "update": "请更新电脑端",
+    "offline": "离线",
+    "failed": "暂时无法获取"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",

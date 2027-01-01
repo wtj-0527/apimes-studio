@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "Consommation des forfaits",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} Go",
+    "title": "Performances de l’ordinateur",
+    "memory": "Mémoire",
+    "disk": "Disque",
+    "free": "{{free}} Go libres sur {{total}} Go",
+    "volume": "Volume",
+    "mute": "Couper le son",
+    "unmute": "Rétablir le son",
+    "unsupported": "Le volume de ce périphérique ne peut pas être réglé",
+    "absent": "Aucune sortie audio",
+    "update": "Mettez à jour l’application de bureau",
+    "offline": "Hors ligne",
+    "failed": "Temporairement indisponible"
+  },
   "account": {
     "title": "Compte",
     "signIn": {

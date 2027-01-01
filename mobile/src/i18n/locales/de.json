@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "Tarifverbrauch",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "Computerleistung",
+    "memory": "RAM",
+    "disk": "Laufwerk",
+    "free": "{{free}} von {{total}} GB frei",
+    "volume": "Lautstärke",
+    "mute": "Stummschalten",
+    "unmute": "Ton einschalten",
+    "unsupported": "Die Lautstärke dieses Geräts lässt sich nicht ändern",
+    "absent": "Kein Audioausgabegerät",
+    "update": "Desktop-App aktualisieren",
+    "offline": "Offline",
+    "failed": "Vorübergehend nicht verfügbar"
+  },
   "account": {
     "title": "Konto",
     "signIn": {

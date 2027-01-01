@@ -6,7 +6,11 @@ import { onSystemResume } from './system-power-lifecycle'
 
 const requireFromMain = createRequire(__filename)
 
-type WindowsPowerAddon = typeof WindowsPower
+export function windowsOutputVolume(level?: number, muted?: boolean) {
+  return loadWindowsPowerAddon().outputVolume(level, muted)
+}
+
+type WindowsPowerAddon = Omit<typeof WindowsPower, 'outputVolume'>
 type Logger = Pick<Console, 'warn'>
 
 type WindowsAwakeHoldOptions = {
@@ -94,7 +98,7 @@ export function windowsNeedsScreenOn(): boolean {
   return probeWindowsPower(console) ? !traditionalSleep : confirmedModernStandby
 }
 
-function loadWindowsPowerAddon(): WindowsPowerAddon {
+function loadWindowsPowerAddon(): typeof WindowsPower {
   return requireFromMain('@orca/windows-power')
 }
 

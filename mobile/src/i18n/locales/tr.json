@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "Plan kullanımı",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "Bilgisayar performansı",
+    "memory": "Bellek",
+    "disk": "Disk",
+    "free": "{{total}} GB içinde {{free}} GB boş",
+    "volume": "Ses düzeyi",
+    "mute": "Sesi kapat",
+    "unmute": "Sesi aç",
+    "unsupported": "Bu cihazın ses düzeyi ayarlanamıyor",
+    "absent": "Ses çıkış cihazı yok",
+    "update": "Masaüstü uygulamasını güncelleyin",
+    "offline": "Çevrimdışı",
+    "failed": "Geçici olarak kullanılamıyor"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Ajanın kendi oturum açma bilgilerini kullan",

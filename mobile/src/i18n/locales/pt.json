@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "Uso dos planos",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "Desempenho do computador",
+    "memory": "Memória",
+    "disk": "Disco",
+    "free": "{{free}} de {{total}} GB livres",
+    "volume": "Volume",
+    "mute": "Silenciar",
+    "unmute": "Ativar som",
+    "unsupported": "Este dispositivo não permite ajustar o volume",
+    "absent": "Nenhuma saída de áudio",
+    "update": "Atualize o aplicativo de computador",
+    "offline": "Offline",
+    "failed": "Temporariamente indisponível"
+  },
   "account": {
     "delete": {
       "unsureMessage": "Verifique sua conexão com a internet e tente novamente ou entre em contato com o suporte do APIMes.",

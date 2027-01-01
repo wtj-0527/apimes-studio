@@ -2,11 +2,49 @@
 #include <windows.h>
 
 #include <powrprof.h>
+#include <mmdeviceapi.h>
+#include <endpointvolume.h>
+#include <wrl/client.h>
 
 #include <cstdint>
 #include <string>
 
 namespace {
+
+struct Apartment {
+  HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+  ~Apartment() { if (SUCCEEDED(result)) CoUninitialize(); }
+};
+
+Napi::Value OutputVolume(const Napi::CallbackInfo& info) {
+  using Microsoft::WRL::ComPtr;
+  auto env = info.Env();
+  Apartment apartment;
+  if (FAILED(apartment.result) && apartment.result != RPC_E_CHANGED_MODE) return env.Null();
+  ComPtr<IMMDeviceEnumerator> devices;
+  ComPtr<IMMDevice> endpoint;
+  ComPtr<IAudioEndpointVolume> volume;
+  if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL,
+                              IID_PPV_ARGS(devices.GetAddressOf()))) ||
+      FAILED(devices->GetDefaultAudioEndpoint(eRender, eMultimedia, &endpoint)) ||
+      FAILED(endpoint->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, nullptr,
+                                reinterpret_cast<void**>(volume.GetAddressOf())))) return env.Null();
+  if (info[0].IsNumber()) {
+    int level = info[0].As<Napi::Number>().Int32Value();
+    if (level < 0 || level > 100 ||
+        FAILED(volume->SetMasterVolumeLevelScalar(level / 100.0f, nullptr))) return env.Null();
+  }
+  if (info[1].IsBoolean() &&
+      FAILED(volume->SetMute(info[1].As<Napi::Boolean>().Value(), nullptr))) return env.Null();
+  float level;
+  BOOL muted;
+  if (FAILED(volume->GetMasterVolumeLevelScalar(&level)) ||
+      FAILED(volume->GetMute(&muted))) return env.Null();
+  auto reply = Napi::Object::New(env);
+  reply.Set("level", static_cast<int>(level * 100 + 0.5f));
+  reply.Set("muted", muted != FALSE);
+  return reply;
+}
 
 struct PowerRequestType {
   std::uint32_t bit;
@@ -112,6 +150,7 @@ Napi::Value IsModernStandbyCapable(const Napi::CallbackInfo& info) {
 }  // namespace
 
 Napi::Object Init(Napi::Env env, Napi::Object exports) {
+  exports.Set("outputVolume", Napi::Function::New(env, OutputVolume));
   exports.Set("acquirePowerRequest", Napi::Function::New(env, AcquirePowerRequest));
   exports.Set("releasePowerRequest", Napi::Function::New(env, ReleasePowerRequest));
   exports.Set("isModernStandbyCapable", Napi::Function::New(env, IsModernStandbyCapable));

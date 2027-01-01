@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "方案用量",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "電腦效能",
+    "memory": "記憶體",
+    "disk": "磁碟",
+    "free": "剩餘 {{free}} / {{total}} GB",
+    "volume": "音量",
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "unsupported": "這個音訊裝置無法調整音量",
+    "absent": "沒有音訊輸出裝置",
+    "update": "請更新電腦版",
+    "offline": "離線",
+    "failed": "暫時無法取得"
+  },
   "accounts": {
     "screen": {
       "agentLogin": "使用代理程式本身的登入資訊",

@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "Plan usage",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "Computer performance",
+    "memory": "Memory",
+    "disk": "Disk",
+    "free": "{{free}} / {{total}} GB free",
+    "volume": "Volume",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "unsupported": "This audio device doesn’t support volume control",
+    "absent": "No audio output device",
+    "update": "Update the desktop app",
+    "offline": "Offline",
+    "failed": "Temporarily unavailable"
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

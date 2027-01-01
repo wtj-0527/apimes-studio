@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "プラン使用量",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "コンピュータの性能",
+    "memory": "メモリ",
+    "disk": "ディスク",
+    "free": "空き {{free}} / {{total}} GB",
+    "volume": "音量",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "unsupported": "このデバイスでは音量を調整できません",
+    "absent": "音声出力デバイスがありません",
+    "update": "デスクトップアプリを更新してください",
+    "offline": "オフライン",
+    "failed": "一時的に利用できません"
+  },
   "account": {
     "title": "アカウント",
     "signIn": {

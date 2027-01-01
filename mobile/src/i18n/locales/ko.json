@@ -1,4 +1,21 @@
 {
+  "computerMeters": {
+    "plans": "요금제 사용량",
+    "cpu": "CPU",
+    "memoryGB": "{{used}} / {{total}} GB",
+    "title": "컴퓨터 성능",
+    "memory": "메모리",
+    "disk": "디스크",
+    "free": "남은 공간 {{free}} / {{total}} GB",
+    "volume": "볼륨",
+    "mute": "음소거",
+    "unmute": "음소거 해제",
+    "unsupported": "이 장치에서는 볼륨을 조절할 수 없습니다",
+    "absent": "오디오 출력 장치 없음",
+    "update": "데스크톱 앱을 업데이트하세요",
+    "offline": "오프라인",
+    "failed": "일시적으로 사용할 수 없습니다"
+  },
   "account": {
     "title": "계정",
     "signIn": {

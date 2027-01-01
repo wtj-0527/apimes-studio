@@ -8,6 +8,7 @@ function getAddon() {
 }
 
 module.exports = {
+  outputVolume: (level, muted) => getAddon().outputVolume(level, muted),
   POWER_REQUEST_SYSTEM: 1,
   POWER_REQUEST_DISPLAY: 2,
   POWER_REQUEST_EXECUTION: 4,
