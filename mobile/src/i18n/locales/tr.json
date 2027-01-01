@@ -2,12 +2,12 @@
   "accounts": {
     "screen": {
       "agentLogin": "Ajanın kendi oturum açma bilgilerini kullan",
-      "connecting": "Sunucuya bağlanılıyor…",
+      "connecting": "Bilgisayara bağlanılıyor…",
       "connectingTo": "{{name}} ile bağlantı kuruluyor…",
       "default": "Sistem varsayılanı",
       "fableWindow": "Fable",
-      "hostNotFound": "Sunucu bulunamadı",
-      "invalidSnapshot": "Sunucudan gelen hesap anlık görüntüsü geçersiz",
+      "hostNotFound": "Bilgisayar bulunamadı",
+      "invalidSnapshot": "Bilgisayardan gelen hesap anlık görüntüsü geçersiz",
       "loadingAccounts": "Hesaplar yükleniyor…",
       "manageAccountsHint": "Bilgisayarınızda Ayarlar → AI Sağlayıcı Hesapları bölümünden hesap ekleyin veya hesaplarınızda yeniden oturum açın.",
       "mcpWindow": "MCP",
@@ -84,8 +84,8 @@
       "skipped_one": "{{count}} transkript atlandı",
       "skipped_other": "{{count}} transkript atlandı",
       "title": "Ajan Geçmişi",
-      "unknownHostPlatform": "Sunucunun platformu belirlenemedi.",
-      "waitingForHost": "Sunucu bekleniyor…",
+      "unknownHostPlatform": "Bilgisayarın platformu belirlenemedi.",
+      "waitingForHost": "Bilgisayar bekleniyor…",
       "workspace": "Çalışma Alanı",
       "hideDetails": "Ayrıntıları gizle",
       "showDetails": "Ayrıntıları göster",
@@ -112,16 +112,16 @@
       "thisWorkspace": "Bu çalışma alanı"
     },
     "useAgentHistoryState": {
-      "hostUnreachable": "Sunucuya ulaşılamadı",
+      "hostUnreachable": "Bilgisayara ulaşılamadı",
       "loadFailed": "Ajan ileti dizileri yüklenemedi",
-      "waitingForHost": "Sunucu bekleniyor…"
+      "waitingForHost": "Bilgisayar bekleniyor…"
     },
     "worktreeNavigationActions": {
       "agentSessionHistory": "Ajan Geçmişi",
       "sourceControl": "Kaynak Kontrolü"
     },
     "resume": {
-      "hostConnectionChanged": "Cihaz bağlantısı değişti. İleti dizisini sürdürmeyi yeniden deneyin.",
+      "hostConnectionChanged": "Bilgisayar bağlantısı değişti. İleti dizisini sürdürmeyi yeniden deneyin.",
       "metadataFailed": "Çalışma alanı meta verileri yüklenemedi."
     },
     "interrupted": {
@@ -1961,8 +1961,8 @@
     "save": "Kaydet",
     "settings": "Ayarlar",
     "unknown": "Bilinmiyor",
-    "waitingForHost": "Sunucu bekleniyor…",
-    "connectingToHost": "Sunucuya bağlanılıyor…",
+    "waitingForHost": "Bilgisayar bekleniyor…",
+    "connectingToHost": "Bilgisayara bağlanılıyor…",
     "loadError": {
       "title": "Yüklenemedi",
       "generic": "Bir sorun oluştu. Tekrar deneyin.",
@@ -1970,8 +1970,8 @@
     },
     "offline": {
       "waitingFor": "{{host}} bekleniyor",
-      "waiting": "Cihaz bekleniyor",
-      "message": "Cihazın uyanık ve APIMes’nın çalışıyor olduğunu kontrol edin.",
+      "waiting": "Bilgisayar bekleniyor",
+      "message": "Bilgisayarın uyanık ve APIMes’nın çalışıyor olduğunu kontrol edin.",
       "reconnect": "Yeniden bağlan"
     },
     "noMatch": {
@@ -1985,12 +1985,12 @@
   },
   "components": {
     "accountsSnapshot": {
-      "invalidSnapshot": "Sunucudan gelen hesap anlık görüntüsü geçersiz"
+      "invalidSnapshot": "Bilgisayardan gelen hesap anlık görüntüsü geçersiz"
     },
     "agentLaunchNotice": {
       "copyFailed": "Kopyalanamadı",
       "copyPrompt": "İstemi kopyala",
-      "statusUnreadable": "Bu sunucunun durumu okunamadı. Yeniden deneniyor…"
+      "statusUnreadable": "Bu bilgisayarın durumu okunamadı. Yeniden deneniyor…"
     },
     "agentSpinner": {
       "monitoring": "Arka plan görevleri izleniyor",
@@ -2112,7 +2112,7 @@
       "sendNotes": "Notları Gönder",
       "sendNotesLabel": "Notları ajana gönder",
       "sendUnsentNotes": "Gönderilmemiş Notları Gönder",
-      "statusUnreadable": "Bu sunucunun durumu okunamadı. Yeniden deneniyor…",
+      "statusUnreadable": "Bu bilgisayarın durumu okunamadı. Yeniden deneniyor…",
       "terminal": "Terminal",
       "terminalLabel": "{{title}} ({{id}})",
       "unsentNotes_one": "{{count}} gönderilmemiş not",
@@ -2192,7 +2192,7 @@
       "tapToRetry": "Yeniden denemek için dokunun"
     },
     "hostProtocolGate": {
-      "checkingCompatibility": "Sunucu uyumluluğu kontrol ediliyor"
+      "checkingCompatibility": "Bilgisayar uyumluluğu kontrol ediliyor"
     },
     "hostRouteNoticeBanner": {
       "dismissNotice": "Bildirimi kapat"
@@ -2276,20 +2276,20 @@
       "retryLoadingMr": "Merge request yüklemeyi yeniden dene"
     },
     "protocolBlockScreen": {
-      "backToHosts": "Sunucular bölümüne dön",
+      "backToHosts": "Bilgisayarlar bölümüne dön",
       "getVersion": "APIMes {{version}} Sürümünü İndir",
-      "mobileTooOldAppStore": "Bu sunucu, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı App Store üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
-      "mobileTooOldGooglePlay": "Bu sunucu, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı Google Play üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
+      "mobileTooOldAppStore": "Bu bilgisayar, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı App Store üzerinden güncelleyin, ardından bu bilgisayara bağlanmayı tekrar deneyin.",
+      "mobileTooOldGooglePlay": "Bu bilgisayar, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı Google Play üzerinden güncelleyin, ardından bu bilgisayara bağlanmayı tekrar deneyin.",
       "openAppStore": "App Store'u Aç",
       "openGooglePlay": "Google Play'i Aç",
-      "refreshRecoveryNote": "Bu mesaj görünmeye devam ederse bu sunucuyu kaldırıp yeniden eşleştirin.",
-      "refreshWorkspaceBody": "Bu sunucu için önbelleğe alınan çalışma alanı, sunucunun beklediğinden daha eski. Güncel sürümü indirmek için bu sunucuya yeniden bağlanın.",
+      "refreshRecoveryNote": "Bu mesaj görünmeye devam ederse bu bilgisayarı kaldırıp yeniden eşleştirin.",
+      "refreshWorkspaceBody": "Bu bilgisayar için önbelleğe alınan çalışma alanı, bilgisayarın beklediğinden daha eski. Güncel sürümü indirmek için bu bilgisayara yeniden bağlanın.",
       "desktopUpdateFeature": "Bu telefon için bilgisayarda daha yeni bir APIMes sürümü gerekiyor. Orada APIMes’yı açın ve güncellemeleri kontrol edin.",
       "refreshWorkspaceTitle": "Mobil çalışma alanını yenileyin",
       "updateMobileTitle": "APIMes Mobile'ı güncelleyin",
-      "updateRecoveryNote": "Zaten güncellediniz mi? Sunucular bölümüne dönüp bağlantıyı yenileyin. Bu mesaj görünmeye devam ederse bu sunucuyu kaldırıp yeniden eşleştirin.",
-      "workspaceNeedsUpdateAppStore": "Bu sunucunun mobil çalışma alanı, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı App Store üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin.",
-      "workspaceNeedsUpdateGooglePlay": "Bu sunucunun mobil çalışma alanı, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı Google Play üzerinden güncelleyin, ardından bu sunucuya bağlanmayı tekrar deneyin."
+      "updateRecoveryNote": "Zaten güncellediniz mi? Bilgisayarlar bölümüne dönüp bağlantıyı yenileyin. Bu mesaj görünmeye devam ederse bu bilgisayarı kaldırıp yeniden eşleştirin.",
+      "workspaceNeedsUpdateAppStore": "Bu bilgisayarın mobil çalışma alanı, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı App Store üzerinden güncelleyin, ardından bu bilgisayara bağlanmayı tekrar deneyin.",
+      "workspaceNeedsUpdateGooglePlay": "Bu bilgisayarın mobil çalışma alanı, APIMes Mobile'ın daha yeni bir sürümünü gerektiriyor. APIMes Mobile'ı Google Play üzerinden güncelleyin, ardından bu bilgisayara bağlanmayı tekrar deneyin."
     },
     "richMarkdownEditor": {
       "imageUrl": "Görsel URL'si",
@@ -2797,8 +2797,8 @@
   "diagnostics": {
     "connectionDiagnosticsView": {
       "copyReport": "Raporu kopyala",
-      "noEvents": "Henüz bağlantı olayı yok. Uygulama bu sunucuya bağlanmaya çalıştıkça olaylar görünür.",
-      "noHosts": "Eşleştirilmiş sunucu yok.",
+      "noEvents": "Henüz bağlantı olayı yok. Uygulama bu bilgisayara bağlanmaya çalıştıkça olaylar görünür.",
+      "noHosts": "Eşleştirilmiş bilgisayar yok.",
       "retrySending": "Göndermeyi yeniden dene",
       "sending": "Gönderiliyor…",
       "sent": "Tanılama bilgileri gönderildi",
@@ -2827,8 +2827,8 @@
       "elapsedMilliseconds": "{{elapsedMs}} ms",
       "fetchBundle": "Mobil web paketini getir",
       "fetching": "Paket getiriliyor…",
-      "host": "Sunucu",
-      "unknownHost": "bilinmeyen sunucu"
+      "host": "Bilgisayar",
+      "unknownHost": "bilinmeyen bilgisayar"
     },
     "mobileWebShellUpdateFailureRow": {
       "title": "Çalışma alanı güncellemeleri"
@@ -2848,7 +2848,7 @@
       "restartDesktop": "APIMes'yı yeniden başlatmayı deneyin — mobil bağlantı sunucusu uygulama açıldığında başlar.",
       "restartTailscale": "iOS/Android'de tünel bağlantısı fark edilmeden takılabilir: Tailscale uygulamasında Tailscale'i kapatıp yeniden açın.",
       "restrictedNetwork": "Kurum/okul ağları P2P bağlantılarını engelleyebilir — kişisel erişim noktasını deneyin.",
-      "retryHost": "Sunucu listesine dönün ve yeniden denemek için sunucunuza dokunun.",
+      "retryHost": "Bilgisayar listesine dönün ve yeniden denemek için bilgisayarınıza dokunun.",
       "sameNetwork": "Her iki cihaz da aynı LAN üzerinde olmalıdır (Tailscale üzerinden bağlı değillerse).",
       "sameSubnet": "Ethernet ve WiFi aynı alt ağda olmalıdır.",
       "updateTailscale": "Tailscale uygulamasını güncelleyin — son sürümler yeniden bağlanma hatalarını giderir.",
@@ -2875,14 +2875,14 @@
     },
     "useTroubleshootDiagnostics": {
       "connected": "Bağlı",
-      "hostDataFailed": "Sunucu verileri okunamadı",
+      "hostDataFailed": "Bilgisayar verileri okunamadı",
       "hostTestFailed": "Test edilemedi",
-      "hosts": "Sunucular",
+      "hosts": "Bilgisayarlar",
       "internet": "İnternet",
       "noConnection": "Bağlantı yok",
       "noPairedHosts": "Yok — eşleştirmek için bir QR kodu tarayın",
       "pairedCount": "{{count}} sunucu eşleştirildi",
-      "pairedHosts": "Eşleştirilmiş sunucular",
+      "pairedHosts": "Eşleştirilmiş bilgisayarlar",
       "platform": "Platform",
       "reachable": "{{endpoint}} adresinden erişilebiliyor",
       "unexpectedResponse": "Beklenmeyen yanıt"
@@ -2941,7 +2941,7 @@
       "boundaryAppResumed": "uygulamanın son devam ettirilmesi",
       "boundaryNetworkChanged": "son ağ değişikliği",
       "checkNetworkAndDesktop": "Yerel/VPN ağını kontrol edin ve masaüstünün uyanık olduğunu doğrulayın.",
-      "connectedHost": "Bağlı ana bilgisayar",
+      "connectedHost": "Bağlı bilgisayar",
       "directTimeout": "Kaydedilen doğrudan uç nokta bağlantı zaman aşımından önce yanıt vermedi.",
       "handshakeTimeout": "Uç nokta açıldı ancak şifreli APIMes el sıkışması tamamlanmadı.",
       "handshakeTimeoutNextStep": "Masaüstünde uyumlu bir APIMes sürümünün çalıştığını doğrulayın ve yeniden deneyin.",
@@ -3371,7 +3371,7 @@
       "newAutomation": "Yeni otomasyon",
       "scheduled": "Zamanlanmış",
       "toggleFailed": "{{name}} güncellenemedi",
-      "pairComputer": "Otomasyonları görüntülemek ve çalıştırmak için bir bilgisayar eşleştirin.",
+      "pairComputer": "Otomasyonları görüntülemek ve çalıştırmak için bir bilgisayar ekleyin.",
       "needsNewerOrca": "Otomasyonlar için daha yeni bir sürüm gerekiyor.",
       "loading": "Otomasyonlar yükleniyor…",
       "newOn": "Yeni otomasyon için bilgisayar"
@@ -3414,7 +3414,7 @@
       "refresh": "Kullanımı yenile",
       "updatedAgo": "{{time}} önce güncellendi",
       "updatedJustNow": "Az önce güncellendi",
-      "pairComputer": "Ajan hesabı kullanımını görmek için bir bilgisayar eşleştirin.",
+      "pairComputer": "Ajan hesabı kullanımını görmek için bir bilgisayar ekleyin.",
       "addAccountsOnComputer": "Bilgisayarınızdaki Orca’da Ayarlar → AI Sağlayıcı Hesapları bölümünden hesap ekleyin.",
       "openComputerAccountsHint": "Bu bilgisayarın hesaplarını açar"
     },
@@ -3437,15 +3437,13 @@
         "items_one": "{{count}} öğe",
         "items_other": "{{count}} öğe"
       },
-      "pairComputer": "Botları burada görmek için bir bilgisayarı eşleştirin.",
+      "pairComputer": "Botları burada görmek için bir bilgisayar ekleyin.",
       "needsNewerOrca": "Botlar için daha yeni bir sürüm gerekiyor.",
       "search": "Botlarda ara",
       "newGroupOn": "Yeni grubun bilgisayarı",
       "new": "Yeni bot veya grup",
       "loading": "Botlar yükleniyor…",
       "unavailable": "Botlar kullanılamıyor",
-      "checkComputers": "Akış sekmesinden bilgisayar bağlantılarınızı kontrol edin.",
-      "openFeed": "Akışı aç",
       "pairTitle": "Telefonunuzda botlar",
       "firstBody": "Bir şablon seçin veya botunuzun ne yapmasını istediğinizi açıklayın.",
       "discoveryFailed": "{{host}} üzerindeki sunucular yüklenemedi.",
@@ -3454,10 +3452,11 @@
       "filterNeedsYou": "Yalnızca sizi bekleyenler",
       "filterPaused": "Duraklatılanlar",
       "filterPausedLabel": "Duraklatılmış botları göster",
-      "clearSearchAndFilters": "Aramayı ve filtreleri temizle"
+      "clearSearchAndFilters": "Aramayı ve filtreleri temizle",
+      "checkConnections": "Bağlantılarınızı Bilgisayarlar sekmesinden kontrol edin.",
+      "openComputers": "Bilgisayarlar’ı aç"
     },
     "computers": {
-      "pairComputer": "Bir bilgisayar eşleştir",
       "actions": "Bilgisayar işlemleri"
     },
     "hostCard": {
@@ -3485,7 +3484,8 @@
       "hold": "Botlar için basılı tutun"
     },
     "more": {
-      "artifacts": "Artifact'ler"
+      "artifacts": "Artifact'ler",
+      "arrange": "Sekme çubuğunu düzenle"
     },
     "feed": {
       "ask": {
@@ -3537,6 +3537,13 @@
       "readFailed": "Eski bir kaydın taslakları okunamadı",
       "someUnreadable": "Eski bir kaydın bazı taslakları okunamıyor",
       "damaged": "Bazı eski taslaklar bozuk ve okunamıyor."
+    },
+    "feedEmpty": {
+      "title": "Sizi bekleyen bir şey yok",
+      "message": "Botlarınız ve yanıt bekleyen oturumlar burada görünür.",
+      "openSessions": "Oturumları gör",
+      "computerAway": "{{name}} bağlı değil",
+      "computerAwayMessage": "Bilgisayarlar sekmesinden yeniden bağlayın."
     }
   },
   "hooks": {
@@ -3627,8 +3634,8 @@
       "updateAnyway": "Yine de güncelle",
       "notNow": "Şimdi değil",
       "updateAnywayLegacyChats": "Mevcut sohbetler ve terminaller çalışmaya devam edebilir. Bu eski sunucu, güncelleme sırasında gönderilen mesajların iletimini kesintiye uğratabilir. Yeni mesaj göndermeden önce güncellemenin bitmesini bekleyin.",
-      "updateAnywayUncounted": "APIMes bu sunucudaki terminalleri sayamadı. Güncelleme yalnızca sunucuda terminal arka plan hizmeti çalışmıyorsa sürer. APIMes sunucusunun doğrudan çalıştırdığı terminaller kapanır.",
-      "updateAnywayCounted": "Bu sunucuda terminaller çalışıyor. Güncelleme boyunca çalışmaya devam ederler ve APIMes sunucusu yeniden başladığında bölmeleri yeniden bağlanır.",
+      "updateAnywayUncounted": "APIMes bu bilgisayardaki terminalleri sayamadı. Güncelleme yalnızca bilgisayarda terminal arka plan hizmeti çalışmıyorsa sürer. APIMes sunucusunun doğrudan çalıştırdığı terminaller kapanır.",
+      "updateAnywayCounted": "Bu bilgisayarda terminaller çalışıyor. Güncelleme boyunca çalışmaya devam ederler ve APIMes sunucusu yeniden başladığında bölmeleri yeniden bağlanır.",
       "serverUpdatedTo": "{{server}}, {{version}} sürümüne güncellendi",
       "updateComputerFirst": "Önce {{computer}} bilgisayarını güncelleyin",
       "updateInstructions": "Güncelleme talimatları:",
@@ -3650,10 +3657,10 @@
       "title": "{{host}} üzerindeki APIMes'yı güncelle"
     },
     "removalRefusal": {
-      "useAppHostList": "Bu ana makineyi APIMes uygulamasındaki ana makine listesinden kaldırın."
+      "useAppHostList": "Bu bilgisayarı APIMes uygulamasındaki bilgisayar listesinden kaldırın."
     },
     "routeNotice": {
-      "worktreeMissing": "Bu çalışma alanı artık bu ana makinede mevcut değil."
+      "worktreeMissing": "Bu çalışma alanı artık bu bilgisayarda mevcut değil."
     }
   },
   "hostScreen": {
@@ -3684,7 +3691,7 @@
       "deleteDestroysEnvironment": "APIMes'nın bunun için oluşturduğu \"{{environment}}\" ortamı da, içindeki commit edilmemiş değişiklikler ve çalışan terminallerle birlikte yok edilir.",
       "deleteKeepsEnvironment": "APIMes'nın bunun için oluşturduğu \"{{environment}}\" ortamı çalışmaya devam eder: tarifinde yok etme adımı yok.",
       "pin": "Sabitle",
-      "removeHost": "Sunucuyu Kaldır",
+      "removeHost": "Bilgisayarı Kaldır",
       "removeHostMessage": "“{{name}}” kaldırılsın mı? Daha sonra yeniden eşleştirebilirsiniz.",
       "sleep": "Uyut",
       "unpin": "Sabitlemeyi Kaldır",
@@ -3808,7 +3815,7 @@
       "new": "Yeni"
     },
     "identity": {
-      "hostNotFound": "Sunucu bulunamadı"
+      "hostNotFound": "Bilgisayar bulunamadı"
     },
     "serverOwnPairing": {
       "updateDesktop": "{{server}} erişilebilir kalsın diye {{desktop}} üzerindeki APIMes'yı güncelleyin.",
@@ -3821,7 +3828,7 @@
       "desktopRejected": "Masaüstü bu değişikliği kabul etmedi."
     },
     "worktreeActions": {
-      "removeHostFailed": "Ana makine kaldırılamadı. Lütfen yeniden deneyin."
+      "removeHostFailed": "Bilgisayar kaldırılamadı. Lütfen yeniden deneyin."
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Arşiv betiğine güvenilemedi.",
@@ -3835,7 +3842,7 @@
       "accounts": "Hesaplar",
       "agentSessionHistory": "Ajan Geçmişi",
       "changes": "Değişiklikler",
-      "host": "Sunucu",
+      "host": "Bilgisayar",
       "pullRequest": "Pull Request",
       "sourceControl": "Kaynak Kontrolü",
       "tasks": "Görevler",
@@ -5070,7 +5077,7 @@
       "terminalNotReady": "Durdurma isteği gönderilemedi (terminal hazır değil)"
     },
     "usePanelRouteActions": {
-      "checkHostHint": "Sunucu bağlantısını kontrol edin",
+      "checkHostHint": "Bilgisayar bağlantısını kontrol edin",
       "copyNotesHint": "Bunun yerine notları kopyalayın",
       "detectingAgents": "Ajanlar Algılanıyor",
       "newSessionHint": "Yeni ajan ileti dizisi",
@@ -5527,7 +5534,7 @@
     "nativeNotificationDeliverySettings": {
       "loadFailed": "İletim ayarları yüklenemedi. Yeniden denemek için bu ekranı tekrar açın.",
       "saveFailed": "İletim ayarları kaydedilemedi. Yeniden deneyin.",
-      "updateDesktopHint": "Bu telefonda bildirim almak için güncel bir sunucuyla eşleştirin.",
+      "updateDesktopHint": "Bu telefonda bildirim almak için güncel bir bilgisayarla eşleştirin.",
       "needsNewerOrca": "Bu telefondaki bildirimler daha yeni bir sürüm gerektirir."
     },
     "notificationDisplayTest": {
@@ -6704,7 +6711,7 @@
       "loading": "Görevler yükleniyor…"
     },
     "connectionPresentation": {
-      "connectToHost": "Görevleri yüklemek için bir ana bilgisayara bağlanın",
+      "connectToHost": "Görevleri yüklemek için bir bilgisayara bağlanın",
       "noMatchingTasks": "Eşleşen görev yok"
     },
     "runtimeHydration": {
@@ -6913,15 +6920,15 @@
   },
   "webShell": {
     "shellStateScreen": {
-      "checkingHost": "Sunucu kontrol ediliyor",
-      "connectToDownload": "Uygulamanın son sürümünü indirmek için bu sunucuya bağlanın",
+      "checkingHost": "Bilgisayar kontrol ediliyor",
+      "connectToDownload": "Uygulamanın son sürümünü indirmek için bu bilgisayara bağlanın",
       "documentLoadFailed": "İndirilen uygulama açılamadı.",
-      "downloadFailed": "Uygulamanın son sürümü bu sunucudan indirilemedi.",
-      "hostProfileUnreadable": "Bu sunucunun bilgileri cihazınızda okunamadı. Tekrar deneyin.",
+      "downloadFailed": "Uygulamanın son sürümü bu bilgisayardan indirilemedi.",
+      "hostProfileUnreadable": "Bu bilgisayarın bilgileri cihazınızda okunamadı. Tekrar deneyin.",
       "isolationUnavailable": "Bu cihazın WebView sürümü, çalışma alanını güvenle açmak için çok eski.",
       "openingWorkspace": "Çalışma alanı açılıyor",
       "renderProcessGone": "Çalışma alanı yanıt vermeyi durdurdu.",
-      "statusUnreadable": "Bu sunucunun durumu okunamadı. Geri dönüp yeniden açın.",
+      "statusUnreadable": "Bu bilgisayarın durumu okunamadı. Geri dönüp yeniden açın.",
       "tryAgain": "Tekrar dene",
       "isolationUnavailableAndroid": "APIMes için Android System WebView veya Chrome 99 ya da daha yeni bir sürüm gerekir. Play Store’dan güncelleyin veya Geliştirici seçenekleri > WebView uygulaması bölümünden daha yeni bir sürüm seçin.",
       "webViewInUse": "Bu cihazda {{name}} {{version}} var.",
@@ -7003,11 +7010,11 @@
     "hostWorkspaceListStates": {
       "empty": "Çalışma alanı yok",
       "tapPlusToStart": "Başlatmak için + simgesine dokunun",
-      "loadFailed": "Bu sunucudan çalışma alanları yüklenemedi",
+      "loadFailed": "Bu bilgisayardan çalışma alanları yüklenemedi",
       "clearFilters": "Filtreleri temizle",
       "noFilterMatches": "Filtrelerle eşleşen çalışma alanı yok",
       "reopen": "Güncellemek için yeniden açın",
-      "reopenDetail": "Bu sunucu, çalışma alanlarını bu sayfanın henüz tanımadığı bir biçimde listeliyor.",
+      "reopenDetail": "Bu bilgisayar, çalışma alanlarını bu sayfanın henüz tanımadığı bir biçimde listeliyor.",
       "loading": "Çalışma alanları yükleniyor…",
       "computerOffline": "Bu bilgisayar çevrimdışı"
     },
@@ -8286,9 +8293,9 @@
       }
     },
     "link": {
-      "pairTitle": "Bilgisayar eşleyin",
+      "pairTitle": "Bilgisayar ekle",
       "pairRequired": "Bu bağlantıyı açmak için bu telefonu bir bilgisayarla eşleyin, ardından bağlantıyı yeniden açın.",
-      "pairAction": "Bilgisayar eşleyin",
+      "pairAction": "Bilgisayar ekle",
       "openFailed": "Bu bağlantı açılamadı",
       "ambiguous": "Bu bot {{names}} üzerinde. İstediğiniz bilgisayarda APIMes’yı açıp sohbete gidin.",
       "ambiguousUnnamed": "Bu bot birden fazla bilgisayarda. İstediğiniz bilgisayarda APIMes’yı açıp sohbete gidin.",
@@ -10798,7 +10805,7 @@
     "search": "İleti dizilerinde ara",
     "noMatches": "“{{query}}” ile eşleşen ileti dizisi yok",
     "emptyTitle": "Henüz ileti dizisi yok",
-    "pairComputer": "İleti dizilerini burada görmek için bir bilgisayar eşleştirin.",
+    "pairComputer": "İleti dizilerini burada görmek için bir bilgisayar ekleyin.",
     "loading": "İleti dizileri yükleniyor…",
     "noComputerBody": "Bir bilgisayar bağlandığında ileti dizileri burada görünür.",
     "emptyBody": "Bir ajan başlatın, ileti dizisi burada görünür.",
@@ -10810,7 +10817,7 @@
     "groupByComputer": "Bilgisayar",
     "noMatches": "“{{query}}” ile eşleşen çalışma alanı yok",
     "emptyTitle": "Çalışma alanı yok",
-    "pairComputer": "Çalışma alanlarını burada görmek için bir bilgisayar eşleştirin.",
+    "pairComputer": "Çalışma alanlarını burada görmek için bir bilgisayar ekleyin.",
     "loading": "Çalışma alanları yükleniyor…",
     "noComputerBody": "Bir bilgisayar bağlandığında çalışma alanları burada görünür.",
     "filteredTitle": "Bu filtrelerle eşleşen çalışma alanı yok",
@@ -11239,9 +11246,9 @@
     "offline": "Çevrimdışı",
     "addNote": "Not ekle (isteğe bağlı)",
     "offlineHint": "Bu telefona kaydedildi. Yeniden bağlanınca gönderin.",
-    "pairHint": "Önce bir bilgisayar bağlayın. Öğeleriniz bu telefona kaydedildi.",
+    "pairHint": "Önce bir bilgisayar ekleyin. Öğeleriniz bu telefona kaydedildi.",
     "saveError": "Kaydedilemedi. Tekrar deneyin.",
-    "connect": "Bilgisayar bağla",
+    "connect": "Bilgisayar ekle",
     "addToDraft": "Taslağa ekle",
     "notUploaded": "Yüklenmedi",
     "reconnect": "Yeniden bağlanınca gönder",

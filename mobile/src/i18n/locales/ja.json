@@ -88,12 +88,12 @@
   "accounts": {
     "screen": {
       "agentLogin": "Agent 自体のログイン情報を使用",
-      "connecting": "ホストに接続中…",
+      "connecting": "コンピュータに接続中…",
       "connectingTo": "「{{name}}」に接続中…",
       "default": "システムのデフォルト",
       "fableWindow": "Fable",
-      "hostNotFound": "ホストが見つかりません",
-      "invalidSnapshot": "ホストからのアカウントスナップショットが無効です",
+      "hostNotFound": "コンピュータが見つかりません",
+      "invalidSnapshot": "コンピュータからのアカウントスナップショットが無効です",
       "loadingAccounts": "アカウントを読み込み中…",
       "manageAccountsHint": "デスクトップの「設定」→「AI プロバイダーアカウント」から、アカウントの追加や再認証を行ってください。",
       "mcpWindow": "MCP",
@@ -176,8 +176,8 @@
       "skipped_one": "{{count}} 件のトランスクリプトをスキップしました",
       "skipped_other": "{{count}} 件のトランスクリプトをスキップしました",
       "title": "Agent 履歴",
-      "unknownHostPlatform": "ホストのプラットフォームを判別できません。",
-      "waitingForHost": "ホストの接続待ち…",
+      "unknownHostPlatform": "コンピュータのプラットフォームを判別できません。",
+      "waitingForHost": "コンピュータの接続待ち…",
       "workspace": "ワークスペース"
     },
     "resumeTarget": {
@@ -198,16 +198,16 @@
       "thisWorkspace": "このワークスペース"
     },
     "useAgentHistoryState": {
-      "hostUnreachable": "ホストに接続できません",
+      "hostUnreachable": "コンピュータに接続できません",
       "loadFailed": "Agent スレッドを読み込めません",
-      "waitingForHost": "ホストの接続待ち…"
+      "waitingForHost": "コンピュータの接続待ち…"
     },
     "worktreeNavigationActions": {
       "agentSessionHistory": "Agent 履歴",
       "sourceControl": "ソース管理"
     },
     "resume": {
-      "hostConnectionChanged": "ホストとの接続が変わりました。もう一度再開してください。",
+      "hostConnectionChanged": "コンピュータとの接続が変わりました。もう一度再開してください。",
       "metadataFailed": "ワークスペースのメタデータを読み込めませんでした。"
     },
     "interrupted": {
@@ -2029,8 +2029,8 @@
     },
     "offline": {
       "waitingFor": "{{host}} の接続待ち",
-      "waiting": "ホストの接続待ち",
-      "message": "ホストがスリープしておらず、APIMes が起動していることを確認してください。",
+      "waiting": "コンピュータの接続待ち",
+      "message": "コンピュータがスリープしておらず、APIMes が起動していることを確認してください。",
       "reconnect": "再接続"
     },
     "noMatch": {
@@ -2056,8 +2056,8 @@
     "save": "保存",
     "settings": "設定",
     "unknown": "不明",
-    "waitingForHost": "ホストの接続待ち…",
-    "connectingToHost": "ホストに接続中…",
+    "waitingForHost": "コンピュータの接続待ち…",
+    "connectingToHost": "コンピュータに接続中…",
     "loading": "読み込み中…",
     "listSeparator": "、",
     "listAnd": "{{head}}と{{last}}",
@@ -2065,12 +2065,12 @@
   },
   "components": {
     "accountsSnapshot": {
-      "invalidSnapshot": "ホストからのアカウントスナップショットが無効です。"
+      "invalidSnapshot": "コンピュータからのアカウントスナップショットが無効です。"
     },
     "agentLaunchNotice": {
       "copyFailed": "コピーできませんでした",
       "copyPrompt": "プロンプトをコピー",
-      "statusUnreadable": "このホストの状態を読み取れませんでした。再試行中…"
+      "statusUnreadable": "このコンピュータの状態を読み取れませんでした。再試行中…"
     },
     "agentSpinner": {
       "monitoring": "バックグラウンドタスクを監視中",
@@ -2209,7 +2209,7 @@
       "anAgentInWorkspace": "このワークスペースの Agent",
       "gitHubOnPr": "GitHub の PR #{{number}}",
       "sendUnsentNotes": "未送信のメモを送信",
-      "statusUnreadable": "このホストの状態を読み取れませんでした。再試行中…",
+      "statusUnreadable": "このコンピュータの状態を読み取れませんでした。再試行中…",
       "terminal": "ターミナル",
       "terminalLabel": "{{title}} ({{id}})",
       "unsentNotes_one": "未送信のメモ {{count}} 件",
@@ -2272,7 +2272,7 @@
       "tapToRetry": "タップして再試行"
     },
     "hostProtocolGate": {
-      "checkingCompatibility": "ホストの互換性を確認中"
+      "checkingCompatibility": "コンピュータの互換性を確認中"
     },
     "hostRouteNoticeBanner": {
       "dismissNotice": "通知を閉じる"
@@ -2356,20 +2356,20 @@
       "retryLoadingMr": "マージリクエストの読み込みを再試行"
     },
     "protocolBlockScreen": {
-      "backToHosts": "ホストに戻る",
+      "backToHosts": "コンピュータに戻る",
       "getVersion": "APIMes {{version}} を入手",
-      "mobileTooOldAppStore": "このホストには、より新しいバージョンの APIMes Mobile が必要です。App Store から APIMes Mobile を更新して、このホストへの接続を再試行してください。",
-      "mobileTooOldGooglePlay": "このホストには、より新しいバージョンの APIMes Mobile が必要です。Google Play から APIMes Mobile を更新して、このホストへの接続を再試行してください。",
+      "mobileTooOldAppStore": "このコンピュータには、より新しいバージョンの APIMes Mobile が必要です。App Store から APIMes Mobile を更新して、このコンピュータへの接続を再試行してください。",
+      "mobileTooOldGooglePlay": "このコンピュータには、より新しいバージョンの APIMes Mobile が必要です。Google Play から APIMes Mobile を更新して、このコンピュータへの接続を再試行してください。",
       "openAppStore": "App Store を開く",
       "openGooglePlay": "Google Play を開く",
-      "refreshRecoveryNote": "このメッセージが表示され続ける場合は、このホストを削除して、再度ペアリングしてください。",
-      "refreshWorkspaceBody": "このホスト用にキャッシュされたワークスペースは、ホストが必要とするバージョンより古くなっています。このホストに再接続して、最新のワークスペースをダウンロードしてください。",
+      "refreshRecoveryNote": "このメッセージが表示され続ける場合は、このコンピュータを削除して、再度ペアリングしてください。",
+      "refreshWorkspaceBody": "このコンピュータ用にキャッシュされたワークスペースは、コンピュータが必要とするバージョンより古くなっています。このコンピュータに再接続して、最新のワークスペースをダウンロードしてください。",
       "desktopUpdateFeature": "このスマートフォンで使用するには、そのコンピュータに新しいバージョンの APIMes が必要です。コンピュータで APIMes を開き、アップデートを確認してください。",
       "refreshWorkspaceTitle": "モバイルワークスペースを更新",
       "updateMobileTitle": "APIMes Mobile を更新",
-      "updateRecoveryNote": "すでに更新済みですか？「ホスト」に戻り、接続を更新してください。このメッセージが表示され続ける場合は、このホストを削除して、再度ペアリングしてください。",
-      "workspaceNeedsUpdateAppStore": "このホストのモバイルワークスペースには、より新しいバージョンの APIMes Mobile が必要です。App Store から APIMes Mobile を更新して、このホストへの接続を再試行してください。",
-      "workspaceNeedsUpdateGooglePlay": "このホストのモバイルワークスペースには、より新しいバージョンの APIMes Mobile が必要です。Google Play から APIMes Mobile を更新して、このホストへの接続を再試行してください。"
+      "updateRecoveryNote": "すでに更新済みですか？「コンピュータ」に戻り、接続を更新してください。このメッセージが表示され続ける場合は、このコンピュータを削除して、再度ペアリングしてください。",
+      "workspaceNeedsUpdateAppStore": "このコンピュータのモバイルワークスペースには、より新しいバージョンの APIMes Mobile が必要です。App Store から APIMes Mobile を更新して、このコンピュータへの接続を再試行してください。",
+      "workspaceNeedsUpdateGooglePlay": "このコンピュータのモバイルワークスペースには、より新しいバージョンの APIMes Mobile が必要です。Google Play から APIMes Mobile を更新して、このコンピュータへの接続を再試行してください。"
     },
     "richMarkdownEditor": {
       "imageUrl": "画像 URL",
@@ -2876,8 +2876,8 @@
   "diagnostics": {
     "connectionDiagnosticsView": {
       "copyReport": "レポートをコピー",
-      "noEvents": "接続イベントはまだありません。アプリがこのホストへの接続を試みると、イベントが表示されます。",
-      "noHosts": "ペアリング済みのホストがありません。",
+      "noEvents": "接続イベントはまだありません。アプリがこのコンピュータへの接続を試みると、イベントが表示されます。",
+      "noHosts": "ペアリング済みのコンピュータがありません。",
       "status": {
         "connecting": "接続中",
         "handshaking": "接続を保護中",
@@ -2906,8 +2906,8 @@
       "elapsedMilliseconds": "{{elapsedMs}} ミリ秒",
       "fetchBundle": "モバイル Web バンドルを取得",
       "fetching": "バンドルを取得中…",
-      "host": "ホスト",
-      "unknownHost": "不明なホスト"
+      "host": "コンピュータ",
+      "unknownHost": "不明なコンピュータ"
     },
     "mobileWebShellUpdateFailureRow": {
       "title": "ワークスペースの更新"
@@ -2934,7 +2934,7 @@
       "restartDesktop": "APIMes を再起動してみてください。アプリの起動時にモバイル連携用サーバーも起動します。",
       "restartTailscale": "iOS/Android では、気づかないうちにトンネル接続が停止することがあります。Tailscale アプリで Tailscale を一度オフにしてから、再びオンにしてください。",
       "restrictedNetwork": "企業や学校のネットワークでは P2P 通信がブロックされる場合があります。スマートフォンのテザリングを試してください。",
-      "retryHost": "ホスト一覧に戻り、ホストをタップして再試行してください。",
+      "retryHost": "コンピュータ一覧に戻り、コンピュータをタップして再試行してください。",
       "sameNetwork": "Tailscale 経由で接続する場合を除き、両方のデバイスを同じ LAN に接続する必要があります。",
       "sameSubnet": "Ethernet と Wi-Fi が同じサブネットに属している必要があります。",
       "updateTailscale": "Tailscale アプリを更新してください。最近のバージョンでは再接続の不具合が修正されています。",
@@ -2954,14 +2954,14 @@
     },
     "useTroubleshootDiagnostics": {
       "connected": "接続済み",
-      "hostDataFailed": "ホストデータを読み取れませんでした。",
+      "hostDataFailed": "コンピュータデータを読み取れませんでした。",
       "hostTestFailed": "テストできませんでした。",
-      "hosts": "ホスト",
+      "hosts": "コンピュータ",
       "internet": "インターネット",
       "noConnection": "接続なし",
       "noPairedHosts": "なし（QR をスキャンしてペアリング）",
       "pairedCount": "{{count}} 台ペアリング済み",
-      "pairedHosts": "ペアリング済みのホスト",
+      "pairedHosts": "ペアリング済みのコンピュータ",
       "platform": "プラットフォーム",
       "reachable": "{{endpoint}} に到達可能",
       "unexpectedResponse": "予期しない応答"
@@ -3020,7 +3020,7 @@
       "boundaryAppResumed": "前回のアプリ再開",
       "boundaryNetworkChanged": "前回のネットワーク変更",
       "checkNetworkAndDesktop": "ローカル／VPN ネットワークを確認し、デスクトップがスリープしていないか確認してください。",
-      "connectedHost": "接続済みホスト",
+      "connectedHost": "接続済みコンピュータ",
       "directTimeout": "保存された直接接続エンドポイントがタイムアウト前に応答しませんでした。",
       "handshakeTimeout": "エンドポイントは開きましたが、APIMes の暗号化ハンドシェイクが完了しませんでした。",
       "handshakeTimeoutNextStep": "デスクトップで互換性のある APIMes バージョンが実行されていることを確認し、再試行してください。",
@@ -3450,7 +3450,7 @@
       "newAutomation": "新しい自動化",
       "scheduled": "スケジュール実行",
       "toggleFailed": "{{name}} を更新できませんでした",
-      "pairComputer": "自動化を表示・実行するには、コンピュータとペアリングしてください。",
+      "pairComputer": "自動化を表示・実行するには、コンピュータを追加してください。",
       "needsNewerOrca": "自動化を使うには、バージョンの更新が必要です。",
       "loading": "自動化を読み込み中…",
       "newOn": "オートメーションの作成先"
@@ -3515,15 +3515,13 @@
         "workers_one": "{{count}} 個のワーカー",
         "items_one": "{{count}} 件の項目"
       },
-      "pairComputer": "コンピュータとペアリングすると、そのコンピュータのボットがここに表示されます。",
+      "pairComputer": "コンピュータを追加すると、そのコンピュータのボットがここに表示されます。",
       "needsNewerOrca": "ボットを使うには、バージョンの更新が必要です。",
       "search": "ボットを検索",
       "newGroupOn": "新しいグループの作成先",
       "new": "新規ボットまたはグループ",
       "loading": "ボットを読み込み中…",
       "unavailable": "ボットを利用できません",
-      "checkComputers": "フィードでコンピュータの接続を確認してください。",
-      "openFeed": "フィードを開く",
       "pairTitle": "スマートフォンでボットを使う",
       "firstBody": "テンプレートを選ぶか、ボットにしてほしいことを入力してください。",
       "discoveryFailed": "{{host}} のサーバーを読み込めませんでした。",
@@ -3532,10 +3530,11 @@
       "filterNeedsYou": "対応が必要な項目のみ",
       "filterPaused": "一時停止中",
       "filterPausedLabel": "一時停止中のボットを表示",
-      "clearSearchAndFilters": "検索とフィルターをクリア"
+      "clearSearchAndFilters": "検索とフィルターをクリア",
+      "checkConnections": "「コンピュータ」で接続を確認してください。",
+      "openComputers": "「コンピュータ」を開く"
     },
     "computers": {
-      "pairComputer": "コンピュータをペアリング",
       "actions": "コンピュータの操作"
     },
     "hostCard": {
@@ -3563,7 +3562,8 @@
       "hold": "長押しでボットを表示"
     },
     "more": {
-      "artifacts": "アーティファクト"
+      "artifacts": "アーティファクト",
+      "arrange": "タブバーを並べ替え"
     },
     "feed": {
       "ask": {
@@ -3594,7 +3594,7 @@
       "seeAll": "すべての Agent を表示"
     },
     "fleet": {
-      "summary": "コンピュータ {{count}} 台中 {{online}} 台がオンライン",
+      "summary": "{{count}} 台中 {{online}} 台がオンライン",
       "showAll": "すべてのコンピュータ",
       "all": "すべて"
     },
@@ -3615,6 +3615,13 @@
       "readFailed": "古い項目の下書きを読み込めませんでした",
       "someUnreadable": "古い項目の下書きの一部を読み込めません",
       "damaged": "古い下書きの一部が壊れていて、読み込めません。"
+    },
+    "feedEmpty": {
+      "title": "対応が必要なものはありません",
+      "message": "ボットと、返信待ちのセッションがここに表示されます。",
+      "openSessions": "セッションを見る",
+      "computerAway": "{{name}} は接続されていません",
+      "computerAwayMessage": "「コンピュータ」で再接続してください。"
     }
   },
   "hooks": {
@@ -3704,8 +3711,8 @@
       "updateAnyway": "それでも更新",
       "notNow": "後で",
       "updateAnywayLegacyChats": "現在のチャットとターミナルは実行を継続できます。このサーバーは古いバージョンのため、更新中に送信したメッセージの配信が中断される可能性があります。次のメッセージは更新が完了してから送信してください。",
-      "updateAnywayUncounted": "APIMes はこのホスト上のターミナルを数えられませんでした。更新は、そこでターミナルデーモンが動作していない場合にのみ実行され、APIMes のサーバー自体が実行しているターミナルは終了します。",
-      "updateAnywayCounted": "このホストでターミナルが実行中です。更新中も実行は続き、APIMes のサーバーが再起動するとペインが再接続されます。",
+      "updateAnywayUncounted": "APIMes はこのコンピュータ上のターミナルを数えられませんでした。更新は、そこでターミナルデーモンが動作していない場合にのみ実行され、APIMes のサーバー自体が実行しているターミナルは終了します。",
+      "updateAnywayCounted": "このコンピュータでターミナルが実行中です。更新中も実行は続き、APIMes のサーバーが再起動するとペインが再接続されます。",
       "serverUpdatedTo": "{{server}} を {{version}} に更新しました",
       "updateComputerFirst": "先に {{computer}} をアップデート",
       "terminals_one": "{{count}} 個のターミナル",
@@ -3728,10 +3735,10 @@
       "title": "{{host}} の APIMes を更新"
     },
     "removalRefusal": {
-      "useAppHostList": "このホストは APIMes アプリのホスト一覧から削除してください。"
+      "useAppHostList": "このコンピュータは APIMes アプリのコンピュータ一覧から削除してください。"
     },
     "routeNotice": {
-      "worktreeMissing": "そのワークスペースはこのホスト上にもう存在しません。"
+      "worktreeMissing": "そのワークスペースはこのコンピュータ上にもう存在しません。"
     }
   },
   "hostScreen": {
@@ -3777,7 +3784,7 @@
       "deleteDestroysEnvironment": "APIMes がこのワークツリー用に作成した環境「{{environment}}」も、コミットされていない変更や実行中のターミナルごと破棄されます。",
       "deleteKeepsEnvironment": "APIMes がこのワークツリー用に作成した環境「{{environment}}」は動作し続けます。レシピに破棄ステップがありません。",
       "pin": "ピン留め",
-      "removeHost": "ホストを削除",
+      "removeHost": "コンピュータを削除",
       "removeHostMessage": "「{{name}}」を削除しますか？後で再度ペアリングできます。",
       "deleteFailed": "「{{name}}」の削除に失敗しました",
       "sleep": "スリープ",
@@ -3880,7 +3887,7 @@
       "new": "新規"
     },
     "identity": {
-      "hostNotFound": "ホストが見つかりません"
+      "hostNotFound": "コンピュータが見つかりません"
     },
     "serverOwnPairing": {
       "updateDesktop": "{{server}} を接続可能に保つには、{{desktop}} の APIMes を更新してください。",
@@ -3899,7 +3906,7 @@
       "desktopRejected": "デスクトップ側でその変更が反映されませんでした。"
     },
     "worktreeActions": {
-      "removeHostFailed": "ホストを削除できませんでした。もう一度お試しください。"
+      "removeHostFailed": "コンピュータを削除できませんでした。もう一度お試しください。"
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "アーカイブスクリプトの信頼設定に失敗しました。",
@@ -3913,7 +3920,7 @@
       "accounts": "アカウント",
       "agentSessionHistory": "Agent 履歴",
       "changes": "変更点",
-      "host": "ホスト",
+      "host": "コンピュータ",
       "pullRequest": "PR",
       "sourceControl": "ソース管理",
       "tasks": "タスク",
@@ -5148,7 +5155,7 @@
       "terminalNotReady": "停止要求を送信できませんでした（ターミナルの準備ができていません）。"
     },
     "usePanelRouteActions": {
-      "checkHostHint": "ホストの接続を確認してください",
+      "checkHostHint": "コンピュータの接続を確認してください",
       "copyNotesHint": "代わりにメモをコピーしてください",
       "detectingAgents": "Agent を検出中",
       "newSessionHint": "新規 Agent スレッド",
@@ -5624,7 +5631,7 @@
     "nativeNotificationDeliverySettings": {
       "loadFailed": "通知の配信設定を読み込めませんでした。再試行するには、この画面を開き直してください。",
       "saveFailed": "通知の配信設定を保存できませんでした。再試行してください。",
-      "updateDesktopHint": "このスマートフォンで通知を受け取るには、更新済みのホストとペアリングしてください。",
+      "updateDesktopHint": "このスマートフォンで通知を受け取るには、更新済みのコンピュータとペアリングしてください。",
       "needsNewerOrca": "このスマートフォンで通知を受け取るには新しいバージョンが必要です。"
     },
     "notificationDisplayTest": {
@@ -6592,7 +6599,7 @@
       "loading": "タスクを読み込み中…"
     },
     "connectionPresentation": {
-      "connectToHost": "タスクを読み込むにはホストに接続してください",
+      "connectToHost": "タスクを読み込むにはコンピュータに接続してください",
       "noMatchingTasks": "一致するタスクはありません"
     },
     "runtimeHydration": {
@@ -6994,17 +7001,17 @@
       "megabytes": "{{received}} / {{total}} MB"
     },
     "shellStateScreen": {
-      "checkingHost": "ホストを確認中",
-      "connectToDownload": "このホストに接続して、最新のアプリをダウンロードしてください。",
+      "checkingHost": "コンピュータを確認中",
+      "connectToDownload": "このコンピュータに接続して、最新のアプリをダウンロードしてください。",
       "documentLoadFailed": "ダウンロードしたアプリを開けませんでした。",
-      "downloadFailed": "このホストから最新のアプリをダウンロードできませんでした。",
-      "hostProfileUnreadable": "このデバイスでこのホストの情報を読み取れませんでした。再試行してください。",
+      "downloadFailed": "このコンピュータから最新のアプリをダウンロードできませんでした。",
+      "hostProfileUnreadable": "このデバイスでこのコンピュータの情報を読み取れませんでした。再試行してください。",
       "isolationUnavailable": "このデバイスの WebView が古すぎるため、ワークスペースを安全に開けません。",
       "isolationUnavailableAndroid": "APIMes には Android System WebView または Chrome 99 以降が必要です。Play ストアから更新するか、「開発者向けオプション」>「WebView 実装」で 99 以降のものを選択してください。",
       "webViewInUse": "このデバイスでは {{name}} {{version}} が使用されています。",
       "openingWorkspace": "ワークスペースを開いています",
       "renderProcessGone": "ワークスペースが応答しなくなりました。",
-      "statusUnreadable": "このホストの状態を読み取れませんでした。前の画面に戻り、もう一度開いてください。",
+      "statusUnreadable": "このコンピュータの状態を読み取れませんでした。前の画面に戻り、もう一度開いてください。",
       "tryAgain": "再試行",
       "sameBuildFailed": "お使いのコンピュータは同じアプリビルドを配信し続けています。コンピュータ上の APIMes をアップデートするか、診断を確認してください。",
       "generationUnreadableDetail": "キャッシュされたアプリファイルを読み込めませんでした。",
@@ -7085,7 +7092,7 @@
       "clearFilters": "フィルターをクリア",
       "noFilterMatches": "フィルターに一致するワークスペースがありません",
       "reopen": "開き直して更新",
-      "reopenDetail": "このページは、このホストのワークスペース一覧の形式にまだ対応していません。",
+      "reopenDetail": "このページは、このコンピュータのワークスペース一覧の形式にまだ対応していません。",
       "loading": "ワークスペースを読み込み中…",
       "computerOffline": "このコンピュータはオフラインです"
     },
@@ -7792,9 +7799,9 @@
       "openRequestFailed": "リクエストを開けませんでした",
       "botNotFound": "bot が見つかりません",
       "openOn": "{{name}} を開くコンピュータ",
-      "pairTitle": "コンピュータをペアリング",
+      "pairTitle": "コンピュータを追加",
       "pairRequired": "このリンクを開くには、このスマートフォンをコンピュータとペアリングしてから、もう一度リンクを開いてください。",
-      "pairAction": "コンピュータをペアリング",
+      "pairAction": "コンピュータを追加",
       "openFailed": "このリンクを開けませんでした",
       "ambiguous": "この bot は{{names}}にあります。使用するコンピュータのOrcaでチャットを開いてください。",
       "ambiguousUnnamed": "この bot は複数のコンピュータにあります。使用するコンピュータのOrcaでチャットを開いてください。",
@@ -10929,7 +10936,7 @@
     "search": "スレッドを検索",
     "noMatches": "“{{query}}” に一致するスレッドはありません",
     "emptyTitle": "スレッドはまだありません",
-    "pairComputer": "コンピュータをペアリングすると、そのスレッドがここに表示されます。",
+    "pairComputer": "コンピュータを追加すると、そのスレッドがここに表示されます。",
     "loading": "スレッドを読み込み中…",
     "noComputerBody": "コンピュータが接続されると、スレッドがここに表示されます。",
     "emptyBody": "Agent を開始すると、そのスレッドがここに表示されます。",
@@ -10941,7 +10948,7 @@
     "groupByComputer": "コンピュータ",
     "noMatches": "“{{query}}” に一致するワークスペースはありません",
     "emptyTitle": "ワークスペースがありません",
-    "pairComputer": "コンピュータをペアリングすると、そのワークスペースがここに表示されます。",
+    "pairComputer": "コンピュータを追加すると、そのワークスペースがここに表示されます。",
     "loading": "ワークスペースを読み込み中…",
     "noComputerBody": "コンピュータが接続されると、ワークスペースがここに表示されます。",
     "filteredTitle": "このフィルターに一致するワークスペースはありません",
@@ -11228,9 +11235,9 @@
     "offline": "オフライン",
     "addNote": "ひと言添える（任意）",
     "offlineHint": "この端末に保存しました。再接続後に送信できます。",
-    "pairHint": "先にパソコンを接続してください。共有内容はこの端末に保存されています。",
+    "pairHint": "先にコンピュータを追加してください。共有内容はこの端末に保存されています。",
     "saveError": "保存できませんでした。もう一度お試しください。",
-    "connect": "パソコンを接続",
+    "connect": "コンピュータを追加",
     "addToDraft": "入力欄に追加",
     "notUploaded": "未アップロード",
     "reconnect": "再接続後に送信できます",

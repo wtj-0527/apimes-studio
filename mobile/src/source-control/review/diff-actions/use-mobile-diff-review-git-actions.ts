@@ -34,7 +34,7 @@ export function useMobileDiffReviewGitActions(input: GitActionsInput) {
     async (method: GitMutationMethod, item: MobileDiffReviewQueueItem): Promise<boolean> => {
       if (!client || connState !== 'connected') {
         triggerError()
-        setActionError(translate('common.waitingForHost', 'Waiting for host…'))
+        setActionError(translate('common.waitingForHost', 'Waiting for computer…'))
         return false
       }
       setBusyAction(`${method}:${item.filePath}`)

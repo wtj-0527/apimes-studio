@@ -54,7 +54,6 @@ export const MOBILE_WEB_APP_PAGE_ROUTES = [
     '/browser-settings',
     '/native-chat-settings',
     '/terminal-settings',
-    '/host-settings',
     '/terminal-font-settings',
     '/terminal-keys',
     '/notifications',

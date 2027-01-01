@@ -26,7 +26,7 @@ export default function SettingsMenuScreen({
   const t = useMobileTranslation()
   const router = useRouteHandoff()
   const preference = useMobileAppearancePreference()
-  const [hosts, looks, surfaces, help] = mobileSettingsMenuGroups({
+  const [looks, surfaces, help] = mobileSettingsMenuGroups({
     push,
     openExternal: (url) => void openExternal(url),
     appearanceValue: appearanceOptions(t).find((option) => option.value === preference)?.label,
@@ -38,8 +38,7 @@ export default function SettingsMenuScreen({
       onBack={onBack ?? (() => router.back())}
     >
       {accountItem ? <MobileSettingsSection first items={[accountItem]} /> : null}
-      <MobileSettingsSection first={!accountItem} items={hosts} />
-      <MobileSettingsSection items={looks} />
+      <MobileSettingsSection first={!accountItem} items={looks} />
       <SettingsSection>
         <DefaultAgentViewCard />
       </SettingsSection>

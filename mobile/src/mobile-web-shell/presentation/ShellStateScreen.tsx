@@ -29,17 +29,17 @@ function failureMessage(reason: MobileWebShellFailureCause, t: Translate): strin
     case 'download-failed':
       return t(
         'webShell.shellStateScreen.downloadFailed',
-        'The latest app could not be downloaded from this host.'
+        'The latest app could not be downloaded from this computer.'
       )
     case 'host-profile-unreadable':
       return t(
         'webShell.shellStateScreen.hostProfileUnreadable',
-        'Could not read this host on your device. Try again.'
+        'Could not read this computer on your device. Try again.'
       )
     case 'status-unreadable':
       return t(
         'webShell.shellStateScreen.statusUnreadable',
-        "Could not read this host's status. Go back and reopen it."
+        "Could not read this computer's status. Go back and reopen it."
       )
     case 'render-process-gone':
       return t('webShell.shellStateScreen.renderProcessGone', 'The workspace stopped responding.')
@@ -158,7 +158,7 @@ function Offline({
       <Text style={styles.failedMessage} testID="mobile-web-shell-offline">
         {t(
           'webShell.shellStateScreen.connectToDownload',
-          'Connect to this host to download the latest app'
+          'Connect to this computer to download the latest app'
         )}
       </Text>
       <ShellActionRow
@@ -297,7 +297,7 @@ export function ShellStateScreen({
             label={
               state.kind === 'activating'
                 ? openingLabel
-                : t('webShell.shellStateScreen.checkingHost', 'Checking host')
+                : t('webShell.shellStateScreen.checkingHost', 'Checking computer')
             }
           />
         </ShellWaitingChrome>

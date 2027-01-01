@@ -5,7 +5,6 @@ import {
   MessageCircle,
   MessageSquare,
   Mic,
-  MonitorSmartphone,
   Shield,
   SunMoon,
   Terminal,
@@ -18,7 +17,7 @@ import {
   APIMES_STUDIO_PRIVACY_URL
 } from '../../../src/shared/apimes/apimes-studio-downloads'
 
-/** Settings' groups: paired hosts, how the app looks and sounds, its surfaces, then help. */
+/** Settings' groups: how the app looks and sounds, its surfaces, then help. */
 export function mobileSettingsMenuGroups({
   push,
   openExternal,
@@ -29,21 +28,8 @@ export function mobileSettingsMenuGroups({
   openExternal: (url: string) => void
   appearanceValue?: string
   t: Translate
-}): [
-  MobileSettingsMenuItem[],
-  MobileSettingsMenuItem[],
-  MobileSettingsMenuItem[],
-  MobileSettingsMenuItem[]
-] {
+}): [MobileSettingsMenuItem[], MobileSettingsMenuItem[], MobileSettingsMenuItem[]] {
   return [
-    [
-      {
-        id: 'hosts',
-        label: t('diagnostics.useTroubleshootDiagnostics.hosts', 'Hosts'),
-        icon: MonitorSmartphone,
-        onPress: () => push('/host-settings')
-      }
-    ],
     [
       {
         id: 'appearance',

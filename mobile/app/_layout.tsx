@@ -353,7 +353,6 @@ export default function RootLayout() {
                     <Stack.Screen name="settings" options={{ headerShown: false }} />
                     <Stack.Screen name="sign-in" options={{ headerShown: false }} />
                     <Stack.Screen name="account" options={{ headerShown: false }} />
-                    <Stack.Screen name="host-settings" options={{ headerShown: false }} />
                     <Stack.Screen name="appearance-settings" options={{ headerShown: false }} />
                     <Stack.Screen name="terminal-settings" options={{ headerShown: false }} />
                     <Stack.Screen name="terminal-font-settings" options={{ headerShown: false }} />

@@ -15,7 +15,7 @@ export function hostRouteNoticeMessage(t: Translate, notice: string | undefined)
     return null
   }
   // 'worktree-missing' is the only notice.
-  return t('host.routeNotice.worktreeMissing', 'That workspace no longer exists on this host.')
+  return t('host.routeNotice.worktreeMissing', 'That workspace no longer exists on this computer.')
 }
 
 export function hostRouteWithNotice(hostId: string, notice: HostRouteNotice): string {

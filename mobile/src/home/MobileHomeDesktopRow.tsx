@@ -1,4 +1,11 @@
-import { Laptop, Monitor, Server, ChevronRight, type AppIcon } from '../components/icons/app-icons'
+import {
+  ChevronRight,
+  Ellipsis,
+  Laptop,
+  Monitor,
+  Server,
+  type AppIcon
+} from '../components/icons/app-icons'
 import { Pressable, Text, View } from 'react-native'
 import type { Translate } from '../i18n/mobile-i18n'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
@@ -14,6 +21,7 @@ import { useHostDisplay } from '../host-descriptors/use-host-display'
 import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { HostCatalogEntry, HostProfile } from '../host-catalog/host-profile'
+import { pressedStyle } from '../theme/mobile-theme'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import {
   homeHostWorktreeSummary,
@@ -89,6 +97,8 @@ export function MobileHomeDesktopRow(props: {
   needsYou: number
   onPress: () => void
   onLongPress: () => void
+  /** Draws ⋯ for the long press's actions in place of the chevron. */
+  showsActions?: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
@@ -185,7 +195,7 @@ export function MobileHomeDesktopRow(props: {
     title: display.title
   })
 
-  return (
+  const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -195,7 +205,11 @@ export function MobileHomeDesktopRow(props: {
           props.onLongPress()
         }
       }}
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.row,
+        props.showsActions && styles.rowBesideActions,
+        pressed && styles.rowPressed
+      ]}
       onPress={props.onPress}
       onLongPress={props.onLongPress}
       delayLongPress={400}
@@ -247,11 +261,38 @@ export function MobileHomeDesktopRow(props: {
         ))}
       </View>
       {!props.feed ? (
-        <View style={styles.trailing}>
+        <View style={[styles.trailing, props.showsActions && styles.trailingBesideActions]}>
           <CountBadge count={needsYou} />
-          <ChevronRight size={15} color={colors.textMuted} strokeWidth={2.2} />
+          {props.showsActions ? null : (
+            <ChevronRight size={15} color={colors.textMuted} strokeWidth={2.2} />
+          )}
         </View>
       ) : null}
+    </Pressable>
+  )
+  return props.showsActions ? (
+    <View style={styles.rowWithActions}>
+      {row}
+      <ComputerActionsButton title={display.title} onPress={props.onLongPress} />
+    </View>
+  ) : (
+    row
+  )
+}
+
+/** A computer's ⋯, as on a chat's file cards; beside its row rather than in it, so neither takes the other's tap. */
+function ComputerActionsButton(props: { title: string; onPress: () => void }) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('home.computers.actions', 'Computer actions')}: ${props.title}`}
+      style={({ pressed }) => [styles.rowActions, pressed && pressedStyle]}
+      onPress={props.onPress}
+    >
+      <Ellipsis size={20} color={colors.textSecondary} strokeWidth={2} />
     </Pressable>
   )
 }

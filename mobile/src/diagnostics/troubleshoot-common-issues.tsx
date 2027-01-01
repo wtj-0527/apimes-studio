@@ -121,7 +121,7 @@ export function troubleshootCommonIssues(
         ),
         t(
           'diagnostics.troubleshootCommonIssues.retryHost',
-          'Go back to the host list and tap your host to retry.'
+          'Go back to the computer list and tap your computer to retry.'
         ),
         t(
           'diagnostics.troubleshootCommonIssues.restartBothApps',

@@ -94,14 +94,14 @@ export function useTroubleshootDiagnostics() {
       results.push(
         hosts.length > 0
           ? {
-              label: t('diagnostics.useTroubleshootDiagnostics.pairedHosts', 'Paired hosts'),
+              label: t('diagnostics.useTroubleshootDiagnostics.pairedHosts', 'Paired computers'),
               status: 'pass',
               detail: t('diagnostics.useTroubleshootDiagnostics.pairedCount', '{{count}} paired', {
                 count: hosts.length
               })
             }
           : {
-              label: t('diagnostics.useTroubleshootDiagnostics.pairedHosts', 'Paired hosts'),
+              label: t('diagnostics.useTroubleshootDiagnostics.pairedHosts', 'Paired computers'),
               status: 'fail',
               detail: t(
                 'diagnostics.useTroubleshootDiagnostics.noPairedHosts',
@@ -111,11 +111,11 @@ export function useTroubleshootDiagnostics() {
       )
     } catch {
       results.push({
-        label: t('diagnostics.useTroubleshootDiagnostics.pairedHosts', 'Paired hosts'),
+        label: t('diagnostics.useTroubleshootDiagnostics.pairedHosts', 'Paired computers'),
         status: 'warn',
         detail: t(
           'diagnostics.useTroubleshootDiagnostics.hostDataFailed',
-          'Could not read host data'
+          'Could not read computer data'
         )
       })
     }
@@ -204,7 +204,7 @@ export function useTroubleshootDiagnostics() {
       }
     } catch {
       results.push({
-        label: t('diagnostics.useTroubleshootDiagnostics.hosts', 'Hosts'),
+        label: t('diagnostics.useTroubleshootDiagnostics.hosts', 'Computers'),
         status: 'warn',
         detail: t('diagnostics.useTroubleshootDiagnostics.hostTestFailed', 'Could not test')
       })

@@ -67,7 +67,7 @@
       "loading": "正在載入活動…",
       "noComputerBody": "電腦連線後，活動就會顯示在這裡。",
       "noUnread": "沒有未讀活動",
-      "pairComputer": "請先配對電腦，才能在這裡查看其活動。"
+      "pairComputer": "請先新增電腦，才能在這裡查看其活動。"
     },
     "options": {
       "clearRead": "清除已讀",
@@ -182,7 +182,7 @@
     "more": {
       "alwaysFirst": "固定在最前",
       "artifactsNeedsComputer": "請先連線支援成品的電腦，才能查看成品",
-      "artifactsOn": "選擇開啟成品的主機",
+      "artifactsOn": "選擇開啟成品的電腦",
       "hostsChanged": "已連線的電腦有變動。請再試一次。",
       "inMore": "在「更多」中",
       "reorderExplainerHomeFixed": "{{home}}固定在底部列。拖曳排序，{{home}}後的前 {{slots}} 項也會顯示在底部列。",
@@ -196,7 +196,7 @@
       "usage": "用量"
     },
     "usage": {
-      "pairComputer": "請先配對電腦，才能查看代理程式帳戶用量。"
+      "pairComputer": "請先新增電腦，才能查看代理程式帳戶用量。"
     }
   },
   "onboarding": {

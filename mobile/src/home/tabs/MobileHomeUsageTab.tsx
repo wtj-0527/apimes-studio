@@ -96,7 +96,7 @@ export function MobileHomeUsageTab(props: {
             <MobileStateView
               icon={Gauge}
               title={t('home.usage.emptyTitle', 'No usage yet')}
-              message={t('home.usage.pairComputer', 'Pair a computer to see agent account usage.')}
+              message={t('home.usage.pairComputer', 'Add a computer to see agent account usage.')}
             />
           ) : (
             hosts.map((host) => (

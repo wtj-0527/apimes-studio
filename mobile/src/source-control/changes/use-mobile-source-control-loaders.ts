@@ -277,8 +277,8 @@ export function useMobileSourceControlLoaders(params: Params): MobileSourceContr
         kind: 'error',
         message:
           connState === 'connected'
-            ? t('common.connectingToHost', 'Connecting to host…')
-            : t('common.waitingForHost', 'Waiting for host…')
+            ? t('common.connectingToHost', 'Connecting to computer…')
+            : t('common.waitingForHost', 'Waiting for computer…')
       }
     }
     if (empty === 'empty-error') {

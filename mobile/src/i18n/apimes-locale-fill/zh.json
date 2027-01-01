@@ -67,7 +67,7 @@
       "loading": "正在加载活动…",
       "noComputerBody": "电脑连接后，活动就会显示在这里。",
       "noUnread": "没有未读活动",
-      "pairComputer": "配对电脑后，即可在这里查看该电脑上的活动。"
+      "pairComputer": "添加电脑后，即可在这里查看该电脑上的活动。"
     },
     "options": {
       "clearRead": "清除已读",
@@ -129,7 +129,7 @@
     "more": {
       "alwaysFirst": "始终在最前",
       "artifactsNeedsComputer": "连接支持产物的电脑后即可查看",
-      "artifactsOn": "选择打开产物的主机",
+      "artifactsOn": "选择打开产物的电脑",
       "hostsChanged": "已连接的电脑发生了变化。请重试。",
       "inMore": "在“更多”中",
       "reorderExplainerHomeFixed": "{{home}}固定在底栏。拖动排序，{{home}}后的前 {{slots}} 项也会显示在底栏。",
@@ -143,7 +143,7 @@
       "usage": "使用情况"
     },
     "usage": {
-      "pairComputer": "请先配对一台电脑，才能查看智能体账户使用情况"
+      "pairComputer": "请先添加电脑，才能查看智能体账户使用情况"
     }
   },
   "onboarding": {

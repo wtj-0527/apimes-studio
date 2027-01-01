@@ -115,7 +115,7 @@ export function useMobileDiffReviewGitHub(input: Input) {
       }
       if (!client || connState !== 'connected') {
         triggerError()
-        setActionError(translate('common.waitingForHost', 'Waiting for host…'))
+        setActionError(translate('common.waitingForHost', 'Waiting for computer…'))
         return Promise.resolve(false)
       }
       const path = item.filePath

@@ -7,11 +7,11 @@ export function removeHostErrorMessage(unavailable: boolean): string {
   return unavailable
     ? translate(
         'host.removalRefusal.useAppHostList',
-        'Remove this host from the host list in the APIMes app.'
+        'Remove this computer from the computer list in the APIMes app.'
       )
     : translate(
         'hostScreen.worktreeActions.removeHostFailed',
-        'Could not remove host. Please try again.'
+        'Could not remove computer. Please try again.'
       )
 }
 import type { OrcaHookTrustPrompt } from '../../components/hook-trust/OrcaHookTrustDrawer'

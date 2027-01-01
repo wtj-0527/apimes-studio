@@ -234,7 +234,7 @@ export function MobileHomeActivityTab(props: {
       return (
         <ActivityEmpty
           title={t('activity.empty.caughtUp', 'You’re all caught up')}
-          message={t('activity.empty.pairComputer', 'Pair a computer to see its activity here.')}
+          message={t('activity.empty.pairComputer', 'Add a computer to see its activity here.')}
         />
       )
     }

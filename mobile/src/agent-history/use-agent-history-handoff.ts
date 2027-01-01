@@ -78,7 +78,7 @@ export function useAgentHistoryHandoff(args: {
         return
       }
       if (!client || connState !== 'connected') {
-        fail(t('agentHistory.panel.waitingForHost', 'Waiting for host...'))
+        fail(t('agentHistory.panel.waitingForHost', 'Waiting for computer...'))
         return
       }
       const { assertCurrentOwner } = claimOwnership()
@@ -91,7 +91,7 @@ export function useAgentHistoryHandoff(args: {
         const host = readMobileAiVaultResumeHost(
           interpretOrThrowRefusalMessage(
             () => agentHistoryHostStatusRead.interpret(statusReply),
-            t('agentHistory.useAgentHistoryState.hostUnreachable', 'Unable to reach host')
+            t('agentHistory.useAgentHistoryState.hostUnreachable', 'Unable to reach computer')
           )
         )
         if (!supportsMobileHistoryHandoff(host.capabilities)) {
@@ -107,7 +107,7 @@ export function useAgentHistoryHandoff(args: {
           hostPlatform: host.platform,
           assertCurrentOwner,
           unknownPlatformMessage: () =>
-            t('agentHistory.panel.unknownHostPlatform', 'Unable to determine host platform.')
+            t('agentHistory.panel.unknownHostPlatform', 'Unable to determine computer platform.')
         })
         if (prepared.status !== 'ready') {
           fail(prepared.message)
@@ -169,7 +169,7 @@ export function useAgentHistoryHandoff(args: {
       }
       setTarget(null)
       if (!client) {
-        fail(t('agentHistory.panel.waitingForHost', 'Waiting for host...'))
+        fail(t('agentHistory.panel.waitingForHost', 'Waiting for computer...'))
         return
       }
       const { assertCurrentOwner } = claimOwnership()

@@ -1,6 +1,6 @@
-import { Lock, Settings } from '../../components/icons/app-icons'
+import { Lock, RotateCcw, SlidersHorizontal } from '../../components/icons/app-icons'
 import { memo, useCallback, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
-import { Alert, Text, View } from 'react-native'
+import { Alert, ScrollView, Text, View } from 'react-native'
 import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
@@ -48,7 +48,7 @@ function saveOrder(order: readonly HomeDestinationId[]) {
   })
 }
 
-type OpenItem = (id: HomeBarItemId | 'settings') => void
+type OpenItem = (id: HomeBarItemId) => void
 type SheetProps = {
   order: readonly HomeDestinationId[]
   active: HomeTabId
@@ -60,7 +60,7 @@ type SheetProps = {
   onClose: () => void
 }
 
-/** Every destination in the owner's order: tap one to open it, drag it to move it in or out of the bar. */
+/** What has no slot in the bar, each a tap away; arranging the bar is a page of its own behind them. */
 export function HomeMoreSheet({
   visible,
   order,
@@ -82,6 +82,7 @@ export function HomeMoreSheet({
   const t = useMobileTranslation()
   // Keep badge updates and late availability replies from rebuilding gestures mid-drag.
   const [frozen, setFrozen] = useState<Pick<SheetProps, 'badges' | 'showArtifacts'> | null>(null)
+  const [arranging, setArranging] = useState(false)
   const previewRef = useRef<PreviewHandle>(null)
   const previewBelow = useCallback((next: readonly HomeDestinationId[] | null) => {
     previewRef.current?.show(next)
@@ -92,12 +93,13 @@ export function HomeMoreSheet({
       onClose={onClose}
       onAfterClose={() => {
         setFrozen(null)
+        setArranging(false)
         onAfterClose()
       }}
       contentScrollable={false}
-      dragContentToDismiss={false}
+      dragContentToDismiss={!arranging}
       footer={
-        onRailPreview ? undefined : (
+        onRailPreview || !arranging ? undefined : (
           <PreviewTabBar
             ref={previewRef}
             order={order}
@@ -110,29 +112,82 @@ export function HomeMoreSheet({
       }
     >
       <View style={styles.shrink}>
-        <SheetHeader
-          title={t('home.tabs.more', 'More')}
-          leading={
-            isDefaultHomeTabOrder(order)
-              ? undefined
-              : {
-                  label: t('home.more.resetOrder', 'Reset'),
-                  onPress: () => saveOrder(HOME_DESTINATIONS)
-                }
-          }
-          trailing={{ label: t('common.done', 'Done'), onPress: onClose }}
-        />
-        <DestinationList
-          order={order}
-          active={active}
-          badges={frozen?.badges ?? badges}
-          showArtifacts={frozen?.showArtifacts ?? showArtifacts}
-          onFreeze={setFrozen}
-          onOpen={onOpen}
-          onPreview={onRailPreview ?? previewBelow}
-        />
+        {arranging ? (
+          <>
+            <SheetHeader
+              title={t('home.more.arrange', 'Arrange tab bar')}
+              onBack={{ label: t('common.back', 'Back'), onPress: () => setArranging(false) }}
+              trailing={{ label: t('common.done', 'Done'), onPress: onClose }}
+            />
+            <DestinationList
+              order={order}
+              active={active}
+              badges={frozen?.badges ?? badges}
+              showArtifacts={frozen?.showArtifacts ?? showArtifacts}
+              onFreeze={setFrozen}
+              onPreview={onRailPreview ?? previewBelow}
+            />
+          </>
+        ) : (
+          <>
+            <SheetHeader title={t('home.tabs.more', 'More')} onClose={onClose} />
+            <MoreList
+              order={order}
+              active={active}
+              badges={badges}
+              showArtifacts={showArtifacts}
+              onOpen={onOpen}
+              onArrange={() => setArranging(true)}
+            />
+          </>
+        )}
       </View>
     </BottomDrawer>
+  )
+}
+
+function MoreList({
+  order,
+  active,
+  badges,
+  showArtifacts,
+  onOpen,
+  onArrange
+}: Pick<SheetProps, 'order' | 'active' | 'badges' | 'showArtifacts' | 'onOpen'> & {
+  onArrange: () => void
+}) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  const labels = useHomeTabLabels()
+  const inMore = order.slice(HOME_BAR_SLOTS).filter((id) => id !== 'artifacts' || showArtifacts)
+  return (
+    <ScrollView style={styles.shrink} contentContainerStyle={styles.content}>
+      <ListGroup separatorInset={LIST_LEADING_INSET}>
+        {inMore.map((id) => {
+          const Icon = HOME_TAB_ICONS[id]
+          const badge = homeTabBadge(id, order, badges)
+          return (
+            <ListRow
+              key={id}
+              title={labels[id]}
+              leading={<Icon size={22} color={colors.textPrimary} active={id === active} />}
+              value={badge > 0 ? String(badge) : undefined}
+              navigates
+              onPress={() => onOpen(id)}
+            />
+          )
+        })}
+      </ListGroup>
+      <ListGroup>
+        <ListRow
+          title={t('home.more.arrange', 'Arrange tab bar')}
+          leading={<SlidersHorizontal size={22} color={colors.textPrimary} />}
+          navigates
+          onPress={onArrange}
+        />
+      </ListGroup>
+    </ScrollView>
   )
 }
 
@@ -142,10 +197,9 @@ const DestinationList = memo(function DestinationList({
   active,
   badges,
   showArtifacts,
-  onOpen,
   onPreview,
   onFreeze
-}: Pick<SheetProps, 'order' | 'active' | 'badges' | 'showArtifacts' | 'onOpen'> & {
+}: Pick<SheetProps, 'order' | 'active' | 'badges' | 'showArtifacts'> & {
   onFreeze: (snapshot: Pick<SheetProps, 'badges' | 'showArtifacts'> | null) => void
   onPreview: (order: readonly HomeDestinationId[] | null) => void
 }) {
@@ -200,7 +254,6 @@ const DestinationList = memo(function DestinationList({
             </View>
           ) : undefined
         }
-        onPress={() => onOpen(id)}
       />
     )
   }
@@ -250,13 +303,16 @@ const DestinationList = memo(function DestinationList({
           }
         />
       </ListGroup>
-      <ListGroup>
-        <ListRow
-          title={t('common.settings', 'Settings')}
-          leading={<Settings size={22} color={colors.textPrimary} />}
-          onPress={() => onOpen('settings')}
-        />
-      </ListGroup>
+      {isDefaultHomeTabOrder(order) ? null : (
+        <ListGroup>
+          <ListRow
+            title={t('home.more.resetOrder', 'Reset')}
+            accent
+            leading={<RotateCcw size={22} color={colors.accentBlue} />}
+            onPress={() => saveOrder(HOME_DESTINATIONS)}
+          />
+        </ListGroup>
+      )}
     </Animated.ScrollView>
   )
 })

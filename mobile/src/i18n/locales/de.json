@@ -88,12 +88,12 @@
   "accounts": {
     "screen": {
       "agentLogin": "Agenteneigene Anmeldung verwenden",
-      "connecting": "Verbindung zum Host wird hergestellt…",
+      "connecting": "Verbindung zum Computer wird hergestellt…",
       "connectingTo": "Verbindung zu {{name}} wird hergestellt…",
       "default": "Systemstandard",
       "fableWindow": "Fable",
-      "hostNotFound": "Host nicht gefunden",
-      "invalidSnapshot": "Ungültige Momentaufnahme der Konten vom Host",
+      "hostNotFound": "Computer nicht gefunden",
+      "invalidSnapshot": "Ungültige Momentaufnahme der Konten vom Computer",
       "loadingAccounts": "Konten werden geladen…",
       "manageAccountsHint": "Konten auf dem Desktop unter Einstellungen → Konten bei KI-Anbietern hinzufügen oder erneut authentifizieren.",
       "mcpWindow": "MCP",
@@ -176,8 +176,8 @@
       "skipped_one": "{{count}} Transkript übersprungen",
       "skipped_other": "{{count}} Transkripte übersprungen",
       "title": "Agentenverlauf",
-      "unknownHostPlatform": "Die Host-Plattform konnte nicht ermittelt werden.",
-      "waitingForHost": "Warten auf Host…",
+      "unknownHostPlatform": "Die Plattform des Computers konnte nicht ermittelt werden.",
+      "waitingForHost": "Warten auf Computer…",
       "workspace": "Arbeitsbereich"
     },
     "resumeTarget": {
@@ -198,16 +198,16 @@
       "thisWorkspace": "Dieser Arbeitsbereich"
     },
     "useAgentHistoryState": {
-      "hostUnreachable": "Host nicht erreichbar",
+      "hostUnreachable": "Computer nicht erreichbar",
       "loadFailed": "Agenten-Threads konnten nicht geladen werden",
-      "waitingForHost": "Warten auf Host…"
+      "waitingForHost": "Warten auf Computer…"
     },
     "worktreeNavigationActions": {
       "agentSessionHistory": "Agentenverlauf",
       "sourceControl": "Quellcodeverwaltung"
     },
     "resume": {
-      "hostConnectionChanged": "Die Host-Verbindung hat sich geändert. Fortsetzen erneut versuchen.",
+      "hostConnectionChanged": "Die Verbindung zum Computer hat sich geändert. Fortsetzen erneut versuchen.",
       "metadataFailed": "Arbeitsbereichsmetadaten konnten nicht geladen werden."
     },
     "interrupted": {
@@ -2035,8 +2035,8 @@
     },
     "offline": {
       "waitingFor": "Warten auf {{host}}",
-      "waiting": "Warten auf Host",
-      "message": "Prüfen, ob der Host nicht im Ruhezustand ist und APIMes läuft.",
+      "waiting": "Warten auf Computer",
+      "message": "Prüfen, ob der Computer nicht im Ruhezustand ist und APIMes läuft.",
       "reconnect": "Erneut verbinden"
     },
     "noMatch": {
@@ -2062,8 +2062,8 @@
     "save": "Speichern",
     "settings": "Einstellungen",
     "unknown": "Unbekannt",
-    "waitingForHost": "Warten auf Host…",
-    "connectingToHost": "Verbindung zum Host wird hergestellt…",
+    "waitingForHost": "Warten auf Computer…",
+    "connectingToHost": "Verbindung zum Computer wird hergestellt…",
     "loading": "Wird geladen…",
     "listSeparator": ", ",
     "listAnd": "{{head}} und {{last}}",
@@ -2071,12 +2071,12 @@
   },
   "components": {
     "accountsSnapshot": {
-      "invalidSnapshot": "Ungültige Momentaufnahme der Konten vom Host"
+      "invalidSnapshot": "Ungültige Momentaufnahme der Konten vom Computer"
     },
     "agentLaunchNotice": {
       "copyFailed": "Kopieren fehlgeschlagen",
       "copyPrompt": "Prompt kopieren",
-      "statusUnreadable": "Der Status dieses Hosts konnte nicht gelesen werden. Erneuter Versuch…"
+      "statusUnreadable": "Der Status dieses Computers konnte nicht gelesen werden. Erneuter Versuch…"
     },
     "agentSpinner": {
       "monitoring": "Hintergrundaufgaben werden überwacht",
@@ -2215,7 +2215,7 @@
       "anAgentInWorkspace": "Agent in diesem Arbeitsbereich",
       "gitHubOnPr": "GitHub, in PR #{{number}}",
       "sendUnsentNotes": "Ungesendete Notizen senden",
-      "statusUnreadable": "Der Status dieses Hosts konnte nicht gelesen werden. Erneuter Versuch…",
+      "statusUnreadable": "Der Status dieses Computers konnte nicht gelesen werden. Erneuter Versuch…",
       "terminal": "Terminal",
       "terminalLabel": "{{title}} ({{id}})",
       "unsentNotes_one": "{{count}} ungesendete Notiz",
@@ -2278,7 +2278,7 @@
       "tapToRetry": "Zum Wiederholen tippen"
     },
     "hostProtocolGate": {
-      "checkingCompatibility": "Host-Kompatibilität wird geprüft"
+      "checkingCompatibility": "Kompatibilität des Computers wird geprüft"
     },
     "hostRouteNoticeBanner": {
       "dismissNotice": "Hinweis verwerfen"
@@ -2364,18 +2364,18 @@
     "protocolBlockScreen": {
       "backToHosts": "Zurück zur Startseite",
       "getVersion": "APIMes {{version}} herunterladen",
-      "mobileTooOldAppStore": "Dieser Host benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über den App Store aktualisieren und dann erneut mit diesem Host verbinden.",
-      "mobileTooOldGooglePlay": "Dieser Host benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über Google Play aktualisieren und dann erneut mit diesem Host verbinden.",
+      "mobileTooOldAppStore": "Dieser Computer benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über den App Store aktualisieren und dann erneut mit diesem Computer verbinden.",
+      "mobileTooOldGooglePlay": "Dieser Computer benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über Google Play aktualisieren und dann erneut mit diesem Computer verbinden.",
       "openAppStore": "App Store öffnen",
       "openGooglePlay": "Google Play öffnen",
-      "refreshRecoveryNote": "Wenn diese Meldung weiterhin erscheint, diesen Host entfernen und erneut koppeln.",
-      "refreshWorkspaceBody": "Der für diesen Host zwischengespeicherte Arbeitsbereich ist älter als vom Host erwartet. Erneut mit diesem Host verbinden, um die aktuelle Version herunterzuladen.",
+      "refreshRecoveryNote": "Wenn diese Meldung weiterhin erscheint, diesen Computer entfernen und erneut koppeln.",
+      "refreshWorkspaceBody": "Der für diesen Computer zwischengespeicherte Arbeitsbereich ist älter als vom Computer erwartet. Erneut mit diesem Computer verbinden, um die aktuelle Version herunterzuladen.",
       "desktopUpdateFeature": "Dieses Smartphone benötigt eine neuere APIMes-Version auf dem Computer. APIMes dort öffnen und nach Updates suchen.",
       "refreshWorkspaceTitle": "Mobilen Arbeitsbereich aktualisieren",
       "updateMobileTitle": "APIMes Mobile aktualisieren",
-      "updateRecoveryNote": "Bereits aktualisiert? Zur Startseite zurückkehren und die Verbindung erneuern. Wenn diese Meldung weiterhin erscheint, diesen Host entfernen und erneut koppeln.",
-      "workspaceNeedsUpdateAppStore": "Der mobile Arbeitsbereich dieses Hosts benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über den App Store aktualisieren und dann erneut mit diesem Host verbinden.",
-      "workspaceNeedsUpdateGooglePlay": "Der mobile Arbeitsbereich dieses Hosts benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über Google Play aktualisieren und dann erneut mit diesem Host verbinden."
+      "updateRecoveryNote": "Bereits aktualisiert? Zur Startseite zurückkehren und die Verbindung erneuern. Wenn diese Meldung weiterhin erscheint, diesen Computer entfernen und erneut koppeln.",
+      "workspaceNeedsUpdateAppStore": "Der mobile Arbeitsbereich dieses Computers benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über den App Store aktualisieren und dann erneut mit diesem Computer verbinden.",
+      "workspaceNeedsUpdateGooglePlay": "Der mobile Arbeitsbereich dieses Computers benötigt eine neuere Version von APIMes Mobile. APIMes Mobile über Google Play aktualisieren und dann erneut mit diesem Computer verbinden."
     },
     "richMarkdownEditor": {
       "imageUrl": "Bild-URL",
@@ -2883,8 +2883,8 @@
   "diagnostics": {
     "connectionDiagnosticsView": {
       "copyReport": "Bericht kopieren",
-      "noEvents": "Noch keine Verbindungsereignisse. Sie erscheinen, wenn die App versucht, diesen Host zu erreichen.",
-      "noHosts": "Keine gekoppelten Hosts.",
+      "noEvents": "Noch keine Verbindungsereignisse. Sie erscheinen, wenn die App versucht, diesen Computer zu erreichen.",
+      "noHosts": "Keine gekoppelten Computer.",
       "status": {
         "connecting": "Verbindung wird hergestellt",
         "handshaking": "Verbindung wird abgesichert",
@@ -2913,8 +2913,8 @@
       "elapsedMilliseconds": "{{elapsedMs}} ms",
       "fetchBundle": "Mobiles Webpaket abrufen",
       "fetching": "Paket wird abgerufen…",
-      "host": "Host",
-      "unknownHost": "Unbekannter Host"
+      "host": "Computer",
+      "unknownHost": "Unbekannter Computer"
     },
     "mobileWebShellUpdateFailureRow": {
       "title": "Arbeitsbereichsaktualisierungen"
@@ -2941,7 +2941,7 @@
       "restartDesktop": "APIMes neu starten – der Server für die mobile App startet mit APIMes.",
       "restartTailscale": "Unter iOS/Android kann der Tunnel unbemerkt hängen bleiben: Tailscale in der Tailscale-App aus- und wieder einschalten.",
       "restrictedNetwork": "Firmen- und Schulnetzwerke können P2P blockieren – einen persönlichen Hotspot ausprobieren.",
-      "retryHost": "Zur Host-Liste zurückkehren und den Host antippen, um es erneut zu versuchen.",
+      "retryHost": "Zur Computerliste zurückkehren und den Computer antippen, um es erneut zu versuchen.",
       "sameNetwork": "Beide Geräte müssen sich im selben LAN befinden (außer bei einer Verbindung über Tailscale).",
       "sameSubnet": "Ethernet und WLAN müssen dasselbe Subnetz nutzen.",
       "updateTailscale": "Die Tailscale-App aktualisieren – neuere Versionen beheben Fehler beim Wiederverbinden.",
@@ -2961,14 +2961,14 @@
     },
     "useTroubleshootDiagnostics": {
       "connected": "Verbunden",
-      "hostDataFailed": "Host-Daten konnten nicht gelesen werden",
+      "hostDataFailed": "Computerdaten konnten nicht gelesen werden",
       "hostTestFailed": "Test nicht möglich",
-      "hosts": "Hosts",
+      "hosts": "Computer",
       "internet": "Internet",
       "noConnection": "Keine Verbindung",
       "noPairedHosts": "Keine – zum Koppeln einen QR-Code scannen",
       "pairedCount": "{{count}} gekoppelt",
-      "pairedHosts": "Gekoppelte Hosts",
+      "pairedHosts": "Gekoppelte Computer",
       "platform": "Plattform",
       "reachable": "Unter {{endpoint}} erreichbar",
       "unexpectedResponse": "Unerwartete Antwort"
@@ -3027,7 +3027,7 @@
       "boundaryAppResumed": "der letzten Wiederaufnahme der App",
       "boundaryNetworkChanged": "dem letzten Netzwerkwechsel",
       "checkNetworkAndDesktop": "Prüfe das lokale/VPN-Netzwerk und stelle sicher, dass der Desktop aktiv ist.",
-      "connectedHost": "Der verbundene Host",
+      "connectedHost": "Der verbundene Computer",
       "directTimeout": "Der gespeicherte direkte Endpunkt hat vor dem Verbindungs-Timeout nicht geantwortet.",
       "handshakeTimeout": "Der Endpunkt wurde geöffnet, aber der verschlüsselte APIMes-Handshake wurde nicht abgeschlossen.",
       "handshakeTimeoutNextStep": "Prüfe, ob auf dem Desktop eine kompatible APIMes-Version läuft, und versuche es erneut.",
@@ -3457,7 +3457,7 @@
       "newAutomation": "Neue Automatisierung",
       "scheduled": "Geplant",
       "toggleFailed": "{{name}} konnte nicht aktualisiert werden",
-      "pairComputer": "Kopple einen Computer, um Automatisierungen anzuzeigen und auszuführen.",
+      "pairComputer": "Füge einen Computer hinzu, um Automatisierungen anzuzeigen und auszuführen.",
       "needsNewerOrca": "Automatisierungen erfordern eine neuere Version.",
       "loading": "Automatisierungen werden geladen…",
       "newOn": "Neue Automatisierung auf"
@@ -3522,15 +3522,13 @@
         "items_one": "{{count}} Eintrag",
         "items_other": "{{count}} Einträge"
       },
-      "pairComputer": "Kopple einen Computer, um seine Bots hier zu sehen.",
+      "pairComputer": "Füge einen Computer hinzu, um seine Bots hier zu sehen.",
       "needsNewerOrca": "Bots erfordern eine neuere Version.",
       "search": "Bots suchen",
       "newGroupOn": "Neue Gruppe auf",
       "new": "Neuer Bot oder neue Gruppe",
       "loading": "Bots werden geladen…",
       "unavailable": "Bots nicht verfügbar",
-      "checkComputers": "Prüfe im Feed die Verbindung zu deinen Computern.",
-      "openFeed": "Feed öffnen",
       "pairTitle": "Bots auf deinem Smartphone",
       "firstBody": "Wähle eine Vorlage oder beschreibe, was dein Bot tun soll.",
       "discoveryFailed": "Die Server auf {{host}} konnten nicht geladen werden.",
@@ -3539,10 +3537,11 @@
       "filterNeedsYou": "Nur „Braucht dich“",
       "filterPaused": "Pausiert",
       "filterPausedLabel": "Pausierte Bots anzeigen",
-      "clearSearchAndFilters": "Suche und Filter zurücksetzen"
+      "clearSearchAndFilters": "Suche und Filter zurücksetzen",
+      "checkConnections": "Prüfe unter „Computer“ die Verbindung zu deinen Computern.",
+      "openComputers": "Computer öffnen"
     },
     "computers": {
-      "pairComputer": "Computer koppeln",
       "actions": "Computeraktionen"
     },
     "hostCard": {
@@ -3570,7 +3569,8 @@
       "hold": "Für Bots gedrückt halten"
     },
     "more": {
-      "artifacts": "Artefakte"
+      "artifacts": "Artefakte",
+      "arrange": "Tableiste anpassen"
     },
     "feed": {
       "ask": {
@@ -3622,6 +3622,13 @@
       "readFailed": "Die Entwürfe eines alten Eintrags konnten nicht gelesen werden",
       "someUnreadable": "Einige Entwürfe eines alten Eintrags können nicht gelesen werden",
       "damaged": "Einige alte Entwürfe sind beschädigt und können nicht gelesen werden."
+    },
+    "feedEmpty": {
+      "title": "Nichts zu erledigen",
+      "message": "Deine Bots und Sitzungen, die auf Antwort warten, erscheinen hier.",
+      "openSessions": "Sitzungen ansehen",
+      "computerAway": "{{name}} ist nicht verbunden",
+      "computerAwayMessage": "Verbinde ihn unter „Computer“ erneut."
     }
   },
   "hooks": {
@@ -3712,8 +3719,8 @@
       "updateAnyway": "Trotzdem aktualisieren",
       "notNow": "Jetzt nicht",
       "updateAnywayLegacyChats": "Laufende Chats und Terminals können weiterlaufen. Auf diesem älteren Server kann die Übermittlung von Nachrichten während des Updates unterbrochen werden. Warte mit dem Senden weiterer Nachrichten, bis das Update abgeschlossen ist.",
-      "updateAnywayUncounted": "APIMes konnte die Terminals auf diesem Host nicht zählen. Das Update wird nur ausgeführt, wenn dort kein Terminal-Daemon läuft, und alle Terminals, die Orcas Server selbst ausführt, werden beendet.",
-      "updateAnywayCounted": "Auf diesem Host laufen Terminals. Sie laufen während des Updates weiter, und ihre Bereiche verbinden sich erneut, wenn der APIMes-Server neu startet.",
+      "updateAnywayUncounted": "APIMes konnte die Terminals auf diesem Computer nicht zählen. Das Update wird nur ausgeführt, wenn dort kein Terminal-Daemon läuft, und alle Terminals, die Orcas Server selbst ausführt, werden beendet.",
+      "updateAnywayCounted": "Auf diesem Computer laufen Terminals. Sie laufen während des Updates weiter, und ihre Bereiche verbinden sich erneut, wenn der APIMes-Server neu startet.",
       "serverUpdatedTo": "{{server}} auf {{version}} aktualisiert",
       "updateComputerFirst": "Zuerst {{computer}} aktualisieren",
       "updateInstructions": "Update-Anleitung:",
@@ -3735,10 +3742,10 @@
       "title": "APIMes auf {{host}} aktualisieren"
     },
     "removalRefusal": {
-      "useAppHostList": "Entferne diesen Host über die Host-Liste in der APIMes-App."
+      "useAppHostList": "Entferne diesen Computer über die Computerliste in der APIMes-App."
     },
     "routeNotice": {
-      "worktreeMissing": "Dieser Arbeitsbereich existiert auf diesem Host nicht mehr."
+      "worktreeMissing": "Dieser Arbeitsbereich existiert auf diesem Computer nicht mehr."
     }
   },
   "hostScreen": {
@@ -3784,7 +3791,7 @@
       "deleteDestroysEnvironment": "Dadurch wird auch die Umgebung „{{environment}}“ gelöscht, die APIMes dafür erstellt hat, samt nicht committeter Änderungen und laufender Terminals.",
       "deleteKeepsEnvironment": "Die Umgebung „{{environment}}“, die APIMes dafür erstellt hat, läuft weiter: Ihr Rezept hat keinen Löschschritt.",
       "pin": "Anheften",
-      "removeHost": "Host entfernen",
+      "removeHost": "Computer entfernen",
       "removeHostMessage": "„{{name}}“ entfernen? Eine erneute Kopplung ist später möglich.",
       "deleteFailed": "„{{name}}“ konnte nicht gelöscht werden",
       "sleep": "In Ruhezustand versetzen",
@@ -3887,7 +3894,7 @@
       "new": "Neu"
     },
     "identity": {
-      "hostNotFound": "Host nicht gefunden"
+      "hostNotFound": "Computer nicht gefunden"
     },
     "serverOwnPairing": {
       "updateDesktop": "APIMes auf {{desktop}} aktualisieren, um {{server}} erreichbar zu halten.",
@@ -3906,7 +3913,7 @@
       "desktopRejected": "Der Desktop hat diese Änderung nicht übernommen."
     },
     "worktreeActions": {
-      "removeHostFailed": "Host konnte nicht entfernt werden. Erneut versuchen."
+      "removeHostFailed": "Computer konnte nicht entfernt werden. Erneut versuchen."
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Archivierungsskript konnte nicht als vertrauenswürdig eingestuft werden.",
@@ -3920,7 +3927,7 @@
       "accounts": "Konten",
       "agentSessionHistory": "Agentenverlauf",
       "changes": "Änderungen",
-      "host": "Host",
+      "host": "Computer",
       "pullRequest": "Pull Request",
       "sourceControl": "Quellcodeverwaltung",
       "tasks": "Aufgaben",
@@ -5155,7 +5162,7 @@
       "terminalNotReady": "Stoppbefehl nicht gesendet (Terminal nicht bereit)"
     },
     "usePanelRouteActions": {
-      "checkHostHint": "Host-Verbindung prüfen",
+      "checkHostHint": "Verbindung zum Computer prüfen",
       "copyNotesHint": "Stattdessen Notizen kopieren",
       "detectingAgents": "Agenten werden erkannt",
       "newSessionHint": "Neuer Agenten-Thread",
@@ -5631,7 +5638,7 @@
     "nativeNotificationDeliverySettings": {
       "loadFailed": "Zustellungseinstellungen konnten nicht geladen werden. Für einen neuen Versuch diese Ansicht erneut öffnen.",
       "saveFailed": "Zustellungseinstellungen konnten nicht gespeichert werden. Erneut versuchen.",
-      "updateDesktopHint": "Einen Host mit aktueller APIMes-Version koppeln, um auf diesem Smartphone Benachrichtigungen zu erhalten.",
+      "updateDesktopHint": "Einen Computer mit aktueller APIMes-Version koppeln, um auf diesem Smartphone Benachrichtigungen zu erhalten.",
       "needsNewerOrca": "Benachrichtigungen auf diesem Telefon erfordern eine neuere Version."
     },
     "notificationDisplayTest": {
@@ -6442,7 +6449,7 @@
       "loading": "Aufgaben werden geladen…"
     },
     "connectionPresentation": {
-      "connectToHost": "Mit einem Host verbinden, um Aufgaben zu laden",
+      "connectToHost": "Mit einem Computer verbinden, um Aufgaben zu laden",
       "noMatchingTasks": "Keine passenden Aufgaben"
     },
     "runtimeHydration": {
@@ -7001,17 +7008,17 @@
       "megabytes": "{{received}} / {{total}} MB"
     },
     "shellStateScreen": {
-      "checkingHost": "Host wird geprüft",
-      "connectToDownload": "Mit diesem Host verbinden, um die neueste App-Version herunterzuladen",
+      "checkingHost": "Computer wird geprüft",
+      "connectToDownload": "Mit diesem Computer verbinden, um die neueste App-Version herunterzuladen",
       "documentLoadFailed": "Die heruntergeladene App konnte nicht geöffnet werden.",
-      "downloadFailed": "Die neueste App-Version konnte von diesem Host nicht heruntergeladen werden.",
-      "hostProfileUnreadable": "Die Daten dieses Hosts konnten auf dem Gerät nicht gelesen werden. Erneut versuchen.",
+      "downloadFailed": "Die neueste App-Version konnte von diesem Computer nicht heruntergeladen werden.",
+      "hostProfileUnreadable": "Die Daten dieses Computers konnten auf dem Gerät nicht gelesen werden. Erneut versuchen.",
       "isolationUnavailable": "Die WebView dieses Geräts ist zu alt, um den Arbeitsbereich sicher zu öffnen.",
       "isolationUnavailableAndroid": "APIMes benötigt Android System WebView oder Chrome 99 oder neuer. Im Play Store aktualisieren oder unter Entwickleroptionen > WebView-Implementierung eine neuere Version wählen.",
       "webViewInUse": "Auf diesem Gerät ist {{name}} {{version}} installiert.",
       "openingWorkspace": "Arbeitsbereich wird geöffnet",
       "renderProcessGone": "Der Arbeitsbereich reagiert nicht mehr.",
-      "statusUnreadable": "Der Status dieses Hosts konnte nicht gelesen werden. Zurückgehen und den Host erneut öffnen.",
+      "statusUnreadable": "Der Status dieses Computers konnte nicht gelesen werden. Zurückgehen und den Computer erneut öffnen.",
       "tryAgain": "Erneut versuchen",
       "sameBuildFailed": "Dein Computer liefert noch denselben App-Build aus. Aktualisiere APIMes auf deinem Computer oder prüfe die Diagnose.",
       "generationUnreadableDetail": "Die zwischengespeicherten App-Dateien konnten nicht gelesen werden.",
@@ -7092,7 +7099,7 @@
       "clearFilters": "Filter zurücksetzen",
       "noFilterMatches": "Keine Arbeitsbereiche entsprechen den Filtern",
       "reopen": "Zum Aktualisieren erneut öffnen",
-      "reopenDetail": "Dieser Host listet Arbeitsbereiche in einem Format auf, das diese Seite noch nicht unterstützt.",
+      "reopenDetail": "Dieser Computer listet Arbeitsbereiche in einem Format auf, das diese Seite noch nicht unterstützt.",
       "loading": "Arbeitsbereiche werden geladen…",
       "computerOffline": "Dieser Computer ist offline"
     },
@@ -7799,9 +7806,9 @@
       "openRequestFailed": "Anfrage konnte nicht geöffnet werden",
       "botNotFound": "Bot nicht gefunden",
       "openOn": "Wähle, wo du {{name}} öffnen möchtest",
-      "pairTitle": "Computer koppeln",
+      "pairTitle": "Computer hinzufügen",
       "pairRequired": "Kopple dieses Telefon mit einem Computer, um diesen Link zu öffnen, und öffne den Link dann erneut.",
-      "pairAction": "Computer koppeln",
+      "pairAction": "Computer hinzufügen",
       "openFailed": "Link konnte nicht geöffnet werden",
       "ambiguous": "Dieser Bot ist auf {{names}}. Öffne den Chat in APIMes auf dem gewünschten Computer.",
       "ambiguousUnnamed": "Dieser Bot ist auf mehreren Computern. Öffne den Chat in APIMes auf dem gewünschten Computer.",
@@ -10939,7 +10946,7 @@
     "search": "Threads suchen",
     "noMatches": "Keine Threads für „{{query}}“",
     "emptyTitle": "Noch keine Threads",
-    "pairComputer": "Kopple einen Computer, um seine Threads hier zu sehen.",
+    "pairComputer": "Füge einen Computer hinzu, um seine Threads hier zu sehen.",
     "loading": "Threads werden geladen…",
     "noComputerBody": "Threads erscheinen hier, sobald ein Computer verbunden ist.",
     "emptyBody": "Starte einen Agenten, dann erscheint sein Thread hier.",
@@ -10951,7 +10958,7 @@
     "groupByComputer": "Computer",
     "noMatches": "Keine Arbeitsbereiche für „{{query}}“",
     "emptyTitle": "Keine Arbeitsbereiche",
-    "pairComputer": "Kopple einen Computer, um seine Arbeitsbereiche hier zu sehen.",
+    "pairComputer": "Füge einen Computer hinzu, um seine Arbeitsbereiche hier zu sehen.",
     "loading": "Arbeitsbereiche werden geladen…",
     "noComputerBody": "Arbeitsbereiche erscheinen hier, sobald ein Computer verbunden ist.",
     "filteredTitle": "Keine Arbeitsbereiche für diese Filter",
@@ -11238,9 +11245,9 @@
     "offline": "Offline",
     "addNote": "Notiz hinzufügen (optional)",
     "offlineHint": "Auf diesem Smartphone gespeichert. Nach dem Verbinden senden.",
-    "pairHint": "Verbinde zuerst einen Computer. Deine Inhalte sind hier gespeichert.",
+    "pairHint": "Füge zuerst einen Computer hinzu. Deine Inhalte sind hier gespeichert.",
     "saveError": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
-    "connect": "Computer verbinden",
+    "connect": "Computer hinzufügen",
     "addToDraft": "Zum Entwurf hinzufügen",
     "notUploaded": "Nicht hochgeladen",
     "reconnect": "Nach dem Verbinden senden",

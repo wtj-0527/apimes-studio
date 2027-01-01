@@ -248,7 +248,7 @@ export function useMobileDiffReviewDiffLoading(input: DiffLoadingInput): ReviewD
     return {
       kind: 'error',
       itemKey,
-      message: t('common.waitingForHost', 'Waiting for host…')
+      message: t('common.waitingForHost', 'Waiting for computer…')
     }
   }
   if (diff.error && !diff.isFetching) {

@@ -114,7 +114,7 @@ export function openBotItemFile(
   }
   if (allowHostFiles) {
     if (!client) {
-      toast(t('common.waitingForHost', 'Waiting for host…'))
+      toast(t('common.waitingForHost', 'Waiting for computer…'))
       return
     }
     void resolveMobileMarkdownHostFileLink(
@@ -161,7 +161,7 @@ export function openBotItemFile(
     return
   }
   if (!client) {
-    toast(t('common.waitingForHost', 'Waiting for host…'))
+    toast(t('common.waitingForHost', 'Waiting for computer…'))
     return
   }
   // As on the desktop, an absolute path opens inside this bot's folder or, for a reassigned item, another bot's on the host.

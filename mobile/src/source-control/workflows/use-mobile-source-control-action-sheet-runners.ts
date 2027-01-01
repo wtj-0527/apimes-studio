@@ -74,7 +74,7 @@ export function useMobileSourceControlActionSheetRunners(params: Params) {
     async (baseRef: string | null) => {
       await runGitWorkflow('rebase', async () => {
         if (!client) {
-          throw new Error(translate('common.waitingForHost', 'Waiting for host…'))
+          throw new Error(translate('common.waitingForHost', 'Waiting for computer…'))
         }
         if (!baseRef) {
           throw new Error(

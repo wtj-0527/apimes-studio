@@ -8,11 +8,9 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useResponsiveLayout } from '../../layout/responsive-layout'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { CountBadge } from '../../components/feedback/CountBadge'
 import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
-import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
 import { MobileHomeLostDrafts } from '../MobileHomeLostDrafts'
 import { MobileHomeBotStrip } from '../bots/MobileHomeBotStrip'
@@ -28,25 +26,22 @@ import { FeedSearch, type FeedSearchProps } from '../search/FeedSearch'
 import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeSignedOutNotice } from '../MobileHomeSignedOutNotice'
 import { feedBots, feedReplies } from '../feed-replies'
+import { MobileHomeFeedStatus, type MobileHomeFeedStatusHandlers } from '../MobileHomeFeedStatus'
 import { MobileHomeReplies } from '../MobileHomeReplies'
-import { MobileHomeTasksSection } from '../MobileHomeTasksSection'
 import { useHomeComputerChrome } from '../scope/HomeComputerChrome'
 
-/** Home's first tab: bots, pending replies, the computers, and Tasks. */
+/** Home's first tab: bots, pending replies, and the computers while none is connected. */
 export function MobileHomeFeedTab(
-  props: FeedSearchProps & {
-    bottomInset: number
-    onOpenHost: (host: HostCatalogEntry) => void
-    onOpenHostActions: (host: HostCatalogEntry) => void
-    onPairDesktop: () => void
-    onPastePairingCode: (code: string) => void
-    onOpenTasks: (hostId: string) => void
-    onOpenSettings: () => void
-    /** Set while More shows in this bar rather than only on a held tab. */
-    onOpenMore?: () => void
-    /** What needs you and shows on no tab. */
-    moreBadge: number
-  }
+  props: FeedSearchProps &
+    MobileHomeFeedStatusHandlers & {
+      bottomInset: number
+      onPastePairingCode: (code: string) => void
+      onOpenSettings: () => void
+      /** Set while More shows in this bar rather than only on a held tab. */
+      onOpenMore?: () => void
+      /** What needs you and shows on no tab. */
+      moreBadge: number
+    }
 ) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
@@ -126,9 +121,6 @@ export function MobileHomeFeedTab(
   const hostEntries = scopedId
     ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
     : data.sortedHostCatalog
-  const connectedHosts = scopedId
-    ? data.connectedHosts.filter((host) => host.id === scopedId)
-    : data.connectedHosts
   return (
     <>
       {header}
@@ -177,30 +169,13 @@ export function MobileHomeFeedTab(
               </FeedSection>
             ) : null}
             <FeedSection>
-              <MobileHomeHostList
-                autoConnectHostIds={data.autoConnectHostIds}
-                first={!replies.rows.length}
-                hostAttempts={data.hostAttempts}
-                hostLastConnected={data.hostLastConnected}
-                hostConnections={data.hostConnections}
-                hosts={hostEntries}
-                toConnect={scopedId ? [] : (chrome?.toConnect ?? [])}
-                onConnect={chrome?.onConnect}
-                hostStates={data.hostStates}
-                needsYouByHost={data.needsYouByHost}
-                now={data.agentList.now}
-                worktreeInfo={data.worktreeInfo}
-                onOpen={props.onOpenHost}
-                onOpenActions={props.onOpenHostActions}
-                onPairDesktop={props.onPairDesktop}
+              <MobileHomeFeedStatus
+                {...props}
+                hasRows={botRows.length > 0 || replies.rows.length > 0}
+                hasReplies={replies.rows.length > 0}
               />
             </FeedSection>
             <FeedSection>
-              <MobileHomeTasksSection
-                connections={data.hostConnections}
-                connectedHosts={connectedHosts}
-                onOpen={props.onOpenTasks}
-              />
               <MobileHomeAppUpdateCard />
             </FeedSection>
           </FeedMotionContext>

@@ -2,12 +2,12 @@
   "accounts": {
     "screen": {
       "agentLogin": "使用智能体自身的登录信息",
-      "connecting": "正在连接到主机…",
+      "connecting": "正在连接到电脑…",
       "connectingTo": "正在连接到 {{name}}…",
       "default": "系统默认",
       "fableWindow": "Fable",
-      "hostNotFound": "未找到主机",
-      "invalidSnapshot": "主机返回的账户快照无效",
+      "hostNotFound": "未找到电脑",
+      "invalidSnapshot": "电脑返回的账户快照无效",
       "loadingAccounts": "正在加载账户…",
       "manageAccountsHint": "请在桌面的“设置 → 账户”中添加账户或重新进行账户身份验证",
       "mcpWindow": "MCP",
@@ -89,8 +89,8 @@
       "skipped_one": "跳过了 {{count}} 个记录",
       "skipped_other": "跳过了 {{count}} 个记录",
       "title": "智能体历史记录",
-      "unknownHostPlatform": "无法确定主机平台",
-      "waitingForHost": "正在等待主机…",
+      "unknownHostPlatform": "无法确定电脑平台",
+      "waitingForHost": "正在等待电脑…",
       "workspace": "工作区",
       "showAllSessions": "显示所有对话类型"
     },
@@ -112,16 +112,16 @@
       "subagent": "子智能体"
     },
     "useAgentHistoryState": {
-      "hostUnreachable": "无法连接到主机",
+      "hostUnreachable": "无法连接到电脑",
       "loadFailed": "无法加载智能体对话",
-      "waitingForHost": "正在等待主机…"
+      "waitingForHost": "正在等待电脑…"
     },
     "worktreeNavigationActions": {
       "agentSessionHistory": "智能体历史记录",
       "sourceControl": "源代码控制"
     },
     "resume": {
-      "hostConnectionChanged": "主机连接已变化，请重试恢复",
+      "hostConnectionChanged": "电脑连接已变化，请重试恢复",
       "metadataFailed": "无法加载工作区元数据。"
     },
     "interrupted": {
@@ -1942,8 +1942,8 @@
     },
     "offline": {
       "waitingFor": "正在等待 {{host}}",
-      "waiting": "正在等待主机",
-      "message": "请确认主机处于唤醒状态，且 APIMes 正在运行",
+      "waiting": "正在等待电脑",
+      "message": "请确认电脑处于唤醒状态，且 APIMes 正在运行",
       "reconnect": "重新连接"
     },
     "noMatch": {
@@ -1969,8 +1969,8 @@
     "save": "保存",
     "settings": "设置",
     "unknown": "未知",
-    "waitingForHost": "正在等待主机…",
-    "connectingToHost": "正在连接主机…",
+    "waitingForHost": "正在等待电脑…",
+    "connectingToHost": "正在连接电脑…",
     "loading": "正在加载…",
     "listSeparator": "、",
     "listAnd": "{{head}}和{{last}}",
@@ -1978,12 +1978,12 @@
   },
   "components": {
     "accountsSnapshot": {
-      "invalidSnapshot": "来自主机的账户快照无效"
+      "invalidSnapshot": "来自电脑的账户快照无效"
     },
     "agentLaunchNotice": {
       "copyFailed": "无法复制",
       "copyPrompt": "复制提示",
-      "statusUnreadable": "无法读取此主机的状态。正在重试…"
+      "statusUnreadable": "无法读取此电脑的状态。正在重试…"
     },
     "agentSpinner": {
       "monitoring": "监控后台任务",
@@ -2122,7 +2122,7 @@
       "anAgentInWorkspace": "此工作区中的智能体",
       "gitHubOnPr": "GitHub 上的 PR #{{number}}",
       "sendUnsentNotes": "发送未发送的备注",
-      "statusUnreadable": "无法读取此主机的状态。正在重试…",
+      "statusUnreadable": "无法读取此电脑的状态。正在重试…",
       "terminal": "终端",
       "terminalLabel": "{{title}} ({{id}})",
       "unsentNotes_one": "{{count}} 条未发送的备注",
@@ -2185,7 +2185,7 @@
       "tapToRetry": "点一下重试"
     },
     "hostProtocolGate": {
-      "checkingCompatibility": "正在检查主机兼容性"
+      "checkingCompatibility": "正在检查电脑兼容性"
     },
     "hostRouteNoticeBanner": {
       "dismissNotice": "关闭通知"
@@ -2269,20 +2269,20 @@
       "retryLoadingMr": "重试加载合并请求"
     },
     "protocolBlockScreen": {
-      "backToHosts": "返回主机列表",
+      "backToHosts": "返回电脑列表",
       "getVersion": "获取 APIMes {{version}}",
-      "mobileTooOldAppStore": "此主机需要更新版本的 APIMes Mobile。请从 App Store 更新 APIMes Mobile，然后重新连接此主机",
-      "mobileTooOldGooglePlay": "此主机需要更新版本的 APIMes Mobile。请从 Google Play 更新 APIMes Mobile，然后重新连接此主机",
+      "mobileTooOldAppStore": "此电脑需要更新版本的 APIMes Mobile。请从 App Store 更新 APIMes Mobile，然后重新连接此电脑",
+      "mobileTooOldGooglePlay": "此电脑需要更新版本的 APIMes Mobile。请从 Google Play 更新 APIMes Mobile，然后重新连接此电脑",
       "openAppStore": "打开 App Store",
       "openGooglePlay": "打开 Google Play",
-      "refreshRecoveryNote": "如果仍显示此消息，请移除此主机并重新配对",
-      "refreshWorkspaceBody": "此主机的工作区缓存版本低于主机要求。请重新连接此主机，下载当前版本",
+      "refreshRecoveryNote": "如果仍显示此消息，请移除此电脑并重新配对",
+      "refreshWorkspaceBody": "此电脑的工作区缓存版本低于电脑要求。请重新连接此电脑，下载当前版本",
       "desktopUpdateFeature": "此手机需要那台电脑上有较新版本的 APIMes。请在电脑上打开 APIMes 并检查更新。",
       "refreshWorkspaceTitle": "刷新移动端工作区",
       "updateMobileTitle": "更新 APIMes Mobile",
-      "updateRecoveryNote": "已经更新？请返回“主机”并刷新连接。如果仍显示此消息，请移除此主机并重新配对",
-      "workspaceNeedsUpdateAppStore": "此主机的移动端工作区需要更新版本的 APIMes Mobile。请从 App Store 更新 APIMes Mobile，然后重新连接此主机",
-      "workspaceNeedsUpdateGooglePlay": "此主机的移动端工作区需要更新版本的 APIMes Mobile。请从 Google Play 更新 APIMes Mobile，然后重新连接此主机"
+      "updateRecoveryNote": "已经更新？请返回“电脑”并刷新连接。如果仍显示此消息，请移除此电脑并重新配对",
+      "workspaceNeedsUpdateAppStore": "此电脑的移动端工作区需要更新版本的 APIMes Mobile。请从 App Store 更新 APIMes Mobile，然后重新连接此电脑",
+      "workspaceNeedsUpdateGooglePlay": "此电脑的移动端工作区需要更新版本的 APIMes Mobile。请从 Google Play 更新 APIMes Mobile，然后重新连接此电脑"
     },
     "richMarkdownEditor": {
       "imageUrl": "图像 URL",
@@ -2790,8 +2790,8 @@
   "diagnostics": {
     "connectionDiagnosticsView": {
       "copyReport": "复制报告",
-      "noEvents": "暂无连接事件。应用尝试连接此主机时，会显示相关事件",
-      "noHosts": "没有已配对的主机",
+      "noEvents": "暂无连接事件。应用尝试连接此电脑时，会显示相关事件",
+      "noHosts": "没有已配对的电脑",
       "status": {
         "connecting": "连接中",
         "handshaking": "正在建立安全连接",
@@ -2820,8 +2820,8 @@
       "elapsedMilliseconds": "{{elapsedMs}} 毫秒",
       "fetchBundle": "获取移动端网页资源包",
       "fetching": "正在获取资源包…",
-      "host": "主机",
-      "unknownHost": "未知主机"
+      "host": "电脑",
+      "unknownHost": "未知电脑"
     },
     "mobileWebShellUpdateFailureRow": {
       "title": "工作区更新"
@@ -2848,7 +2848,7 @@
       "restartDesktop": "尝试重启 APIMes，移动端连接服务会随应用启动",
       "restartTailscale": "iOS/Android 可能在无提示的情况下导致隧道卡住：请在 Tailscale 应用中关闭 Tailscale 后再重新开启",
       "restrictedNetwork": "公司或学校网络可能阻止 P2P 连接，请尝试使用个人热点",
-      "retryHost": "返回主机列表，点按要连接的主机以重试",
+      "retryHost": "返回电脑列表，点按要连接的电脑以重试",
       "sameNetwork": "两台设备必须处于同一 LAN（通过 Tailscale 连接时除外）",
       "sameSubnet": "以太网和 WiFi 必须位于同一子网",
       "updateTailscale": "请更新 Tailscale 应用，近期版本修复了重新连接时的问题",
@@ -2868,14 +2868,14 @@
     },
     "useTroubleshootDiagnostics": {
       "connected": "已连接",
-      "hostDataFailed": "无法读取主机数据",
+      "hostDataFailed": "无法读取电脑数据",
       "hostTestFailed": "无法测试",
-      "hosts": "主机",
+      "hosts": "电脑",
       "internet": "互联网",
       "noConnection": "未连接",
       "noPairedHosts": "尚未配对，扫描二维码即可配对",
       "pairedCount": "已配对 {{count}} 台",
-      "pairedHosts": "已配对的主机",
+      "pairedHosts": "已配对的电脑",
       "platform": "平台",
       "reachable": "可通过 {{endpoint}} 访问",
       "unexpectedResponse": "响应异常"
@@ -2934,7 +2934,7 @@
       "boundaryAppResumed": "上次应用恢复前台",
       "boundaryNetworkChanged": "上次网络变更",
       "checkNetworkAndDesktop": "请检查局域网/VPN 网络，并确认电脑处于唤醒状态。",
-      "connectedHost": "已连接的主机",
+      "connectedHost": "已连接的电脑",
       "directTimeout": "已保存的直连端点在连接超时前没有响应。",
       "handshakeTimeout": "端点已打开，但 APIMes 加密握手未完成。",
       "handshakeTimeoutNextStep": "请确认电脑正在运行兼容的 APIMes 版本后重试。",
@@ -3364,7 +3364,7 @@
       "newAutomation": "新建自动化",
       "scheduled": "已计划",
       "toggleFailed": "无法更新 {{name}}",
-      "pairComputer": "请先配对一台电脑，才能查看和运行自动化",
+      "pairComputer": "请先添加电脑，才能查看和运行自动化",
       "needsNewerOrca": "自动化需要较新的版本",
       "loading": "正在加载自动化…",
       "newOn": "新建自动化到"
@@ -3429,15 +3429,13 @@
         "workers_one": "{{count}} 个工作智能体",
         "items_one": "{{count}} 个事项"
       },
-      "pairComputer": "配对一台电脑，即可在这里查看它的 bots",
+      "pairComputer": "添加电脑后，即可在这里查看它的助手",
       "needsNewerOrca": "Bots 需要较新的版本",
       "search": "搜索 bots",
       "newGroupOn": "在哪台电脑上新建群组",
       "new": "新建 bot 或群组",
       "loading": "正在加载 bots…",
       "unavailable": "Bots 不可用",
-      "checkComputers": "请在“动态”中检查电脑的连接状态。",
-      "openFeed": "打开动态",
       "pairTitle": "在手机上使用 bot",
       "firstBody": "选择模板，或描述你希望 bot 做什么。",
       "discoveryFailed": "无法加载 {{host}} 上的服务器。",
@@ -3446,10 +3444,11 @@
       "filterNeedsYou": "仅看需要你",
       "filterPaused": "已暂停",
       "filterPausedLabel": "显示已暂停的 bots",
-      "clearSearchAndFilters": "清除搜索和筛选"
+      "clearSearchAndFilters": "清除搜索和筛选",
+      "checkConnections": "请在“电脑”中检查连接状态。",
+      "openComputers": "打开“电脑”"
     },
     "computers": {
-      "pairComputer": "配对电脑",
       "actions": "电脑操作"
     },
     "hostCard": {
@@ -3477,7 +3476,8 @@
       "hold": "长按可查看 bots"
     },
     "more": {
-      "artifacts": "产物"
+      "artifacts": "产物",
+      "arrange": "调整底栏"
     },
     "feed": {
       "ask": {
@@ -3529,6 +3529,13 @@
       "readFailed": "无法读取旧记录的草稿",
       "someUnreadable": "旧记录中有部分草稿无法读取",
       "damaged": "有部分旧草稿已损坏，无法读取。"
+    },
+    "feedEmpty": {
+      "title": "暂时没有要处理的事",
+      "message": "助手和等你回复的会话会显示在这里。",
+      "openSessions": "查看会话",
+      "computerAway": "{{name}} 未连接",
+      "computerAwayMessage": "请在“电脑”中重新连接。"
     }
   },
   "hooks": {
@@ -3556,11 +3563,11 @@
       "computerNotFound": "此手机上没有这台电脑",
       "goBack": "返回",
       "name": "名称",
-      "editComputer": "编辑主机",
+      "editComputer": "编辑电脑",
       "removeComputer": "移除电脑",
       "computerRemoved": "此电脑已从这部手机上移除",
-      "couldNotLoad": "加载主机失败",
-      "couldNotSave": "保存主机失败",
+      "couldNotLoad": "加载电脑失败",
+      "couldNotSave": "保存电脑失败",
       "save": "保存",
       "updateStepsServerOld": "此服务器运行的是较旧版本，不支持跨设备更新。请在服务器本机更新一次，之后即可从此处更新。"
     },
@@ -3616,8 +3623,8 @@
       "updateAnyway": "仍然更新",
       "notNow": "暂不",
       "updateAnywayLegacyChats": "当前的聊天和终端可以继续运行。此服务器版本较旧，更新期间发送的消息可能无法送达。请等更新完成后再发送新消息。",
-      "updateAnywayUncounted": "APIMes 无法统计此主机上的终端数量。只有在该主机上没有终端守护进程运行时才会继续更新，且由 APIMes 服务器自身运行的终端都会停止运行。",
-      "updateAnywayCounted": "此主机上有终端正在运行。更新期间它们会继续运行，APIMes 服务器重启后其窗格会重新连接。",
+      "updateAnywayUncounted": "APIMes 无法统计此电脑上的终端数量。只有在该电脑上没有终端守护进程运行时才会继续更新，且由 APIMes 服务器自身运行的终端都会停止运行。",
+      "updateAnywayCounted": "此电脑上有终端正在运行。更新期间它们会继续运行，APIMes 服务器重启后其窗格会重新连接。",
       "serverUpdatedTo": "{{server}} 已更新到 {{version}}",
       "updateComputerFirst": "请先更新 {{computer}}",
       "failedPolicy": "你的更新策略不允许此更新。",
@@ -3642,10 +3649,10 @@
       "title": "更新 {{host}} 上的 APIMes"
     },
     "removalRefusal": {
-      "useAppHostList": "请在 APIMes 应用的主机列表中移除此主机。"
+      "useAppHostList": "请在 APIMes 应用的电脑列表中移除此电脑。"
     },
     "routeNotice": {
-      "worktreeMissing": "该工作区在此主机上已不存在。"
+      "worktreeMissing": "该工作区在此电脑上已不存在。"
     }
   },
   "hostScreen": {
@@ -3691,7 +3698,7 @@
       "deleteDestroysEnvironment": "这也会销毁 APIMes 为其创建的环境“{{environment}}”，包括其中未提交的更改和正在运行的终端",
       "deleteKeepsEnvironment": "APIMes 为其创建的环境“{{environment}}”会继续运行：其配方没有销毁步骤",
       "pin": "置顶",
-      "removeHost": "移除主机",
+      "removeHost": "移除电脑",
       "removeHostMessage": "要移除“{{name}}”吗？之后可重新配对",
       "deleteFailed": "无法删除“{{name}}”",
       "sleep": "休眠",
@@ -3794,7 +3801,7 @@
       "new": "新建"
     },
     "identity": {
-      "hostNotFound": "未找到主机"
+      "hostNotFound": "未找到电脑"
     },
     "serverOwnPairing": {
       "updateDesktop": "请更新 {{desktop}} 上的 APIMes，以保持 {{server}} 可连接",
@@ -3813,7 +3820,7 @@
       "desktopRejected": "桌面端未接受此更改。"
     },
     "worktreeActions": {
-      "removeHostFailed": "无法移除主机，请重试。"
+      "removeHostFailed": "无法移除电脑，请重试。"
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "信任归档脚本失败。",
@@ -3827,7 +3834,7 @@
       "accounts": "账户",
       "agentSessionHistory": "智能体历史记录",
       "changes": "更改",
-      "host": "主机",
+      "host": "电脑",
       "pullRequest": "PR",
       "sourceControl": "源代码控制",
       "tasks": "任务",
@@ -3835,7 +3842,7 @@
       "workspace": "工作区",
       "automations": "自动化",
       "mcpServers": "MCP 服务器",
-      "editComputer": "编辑主机"
+      "editComputer": "编辑电脑"
     }
   },
   "newWorkspace": {
@@ -5052,7 +5059,7 @@
       "terminalNotReady": "停止指令未发送（终端尚未就绪）"
     },
     "usePanelRouteActions": {
-      "checkHostHint": "检查主机连接",
+      "checkHostHint": "检查电脑连接",
       "copyNotesHint": "改为复制笔记",
       "detectingAgents": "正在检测智能体",
       "newSessionHint": "新建智能体对话",
@@ -5528,7 +5535,7 @@
     "nativeNotificationDeliverySettings": {
       "loadFailed": "无法加载通知投递设置。请重新打开此页面重试",
       "saveFailed": "无法保存通知投递设置。请重试",
-      "updateDesktopHint": "配对已更新的主机，即可在此手机上接收通知",
+      "updateDesktopHint": "配对已更新的电脑，即可在此手机上接收通知",
       "needsNewerOrca": "在此手机上接收通知需要更新的版本。"
     },
     "notificationDisplayTest": {
@@ -6496,7 +6503,7 @@
       "loading": "正在加载任务…"
     },
     "connectionPresentation": {
-      "connectToHost": "连接主机后即可加载任务",
+      "connectToHost": "连接电脑后即可加载任务",
       "noMatchingTasks": "没有匹配的任务"
     },
     "runtimeHydration": {
@@ -6898,17 +6905,17 @@
       "megabytes": "{{received}} / {{total}} MB"
     },
     "shellStateScreen": {
-      "checkingHost": "正在检查主机",
-      "connectToDownload": "连接到此主机以下载最新版本的应用",
+      "checkingHost": "正在检查电脑",
+      "connectToDownload": "连接到此电脑以下载最新版本的应用",
       "documentLoadFailed": "无法打开已下载的应用",
-      "downloadFailed": "无法从此主机下载最新版本的应用",
-      "hostProfileUnreadable": "无法在此设备上读取此主机的信息。请重试",
+      "downloadFailed": "无法从此电脑下载最新版本的应用",
+      "hostProfileUnreadable": "无法在此设备上读取此电脑的信息。请重试",
       "isolationUnavailable": "此设备的 WebView 版本过旧，无法安全打开工作区",
       "isolationUnavailableAndroid": "APIMes 需要 Android System WebView 或 Chrome 99 及以上版本。请在 Play 商店中更新，或在“开发者选项 > WebView 实现”中选择较新的版本",
       "webViewInUse": "此设备使用的是 {{name}} {{version}}",
       "openingWorkspace": "正在打开工作区",
       "renderProcessGone": "工作区已停止响应",
-      "statusUnreadable": "无法读取此主机的状态。请返回后重新打开",
+      "statusUnreadable": "无法读取此电脑的状态。请返回后重新打开",
       "tryAgain": "重试",
       "sameBuildFailed": "你的电脑仍在提供相同的应用构建。请在电脑上更新 APIMes 或查看诊断信息。",
       "generationUnreadableDetail": "无法读取已缓存的应用文件。",
@@ -6985,11 +6992,11 @@
     "hostWorkspaceListStates": {
       "empty": "暂无工作区",
       "tapPlusToStart": "点按 + 新建一个",
-      "loadFailed": "无法从此主机加载工作区",
+      "loadFailed": "无法从此电脑加载工作区",
       "clearFilters": "清除筛选",
       "noFilterMatches": "没有符合筛选条件的工作区",
       "reopen": "重新打开以更新",
-      "reopenDetail": "此页面尚无法识别此主机的工作区列表格式",
+      "reopenDetail": "此页面尚无法识别此电脑的工作区列表格式",
       "loading": "正在加载工作区…",
       "computerOffline": "此电脑已离线"
     },
@@ -7614,9 +7621,9 @@
       "openRequestFailed": "无法打开请求",
       "botNotFound": "找不到 bot",
       "openOn": "在以下电脑上打开 {{name}}",
-      "pairTitle": "配对电脑",
+      "pairTitle": "添加电脑",
       "pairRequired": "要打开此链接，请将这部手机与电脑配对，然后重新打开该链接",
-      "pairAction": "配对电脑",
+      "pairAction": "添加电脑",
       "openFailed": "无法打开此链接",
       "ambiguous": "此 bot 位于 {{names}}。请在你想用的电脑上通过 APIMes 打开聊天",
       "ambiguousUnnamed": "此 bot 位于多台电脑上。请在你想用的电脑上通过 APIMes 打开聊天",
@@ -10817,7 +10824,7 @@
     "search": "搜索对话",
     "noMatches": "没有与“{{query}}”匹配的对话",
     "emptyTitle": "暂无对话",
-    "pairComputer": "配对电脑后可在此查看其对话。",
+    "pairComputer": "添加电脑后可在此查看其会话。",
     "loading": "正在加载对话…",
     "noComputerBody": "电脑连接后，对话会显示在这里。",
     "emptyBody": "启动智能体后，其对话会显示在这里。",
@@ -10829,7 +10836,7 @@
     "groupByComputer": "电脑",
     "noMatches": "没有与“{{query}}”匹配的工作区",
     "emptyTitle": "暂无工作区",
-    "pairComputer": "配对电脑后可在此查看其工作区。",
+    "pairComputer": "添加电脑后可在此查看其工作区。",
     "loading": "正在加载工作区…",
     "noComputerBody": "电脑连接后，工作区会显示在这里。",
     "filteredTitle": "没有符合这些筛选条件的工作区",
@@ -11136,9 +11143,9 @@
     "offline": "离线",
     "addNote": "加一句话（选填）",
     "offlineHint": "内容保存在本机，连上后再发送。",
-    "pairHint": "请先连接电脑，内容已保存在本机。",
+    "pairHint": "请先添加电脑，内容已保存在本机。",
     "saveError": "未能保存，请重试",
-    "connect": "连接电脑",
+    "connect": "添加电脑",
     "addToDraft": "放进输入框",
     "sendWhenConnected": "连上电脑后可发送",
     "pending": "待发送",

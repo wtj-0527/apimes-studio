@@ -409,7 +409,7 @@ Check these again after every merge; upstream turns each of them on.
 
 - The unified sidebar is off for new people and can be turned on in Settings (`new-profile-cohort-seeds.ts`, `unified-sidebar-intro.ts`). Its model picker shows APIMes models and accounts (`components/agent/apimes/`).
 - Slack, Discord, Linear and Teams have no connector service here, so every way in is hidden (`src/shared/bots/connectors/unhosted-connectors.ts`).
-- The phone keeps its five tabs (Feed, Bots, Agents, Automations, Computers) with upstream's own reordering and More (`mobile/src/home/tabs/`). Feed always stays in the bar. The Home page served by the computer is off unless built with `EXPO_PUBLIC_APIMES_HOME_PAGE=1`.
+- The phone keeps its five tabs (Feed, Bots, Agents, Automations, Computers) with upstream's own reordering and More (`mobile/src/home/tabs/`). More opens from Home's grid icon and lists only what has no tab; reordering sits behind Arrange tab bar. Computers are listed only in the Computers tab, and on Home while none is connected: upstream's Settings → Hosts page, Home's computer list and the More sheet's Settings row are gone. Feed always stays in the bar. The Home page served by the computer is off unless built with `EXPO_PUBLIC_APIMES_HOME_PAGE=1`.
 - Live updates of agent state rules and the WSL switch read this repository, not Orca's (`server-release-identity.ts`). The plugin catalog, blocked-plugin list and install counts stay Orca's.
 - `cloud/` stays ours; no change here may need a server deployed first.
 

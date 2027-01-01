@@ -113,7 +113,7 @@
     "nativeNotificationDeliverySettings": {
       "loadFailed": "Could not load delivery settings. Reopen this screen to retry.",
       "saveFailed": "Could not save delivery settings. Try again.",
-      "updateDesktopHint": "Pair an updated host to receive notifications on this phone.",
+      "updateDesktopHint": "Pair an updated computer to receive notifications on this phone.",
       "needsNewerOrca": "Notifications on this phone need a newer version."
     },
     "notificationDisplayTest": {
@@ -303,16 +303,16 @@
     },
     "offline": {
       "waitingFor": "Waiting for {{host}}",
-      "waiting": "Waiting for host",
-      "message": "Check that the host is awake and APIMes is running.",
+      "waiting": "Waiting for computer",
+      "message": "Check that the computer is awake and APIMes is running.",
       "reconnect": "Reconnect"
     },
     "noMatch": {
       "title": "No matches",
       "clearSearch": "Clear search"
     },
-    "waitingForHost": "Waiting for host…",
-    "connectingToHost": "Connecting to host…",
+    "waitingForHost": "Waiting for computer…",
+    "connectingToHost": "Connecting to computer…",
     "loading": "Loading…",
     "listSeparator": ", ",
     "listAnd": "{{head}} and {{last}}",
@@ -390,8 +390,8 @@
       "updateAnyway": "Update anyway",
       "notNow": "Not now",
       "updateAnywayLegacyChats": "Current chats and terminals can keep running. This older server could interrupt messages sent during the update. Wait until it finishes to send more.",
-      "updateAnywayUncounted": "APIMes couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals APIMes’s server runs itself will end.",
-      "updateAnywayCounted": "Terminals are running on this host. They keep running through the update, and their panes reconnect when APIMes’s server restarts.",
+      "updateAnywayUncounted": "APIMes couldn’t count the terminals on this computer. The update goes ahead only if no terminal daemon is running there, and any terminals APIMes’s server runs itself will end.",
+      "updateAnywayCounted": "Terminals are running on this computer. They keep running through the update, and their panes reconnect when APIMes’s server restarts.",
       "serverUpdatedTo": "{{server}} updated to {{version}}",
       "sshTerminal": "SSH terminal",
       "updateComputerFirst": "Update {{computer}} first",
@@ -414,10 +414,10 @@
       "title": "Update APIMes on {{host}}"
     },
     "removalRefusal": {
-      "useAppHostList": "Remove this host from the host list in the APIMes app."
+      "useAppHostList": "Remove this computer from the computer list in the APIMes app."
     },
     "routeNotice": {
-      "worktreeMissing": "That workspace no longer exists on this host."
+      "worktreeMissing": "That workspace no longer exists on this computer."
     }
   },
   "app": {
@@ -553,8 +553,8 @@
   },
   "accounts": {
     "screen": {
-      "invalidSnapshot": "Invalid accounts snapshot from host",
-      "hostNotFound": "Host not found",
+      "invalidSnapshot": "Invalid accounts snapshot from computer",
+      "hostNotFound": "Computer not found",
       "switchFailed": "Could not switch account",
       "default": "System default",
       "agentLogin": "Use the agent's own login",
@@ -563,7 +563,7 @@
       "title": "Accounts",
       "refreshAccounts": "Refresh accounts",
       "connectingTo": "Connecting to {{name}}…",
-      "connecting": "Connecting to host…",
+      "connecting": "Connecting to computer…",
       "loadingAccounts": "Loading accounts…",
       "manageAccountsHint": "Add or re-authenticate accounts from desktop Settings → Accounts.",
       "useReset": "Use reset",
@@ -636,9 +636,9 @@
       "workspace": "Workspace",
       "project": "Project",
       "all": "All",
-      "waitingForHost": "Waiting for host...",
+      "waitingForHost": "Waiting for computer...",
       "missingResumeId": "This thread is missing a resume id.",
-      "unknownHostPlatform": "Unable to determine host platform.",
+      "unknownHostPlatform": "Unable to determine computer platform.",
       "sessionQueued": "Agent thread queued.",
       "resumeFailed": "Failed to resume thread.",
       "title": "Agent history",
@@ -664,8 +664,8 @@
       "untitledSession": "Untitled thread"
     },
     "useAgentHistoryState": {
-      "waitingForHost": "Waiting for host…",
-      "hostUnreachable": "Unable to reach host",
+      "waitingForHost": "Waiting for computer…",
+      "hostUnreachable": "Unable to reach computer",
       "loadFailed": "Unable to load agent threads"
     },
     "worktreeNavigationActions": {
@@ -673,7 +673,7 @@
       "agentSessionHistory": "Agent history"
     },
     "resume": {
-      "hostConnectionChanged": "Host connection changed. Retry resume.",
+      "hostConnectionChanged": "Computer connection changed. Retry resume.",
       "metadataFailed": "Unable to load workspace metadata."
     },
     "interrupted": {
@@ -722,8 +722,8 @@
       "sending": "Sending…",
       "sent": "Diagnostics sent",
       "retrySending": "Retry sending",
-      "noEvents": "No connection events yet. Events appear as the app dials this host.",
-      "noHosts": "No paired hosts.",
+      "noEvents": "No connection events yet. Events appear as the app dials this computer.",
+      "noHosts": "No paired computers.",
       "status": {
         "connecting": "Connecting",
         "handshaking": "Securing the connection",
@@ -743,13 +743,13 @@
       "connecting": "Connecting…",
       "fetching": "Fetching bundle…",
       "bundle": "Bundle",
-      "host": "Host",
+      "host": "Computer",
       "build": "Build",
       "assets": "Assets",
       "bytes": "Bytes",
       "elapsed": "Elapsed",
       "elapsedMilliseconds": "{{elapsedMs}} ms",
-      "unknownHost": "unknown host"
+      "unknownHost": "unknown computer"
     },
     "mobileWebShellUpdateFailureRow": {
       "title": "Workspace updates"
@@ -768,7 +768,7 @@
       "restartDesktop": "Try restarting APIMes — the companion server starts on launch.",
       "pairAfterUpdate": "After an update, you may need to re-pair via QR code.",
       "wifiSignal": "Check WiFi signal strength on your phone.",
-      "retryHost": "Go back to the host list and tap your host to retry.",
+      "retryHost": "Go back to the computer list and tap your computer to retry.",
       "restartBothApps": "Restart both apps if timeouts persist.",
       "keepTailscaleOn": "Host addresses like 100.x.x.x or *.ts.net connect through Tailscale — keep it ON.",
       "restartTailscale": "iOS/Android can silently wedge the tunnel: toggle Tailscale off and back on in the Tailscale app.",
@@ -795,16 +795,16 @@
       "connectionLog": "Connection log"
     },
     "useTroubleshootDiagnostics": {
-      "pairedHosts": "Paired hosts",
+      "pairedHosts": "Paired computers",
       "pairedCount": "{{count}} paired",
       "noPairedHosts": "None — scan a QR to pair",
-      "hostDataFailed": "Could not read host data",
+      "hostDataFailed": "Could not read computer data",
       "internet": "Internet",
       "connected": "Connected",
       "unexpectedResponse": "Unexpected response",
       "noConnection": "No connection",
       "reachable": "Reachable at {{endpoint}}",
-      "hosts": "Hosts",
+      "hosts": "Computers",
       "hostTestFailed": "Could not test",
       "platform": "Platform"
     },
@@ -868,7 +868,7 @@
       "keepOpenRetryAuto": "Keep APIMes open; recovery should retry automatically.",
       "suspendedDial": "Connection deadline delivery was delayed; the app may have been suspended.",
       "suspendedDialNextStep": "APIMes is re-dialing to check the connection. Keep the app open while it retries.",
-      "connectedHost": "The connected host",
+      "connectedHost": "The connected computer",
       "livenessTimeout": "{{path}} stopped answering authenticated health checks.",
       "livenessTimeoutNextStep": "APIMes closed the stale session and started recovery.",
       "relaySessionFailed": "The active Relay session closed unexpectedly.",
@@ -1040,7 +1040,7 @@
       "connectDesktop": "Connect {{desktop}} to view and run automations.",
       "scheduled": "Scheduled",
       "toggleFailed": "Couldn’t update {{name}}",
-      "pairComputer": "Pair a computer to view and run automations.",
+      "pairComputer": "Add a computer to view and run automations.",
       "needsNewerOrca": "Automations need a newer version.",
       "loading": "Loading automations…",
       "newOn": "New automation on"
@@ -1065,7 +1065,7 @@
       "emptyTitle": "No usage yet",
       "addAccountsOnComputer": "Add accounts in APIMes on your computer, in Settings → Accounts.",
       "openComputerAccountsHint": "Opens this computer’s accounts",
-      "pairComputer": "Pair a computer to see agent account usage."
+      "pairComputer": "Add a computer to see agent account usage."
     },
     "bots": {
       "noBotsTitle": "No bots yet",
@@ -1083,15 +1083,13 @@
         "items_one": "{{count}} item",
         "items_other": "{{count}} items"
       },
-      "pairComputer": "Pair a computer to see its bots here.",
+      "pairComputer": "Add a computer to see its bots here.",
       "needsNewerOrca": "Bots need a newer version.",
       "search": "Search bots",
       "newGroupOn": "New group on",
       "new": "New bot or group",
       "loading": "Loading bots…",
       "unavailable": "Bots unavailable",
-      "checkComputers": "Check your computer connections in Feed.",
-      "openFeed": "Open Feed",
       "pairTitle": "Bots on your phone",
       "firstBody": "Start with a template or describe what you want your bot to do.",
       "discoveryFailed": "Couldn’t load the servers on {{host}}.",
@@ -1101,10 +1099,11 @@
       "filterPaused": "Paused",
       "filterPausedLabel": "Show paused bots",
       "clearSearchAndFilters": "Clear search and filters",
-      "cantReachMany": "Can’t reach {{count}} computers. Their bots show when they’re back."
+      "cantReachMany": "Can’t reach {{count}} computers. Their bots show when they’re back.",
+      "checkConnections": "Check your computer connections in Computers.",
+      "openComputers": "Open Computers"
     },
     "computers": {
-      "pairComputer": "Pair a computer",
       "actions": "Computer actions"
     },
     "hostCard": {
@@ -1141,7 +1140,8 @@
       "artifactsNeedsComputer": "Connect a computer with Artifacts to see them",
       "hostsChanged": "Connected computers changed. Try again.",
       "tasksNeedsComputer": "Connect a computer to see its tasks",
-      "artifactsOn": "Open Artifacts on"
+      "artifactsOn": "Open Artifacts on",
+      "arrange": "Arrange tab bar"
     },
     "feed": {
       "ask": {
@@ -1193,6 +1193,13 @@
       "readFailed": "Couldn’t read the drafts of an old entry",
       "someUnreadable": "Some drafts of an old entry can’t be read",
       "damaged": "Some old drafts are damaged and can’t be read."
+    },
+    "feedEmpty": {
+      "title": "Nothing needs you",
+      "message": "Your bots and sessions waiting for a reply show here.",
+      "openSessions": "View sessions",
+      "computerAway": "{{name}} isn’t connected",
+      "computerAwayMessage": "Reconnect it in Computers."
     }
   },
   "hooks": {
@@ -1256,7 +1263,7 @@
       "unpin": "Unpin",
       "pin": "Pin",
       "rename": "Rename",
-      "removeHost": "Remove Host",
+      "removeHost": "Remove Computer",
       "removeHostMessage": "Remove \"{{name}}\"? You can re-pair later.",
       "deleteFailed": "Failed to delete \"{{name}}\"",
       "markRead": "Mark as read",
@@ -1362,7 +1369,7 @@
       "new": "New"
     },
     "identity": {
-      "hostNotFound": "Host not found"
+      "hostNotFound": "Computer not found"
     },
     "serverOwnPairing": {
       "updateDesktop": "Update APIMes on {{desktop}} to keep {{server}} reachable.",
@@ -1375,7 +1382,7 @@
       "desktopRejected": "The desktop did not take that change."
     },
     "worktreeActions": {
-      "removeHostFailed": "Could not remove host. Please try again."
+      "removeHostFailed": "Could not remove computer. Please try again."
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Failed to trust archive script.",
@@ -1389,15 +1396,15 @@
       "isolationUnavailable": "This device's WebView is too old to open the workspace safely.",
       "isolationUnavailableAndroid": "APIMes needs Android System WebView or Chrome 99 or newer. Update it from the Play Store, or pick a newer one in Developer options > WebView implementation.",
       "webViewInUse": "This device has {{name}} {{version}}.",
-      "downloadFailed": "The latest app could not be downloaded from this host.",
-      "hostProfileUnreadable": "Could not read this host on your device. Try again.",
-      "statusUnreadable": "Could not read this host's status. Go back and reopen it.",
+      "downloadFailed": "The latest app could not be downloaded from this computer.",
+      "hostProfileUnreadable": "Could not read this computer on your device. Try again.",
+      "statusUnreadable": "Could not read this computer's status. Go back and reopen it.",
       "renderProcessGone": "The workspace stopped responding.",
       "documentLoadFailed": "The downloaded app could not be opened.",
       "tryAgain": "Try again",
-      "connectToDownload": "Connect to this host to download the latest app",
+      "connectToDownload": "Connect to this computer to download the latest app",
       "openingWorkspace": "Opening workspace",
-      "checkingHost": "Checking host",
+      "checkingHost": "Checking computer",
       "sameBuildFailed": "Your computer is still serving the same app build. Update APIMes on your computer or check diagnostics.",
       "generationUnreadableDetail": "The cached app files could not be read.",
       "pageFaultDetail": "The app ran into an error while opening.",
@@ -1429,7 +1436,7 @@
   },
   "navigation": {
     "hostStackScreens": {
-      "host": "Host",
+      "host": "Computer",
       "accounts": "Accounts",
       "tasks": "Tasks",
       "terminal": "Terminal",
@@ -1573,7 +1580,7 @@
       "empty": "No workspaces",
       "tapPlusToStart": "Tap + to start one",
       "reopen": "Reopen to update",
-      "reopenDetail": "This host lists workspaces in a way this page does not know yet.",
+      "reopenDetail": "This computer lists workspaces in a way this page does not know yet.",
       "loading": "Loading workspaces…",
       "computerOffline": "This computer is offline",
       "checkHost": "Check that your computer is awake and APIMes is running"
@@ -1606,7 +1613,7 @@
   },
   "components": {
     "agentLaunchNotice": {
-      "statusUnreadable": "Could not read this host's status. Retrying…",
+      "statusUnreadable": "Could not read this computer's status. Retrying…",
       "copyFailed": "Couldn't copy",
       "copyPrompt": "Copy prompt"
     },
@@ -1658,7 +1665,7 @@
       "moveDown": "Move down"
     },
     "hostProtocolGate": {
-      "checkingCompatibility": "Checking host compatibility"
+      "checkingCompatibility": "Checking computer compatibility"
     },
     "hostRouteNoticeBanner": {
       "dismissNotice": "Dismiss notice"
@@ -1715,7 +1722,7 @@
       "terminalLabel": "{{title}} ({{id}})",
       "terminal": "Terminal",
       "newAgentSession": "New Agent Thread",
-      "statusUnreadable": "Could not read this host's status. Retrying…",
+      "statusUnreadable": "Could not read this computer's status. Retrying…",
       "copyNotes": "Copy notes",
       "sendUnsentNotes": "Send Unsent Notes",
       "clearSentNotes": "Clear Sent Notes",
@@ -1880,18 +1887,18 @@
     "protocolBlockScreen": {
       "updateMobileTitle": "Update APIMes Mobile",
       "refreshWorkspaceTitle": "Refresh the mobile workspace",
-      "refreshWorkspaceBody": "The workspace cached for this host is older than the host expects. Reconnect to this host to download the current one.",
+      "refreshWorkspaceBody": "The workspace cached for this computer is older than the computer expects. Reconnect to this computer to download the current one.",
       "desktopUpdateFeature": "This phone needs a newer APIMes there. On the computer, open APIMes and check for updates.",
-      "mobileTooOldAppStore": "This host needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this host again.",
-      "mobileTooOldGooglePlay": "This host needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this host again.",
-      "workspaceNeedsUpdateAppStore": "This host's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this host again.",
-      "workspaceNeedsUpdateGooglePlay": "This host's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this host again.",
+      "mobileTooOldAppStore": "This computer needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this computer again.",
+      "mobileTooOldGooglePlay": "This computer needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this computer again.",
+      "workspaceNeedsUpdateAppStore": "This computer's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from the App Store, then try this computer again.",
+      "workspaceNeedsUpdateGooglePlay": "This computer's mobile workspace needs a newer APIMes Mobile app. Update APIMes Mobile from Google Play, then try this computer again.",
       "openAppStore": "Open App Store",
       "openGooglePlay": "Open Google Play",
       "getVersion": "Get APIMes {{version}}",
-      "refreshRecoveryNote": "If this message stays, remove this host and pair it again.",
-      "updateRecoveryNote": "Already updated? Go back to Hosts and refresh the connection. If this message stays, remove this host and pair it again.",
-      "backToHosts": "Back to hosts"
+      "refreshRecoveryNote": "If this message stays, remove this computer and pair it again.",
+      "updateRecoveryNote": "Already updated? Go back to Computers and refresh the connection. If this message stays, remove this computer and pair it again.",
+      "backToHosts": "Back to computers"
     },
     "setupHookTrustDrawer": {
       "scriptChangedTitle": "{{repoName}}'s setup script changed",
@@ -1982,7 +1989,7 @@
       "unsavedName": "Unsaved name: {{name}}"
     },
     "accountsSnapshot": {
-      "invalidSnapshot": "Invalid accounts snapshot from host"
+      "invalidSnapshot": "Invalid accounts snapshot from computer"
     },
     "codexResetCredit": {
       "available_one": "{{count}} reset available",
@@ -3697,7 +3704,7 @@
       "detectingAgents": "Detecting Agents",
       "noEnabledAgents": "No Enabled Agents",
       "presetsUnavailable": "Agent Presets Unavailable",
-      "checkHostHint": "Check the host connection",
+      "checkHostHint": "Check the computer connection",
       "newSessionHint": "New agent thread",
       "copyNotesHint": "Copy notes instead"
     },
@@ -6843,7 +6850,7 @@
       "loading": "Loading tasks…"
     },
     "connectionPresentation": {
-      "connectToHost": "Connect to a host to load tasks",
+      "connectToHost": "Connect to a computer to load tasks",
       "noMatchingTasks": "No matching tasks"
     },
     "runtimeHydration": {
@@ -7061,9 +7068,9 @@
       "openRequestFailed": "Couldn’t open request",
       "botNotFound": "Bot not found",
       "openOn": "Open {{name}} On",
-      "pairTitle": "Pair a computer",
+      "pairTitle": "Add computer",
       "pairRequired": "To open this link, pair this phone with a computer, then open the link again.",
-      "pairAction": "Pair a computer",
+      "pairAction": "Add computer",
       "openFailed": "Couldn’t open this link",
       "ambiguous": "This bot is on {{names}}. Open the chat in APIMes on the one you want.",
       "ambiguousUnnamed": "This bot is on more than one computer. Open the chat in APIMes on the one you want.",
@@ -10833,7 +10840,7 @@
       "itemsFailed": "Couldn’t load some bot items",
       "loading": "Loading activity…",
       "caughtUp": "You’re all caught up",
-      "pairComputer": "Pair a computer to see its activity here.",
+      "pairComputer": "Add a computer to see its activity here.",
       "noComputerBody": "Activity shows up here once a computer connects.",
       "noUnread": "No unread activity",
       "body": "Agents that need you, finished turns and bot asks show up here."
@@ -10877,7 +10884,7 @@
     "search": "Search threads",
     "noMatches": "No threads match “{{query}}”",
     "emptyTitle": "No threads yet",
-    "pairComputer": "Pair a computer to see its threads here.",
+    "pairComputer": "Add a computer to see its threads here.",
     "loading": "Loading threads…",
     "noComputerBody": "Threads show up here once a computer connects.",
     "emptyBody": "Start an agent and its thread shows up here.",
@@ -10889,7 +10896,7 @@
     "groupByComputer": "Computer",
     "noMatches": "No workspaces match “{{query}}”",
     "emptyTitle": "No workspaces",
-    "pairComputer": "Pair a computer to see its workspaces here.",
+    "pairComputer": "Add a computer to see its workspaces here.",
     "loading": "Loading workspaces…",
     "noComputerBody": "Workspaces show up here once a computer connects.",
     "filteredTitle": "No workspaces match these filters",
@@ -11262,9 +11269,9 @@
     "offline": "Offline",
     "addNote": "Add a note (optional)",
     "offlineHint": "Saved on this phone. Send after reconnecting.",
-    "pairHint": "Connect a computer first. Your items are saved here.",
+    "pairHint": "Add a computer first. Your items are saved here.",
     "saveError": "Could not save. Try again.",
-    "connect": "Connect computer",
+    "connect": "Add computer",
     "addToDraft": "Add to draft",
     "notUploaded": "Not uploaded",
     "reconnect": "Send after reconnecting",

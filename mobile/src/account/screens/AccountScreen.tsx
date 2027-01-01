@@ -11,7 +11,6 @@ import { accountOn, phoneAccount, usePhoneAccountState } from '../phone-account'
 import { AccountDeleteSheet, type AccountDeletionStep } from './AccountDeleteSheet'
 import { deletionBlocker, deletionCheckFailed, deletionDoubt } from './account-deletion-messages'
 import { useLeaveForHome } from './use-leave-for-home'
-import { AccountComputers, useAccountComputers } from './AccountComputers'
 
 type Deletion = AccountDeletionStep & {
   /** The sign-in it was asked for, as an account can be signed in again. */
@@ -26,7 +25,6 @@ export function AccountScreen() {
   const largeText = useWindowDimensions().fontScale > 1.3
   const state = usePhoneAccountState()
   const account = accountOn(state)?.account
-  const computers = useAccountComputers()
   const signIn = useSignInKey()
   const [busy, setBusy] = useState<'sign-out' | 'delete' | null>(null)
   const [askingSignOut, setAskingSignOut] = useState(false)
@@ -128,12 +126,6 @@ export function AccountScreen() {
           subtitle={largeText ? email : undefined}
         />
       </SettingsSection>
-      {computers.length > 0 ? (
-        <AccountComputers
-          computers={computers}
-          title={t('account.computers.title', 'My computers')}
-        />
-      ) : null}
       <SettingsSection>
         <ListRow
           title={t('account.signOut.action', 'Sign out')}

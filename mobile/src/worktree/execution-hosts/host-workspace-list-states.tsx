@@ -154,7 +154,7 @@ export function HostWorkspaceListReopen({ aboveRows }: { aboveRows: boolean }) {
       <Text style={styles.catalogErrorDetail}>
         {t(
           'worktree.hostWorkspaceListStates.reopenDetail',
-          'This host lists workspaces in a way this page does not know yet.'
+          'This computer lists workspaces in a way this page does not know yet.'
         )}
       </Text>
     </View>

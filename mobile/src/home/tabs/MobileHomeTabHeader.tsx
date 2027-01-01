@@ -1,7 +1,14 @@
-import { useRef, useCallback, useMemo, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useCallback, useMemo, type ReactNode } from 'react'
 import { Animated, Platform } from 'react-native'
 import { HomeFleetSummary, HomeRouteButton, HomeScopeLine } from '../scope/HomeComputerChrome'
 import { NavBar } from '../../components/nav-bar/NavBar'
+import { NavBarButton } from '../../components/nav-bar/NavBarButton'
+import { ChevronLeft } from '../../components/icons/app-icons'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+
+/** Goes back from a page opened from More; null on a page with its own slot in the bar. */
+export const HomeMoreBackContext = createContext<(() => void) | null>(null)
+
 export type MobileHomeTabTitleState = ReturnType<typeof useMobileHomeTabTitle>
 
 // Scrolled this far, the bar draws its hairline over the list.
@@ -46,8 +53,19 @@ export function MobileHomeTabHeader(props: {
   /** At most two NavBarButtons, after the routes button. */
   trailing?: ReactNode
 }) {
+  const t = useMobileTranslation()
+  const back = useContext(HomeMoreBackContext)
   return (
     <NavBar
+      leading={
+        back ? (
+          <NavBarButton
+            icon={ChevronLeft}
+            accessibilityLabel={t('common.back', 'Back')}
+            onPress={back}
+          />
+        ) : undefined
+      }
       grouped
       startAligned
       title={props.title}

@@ -225,7 +225,7 @@ export class AccountsSnapshotError extends Error {
     super(
       translate(
         'components.accountsSnapshot.invalidSnapshot',
-        'Invalid accounts snapshot from host'
+        'Invalid accounts snapshot from computer'
       )
     )
     this.name = 'AccountsSnapshotError'

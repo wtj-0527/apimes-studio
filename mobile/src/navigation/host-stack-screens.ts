@@ -4,7 +4,7 @@ import type { Translate } from '../i18n/mobile-i18n'
 export const HOST_STACK_SCREENS = [
   {
     name: '[hostId]/index',
-    title: (t: Translate) => t('navigation.hostStackScreens.host', 'Host')
+    title: (t: Translate) => t('navigation.hostStackScreens.host', 'Computer')
   },
   {
     name: '[hostId]/edit',

@@ -299,11 +299,11 @@ function updateAnywayMessage(t: Translate, consent: OrcadManagedPastLiveTerminal
   return consent.uncounted
     ? t(
         'host.updates.updateAnywayUncounted',
-        'APIMes couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals APIMes’s server runs itself will end.'
+        'APIMes couldn’t count the terminals on this computer. The update goes ahead only if no terminal daemon is running there, and any terminals APIMes’s server runs itself will end.'
       )
     : t(
         'host.updates.updateAnywayCounted',
-        'Terminals are running on this host. They keep running through the update, and their panes reconnect when APIMes’s server restarts.'
+        'Terminals are running on this computer. They keep running through the update, and their panes reconnect when APIMes’s server restarts.'
       )
 }
 

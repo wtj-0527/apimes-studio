@@ -141,7 +141,7 @@ export function useMobilePrAiTriage(input: Input) {
         ...NO_LAUNCH_NOTICE,
         error:
           notice.kind === 'waitingForDesktop'
-            ? t('common.waitingForHost', 'Waiting for host…')
+            ? t('common.waitingForHost', 'Waiting for computer…')
             : t('session.usePrAiTriage.launchFailed', 'Failed to launch agent')
       }
     },
