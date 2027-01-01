@@ -240,11 +240,15 @@ jobs:
           native-runtime: electron
 
   e2e:
-    name: e2e
+    name: e2e (${{ matrix.shard }}/3)
     needs: [build]
     if: inputs.test_files == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
 
     steps:
       - *e2e_checkout
@@ -280,20 +284,23 @@ jobs:
       # One worker avoids Electron/git/Xvfb contention. Reuse one SKIP_BUILD artifact and forward app logs for pre-window failures.
       - name: Run E2E tests
         env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-results/results.json
-        run: xvfb-run --auto-servernum bash .github/scripts/e2e-with-window-manager.sh env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 APIMES_STUDIO_E2E_WEB_CLIENT=1 pnpm run test:e2e --workers=1 --reporter=list,json
+          PLAYWRIGHT_SHARD: ${{ matrix.shard }}/3
+          PLAYWRIGHT_JSON_OUTPUT_FILE: e2e-results/results-${{ matrix.shard }}.json
+        run: xvfb-run --auto-servernum bash .github/scripts/e2e-with-window-manager.sh env SKIP_BUILD=1 APIMES_STUDIO_E2E_FORWARD_APP_LOGS=1 APIMES_STUDIO_E2E_WEB_CLIENT=1 pnpm run test:e2e --workers=1 --shard="$PLAYWRIGHT_SHARD" --reporter=list,json
 
       - name: Summarize E2E failures
         if: always()
         continue-on-error: true
-        run: node config/scripts/ci/e2e-failures/ci-e2e-failure-summary.mjs e2e-results/results.json
+        run: |
+          echo "# E2E shard ${{ matrix.shard }}/3" >> "$GITHUB_STEP_SUMMARY"
+          node config/scripts/ci/e2e-failures/ci-e2e-failure-summary.mjs e2e-results/results-${{ matrix.shard }}.json
 
       # Upload failure traces/screenshots so CI failures are diagnosable without reproduction.
       - name: Upload Playwright traces
         if: failure() || cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-traces
+          name: playwright-traces-full-${{ matrix.shard }}${{ inputs.artifact_suffix }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
