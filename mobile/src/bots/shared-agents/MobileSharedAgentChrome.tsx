@@ -1,9 +1,8 @@
 // The top of a shared agent's page and the line it shows while its owner's computer is away.
-import { Pressable, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { ChevronLeft, CloudOff, Lock } from '../../components/icons/app-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
-import { mobileBotAvatarSource } from '../host-bot-row-facts'
 import type { SharedAgentPage } from './use-shared-agent-page'
 import type { SharedBotHostView } from '../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
 import { NavBar } from '../../components/nav-bar/NavBar'
@@ -26,8 +25,6 @@ export function MobileSharedAgentNavBar({
   avatar,
   shared,
   onBack,
-  labeledBack = false,
-  trailing,
   link,
   route
 }: {
@@ -36,9 +33,6 @@ export function MobileSharedAgentNavBar({
   /** Who shares it, beside the people mark. */
   shared?: string
   onBack: () => void
-  /** "‹ Bots", where Back returns to the list; a chat's Back is the bare chevron. */
-  labeledBack?: boolean
-  trailing?: React.ReactNode
   /** The dot beside the subtitle: whether the agent's host is reachable now. */
   link?: ConnectionState
   /** How its host is reached now, as any computer's route shows; it takes the dot's place. */
@@ -46,30 +40,15 @@ export function MobileSharedAgentNavBar({
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
   return (
     <NavBar
       leading={
-        labeledBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('bots.shared.back', 'Back to bots')}
-            hitSlop={8}
-            onPress={onBack}
-            style={styles.back}
-          >
-            <ChevronLeft size={24} color={colors.accentBlue} />
-            <Text style={styles.backText}>{t('bots.shared.backLabel', 'Bots')}</Text>
-          </Pressable>
-        ) : (
-          <NavBarButton
-            icon={ChevronLeft}
-            accessibilityLabel={t('bots.shared.back', 'Back to bots')}
-            onPress={onBack}
-          />
-        )
+        <NavBarButton
+          icon={ChevronLeft}
+          accessibilityLabel={t('bots.shared.back', 'Back to bots')}
+          onPress={onBack}
+        />
       }
-      trailing={trailing}
       center={
         <View style={styles.center}>
           <View style={styles.titleRow}>
@@ -142,18 +121,17 @@ export function MobileSharedAgentUnavailable({
   const last = page.kind === 'removed' ? page.last : null
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {last ? (
-        <MobileSharedAgentNavBar
-          name={last.botName}
-          labeledBack
-          avatar={mobileBotAvatarSource(
-            page.kind === 'removed' && page.bot
-              ? page.bot
-              : { id: last.botId, name: last.botName, avatar: null }
-          )}
-          onBack={onBack}
-        />
-      ) : null}
+      <NavBar
+        grouped
+        leading={
+          <NavBarButton
+            icon={ChevronLeft}
+            accessibilityLabel={t('bots.shared.back', 'Back to bots')}
+            onPress={onBack}
+          />
+        }
+        title={last?.botName}
+      />
       {page.kind === 'loading' ? (
         <MobileStateView loading title={t('common.loading', 'Loading…')} />
       ) : (
@@ -181,10 +159,8 @@ export function MobileSharedAgentUnavailable({
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  screen: { flex: 1, backgroundColor: colors.bgBase },
+  screen: { flex: 1, backgroundColor: colors.groupedPage },
   center: { alignItems: 'center', maxWidth: '100%' },
-  back: { flexDirection: 'row', alignItems: 'center', marginLeft: -spacing.xs },
-  backText: { fontSize: 17, color: colors.accentBlue },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },
   title: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
   offline: {

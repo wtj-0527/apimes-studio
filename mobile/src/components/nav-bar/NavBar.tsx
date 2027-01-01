@@ -31,8 +31,9 @@ export type NavBarScrollProps = {
   scrollEventThrottle: number
 }
 
-/** Scroll-only bottom hairline state shared by a sticky header and its scrollable list. */
-export function useNavBarScrollDivider() {
+/** Scroll-only bottom hairline state shared by a sticky header and its scrollable list. `titleAfter` is the
+ *  scroll offset where a name shown at the top of the list has gone, so the bar's title takes over. */
+export function useNavBarScrollDivider(titleAfter = HAIRLINE_FADE_PX) {
   const scrollY = useRef(new Animated.Value(0)).current
   const reset = useCallback(() => {
     scrollY.setValue(0)
@@ -53,6 +54,15 @@ export function useNavBarScrollDivider() {
       }),
     [scrollY]
   )
+  const titleOpacity = useMemo(
+    () =>
+      scrollY.interpolate({
+        inputRange: [titleAfter - HAIRLINE_FADE_PX, titleAfter],
+        outputRange: [0, 1],
+        extrapolate: 'clamp'
+      }),
+    [scrollY, titleAfter]
+  )
   const ref = useCallback(
     (node: unknown) => {
       if (!node) {
@@ -64,6 +74,7 @@ export function useNavBarScrollDivider() {
   return useMemo(
     () => ({
       dividerOpacity,
+      titleOpacity,
       reset,
       scrollProps: {
         ref,
@@ -71,7 +82,7 @@ export function useNavBarScrollDivider() {
         scrollEventThrottle: 16
       } satisfies NavBarScrollProps
     }),
-    [dividerOpacity, onScroll, ref, reset]
+    [dividerOpacity, onScroll, ref, reset, titleOpacity]
   )
 }
 
@@ -81,6 +92,8 @@ type NavBarProps = {
   /** Give a leading title the space left by the actions, including a labelled filter. */
   startAligned?: boolean | 'compact'
   title?: string
+  /** From useNavBarScrollDivider: fades the title in on scroll; screen readers have it throughout. */
+  titleOpacity?: Animated.AnimatedInterpolation<number>
   /** The title is a file name: a long one is cut in the middle so its extension stays. */
   fileTitle?: boolean
   /** Before the title, as a chat's avatar is. */
@@ -107,6 +120,7 @@ export function NavBar({
   leading,
   startAligned: alignment = false,
   title,
+  titleOpacity,
   fileTitle = false,
   titleLeading,
   subtitle,
@@ -123,6 +137,11 @@ export function NavBar({
   const adaptive = alignment === 'compact'
   const compactTitle = adaptive && compact
   const startAligned = alignment === true || compactTitle
+  const plainTitle = (
+    <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+      {title}
+    </Text>
+  )
   const onSheet = useContext(NavBarButtonOnSheetContext)
   return (
     <NavBarButtonOnSheetContext value={grouped || onSheet}>
@@ -163,10 +182,12 @@ export function NavBar({
                   </View>
                 ) : title !== undefined && fileTitle ? (
                   <NavBarFileTitle title={title} />
+                ) : title !== undefined && titleOpacity ? (
+                  <Animated.View style={[styles.bounded, { opacity: titleOpacity }]}>
+                    {plainTitle}
+                  </Animated.View>
                 ) : title !== undefined ? (
-                  <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
-                    {title}
-                  </Text>
+                  plainTitle
                 ) : null}
                 {subtitle !== undefined ? (
                   typeof subtitle === 'string' ? (

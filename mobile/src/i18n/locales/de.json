@@ -9476,7 +9476,7 @@
       "kindAutomation": "Automatisierungslauf",
       "kindSide": "Nebenchat",
       "kindPlugin": "Chat-App",
-      "personHome": "Home von {{name}}",
+      "personHome": "Home-Chat von {{name}}",
       "replyingState": "Antwortet",
       "showMoreWorkers_one": "{{count}} weiteren Worker anzeigen",
       "showMoreWorkers_other": "{{count}} weitere Worker anzeigen",
@@ -10528,7 +10528,7 @@
       "backToBots": "Zurück zu den Bots",
       "newChat": "Neuer Chat",
       "yourChats": "Deine Chats",
-      "backLabel": "Bots",
+      "personChats": "Chats von {{name}}",
       "reconnecting": "Verbindung zum Computer von {{owner}} wird wiederhergestellt…"
     },
     "newAgentChatUnavailable": "Nicht verfügbar",

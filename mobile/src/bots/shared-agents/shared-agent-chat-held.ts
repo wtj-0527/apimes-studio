@@ -2,7 +2,11 @@
 // ones only its held messages name, each chat's latest held word, and a chat's held messages as sent
 // rows until its host's own rows replace them.
 import { agentJournalSubmissionKey } from '../../../../src/shared/agent-session/journal/agent-session-journal-item-key'
-import type { BotChatTreeChat } from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
+import type {
+  BotChatPerson,
+  BotChatTreeChat
+} from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
+import { NO_HOME_CHAT_ID } from '../../../../src/shared/bots/chat-tree/bot-chat-tree-homes'
 import {
   isSharedBotNewChatId,
   type SharedBotHeldView
@@ -45,6 +49,48 @@ export function sharedAgentChats(
     })
   }
   return [...started.values(), ...chats].sort((a, b) => b.lastActiveAt - a.lastActiveAt)
+}
+
+/** One person's chats with the agent; `unsaid` where its host is too old to say whose a chat is. */
+export type SharedAgentChatGroup = {
+  whose: 'viewer' | 'owner' | 'teammate' | 'unsaid'
+  /** A teammate's account, and their name. */
+  person?: BotChatPerson
+  chats: BotChatTreeChat[]
+}
+
+/** The agent's chats by whose they are: the viewer's, the owner's, then each teammate's. The host
+ *  stamps every chat but the owner's with its person, the viewer's Home always among them. */
+export function sharedAgentChatGroups(
+  chats: readonly BotChatTreeChat[],
+  accountId: string | undefined
+): SharedAgentChatGroup[] {
+  const self = chats.find((chat) => chat.origin === 'home')?.person?.accountId
+  const viewer: SharedAgentChatGroup = { whose: 'viewer', chats: [] }
+  const rest: SharedAgentChatGroup = { whose: self ? 'owner' : 'unsaid', chats: [] }
+  const teammates = new Map<string, SharedAgentChatGroup>()
+  for (const chat of chats) {
+    const { person } = chat
+    if (
+      chat.origin === 'home' ||
+      isSharedBotNewChatId(chat.chatId) ||
+      (person && person.accountId === (self ?? accountId))
+    ) {
+      viewer.chats.push(chat)
+    } else if (person) {
+      const group = teammates.get(person.accountId) ?? { whose: 'teammate', person, chats: [] }
+      group.chats.push(chat)
+      teammates.set(person.accountId, group)
+    } else {
+      rest.chats.push(chat)
+    }
+  }
+  return [viewer, rest, ...teammates.values()].filter((group) => group.chats.length > 0)
+}
+
+/** Nobody has written yet: the host lists only the viewer's Home, not made until it opens. */
+export function sharedAgentChatsEmpty(chats: readonly BotChatTreeChat[]): boolean {
+  return chats.every((chat) => chat.chatId === NO_HOME_CHAT_ID && chat.live === 'idle')
 }
 
 /** A chat's latest held message that hasn't landed, and its text, for the chat's row. */

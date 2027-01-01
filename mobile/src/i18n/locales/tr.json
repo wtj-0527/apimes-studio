@@ -9800,7 +9800,7 @@
       "kindAutomation": "Otomasyon çalıştırması",
       "kindSide": "Yan sohbet",
       "kindPlugin": "Sohbet uygulaması",
-      "personHome": "Home ({{name}})",
+      "personHome": "Ana sohbet ({{name}})",
       "replyingState": "Yanıtlıyor",
       "showMoreWorkers_one": "{{count}} çalışan daha göster",
       "showMoreWorkers_other": "{{count}} çalışan daha göster",
@@ -10361,7 +10361,7 @@
       "backToBots": "Botlara dön",
       "newChat": "Yeni sohbet",
       "yourChats": "Sohbetleriniz",
-      "backLabel": "Botlar",
+      "personChats": "Sohbetler ({{name}})",
       "reconnecting": "{{owner}} kullanıcısının bilgisayarına yeniden bağlanılıyor…"
     },
     "newAgentChatUnavailable": "Kullanılamıyor",

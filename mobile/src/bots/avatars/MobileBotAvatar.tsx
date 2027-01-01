@@ -25,11 +25,14 @@ export const BOT_INLINE_FACE = 48
 export function MobileBotAvatar({
   avatar,
   size = 16,
-  circular = false
+  circular = false,
+  onCard = false
 }: {
   avatar: MobileBotAvatarSource
   size?: number
   circular?: boolean
+  /** On a list group, whose dark fill is the tile's own: a letter or emoji takes a fill that reads on it. */
+  onCard?: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
   const upload = useBotAvatarUpload(
@@ -49,7 +52,7 @@ export function MobileBotAvatar({
   }
   if (avatar.kind !== 'mascot') {
     return (
-      <View style={[styles.tile, frame]}>
+      <View style={[styles.tile, frame, onCard && styles.tileOnCard]}>
         <Text style={[styles.letter, { fontSize: Math.round(size * 0.6) }]}>{avatar.text}</Text>
       </View>
     )
@@ -116,6 +119,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.bgRaised,
     overflow: 'hidden'
   },
+  tileOnCard: { backgroundColor: colors.translucentFill },
   window: {
     overflow: 'hidden'
   },

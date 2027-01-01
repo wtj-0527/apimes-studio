@@ -64,7 +64,7 @@ export function MobileBotChatRunRows({
       </Fragment>
     )
   })
-  return <ListGroup>{rows}</ListGroup>
+  return <ListGroup separatorInset={LIST_LEADING_INSET}>{rows}</ListGroup>
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
