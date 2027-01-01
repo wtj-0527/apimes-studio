@@ -1,6 +1,8 @@
 // What the phone answers for a shared agent's host while it is away: the host's last answer to each
 // read a page opens with (its status, its row, its chat list), and each chat's transcript stream
 // since its last snapshot. Kept in memory for the launch, as Home keeps a computer's last list.
+import { botsListRead } from '../core/host-bots-operations'
+import type { SharedBotHostView } from '../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
 import { z } from 'zod'
 import type { RpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
 
@@ -13,6 +15,13 @@ const SessionParams = z.looseObject({ sessionId: z.string() })
 const StreamEvent = z.looseObject({ type: z.string() })
 
 export class PhoneSharedAgentKeptReads {
+  private readonly faces = new Map<string, { botId: string; face: SharedBotHostView['face'] }>()
+
+  face(shareId: string, botId: string) {
+    const listed = this.faces.get(shareId)
+    return listed?.botId === botId ? listed.face : undefined
+  }
+
   private readonly answers = new Map<string, RpcResponse>()
   private readonly transcripts = new Map<string, unknown[]>()
 
@@ -23,6 +32,16 @@ export class PhoneSharedAgentKeptReads {
 
   noteAnswer(shareId: string, method: string, params: unknown, response: RpcResponse): void {
     if (KEPT_READS.has(method) && response.ok) {
+      if (method === 'bots.list') {
+        const list = botsListRead.interpret(response)
+        const bot = list.accepted && list.value.bots[0]
+        if (bot) {
+          const { id, avatar, avatarColor, avatarOutfit } = bot
+          this.faces.set(shareId, { botId: id, face: { avatar, avatarColor, avatarOutfit } })
+        } else {
+          this.faces.delete(shareId)
+        }
+      }
       this.answers.set(readKey(shareId, method, params), response)
     }
   }
@@ -81,6 +100,7 @@ export class PhoneSharedAgentKeptReads {
 
   /** Drops what was kept for a share this phone no longer has. */
   forget(shareId: string): void {
+    this.faces.delete(shareId)
     for (const store of [this.answers, this.transcripts]) {
       for (const key of store.keys()) {
         if (key.startsWith(`${shareId}\0`)) {

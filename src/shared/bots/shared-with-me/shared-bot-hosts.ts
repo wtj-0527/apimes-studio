@@ -1,5 +1,6 @@
 // The agents other people shared with this Orca account, as main publishes them to the window: each is
 // a host the app reaches over Orca Relay by its own environment id.
+import type { Bot } from '../../bot-types'
 import type { DesktopRoute } from '../../apimes/desktop-remote'
 import type { SharedHostLink } from '../../remote-runtime/relay/client/shared-host-relay-link'
 import type { AgentCard } from '../sharing/agent-card-contract'
@@ -30,6 +31,10 @@ export type SharedBotHostView = {
   shareId: string
   botId: string
   botName: string
+  /** On phones, the pinned sharing host, independent of which computer listed the share. */
+  hostFingerprint?: string
+  /** Last face listed by the shared host, for a page opening in a separate web view. */
+  face?: Pick<Bot, 'avatar' | 'avatarColor' | 'avatarOutfit'>
   /** Who shared it: their name, else their email, else their computer's name. */
   ownerName: string
   /** The account it is shared with (the viewer's own), as a phone keeps it; absent until a list from

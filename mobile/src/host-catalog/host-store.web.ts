@@ -21,14 +21,7 @@ const FIRST_READ_MS = 10_000
 const RELAY_KNOWN: MobileRelayEndpoint = Object.freeze({} as MobileRelayEndpoint)
 
 function appComputerEntry(computer: BridgeAppComputer): HostCatalogEntry {
-  const {
-    credentialStatus,
-    hasRelay,
-    pairedPeerFingerprint: _fingerprint,
-    openedByAccount,
-    removable,
-    ...host
-  } = computer
+  const { credentialStatus, hasRelay, openedByAccount, removable, ...host } = computer
   const profile: HostProfile = {
     ...host,
     deviceToken: HELD_BY_THE_APP,

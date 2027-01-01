@@ -16,7 +16,9 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import type { HomeAgentEntry } from '../../worktree/catalog/home-worktree-info'
 import { feedReplies, botFaceState } from '../feed-replies'
 import type { AgentListRow } from '../../agents/agent-list-rows'
-import { homeBotRows } from './home-bot-rows'
+import { sharedAgentViewSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-shared-agents-verb'
+import { getNotificationNavigationTarget } from '../../notifications/navigation/notification-routing'
+import { directlyListedBots, homeBotRows } from './home-bot-rows'
 import type { HomeComputerBots } from './home-bots-query'
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: tests only invoke t(key, fallback).
@@ -123,6 +125,41 @@ describe('Home bot dots by host-qualified home', () => {
   // The same folder workspace id on the paired server: its home has the same worktree id.
   const serverBot = makeBot('server-bot', 'fw-shared')
   const home = botHomeWorktreeId(desktopBot)
+
+  it('hides only a paired bot on the sharing peer, retaining its notification route and restoring it after unpairing', () => {
+    const rows = listed([], [desktopBot, serverBot])
+    const peer = 'a'.repeat(43)
+    const peers = new Map([['mac-1', peer]])
+    const share = sharedAgentViewSchema.parse({
+      environmentId: 'shared-bot-share1',
+      shareId: 'share1',
+      botId: desktopBot.id,
+      botName: desktopBot.name,
+      ownerName: 'Owner',
+      link: 'live',
+      holds: false,
+      held: [],
+      hostFingerprint: peer
+    })
+    const direct = directlyListedBots(rows, peers)
+    expect(direct(share)).toBe(true)
+    expect(direct({ ...share, botId: serverBot.id })).toBe(false)
+    expect(direct({ ...share, hostFingerprint: 'b'.repeat(43) })).toBe(false)
+    expect(direct({ ...share, hostFingerprint: undefined })).toBe(false)
+    const kept = rows.map((row) => ({ ...row, offline: true as const }))
+    expect(directlyListedBots(kept, peers)(share)).toBe(true)
+    expect(directlyListedBots(kept, new Map())(share)).toBe(false)
+    expect(directlyListedBots([], peers)(share)).toBe(false)
+    expect(
+      getNotificationNavigationTarget({
+        hostId: 'mac-2',
+        executionHost: `runtime:${share.environmentId}`
+      })?.sessionTarget
+    ).toEqual({
+      name: '[hostId]/shared/[environmentId]',
+      params: { hostId: 'mac-2', environmentId: 'shared-bot-share1' }
+    })
+  })
 
   it('counts a relayed chat once with its bot without marking a different installation with the same bot id', () => {
     const bots = listed([], [desktopBot, desktopBot]).map((row) =>

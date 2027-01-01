@@ -18,37 +18,12 @@ import {
   isConnectorChatOrigin,
   type BotChatTreeChat
 } from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
-import {
-  BOT_OWNER_FALLBACK_NAME,
-  personHomeName
-} from '../../../../src/shared/bots/chats/bot-home-of'
-import {
-  shownOwnerName,
-  shownTeammateName
-} from '../../../../src/shared/bots/sharing/shared-person-name'
-import type { Translate } from '../../i18n/mobile-i18n'
+import { shownPersonHome } from './bot-chat-title'
 import { CONNECTOR_SOURCE_NAMES } from '../../../../src/shared/connectors/external-conversation-link'
 import {
   MobileConnectorSourceIcon,
   SOURCE_ICON_VIEW_BOX
 } from '../connectors/MobileConnectorSourceIcon'
-
-/** A chat's name on screen: a Home's default name in the reader's language, any given name as it is. */
-export function shownBotChatTitle(
-  chat: Pick<BotChatTreeChat, 'origin' | 'title' | 'homeOf'>,
-  t: Translate
-): string {
-  if (chat.origin === 'home') {
-    return t('bots.chats.home', 'Home Chat')
-  }
-  return chat.homeOf !== undefined && chat.title === personHomeName(chat.homeOf)
-    ? t('bots.chats.personHome', '{{name}}’s Home', { name: shownPersonName(chat.homeOf, t) })
-    : chat.title || t('bots.chats.untitled', 'New chat')
-}
-
-/** Another person by name; the word a host fills in for one without reads in the reader's language. */
-const shownPersonName = (name: string, t: Translate) =>
-  name === BOT_OWNER_FALLBACK_NAME ? shownOwnerName(name, t) : shownTeammateName(name, t)
 
 type LeadingChat = Pick<
   BotChatTreeChat,
@@ -181,7 +156,7 @@ function ChatIcon({ chat, badgeSize }: { chat: LeadingChat; badgeSize?: number }
 export function useMobileBotChatLabel(chat: LeadingChat, title: string): string {
   const t = useMobileTranslation()
   const kind = chat.homeOf
-    ? t('bots.chats.personHome', '{{name}}’s Home', { name: shownPersonName(chat.homeOf, t) })
+    ? shownPersonHome(chat.homeOf, t)
     : chat.sharedWith
       ? t('bots.chats.personChat', '{{name}}’s chat', { name: chat.sharedWith })
       : chat.origin === 'home'

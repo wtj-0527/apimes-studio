@@ -27,6 +27,27 @@ import { agentsByHome, keptRows, placeKey, type HomeBotRow, type Place } from '.
 export type { HomeBotRow } from './home-bot-row-views'
 export { reuseUnchangedHomeBotRows } from './home-bot-row-stability'
 
+// Only a paired computer's own visible rows prove ownership, including its last list while offline.
+export function directlyListedBots(
+  rows: readonly HomeBotRow[],
+  peers: ReadonlyMap<string, string | undefined>
+) {
+  const ids = new Map<string, Set<string>>()
+  for (const row of rows) {
+    if (row.kind !== 'bot' || row.executionHost !== LOCAL_EXECUTION_HOST_ID) {
+      continue
+    }
+    const peer = peers.get(row.pairedHostId)
+    if (peer) {
+      const bots = ids.get(peer) ?? new Set<string>()
+      bots.add(row.bot.id)
+      ids.set(peer, bots)
+    }
+  }
+  return ({ hostFingerprint, botId }: { hostFingerprint?: string; botId: string }) =>
+    !!hostFingerprint && ids.get(hostFingerprint)?.has(botId) === true
+}
+
 export type HomeBots = {
   rows: readonly HomeBotRow[]
   folderSource: HomeBotFolderSource

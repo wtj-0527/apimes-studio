@@ -33,6 +33,7 @@ import type {
   MobileBotChatPagingFacts,
   MobileBotChatRowFacts
 } from '../host-bot-row-facts'
+import { shownBotChatTitle } from './bot-chat-title'
 import { ChatBadgedIcon, useMobileBotChatLabel } from './MobileBotChatLeading'
 import { BOT_LANE } from '../avatars/BotFace'
 import { MobileBotTextButton } from '../core/MobileBotTextButton'
@@ -64,7 +65,7 @@ function ChatRowComponent({
   const reduceMotion = useReduceMotion()
   const { chat, foldable, open, trailing } = facts
   const age = useTimeAgo(trailing?.kind === 'time' ? trailing.at : null, t)
-  const title = chat.origin === 'home' ? t('bots.chats.home', 'Home Chat') : chat.title
+  const title = shownBotChatTitle(chat, t)
   const label = useMobileBotChatLabel(chat, title)
   const text = trailing?.kind === 'summary' ? chatFoldSummary(t, trailing.counts) : age
   const toggle = foldable
