@@ -44,7 +44,7 @@ export function RouteSpeedRows({
       ready: relayAllowed && row.status !== 'auth',
       tested: !!relay,
       result: relayAllowed
-        ? relayResult(relay, t)
+        ? relayResult(relay, row.status === 'relay', t)
         : t('apimes.network.relayOff', 'Premium Relay is off')
     }
   ]
@@ -97,7 +97,7 @@ function measured(mbps: number, rttMs: number): string {
   return `${mbps.toFixed(mbps < 0.1 ? 2 : 1)} MB/s · ${rttMs} ms`
 }
 
-function relayResult(result: RelaySpeed | undefined, t: Translate): string {
+function relayResult(result: RelaySpeed | undefined, active: boolean, t: Translate): string {
   if (!result) {
     return t('apimes.network.none', 'Not tested')
   }
@@ -112,10 +112,12 @@ function relayResult(result: RelaySpeed | undefined, t: Translate): string {
     case 'busy':
       return t('apimes.network.busy', 'Connection busy. Try again later.')
     case 'down':
-      return t(
-        'apimes.network.relayDown',
-        'Premium Relay can’t be reached right now. Try again later.'
-      )
+      return active
+        ? t(
+            'apimes.network.relayTestFailedActive',
+            'The speed test failed. Your current connection is unaffected. Try again later.'
+          )
+        : t('apimes.network.relayDown', 'The relay speed test failed. Try again later.')
   }
 }
 
