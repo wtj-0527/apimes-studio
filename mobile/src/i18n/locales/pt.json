@@ -4,7 +4,7 @@
     "title": "Desempenho do computador",
     "memory": "Memória",
     "disk": "Disco",
-    "free": "{{free}} de {{total}} GB livres",
+    "free": "{{free}} GB livres",
     "volume": "Volume",
     "mute": "Silenciar",
     "unmute": "Ativar som",

@@ -4,7 +4,7 @@
     "title": "Performances de l’ordinateur",
     "memory": "Mémoire",
     "disk": "Disque",
-    "free": "{{free}} Go libres sur {{total}} Go",
+    "free": "{{free}} Go libres",
     "volume": "Volume",
     "mute": "Couper le son",
     "unmute": "Rétablir le son",

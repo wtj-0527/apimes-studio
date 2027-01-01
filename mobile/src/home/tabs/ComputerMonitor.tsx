@@ -9,36 +9,24 @@ export function ComputerMonitor(props: { active: boolean; connected: boolean; ho
   const { client } = useHostClient(props.hostId, { passive: true })
   const foreground = useAppActive()
   const enabled = foreground && props.active && props.connected
-  const [samples, setSamples] = useState<Sample[]>([])
-  const [failure, setFailure] = useState<Failure>()
+  const [load, setLoad] = useState<Sample | Failure>()
   const [volume, setVolume] = useState<OutputVolume | Failure>()
   const session = useRef<ReturnType<typeof monitorComputer> | null>(null)
   useEffect(() => {
     if (!enabled || !client) {
       return
     }
-    const current = monitorComputer(
-      client,
-      (value) => {
-        if (typeof value === 'string') {
-          setFailure(value)
-          return
-        }
-        setFailure(undefined)
-        setSamples((old) => [...old.filter((sample) => value.at - sample.at <= 300000), value])
-      },
-      setVolume
-    )
+    const current = monitorComputer(client, setLoad, setVolume)
     session.current = current
     return () => {
       session.current = null
       current.stop()
+      setLoad(undefined)
     }
   }, [enabled, client])
   return (
     <ComputerMeters
-      samples={samples}
-      failure={failure}
+      sample={enabled && client ? load : undefined}
       connected={props.connected}
       volume={volume}
       change={(patch, final) => {

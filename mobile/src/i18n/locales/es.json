@@ -4,7 +4,7 @@
     "title": "Rendimiento del equipo",
     "memory": "Memoria",
     "disk": "Disco",
-    "free": "{{free}} de {{total}} GB libres",
+    "free": "{{free}} GB libres",
     "volume": "Volumen",
     "mute": "Silenciar",
     "unmute": "Activar sonido",

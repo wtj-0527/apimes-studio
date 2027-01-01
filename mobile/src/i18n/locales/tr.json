@@ -4,7 +4,7 @@
     "title": "Bilgisayar performansı",
     "memory": "Bellek",
     "disk": "Disk",
-    "free": "{{total}} GB içinde {{free}} GB boş",
+    "free": "{{free}} GB boş",
     "volume": "Ses düzeyi",
     "mute": "Sesi kapat",
     "unmute": "Sesi aç",
