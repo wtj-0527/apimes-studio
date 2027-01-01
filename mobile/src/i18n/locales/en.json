@@ -4,7 +4,7 @@
     "title": "Computer performance",
     "memory": "Memory",
     "disk": "Disk",
-    "free": "{{free}} / {{total}} GB free",
+    "free": "{{free}} GB free",
     "volume": "Volume",
     "mute": "Mute",
     "unmute": "Unmute",

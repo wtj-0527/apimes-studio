@@ -4,7 +4,7 @@
     "title": "电脑性能",
     "memory": "内存",
     "disk": "磁盘",
-    "free": "剩余 {{free}} / {{total}} GB",
+    "free": "剩余 {{free}} GB",
     "volume": "音量",
     "mute": "静音",
     "unmute": "取消静音",
