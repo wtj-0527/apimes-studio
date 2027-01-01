@@ -39,6 +39,8 @@ export type HeartbeatInfo = {
 export type HeartbeatAnswer = { status: number; body: unknown }
 
 export type HeartbeatDeps = {
+  followsStableChannel?: () => boolean
+  onStableChannel?: (enabled: boolean) => void | Promise<void>
   stats?: PhoneStats
   desktop?: DesktopStats
   installId: () => string | null | undefined
@@ -97,7 +99,11 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       return
     }
     try {
-      const base = { install_id: installId, ...(await deps.info()) }
+      const base = {
+        install_id: installId,
+        ...(await deps.info()),
+        ...(deps.followsStableChannel?.() ? { update_channel: 'stable' } : {})
+      }
       const stats = deps.stats ?? phoneStats
       let payload = base
       let body = JSON.stringify(payload)
@@ -157,6 +163,23 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
         }
         interval = nextBeatMs(answer.body)
         backoff = 0
+        const reply = answer.body
+        if (
+          !stopped &&
+          installId === deps.installId() &&
+          isPlainRecord(reply) &&
+          !('error' in reply)
+        ) {
+          if (reply.update_channel === 'stable') {
+            await deps.onStableChannel?.(true)
+          } else if (
+            !('update_channel' in reply) &&
+            typeof reply.next_beat_seconds === 'number' &&
+            reply.next_beat_seconds > 0
+          ) {
+            await deps.onStableChannel?.(false)
+          }
+        }
         deps.onUpdateRequired?.(parseUpdateRequired(answer.body))
         if (key && isPlainRecord(answer.body) && answer.body.device_signed_out === true) {
           deps.onDeviceSignedOut?.(key)

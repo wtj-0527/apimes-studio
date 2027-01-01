@@ -10331,6 +10331,7 @@
           "964acc6bb4": "加星标"
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "这台电脑已改为只接收正式版，新正式版发布后会自动收到。",
           "ceb579abaf": "检查应用程序更新并安装较新的 Orca 版本",
           "6d27bd46e3": "检查更新",
           "externallyManagedVersionAvailable": "版本 {{version}} 已可用。Orca 无法自行安装此版本，请通过系统软件包管理器更新"

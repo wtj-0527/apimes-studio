@@ -57,6 +57,37 @@ function harness(answers: (HeartbeatAnswer | Error)[], over: Partial<HeartbeatDe
 }
 
 describe('APIMes app heartbeat', () => {
+  it('reports the applied channel until a valid legacy reply clears it', async () => {
+    let stable = false
+    const h = harness(
+      [
+        { status: 200, body: { update_channel: 'stable' } },
+        new Error('offline'),
+        { status: 500, body: { next_beat_seconds: 60 } },
+        { status: 200, body: null },
+        { status: 200, body: { error: 'invalid' } },
+        { status: 200, body: { next_beat_seconds: 60, update_channel: 'other' } },
+        { status: 200, body: { next_beat_seconds: 60 } }
+      ],
+      {
+        followsStableChannel: () => stable,
+        onStableChannel: (enabled) => {
+          stable = enabled
+        }
+      }
+    )
+    const stop = startApimesAppHeartbeat(h.deps)
+    await h.flush()
+    expect(h.sent[0].body).not.toHaveProperty('update_channel')
+    for (let i = 0; i < 6; i++) {
+      await h.fire()
+      expect(h.sent.at(-1)?.body.update_channel).toBe('stable')
+    }
+    await h.fire()
+    expect(h.sent.at(-1)?.body).not.toHaveProperty('update_channel')
+    stop()
+  })
+
   it('sends the install, version and platform, then follows the server interval', async () => {
     const h = harness([{ status: 200, body: { signed_in: false, next_beat_seconds: 120 } }])
     startApimesAppHeartbeat(h.deps)

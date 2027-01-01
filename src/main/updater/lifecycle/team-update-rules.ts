@@ -1,3 +1,4 @@
+import { allowsApimesVersion } from '../apimes-stable-channel'
 import { app } from 'electron'
 import { updaterCodedMessage } from '#shared/updater/updater-failure-copy'
 import type { UpdateCheckRun } from '../checks/update-check-run'
@@ -44,7 +45,10 @@ export class TeamUpdateRules {
     const { settings, feed } = this.updater
     const routine = feed.isRoutine
     const policy = settings.teamPolicy()
-    return teamAllowsUpdate(policy, this.approval, app.getVersion(), version, routine)
+    return (
+      allowsApimesVersion(version) &&
+      teamAllowsUpdate(policy, this.approval, app.getVersion(), version, routine)
+    )
   }
 
   requires(version: string): boolean {

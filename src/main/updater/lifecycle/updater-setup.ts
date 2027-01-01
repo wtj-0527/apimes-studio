@@ -1,3 +1,4 @@
+import { stableChannelChangedSinceLaunch, withStableChannel } from '../apimes-stable-channel'
 import { app } from 'electron'
 import type { CardRequest } from '../../../shared/updater/update-card'
 import { apimesUpdatesAvailable, apimesUpdateFeedUrl } from '../apimes-update-feed'
@@ -152,7 +153,21 @@ export class UpdaterSetup {
   }
 
   getUpdateStatus(): UpdateStatus {
-    return this.updater.status.current
+    return withStableChannel(this.updater.status.current)
+  }
+
+  applyStableChannelChange(): void {
+    const { status, check, available, downloads, quitTimeInstall, checks, settings } = this.updater
+    status.discardPreviousOffer()
+    check.finish()
+    downloads.invalidateActiveAttempt()
+    available.clear()
+    quitTimeInstall.withdrawDownload()
+    settings.clearLastCheckAt()
+    status.send({ state: 'idle' }, { force: true })
+    if (this.isInitialized) {
+      checks.runInBackground()
+    }
   }
 
   getRemoteServerUpdateSupport(): RemoteServerUpdateSupport {
@@ -307,8 +322,13 @@ export class UpdaterSetup {
 
     registerAutoUpdaterHandlers(createUpdaterHandlerContext(autoUpdater, this.updater))
 
+    // The first heartbeat can finish before deferred updater setup.
+    const channelChanged = stableChannelChangedSinceLaunch()
+    if (channelChanged) {
+      status.notifyWindow('updater:status', this.getUpdateStatus())
+    }
     monitors.start({
-      lastUpdateCheckAt: opts?.getLastUpdateCheckAt?.() ?? null,
+      lastUpdateCheckAt: channelChanged ? null : (opts?.getLastUpdateCheckAt?.() ?? null),
       forceImmediate: Boolean(
         previousPolicy?.forceUpdates || requiredMinimumVersion(previousPolicy, app.getVersion())
       )

@@ -11667,6 +11667,7 @@
           "964acc6bb4": "Stern vergeben"
         },
         "GeneralUpdateSettingsSection": {
+          "stableOnly": "Dieser Computer erhält jetzt nur noch stabile Versionen. Neue stabile Versionen erhältst du automatisch.",
           "ceb579abaf": "Nach App-Updates suchen und eine neuere Orca-Version installieren.",
           "6d27bd46e3": "Nach Updates suchen",
           "externallyManagedVersionAvailable": "Version {{version}} ist verfügbar. Aktualisiere Orca über die Paketverwaltung deines Systems. Orca kann diese Version nicht selbst installieren."

@@ -1,3 +1,5 @@
+import { apimesUpdateChannel } from '#shared/apimes/apimes-studio-downloads'
+import { isApimesForkActive } from '#shared/branding/apimes-fork-mode'
 import { writeFile } from 'node:fs/promises'
 import { getQuitInstallMarkerPath } from '#shared/remote-runtime/bootstrap/quit-install-marker'
 import { getCanonicalUserDataPath } from '../../persistence/loading-store/user-data-path'
@@ -10,10 +12,12 @@ import type { UpdateFeed } from '../releases/update-feed'
 
 /** Whether a download installs when Orca quits normally, or waits for a restart someone asked for. */
 export class QuitTimeInstall {
+  private withdrawn = false
+  private installOfferOnQuit = false
   private supported = false
   private hasFinishedDownload = false
   private requiredDownloadVersion: string | undefined
-  private isMacStagingHeldForTeam = false
+  private deferMacStaging = false
 
   constructor(
     private readonly updater: {
@@ -41,17 +45,28 @@ export class QuitTimeInstall {
   isMacStagingDeferred(): boolean {
     return (
       process.platform === 'darwin' &&
-      (this.isMacStagingHeldForTeam ||
-        this.updater.settings.installMode === 'supervised-headless-serve')
+      (this.deferMacStaging || this.updater.settings.installMode === 'supervised-headless-serve')
     )
   }
 
-  applyToOffer(required: boolean): void {
+  withdrawDownload(): void {
+    this.withdrawn = true
+    if (this.updater.feed.loadedUpdater) {
+      this.updater.feed.loadedUpdater.autoInstallOnAppQuit = false
+    }
+  }
+
+  applyToOffer(required: boolean, version = ''): void {
     const { feed, teamRules } = this.updater
     if (feed.loadedUpdater && this.supported) {
-      this.isMacStagingHeldForTeam = teamRules.defersMacStaging()
-      feed.loadedUpdater.autoInstallOnAppQuit =
-        !this.waitsForRestart && !required && !this.isMacStagingHeldForTeam
+      // Squirrel cannot unstage a nightly if the heartbeat changes channels later.
+      this.deferMacStaging =
+        teamRules.defersMacStaging() ||
+        (process.platform === 'darwin' &&
+          isApimesForkActive() &&
+          apimesUpdateChannel(version) === 'nightly')
+      this.installOfferOnQuit = !this.waitsForRestart && !required && !this.deferMacStaging
+      feed.loadedUpdater.autoInstallOnAppQuit = !this.withdrawn && this.installOfferOnQuit
     }
   }
 
@@ -61,10 +76,18 @@ export class QuitTimeInstall {
     this.hasFinishedDownload = true
     // MacUpdater reads this flag after it emits update-downloaded, before handing the ZIP to Squirrel.
     if (feed.loadedUpdater && teamRules.defersMacStaging()) {
-      this.isMacStagingHeldForTeam = true
+      this.deferMacStaging = true
       feed.loadedUpdater.autoInstallOnAppQuit = false
     }
-    return !obsolete && !teamRules.hold(version)
+    if (obsolete || teamRules.hold(version)) {
+      this.withdrawDownload()
+      return false
+    }
+    if (this.withdrawn && feed.loadedUpdater && this.supported && !this.deferMacStaging) {
+      feed.loadedUpdater.autoInstallOnAppQuit = this.installOfferOnQuit
+    }
+    this.withdrawn = false
+    return true
   }
 
   /** A required download restarts on the team's deadline, so quitting must not install it. */
@@ -77,6 +100,7 @@ export class QuitTimeInstall {
     if (feed.loadedUpdater && this.supported) {
       const version = status.pendingInstallVersion()
       feed.loadedUpdater.autoInstallOnAppQuit =
+        !this.withdrawn &&
         !this.waitsForRestart &&
         !this.isMacStagingDeferred() &&
         !teamRules.defersMacStaging() &&

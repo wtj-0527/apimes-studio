@@ -63,7 +63,7 @@ export class UpdateDownloads {
       }
       required = teamRules.requires(offer.version)
       this.offeredChangelog = { version: offer.version, changelog: offer.changelog }
-      quitTimeInstall.applyToOffer(required)
+      quitTimeInstall.applyToOffer(required, offer.version)
     }
     available.setAutomaticOffer(
       eligible && backgroundCheck && offer.state === 'available' && !offer.externallyManaged

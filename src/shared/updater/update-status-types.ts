@@ -151,6 +151,7 @@ export type UpdateStatus = (
   requiredByTeam?: boolean
   /** Emergency requirements share the managed restart flow. */
   requiredByOrca?: boolean
+  stableOnly?: true
   /** macOS desktop has staged this version for installation on a normal quit. */
   installOnQuit?: true
 }
