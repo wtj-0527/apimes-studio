@@ -62,6 +62,7 @@ export function EditorContent({
   isMarkdown,
   isMermaid,
   isSvg = false,
+  isChatHtml = false,
   isCsv,
   isNotebook,
   customEditor = null,
@@ -93,6 +94,7 @@ export function EditorContent({
   isMarkdown: boolean
   isMermaid: boolean
   isSvg?: boolean
+  isChatHtml?: boolean
   isCsv: boolean
   isNotebook: boolean
   customEditor?: ActivePluginCustomEditor | null
@@ -298,6 +300,7 @@ export function EditorContent({
         isMarkdown={isMarkdown}
         isMermaid={isMermaid}
         isSvg={isSvg}
+        isChatHtml={isChatHtml}
         isCsv={isCsv}
         isNotebook={isNotebook}
         customEditor={customEditor}

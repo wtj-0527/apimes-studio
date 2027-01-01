@@ -2193,6 +2193,7 @@
       "dismissNotice": "关闭通知"
     },
     "htmlPreview": {
+      "limits": "不加载网页以外的图片和文件。",
       "previewRenderedHtml": "预览渲染后的 HTML",
       "title": "HTML 预览",
       "viewHtmlSource": "查看 HTML 源码"

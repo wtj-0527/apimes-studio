@@ -65,3 +65,11 @@ export const NATIVE_CHAT_VISUAL_HOST_CSP = [
   ...policyWithoutBase({ allowExternalOrigins: true }),
   'base-uri about:'
 ].join('; ')
+
+/** Policy for a chat's own HTML file: the isolated policy, except that the page's own scripts run. */
+const PAGE_POLICY = policyWithoutBase({ allowExternalOrigins: false }).map((directive) =>
+  directive.startsWith('script-src ') ? "script-src 'unsafe-inline' data: blob:" : directive
+)
+export const NATIVE_CHAT_PAGE_CSP = [...PAGE_POLICY, "base-uri 'none'"].join('; ')
+/** The page inherits its host's policy too, so that one must admit the page's about:srcdoc base. */
+export const NATIVE_CHAT_PAGE_HOST_CSP = [...PAGE_POLICY, 'base-uri about:'].join('; ')

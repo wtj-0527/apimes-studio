@@ -8,6 +8,7 @@ import { UnreadFileSurface } from './UnreadFileSurface'
 import { ChangesModeView } from './ChangesModeView'
 import { ConflictBanner, ConflictPlaceholderView } from '../conflict-review/ConflictComponents'
 import {
+  ChatHtmlPage,
   CsvViewer,
   CsvPagedViewer,
   ImageViewer,
@@ -64,6 +65,7 @@ export function EditorEditFileSurface({
   isMarkdown,
   isMermaid,
   isSvg = false,
+  isChatHtml = false,
   isCsv,
   isNotebook,
   customEditor,
@@ -99,6 +101,7 @@ export function EditorEditFileSurface({
   isMarkdown: boolean
   isMermaid: boolean
   isSvg?: boolean
+  isChatHtml?: boolean
   isCsv: boolean
   isNotebook: boolean
   customEditor?: ActivePluginCustomEditor | null
@@ -364,6 +367,8 @@ export function EditorEditFileSurface({
       panZoomCacheKey={`${editorViewStateKey}:svg`}
       viewStateOwner={viewStateOwner}
     />
+  ) : isChatHtml && mdViewMode === 'rich' ? (
+    <ChatHtmlPage key={activeFile.id} html={currentContent} isVisible={isVisible} />
   ) : isMermaid && mdViewMode === 'rich' ? (
     <MermaidViewer
       key={activeFile.id}

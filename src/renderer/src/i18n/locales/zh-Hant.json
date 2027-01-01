@@ -24631,6 +24631,7 @@
       "wrapLines": "自動換行",
       "disableLineWrap": "停用自動換行",
       "htmlPreview": "HTML 預覽",
+      "htmlPreviewLimits": "預覽不會載入網頁以外的圖片和檔案。",
       "htmlView": "HTML 檢視",
       "htmlViewCode": "程式碼",
       "htmlViewPreview": "預覽",

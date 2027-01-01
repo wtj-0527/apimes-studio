@@ -28,6 +28,11 @@ import { formatPreviewByteLength } from '../preview/mobile-file-preview-response
 import { MobileFilePreviewSourceText } from '../preview/MobileFilePreviewSourceText'
 import { MobileSvgPreview } from '../preview/documents/MobileSvgPreview'
 import { MobileHtmlPreview } from '../preview/documents/MobileHtmlPreview'
+import {
+  MobileNativeChatPageFrame,
+  pageRunsScripts
+} from '../../session/native-chat/visual/MobileNativeChatPageFrame'
+import { useMobileNativeChatVisualFrameGrant } from '../../session/native-chat/visual/use-mobile-native-chat-visual-frame-grant'
 import type { MobilePreviewMode } from '../preview/documents/MobilePreviewSourceTabs'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { spacing } from '../../theme/mobile-theme'
@@ -135,6 +140,7 @@ export function MobileChatAttachmentDocumentBody({
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
   const insets = useSafeAreaInsets()
+  const runsScripts = useMobileNativeChatVisualFrameGrant()
   if (editing) {
     return (
       <MobileFilePreviewEditableSource
@@ -171,6 +177,8 @@ export function MobileChatAttachmentDocumentBody({
     )
     return kind === 'svg' ? (
       <MobileSvgPreview markup={content} title={name} mode={mode} renderSource={renderSource} />
+    ) : kind === 'html' && runsScripts && mode === 'preview' && pageRunsScripts(content) ? (
+      <MobileNativeChatPageFrame html={content} />
     ) : kind === 'html' ? (
       <MobileHtmlPreview html={content} mode={mode} renderSource={renderSource} />
     ) : (

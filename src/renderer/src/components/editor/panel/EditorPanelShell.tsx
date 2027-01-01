@@ -117,6 +117,7 @@ export function EditorPanelShell({
           isCsv={model.isCsv}
           isNotebook={model.isNotebook}
           isSvg={model.isSvg}
+          isChatHtml={model.isChatHtml}
           customEditorTitles={model.customEditorTitles}
           hasEditorToggle={model.hasEditorToggle}
           availableEditorToggleModes={model.availableEditorToggleModes}
@@ -167,6 +168,7 @@ export function EditorPanelShell({
           isMarkdown={model.isMarkdown}
           isMermaid={model.isMermaid}
           isSvg={model.isSvg}
+          isChatHtml={model.isChatHtml}
           isCsv={model.isCsv}
           isNotebook={model.isNotebook}
           customEditor={model.activeCustomEditor}

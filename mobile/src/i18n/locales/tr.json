@@ -2200,6 +2200,7 @@
       "dismissNotice": "Bildirimi kapat"
     },
     "htmlPreview": {
+      "limits": "Sayfa dışındaki görseller ve dosyalar yüklenmez.",
       "previewRenderedHtml": "İşlenmiş HTML'yi önizle",
       "title": "HTML önizlemesi",
       "viewHtmlSource": "HTML kaynak kodunu görüntüle"

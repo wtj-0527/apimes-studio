@@ -23250,6 +23250,7 @@
       "wrapLines": "行を折り返す",
       "disableLineWrap": "行の折り返しを無効にする",
       "htmlPreview": "HTML プレビュー",
+      "htmlPreviewLimits": "このプレビューでは、ページ外の画像やファイルは読み込まれません。",
       "htmlView": "HTML 表示",
       "htmlViewCode": "コード",
       "htmlViewPreview": "プレビュー",

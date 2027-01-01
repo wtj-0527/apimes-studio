@@ -8,6 +8,7 @@ import {
   getEditorToggleModes
 } from '../view-mode/markdown-preview-controls'
 import {
+  CHAT_HTML_VIEW_LANGUAGE,
   getDefaultMarkdownViewMode,
   getEditorViewLanguage,
   getMarkdownViewModes
@@ -183,9 +184,10 @@ export function getEditorPanelRenderModel({
         )
   // Read-only artifact tabs require raw source viewers; retain real-language tokenization while suppressing rich/preview modes and their editing affordances.
   const rawReadOnly = activeFile.mode === 'edit' && activeFile.readOnly === true
-  const viewerLanguage = rawReadOnly
-    ? 'plaintext'
-    : getEditorViewLanguage(activeFile.filePath, resolvedLanguage)
+  const viewLanguage = getEditorViewLanguage(activeFile.filePath, resolvedLanguage)
+  // A chat's page previews inert, so a read-only tab can still show it.
+  const isChatHtml = viewLanguage === CHAT_HTML_VIEW_LANGUAGE
+  const viewerLanguage = rawReadOnly && !isChatHtml ? 'plaintext' : viewLanguage
   const worktreeEntries = gitStatusEntries ?? []
   const branchEntries = gitBranchEntries ?? []
   const matchingWorktreeEntry = findWorktreeEntry(activeFile, worktreeEntries)
@@ -286,12 +288,13 @@ export function getEditorPanelRenderModel({
     isMarkdown: viewerLanguage === 'markdown',
     isMermaid: viewerLanguage === 'mermaid',
     isSvg: viewerLanguage === 'svg',
+    isChatHtml,
     isCsv: viewerLanguage === 'csv' || viewerLanguage === 'tsv',
     isNotebook: viewerLanguage === 'notebook',
     // Preview reads disk; exclude deleted modified sides and historical commit snapshots that may not match it.
     canOpenPreview:
       canOpenWorkspaceFileBrowser &&
-      canPreviewLanguage(viewerLanguage) &&
+      (canPreviewLanguage(viewerLanguage) || (isChatHtml && !rawReadOnly)) &&
       !isServerTemplateFilePath(activeFile.filePath) &&
       (activeFile.mode === 'edit' || (isSingleDiff && openFileState.canOpen)),
     mdViewMode,

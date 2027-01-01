@@ -2,11 +2,13 @@ import { useMemo, useRef, useState, useEffect, useCallback, lazy, Suspense } fro
 import { Button } from '@/components/ui/button'
 import { ImagePreviewEscapeContext } from '@/components/ui/image-preview-escape-context'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { saveNativeChatAttachment } from '../files/native-chat-attachment-save'
 import { NativeChatAttachmentPreviewHeader } from '../files/NativeChatAttachmentPreviewHeader'
 import { useNativeChatAttachmentPreviewActions } from '../files/use-native-chat-attachment-preview-actions'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { cn } from '@/lib/class-names'
 import { copyClipboardText } from '@/lib/clipboard/copy-clipboard-text'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -15,9 +17,14 @@ import {
   ATTACHMENT_TEXT_COPY_MAX_BYTES,
   type AttachmentTextSource
 } from '../../../../../../shared/attachment-text/attachment-text-source'
+import { NativeChatHtmlViewToggle } from '../../markdown/code/NativeChatHtmlPreview'
+import { ChatFileReadOnlyNotice } from '@/components/editor/save/originals/ChatOriginalNotice'
+import { isHtmlFilePath } from '#shared/file-links/html-file-url'
+import { NativeChatHtmlPage } from './NativeChatHtmlPage'
 import { AttachmentTextScrollView } from './AttachmentTextScrollView'
 import { formatAttachmentPreviewError } from './native-chat-text-attachment-error'
 import { createChatAttachmentReader } from './native-chat-text-attachment-read'
+import { useWholeAttachmentText } from './use-whole-attachment-text'
 import { chatTextAttachmentName } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 
@@ -26,6 +33,9 @@ const Diagram = lazy(() => import('@/components/comment-markdown/CommentMermaidB
 const Highlight = lazy(async () => ({
   default: (await import('../../markdown/code/NativeChatHighlightedCode')).NativeChatHighlightedCode
 }))
+
+// Coloring longer text stalls the window; a page is drawn whole up to what can be read at once.
+const HIGHLIGHT_MAX_BYTES = 512 * 1024
 
 function formattedAttachment(content: string, language: string) {
   if (language === 'markdown') {
@@ -105,6 +115,39 @@ async function exportTextAttachment({
   }
 }
 
+/** Switches a page between its preview and its code, where a page that can't be edited says why. */
+function PageViewBar({
+  path,
+  showsCode,
+  onShowsCodeChange,
+  canDraw,
+  keptBy
+}: {
+  path: string
+  showsCode: boolean
+  onShowsCodeChange: (showsCode: boolean) => void
+  canDraw: boolean
+  /** The computer that keeps the file; null for a version of it. */
+  keptBy: RuntimeClientTarget | null
+}) {
+  return (
+    <>
+      {canDraw ? (
+        <div className="flex shrink-0 items-center border-b border-border px-3.5 py-1.5">
+          <NativeChatHtmlViewToggle
+            previewing={!showsCode}
+            previewAvailable
+            onChange={(previewing) => onShowsCodeChange(!previewing)}
+          />
+        </div>
+      ) : null}
+      {showsCode && keptBy?.kind === 'environment' ? (
+        <ChatFileReadOnlyNotice path={path} environmentId={keptBy.environmentId} />
+      ) : null}
+    </>
+  )
+}
+
 export function NativeChatTextAttachmentPreview({
   path,
   text,
@@ -129,43 +172,32 @@ export function NativeChatTextAttachmentPreview({
     () => createChatAttachmentReader(target, text, stagedScope),
     [stagedScope, target, text]
   )
-  const { source, revision, busy, error, setError, setBusy, demand, retry } =
-    useAttachmentTextPreview(path, read)
+  const {
+    source,
+    revision,
+    busy,
+    error: previewError,
+    readError,
+    setError,
+    setBusy,
+    demand,
+    retry
+  } = useAttachmentTextPreview(path, read)
   const language = /\.(mmd|mermaid)$/i.test(path) ? 'mermaid' : detectLanguage(path)
   const size = source.size
+  const ownsFormat = text === undefined || textName !== undefined
+  const isPage = ownsFormat && isHtmlFilePath(path)
+  const [showsCode, setShowsCode] = useState(false)
   const format =
-    (text === undefined || textName !== undefined) &&
+    ownsFormat &&
     language !== 'plaintext' &&
     size !== null &&
-    size <= 512 * 1024
-  const [documentText, setDocumentText] = useState<{
-    source: AttachmentTextSource
-    content: string
-  } | null>(null)
-  useEffect(() => {
-    if (!format || source.blockCount === 1) {
-      return
-    }
-    let live = true
-    void source
-      .copyText()
-      .then((content) => {
-        if (live && !content.includes('\0')) {
-          setDocumentText({ source, content })
-        }
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [format, source])
-  const content = !format
-    ? undefined
-    : source.blockCount === 1
-      ? source.cachedBlock(0)?.join('')
-      : documentText?.source === source
-        ? documentText.content
-        : undefined
+    size <= (isPage ? ATTACHMENT_TEXT_COPY_MAX_BYTES : HIGHLIGHT_MAX_BYTES)
+  const { content, error: wholeTextError } = useWholeAttachmentText(source, format, isPage)
+  const error = previewError || wholeTextError
+  const canDrawPage =
+    isPage && !readError && content !== null && (size ?? 0) <= ATTACHMENT_TEXT_COPY_MAX_BYTES
+  const drawsPage = canDrawPage && !showsCode
   const [busyAction, setBusyAction] = useState<'copy' | 'save' | null>(null)
   const [copied, setCopied] = useState(false)
   const copiedTimerRef = useRef<number | null>(null)
@@ -287,8 +319,30 @@ export function NativeChatTextAttachmentPreview({
             )}
           </div>
         ) : null}
-        <div className="flex min-h-0 flex-1 flex-col bg-editor-surface pt-2">
-          {content ? (
+        {isPage ? (
+          <PageViewBar
+            path={path}
+            showsCode={showsCode}
+            onShowsCodeChange={setShowsCode}
+            canDraw={canDrawPage}
+            keptBy={text === undefined ? target : null}
+          />
+        ) : null}
+        <div
+          className={cn(
+            'flex min-h-0 flex-1 flex-col bg-editor-surface',
+            drawsPage ? undefined : 'pt-2'
+          )}
+        >
+          {drawsPage ? (
+            content === undefined ? (
+              <div className="flex flex-1 items-center justify-center text-muted-foreground">
+                <LoadingSpinner className="size-5" />
+              </div>
+            ) : (
+              <NativeChatHtmlPage html={content} />
+            )
+          ) : content && content.length <= HIGHLIGHT_MAX_BYTES ? (
             <div className="scrollbar-editor min-h-0 flex-1 overflow-auto p-4">
               <Suspense fallback={<pre>{content}</pre>}>
                 {formattedAttachment(content, language)}

@@ -2349,6 +2349,7 @@
       "dismissNotice": "Masquer l'avis"
     },
     "htmlPreview": {
+      "limits": "Les images et fichiers extérieurs à la page ne sont pas chargés.",
       "previewRenderedHtml": "Afficher un aperçu du rendu HTML",
       "title": "Aperçu HTML",
       "viewHtmlSource": "Afficher le code source HTML"

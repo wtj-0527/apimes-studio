@@ -24615,6 +24615,7 @@
       "wrapLines": "Satırları kaydır",
       "disableLineWrap": "Satır kaydırmayı kapat",
       "htmlPreview": "HTML önizlemesi",
+      "htmlPreviewLimits": "Bu önizleme, sayfa dışındaki görselleri ve dosyaları yüklemez.",
       "htmlView": "HTML görünümü",
       "htmlViewCode": "Kod",
       "htmlViewPreview": "Önizleme",

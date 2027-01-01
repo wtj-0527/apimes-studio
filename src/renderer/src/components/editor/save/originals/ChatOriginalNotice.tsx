@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
@@ -99,6 +100,24 @@ function UnsavedNotice({
       }
     />
   )
+}
+
+/** Why a chat's file on another computer is only shown here; nothing while its edits would be taken. */
+export function ChatFileReadOnlyNotice({
+  path,
+  environmentId
+}: {
+  path: string
+  environmentId: string
+}): React.JSX.Element | null {
+  const refusal = useSyncExternalStore(subscribeChatStoreFiles, () => {
+    const file = { filePath: path, runtimeEnvironmentId: environmentId }
+    return savesIntoChat(file) ? null : chatFileRefusal(file)
+  })
+  // A browser can't open a copy it saved.
+  return refusal && !isWebClientLocation() ? (
+    <RemoteNotice path={path} environmentId={environmentId} refusal={refusal} />
+  ) : null
 }
 
 function RemoteNotice({
