@@ -68,9 +68,9 @@ function baseWriteNoticeSentences(
     messageNotSaved: () => t('session.writeNotice.messageNotSaved', "Couldn't save your message."),
     notDoneStop: () => t('session.writeNotice.notDoneStop', "The agent wasn't stopped."),
     notDoneStopTask: () =>
-      t('session.writeNotice.notDoneStopTask', "The background task wasn't stopped."),
+      t('session.failure.backgroundTaskNotStopped', "The background task wasn't stopped."),
     notDoneStopTasks: () =>
-      t('session.writeNotice.notDoneStopTasks', "The background tasks weren't stopped."),
+      t('session.failure.backgroundTasksNotStopped', "The background tasks weren't stopped."),
     notDoneAnswer: () => t('session.writeNotice.notDoneAnswer', 'Your answer was not sent.'),
     notDoneOption: () => t('session.writeNotice.notDoneOption', "The setting wasn't changed."),
     notDoneCommand: () => t('session.writeNotice.notDoneCommand', "The command didn't run."),
@@ -158,9 +158,8 @@ function baseWriteNoticeSentences(
       t('session.writeNotice.commandRunning', 'A /compact or /clear is still running.'),
     waitForCommand: () =>
       t('session.writeNotice.waitForCommand', 'Wait for the /compact or /clear to finish.'),
-    agentStarting: () => t('session.writeNotice.agentStarting', 'The agent is still starting.'),
-    waitForStart: () =>
-      t('session.writeNotice.waitForStart', 'Wait for the agent to finish starting.'),
+    agentStarting: () => t('session.failure.agentStarting', 'The agent is still starting.'),
+    waitForStart: () => t('session.failure.waitForStart', 'Wait for the agent to finish starting.'),
     turnActive: () => t('session.writeNotice.turnActive', 'The agent is still responding.'),
     waitForTurn: () =>
       t('session.writeNotice.waitForTurn', 'Wait for the agent to finish responding, or stop it.'),
@@ -172,9 +171,9 @@ function baseWriteNoticeSentences(
     answerFirst: () =>
       t('session.writeNotice.answerFirst', 'Answer the question or approval first.'),
     backgroundTasksRunning: () =>
-      t('session.writeNotice.backgroundTasksRunning', 'Background tasks are still running.'),
+      t('session.failure.backgroundTasksRunning', 'Background tasks are still running.'),
     waitForBackgroundTasks: () =>
-      t('session.writeNotice.waitForBackgroundTasks', 'Wait for the background tasks to finish.'),
+      t('session.failure.waitForBackgroundTasks', 'Wait for the background tasks to finish.'),
     workerTaskOpen: () =>
       t('session.writeNotice.workerTaskOpen', 'This chat still has an open worker task.'),
     waitForWorkerTask: () =>
@@ -186,8 +185,7 @@ function baseWriteNoticeSentences(
         'session.writeNotice.settleEarlierMessage',
         'Wait for your earlier message to go through, or retry it.'
       ),
-    agentStillWorking: () =>
-      t('session.writeNotice.agentStillWorking', 'The agent is still working.'),
+    agentStillWorking: () => t('session.failure.agentStillWorking', 'The agent is still working.'),
     runClearWhenDone: () => t('session.writeNotice.runClearWhenDone', "Run /clear when it's done."),
     clearAfterAnswer: () =>
       t(
@@ -258,12 +256,9 @@ function baseWriteNoticeSentences(
       ),
     reopenChat: () => t('session.writeNotice.reopenChat', 'Reopen the chat to check again.'),
     terminalAgentHoldsChat: () =>
-      t(
-        'session.writeNotice.terminalAgentHoldsChat',
-        'This chat is still open in a terminal agent.'
-      ),
+      t('session.failure.terminalAgentHoldsChat', 'This chat is still open in a terminal agent.'),
     quitTerminalAgent: () =>
-      t('session.writeNotice.quitTerminalAgent', 'Quit that agent to continue the chat here.'),
+      t('session.failure.quitTerminalAgent', 'Quit that agent to continue the chat here.'),
     hostReconciling: () =>
       t(
         'session.writeNotice.hostReconciling',
@@ -278,7 +273,7 @@ function baseWriteNoticeSentences(
         "APIMes couldn't confirm this message is still meant for this chat."
       ),
     chatNotFound: () => t('session.writeNotice.chatNotFound', "APIMes can't find this chat."),
-    startNewChat: () => t('session.writeNotice.startNewChat', 'Start a new chat to continue.'),
+    startNewChat: () => t('session.failure.startNewChat', 'Start a new chat to continue.'),
     tryAgain: () => t('session.writeNotice.tryAgain', 'Try again.')
   }
 }

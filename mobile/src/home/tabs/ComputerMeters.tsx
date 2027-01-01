@@ -13,6 +13,12 @@ import { MobileHomeSectionHeading } from '../MobileHomeSectionHeading'
 import { mobileHomeUsageStylesSheet } from './mobile-home-usage-styles'
 import type { Sample, Failure } from './computer-monitor'
 
+const CPU_LABEL = 'CPU'
+
+function formatMemory(load: Sample): string {
+  return `${(load.usedMemory / 2 ** 30).toFixed(1)} / ${Number((load.totalMemory / 2 ** 30).toFixed(1))} GB`
+}
+
 function Trend({ samples, cpu }: { samples: Sample[]; cpu: boolean }) {
   const colors = useMobileColors()
   const now = samples.at(-1)?.at ?? 0
@@ -66,9 +72,9 @@ export function ComputerMeters({
   const colors = useMobileColors()
   const load = samples.at(-1)
   const disk = load?.disk
-  const offline = t('computerMeters.offline', 'Offline')
+  const offline = t('account.computers.offline', 'Offline')
   const update = t('computerMeters.update', 'Update the desktop app')
-  const failed = t('computerMeters.failed', 'Temporarily unavailable')
+  const failed = t('apimes.modelPicker.unavailable', 'Temporarily unavailable')
   const title = t('computerMeters.volume', 'Volume')
   const status = !connected ? offline : failure === 'update' ? update : failure ? failed : null
   const control = connected && volume && typeof volume === 'object' ? volume : null
@@ -86,7 +92,7 @@ export function ComputerMeters({
               {[true, false].map((cpu) => (
                 <View key={String(cpu)} accessible style={{ flex: 1, gap: spacing.xs }}>
                   <Text style={styles.meterLabelWide}>
-                    {cpu ? t('computerMeters.cpu', 'CPU') : t('computerMeters.memory', 'Memory')}
+                    {cpu ? CPU_LABEL : t('computerMeters.memory', 'Memory')}
                   </Text>
                   <Text style={[styles.cardTitle, { flexGrow: 1 }]}>
                     {!load
@@ -95,10 +101,7 @@ export function ComputerMeters({
                         ? load.cpu === null
                           ? '—'
                           : `${Math.round(load.cpu)}%`
-                        : t('computerMeters.memoryGB', '{{used}} / {{total}} GB', {
-                            used: (load.usedMemory / 2 ** 30).toFixed(1),
-                            total: Number((load.totalMemory / 2 ** 30).toFixed(1))
-                          })}
+                        : formatMemory(load)}
                   </Text>
                   <Trend samples={samples} cpu={cpu} />
                 </View>
