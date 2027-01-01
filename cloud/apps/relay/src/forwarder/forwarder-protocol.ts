@@ -77,6 +77,18 @@ export const FORWARDER_REQUESTS = {
   declareShareDevice: device,
   isShareDevice: device
 }
+
+const bytes = z.number().nonnegative().optional()
+export const ForwarderUsageSchema = z.object({
+  user_id: z.string(),
+  bytes,
+  desktop_bytes: bytes
+})
+export type ForwarderUsage = z.infer<typeof ForwarderUsageSchema>
+/** A report's number in one run of the forwarder, and the last one it knows was counted. */
+export const ForwarderBatchSchema = z.object({ run: id, number: count, confirmed: count })
+export type ForwarderBatch = z.infer<typeof ForwarderBatchSchema>
+
 export type ForwarderOp = keyof typeof FORWARDER_REQUESTS
 export type ForwarderRequest<Op extends ForwarderOp> = z.infer<(typeof FORWARDER_REQUESTS)[Op]>
 

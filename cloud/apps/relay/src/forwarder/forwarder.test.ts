@@ -160,6 +160,7 @@ it('goes on as switched after a restart', async () => {
   const placed = await before.connect(host)
   before.forwarding.stop()
   const after = await scheduler(before.db, before.dir)
+  await after.heartbeat([host])
   expect(await after.connect(host)).toEqual(placed)
   expect((await after.connect(computer('new-account'))).on).toBe('hk')
 })
@@ -173,6 +174,72 @@ it('answers newer than the forwarder even when the route file is gone', async ()
   const back = await after.connect(host)
   expect(back.on).toBe('us')
   expect(back.epoch).toBeGreaterThan(placed.epoch)
+})
+
+it('answers newer than itself after it ran without the forwarder for a while', async () => {
+  const before = await scheduler()
+  before.switchTo('all')
+  const host = computer(ACCOUNT)
+  await before.connect(host)
+  before.forwarding.stop()
+  // An older relay, or one without the settings, serves the row as it is.
+  const alone = (await new RelayAssignmentStore(before.db).resolve(host))!
+  const after = await scheduler(before.db, before.dir)
+  const back = await after.connect(host)
+  expect(back.on).toBe('hk')
+  expect(back.epoch).toBeGreaterThan(alone.assignmentEpoch)
+})
+
+it('gives one computer asking twice at once a single answer', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  const host = computer(ACCOUNT)
+  const [first, second] = await Promise.all([relay.connect(host), relay.connect(host)])
+  expect(second).toEqual(first)
+  expect((await relay.ask('verify', { ...host, assignmentEpoch: first.epoch })).body.result).toBe(
+    true
+  )
+})
+
+it('keeps an automatic return when older settings arrive', async () => {
+  const relay = await scheduler()
+  relay.switchTo('accounts', [OTHER])
+  relay.switchTo('all')
+  await relay.heartbeat([], 2_000_000)
+  await vi.advanceTimersByTimeAsync(5_000)
+  relay.forwarding.route!.applySettings({
+    revision: 1,
+    mode: 'all',
+    accounts: [],
+    limit_bytes: 9_000_000
+  })
+  expect(relay.forwarding.route!.status()).toMatchObject({ revision: 2, effective: 'us' })
+  expect((await relay.connect(computer(ACCOUNT))).on).toBe('us')
+})
+
+it('counts the last usage of computers that left, once, even across a restart here', async () => {
+  const before = await scheduler()
+  before.switchTo('all')
+  const host = computer(ACCOUNT)
+  await before.connect(host)
+  before.switchTo('us')
+  await vi.advanceTimersByTimeAsync(5_000)
+  before.forwarding.stop()
+
+  const relay = await scheduler(before.db, before.dir)
+  const report = async (number: number, confirmed: number, bytes: number) =>
+    (
+      await relay.ask('site/report', {
+        accounts: [{ user_id: ACCOUNT, hosts: 0, phones: 0, bytes }],
+        batch: { run: 'run', number, confirmed }
+      })
+    ).body.asked
+  expect(await report(1, 0, 500)).toMatchObject({ accounts: [{ user_id: ACCOUNT, bytes: 500 }] })
+  // The answer got lost: the next report holds those bytes again, and 40 new ones.
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect(await report(2, 0, 540)).toMatchObject({ accounts: [{ user_id: ACCOUNT, bytes: 40 }] })
+  // Settled, and this relay no longer passes on anything about the account.
+  expect(await report(3, 2, 7)).toMatchObject({ accounts: [] })
 })
 
 it('lets the forwarder act only with its key, and only for computers assigned to it', async () => {

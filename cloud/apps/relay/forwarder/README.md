@@ -17,4 +17,4 @@ The only secret the two share is the forwarder key. Changing it on the schedulin
 - Forwarder silent for 45 seconds, or its traffic limit reached: the scheduling relay takes everyone back and keeps them until an administrator switches again.
 - Scheduling relay silent for 45 seconds: the forwarder drops its connections so they reconnect there.
 - Switch back to the US in APIMes before removing the forwarder settings or installing an older relay.
-- Invites for shared computers made while switched name the forwarder's domain. Before retiring the machine, point that domain at the scheduling relay.
+- A bot shared while switched from a computer on 0.0.7 or earlier names the forwarder's domain for good; newer versions always name the scheduling relay. Before retiring the machine, or when it stays down, point that domain at the scheduling relay, whose front must hold a certificate for it and route it. The relay itself accepts any host name.

@@ -1,6 +1,7 @@
 import { DRAINED } from '../connections/host-session-close.js'
 import type { HostSessionRegistry } from '../connections/host-session-registry.js'
 import type { RelayIdentity } from '../credentials/credential-store.js'
+import { ForwarderSettlement } from './forwarder-settlement.js'
 import { FORWARDER_TIMING, type ForwarderTiming } from './forwarder-protocol.js'
 import {
   type RelayRouteFile,
@@ -30,8 +31,9 @@ function log(event: string, fields: object): void {
 export class RelayRoute {
   private readonly state: RelayRouteState
   private readonly placed = new Map<string, RelayIdentity>()
-  /** Every computer that was on the forwarder since this process started. */
-  private readonly seen = new Map<string, RelayIdentity>()
+  readonly settlement: ForwarderSettlement
+  /** Placed computers whose epoch this process gave out, or that it saw on the forwarder. */
+  private readonly confirmed = new Set<string>()
   private readonly connected = new Set<string>()
   private readonly strikes = new Map<string, { count: number; heldUntil: number }>()
   private readonly timing: ForwarderTiming
@@ -54,8 +56,8 @@ export class RelayRoute {
     this.state = file.read()
     for (const identity of this.state.placed) {
       this.placed.set(keyOf(identity), identity)
-      this.seen.set(keyOf(identity), identity)
     }
+    this.settlement = new ForwarderSettlement(this.state, () => this.save(), now)
     this.waitingSince = now()
   }
 
@@ -68,17 +70,23 @@ export class RelayRoute {
   }
 
   wasPlaced(identity: RelayIdentity): boolean {
-    return this.seen.has(keyOf(identity))
+    return this.isPlaced(identity) || this.settlement.owes(identity)
   }
 
-  seenIdentities(): RelayIdentity[] {
-    return [...this.seen.values()]
+  /** Computers on the forwarder, and those it still has usage to report for. */
+  reportable(): RelayIdentity[] {
+    return [...this.placed.values(), ...this.settlement.identities()]
   }
 
   /** The computer asked where to connect; true sends it to the forwarder. */
   async place(identity: RelayIdentity, mint: () => Promise<void>): Promise<boolean> {
     const key = keyOf(identity)
     if (this.placed.has(key)) {
+      if (!this.confirmed.has(key)) {
+        // While this relay ran without the forwarder it may have answered with the newer epoch.
+        await mint()
+        this.confirmed.add(key)
+      }
       if (!this.connected.has(key) || this.now() - this.heardAt > 3 * this.timing.heartbeatMs) {
         this.strike(key)
       }
@@ -86,7 +94,8 @@ export class RelayRoute {
       await mint()
       this.strike(key)
       this.placed.set(key, { userId: identity.userId, relayHostId: identity.relayHostId })
-      this.seen.set(key, identity)
+      this.confirmed.add(key)
+      this.settlement.returned(identity)
       this.save()
     }
     this.evict()
@@ -103,6 +112,11 @@ export class RelayRoute {
     const next = { ...given, limitBytes }
     const before = this.state.settings
     if (JSON.stringify(next) === JSON.stringify(before)) {
+      return
+    }
+    if (next.revision < before.revision) {
+      // APIMes sees the newer revision in the next report and answers above it.
+      log('settings_stale', { revision: next.revision, current: before.revision })
       return
     }
     if (next.revision !== before.revision) {
@@ -128,6 +142,7 @@ export class RelayRoute {
       const key = keyOf(identity)
       if (this.placed.has(key)) {
         this.connected.add(key)
+        this.confirmed.add(key)
         this.strikes.delete(key)
       } else {
         leave.push(identity)
@@ -255,6 +270,8 @@ export class RelayRoute {
       if (!this.belongsThere(identity)) {
         this.placed.delete(key)
         this.connected.delete(key)
+        this.confirmed.delete(key)
+        this.settlement.left(identity)
         evicted++
       }
     }

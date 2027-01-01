@@ -12,6 +12,8 @@ type Identity = { userId: string; relayHostId: string }
  * is always the newer answer, even from a relay that lost the route file or predates it.
  */
 export class SchedulerAssignments extends RelayAssignmentStore {
+  private readonly turns = new Map<string, Promise<unknown>>()
+
   constructor(
     private readonly rows: RelayDatabase,
     private readonly route: RelayRoute,
@@ -25,23 +27,27 @@ export class SchedulerAssignments extends RelayAssignmentStore {
   override async assign(
     ...args: Parameters<RelayAssignmentStore['assign']>
   ): ReturnType<RelayAssignmentStore['assign']> {
-    const own = await super.assign(...args)
-    // Only the computer's own question moves it; a phone's is answered as things stand.
-    if (!args[4]?.hostRequested) {
-      return this.seen(own)
-    }
-    let epoch = own.assignmentEpoch
-    await this.route.place(own, async () => {
-      epoch = await this.advance(own)
+    return await this.inTurn(args[0].relayHostId, async () => {
+      const own = await super.assign(...args)
+      // Only the computer's own question moves it; a phone's is answered as things stand.
+      if (!args[4]?.hostRequested) {
+        return this.seen(own)
+      }
+      let epoch = own.assignmentEpoch
+      await this.route.place(own, async () => {
+        epoch = await this.advance(own)
+      })
+      return this.seen({ ...own, assignmentEpoch: epoch })
     })
-    return this.seen({ ...own, assignmentEpoch: epoch })
   }
 
   override async resolve(
     ...args: Parameters<RelayAssignmentStore['resolve']>
   ): ReturnType<RelayAssignmentStore['resolve']> {
-    const own = await super.resolve(...args)
-    return own && this.seen(own)
+    return await this.inTurn(args[0].relayHostId, async () => {
+      const own = await super.resolve(...args)
+      return own && this.seen(own)
+    })
   }
 
   override async verifyCellAssignment(
@@ -60,6 +66,23 @@ export class SchedulerAssignments extends RelayAssignmentStore {
       [userId, relayHostId]
     )
     return Number(rows[0]?.assignment_epoch ?? 0)
+  }
+
+  /** One computer's answers, one at a time: reading its epoch and moving it are separate steps. */
+  private async inTurn<T>(relayHostId: string, answer: () => Promise<T>): Promise<T> {
+    const before = this.turns.get(relayHostId)
+    const turn = (async () => {
+      await before?.catch(() => {})
+      return await answer()
+    })()
+    this.turns.set(relayHostId, turn)
+    try {
+      return await turn
+    } finally {
+      if (this.turns.get(relayHostId) === turn) {
+        this.turns.delete(relayHostId)
+      }
+    }
   }
 
   private async advance({ userId, relayHostId }: Identity): Promise<number> {

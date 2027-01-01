@@ -486,7 +486,7 @@ export function createRelayServer(
         meter: accountMeter,
         desktop,
         health: observability.reportHealth,
-        route: forwarding.route
+        ...forwarding.report
       })
     }
   }

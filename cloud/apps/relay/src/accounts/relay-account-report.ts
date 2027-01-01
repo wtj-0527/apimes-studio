@@ -38,6 +38,8 @@ export type RelayAccountReportDeps = {
   health?: { take: () => RelayReportHealth; restore: (health: RelayReportHealth) => void }
   /** Which relay carries whom, when this one has a forwarder: its state, and APIMes' settings. */
   route?: { status(): object; applySettings(settings: unknown): void }
+  /** Numbers the reports of a relay whose reports another one passes on. */
+  batches?: { next(): object; confirmed(): void }
   closePhones: (userId: string, refusal: RelayAccountRefusal) => number
   fetch?: typeof fetch
   schedule?: (run: () => void, ms: number) => () => void
@@ -105,7 +107,8 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
         cell: deps.cellId,
         accounts: [...accounts.values()],
         health,
-        relay_route: deps.route?.status()
+        relay_route: deps.route?.status(),
+        batch: deps.batches?.next()
       }),
       signal: AbortSignal.timeout(REPORT_TIMEOUT_MS)
     })
@@ -113,6 +116,7 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
       throw new Error(`status ${response.status}`)
     }
     answer = (await response.json()) as ReportAnswer
+    deps.batches?.confirmed()
   } catch (error) {
     // Keep the bytes for the next report; keep enforcing the last answer.
     deps.meter.restoreBytes(bytes)

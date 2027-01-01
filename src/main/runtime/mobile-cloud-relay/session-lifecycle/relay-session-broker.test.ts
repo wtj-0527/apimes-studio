@@ -119,8 +119,16 @@ class SkewedRelay {
         getE2EEKeypair: () => ({ ...this.keys, publicKeyB64: '' }),
         getMobileSocketWiring: () => ({}),
         getRelayRevokeOutbox: () => ({ pendingFor: () => [] }),
-        getDeviceRegistry: () => ({ listDevices: () => [] }),
-        getBotShareDevices: () => null
+        getDeviceRegistry: () => ({
+          listDevices: () => [],
+          getDevice: () => null,
+          getMobilePairingConnectionMode: () => null
+        }),
+        getBotShareDevices: () => ({
+          list: () => [],
+          get: (id: string) => id === 'teammate' || null
+        }),
+        isRelayClientDevice: () => true
       } as unknown as OrcaRuntimeRpcServer,
       onStatus: () => {}
     })
@@ -313,4 +321,36 @@ describe('RelaySessionBroker on a wrong local clock', () => {
     expect(relay.lateExchanges).toBe(0)
     expect(broker.isLive()).toBe(true)
   })
+})
+
+// A teammate redials the saved address for good: one naming a relay later retired stranded them.
+it('gives a share the lasting relay address, and a phone the one in use', async () => {
+  const relay = new SkewedRelay(0)
+  const broker = await relay.connect()
+  vi.spyOn(RelayAuthCoordinator.prototype, 'reconcile').mockImplementation(() => {})
+  vi.spyOn(RelayAuthCoordinator.prototype, 'waitForReadiness').mockResolvedValue({
+    ready: true,
+    broker
+  })
+  const service = relay.desktopService()
+  const told = async (deviceId: string): Promise<(string | undefined)[]> => {
+    const shareDevice = deviceId === 'teammate'
+    const invite = await service.createPairingRelay(deviceId, { shareDevice })
+    const answer = await service.getEndpoints(
+      { connectionId: 'c', deviceId, transport: { transport: 'direct' } },
+      {}
+    )
+    return [invite.relay.cellUrl, answer.relay?.cellUrl]
+  }
+  try {
+    expect(await told('teammate')).toEqual([
+      AUTH_CONFIG.relayDirectorUrl,
+      AUTH_CONFIG.relayDirectorUrl
+    ])
+    expect(await told('phone')).toEqual([CELL, CELL])
+  } finally {
+    service.stop()
+    relay.close()
+    vi.restoreAllMocks()
+  }
 })

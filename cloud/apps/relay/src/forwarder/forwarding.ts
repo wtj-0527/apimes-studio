@@ -1,4 +1,5 @@
 import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
+import { randomUUID } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
 import type { WebSocket } from 'ws'
 import type { RelayAccountReportDeps } from '../accounts/relay-account-report.js'
@@ -10,6 +11,7 @@ import type { ProcessQueuedByteBudget } from '../connections/splice-forwarder.js
 import { RelayCredentialStore } from '../credentials/credential-store.js'
 import type { RelayDatabase } from '../database/database.js'
 import { ForwarderClient } from './forwarder-client.js'
+import { ReportBatches } from './forwarder-settlement.js'
 import { ForwarderService } from './forwarder-service.js'
 import { ForwarderAssignments, ForwarderCredentials } from './forwarder-stores.js'
 import { hopSource, RELAY_HOP_HEADER, type AdmitAnswer } from './forwarder-protocol.js'
@@ -34,7 +36,9 @@ type PhoneArrival = {
 export type Forwarding = {
   store: RelayCredentialStore
   assignments: RelayAssignmentStore
-  route?: RelayAccountReportDeps['route']
+  route?: RelayRoute
+  /** What its account reports carry besides. */
+  report?: Pick<RelayAccountReportDeps, 'route' | 'batches'>
   handle(request: Request): Promise<Response | undefined>
   start(sessions: HostSessionRegistry): void
   stop(): void
@@ -100,6 +104,7 @@ export function createForwarding(
       store,
       assignments,
       route,
+      report: { route },
       handle: (request) => service.handle(request),
       start: (sessions) => route.start(sessions),
       stop: () => route.stop(),
@@ -115,6 +120,7 @@ export function createForwarding(
   return {
     store,
     assignments: new ForwarderAssignments(database, client),
+    report: { batches: new ReportBatches(randomUUID()) },
     // It knows no computers: asking it where one is would only mislead.
     handle: async (request) =>
       /^\/v1\/(assign|resolve|admin\/.*)$/.test(new URL(request.url).pathname)

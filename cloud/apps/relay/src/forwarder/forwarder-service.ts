@@ -10,6 +10,8 @@ import {
   FORWARDER_CELL_ID,
   FORWARDER_PATH,
   FORWARDER_REQUESTS,
+  ForwarderBatchSchema,
+  ForwarderUsageSchema,
   sameSecret,
   type AdmitAnswer,
   type ForwarderOp,
@@ -29,7 +31,16 @@ type Identity = { userId: string; relayHostId: string }
 type Handlers = { [Op in ForwarderOp]: (input: ForwarderRequest<Op>) => Promise<unknown> }
 
 const SiteReport = z.object({
-  accounts: z.array(z.looseObject({ user_id: z.string() })).max(10_000),
+  accounts: z
+    .array(
+      z.looseObject({
+        ...ForwarderUsageSchema.shape,
+        hosts: z.number().optional(),
+        phones: z.number().optional()
+      })
+    )
+    .max(10_000),
+  batch: ForwarderBatchSchema.optional(),
   health: z.unknown().optional()
 })
 const EndedQuestion = z.object({ sessionIds: z.array(z.string().max(256)).max(500) })
@@ -188,17 +199,18 @@ export class ForwarderService {
     if (!report.success) {
       return Response.json({ error: 'invalid_request' }, { status: 400 })
     }
-    const seen = this.route.seenIdentities()
+    const arrivedAt = Date.now()
+    const { settlement } = this.route
+    const seen = this.route.reportable()
     const users = new Set(seen.map(({ userId }) => userId))
     const hosts = new Set(seen.map(({ relayHostId }) => relayHostId))
+    const { batch, health } = report.data
+    const rows = report.data.accounts.filter(({ user_id }) => users.has(user_id))
     return await this.askSite(
       '',
-      {
-        cell: FORWARDER_CELL_ID,
-        accounts: report.data.accounts.filter(({ user_id }) => users.has(user_id)),
-        health: report.data.health
-      },
+      { cell: FORWARDER_CELL_ID, accounts: settlement.uncounted(rows, batch), health },
       (answer) => {
+        settlement.counted(rows, batch, arrivedAt)
         // The forwarder learns only about accounts it serves.
         const listed = (value: unknown, known: ReadonlySet<string>) =>
           Array.isArray(value) ? value.filter((item) => known.has(item)) : []

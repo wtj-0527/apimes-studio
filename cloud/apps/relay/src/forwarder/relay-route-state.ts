@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
+import { ForwarderBatchSchema, ForwarderUsageSchema } from './forwarder-protocol.js'
 
 export const RelayRouteSettingsSchema = z.object({
   revision: z.number().int().nonnegative(),
@@ -18,14 +19,23 @@ const StateSchema = z.object({
     .optional(),
   traffic: z.object({ total: z.number(), counter: z.number(), atSwitch: z.number() }),
   /** Computers assigned to the forwarder. */
-  placed: z.array(z.object({ userId: z.string(), relayHostId: z.string() }))
+  placed: z.array(z.object({ userId: z.string(), relayHostId: z.string() })),
+  /** Computers that left the forwarder and whose last usage it has not reported. */
+  unsettled: z
+    .array(z.object({ userId: z.string(), relayHostId: z.string(), since: z.number() }))
+    .default([]),
+  /** The forwarder's last report APIMes took. */
+  counted: ForwarderBatchSchema.pick({ run: true, number: true })
+    .extend({ rows: z.array(ForwarderUsageSchema) })
+    .optional()
 })
 export type RelayRouteState = z.infer<typeof StateSchema>
 
 const EMPTY: RelayRouteState = {
   settings: { revision: 0, mode: 'us', accounts: [], limitBytes: 0 },
   traffic: { total: 0, counter: 0, atSwitch: 0 },
-  placed: []
+  placed: [],
+  unsettled: []
 }
 
 /** Kept beside the database, not in it: an older relay ignores the file and serves everyone. */

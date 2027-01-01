@@ -10,7 +10,7 @@ export function startRelayAccountLink(
   api: NonNullable<RelayConfig['accountReport']>,
   sessions: HostSessionRegistry,
   endedSessions: EndedSessions,
-  report: Pick<RelayAccountReportDeps, 'meter' | 'desktop' | 'health' | 'route'>
+  report: Pick<RelayAccountReportDeps, 'meter' | 'desktop' | 'health' | 'route' | 'batches'>
 ): () => void {
   endedSessions.start(
     api,
