@@ -4,7 +4,7 @@
     "title": "コンピュータの性能",
     "memory": "メモリ",
     "disk": "ディスク",
-    "free": "空き {{free}} / {{total}} GB",
+    "free": "空き {{free}} GB",
     "volume": "音量",
     "mute": "ミュート",
     "unmute": "ミュート解除",

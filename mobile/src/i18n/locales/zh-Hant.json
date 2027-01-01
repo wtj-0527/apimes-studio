@@ -4,7 +4,7 @@
     "title": "電腦效能",
     "memory": "記憶體",
     "disk": "磁碟",
-    "free": "剩餘 {{free}} / {{total}} GB",
+    "free": "剩餘 {{free}} GB",
     "volume": "音量",
     "mute": "靜音",
     "unmute": "取消靜音",

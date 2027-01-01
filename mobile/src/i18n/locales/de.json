@@ -4,7 +4,7 @@
     "title": "Computerleistung",
     "memory": "RAM",
     "disk": "Laufwerk",
-    "free": "{{free}} von {{total}} GB frei",
+    "free": "{{free}} GB frei",
     "volume": "Lautstärke",
     "mute": "Stummschalten",
     "unmute": "Ton einschalten",

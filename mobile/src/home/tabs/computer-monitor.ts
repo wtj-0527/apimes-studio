@@ -36,7 +36,7 @@ const volumeOperation = defineRpcOperation({
   )
 })
 
-export type Sample = HostLoad & { at: number; cpu: number | null; start: boolean }
+export type Sample = HostLoad & { cpu: number | null }
 export type Failure = 'update' | 'failed'
 function failure(error: unknown): Failure {
   if (!(error instanceof Error)) {
@@ -64,9 +64,7 @@ export function monitorComputer(
       }
       onLoad({
         ...load,
-        at: Date.now(),
-        cpu: previous ? cpuPercentBetween(previous, load) : null,
-        start: !previous
+        cpu: previous ? cpuPercentBetween(previous, load) : null
       })
       if (!previous) {
         delay = 1500

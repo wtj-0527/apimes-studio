@@ -4,7 +4,7 @@
     "title": "컴퓨터 성능",
     "memory": "메모리",
     "disk": "디스크",
-    "free": "남은 공간 {{free}} / {{total}} GB",
+    "free": "남은 공간 {{free}} GB",
     "volume": "볼륨",
     "mute": "음소거",
     "unmute": "음소거 해제",
