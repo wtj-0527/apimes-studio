@@ -144,7 +144,7 @@ export function NativeChatInlineAudio({
               </span>
             ) : (
               <span className="block truncate">
-                {waiting && progress && progress.total > 0 ? (
+                {waiting && progress && (progress.total > 0 || progress.bytes > 0) ? (
                   <TransferLine bytes={progress.bytes} total={progress.total} />
                 ) : (
                   meta

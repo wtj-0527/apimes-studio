@@ -162,7 +162,7 @@ export function NativeChatInlineVideo({
             </span>
           </button>
         )}
-        {waiting && progress && progress.total > 0 ? (
+        {waiting && progress && (progress.total > 0 || progress.bytes > 0) ? (
           <span
             role="status"
             className="absolute right-2 bottom-2 max-w-[calc(100%-1rem)] rounded-md border border-media-surface-border bg-media-surface px-1.5 text-xs text-media-paper-foreground backdrop-blur-md"

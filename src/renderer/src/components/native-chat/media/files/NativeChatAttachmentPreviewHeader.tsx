@@ -267,7 +267,7 @@ function StreamSave({
     return (
       <>
         <span className="text-xs" role="status">
-          {state.total > 0 ? (
+          {state.total > 0 || state.bytes > 0 ? (
             <TransferLine bytes={state.bytes} total={state.total} className="max-w-64" />
           ) : (
             <LoadingSpinner className="size-4" />

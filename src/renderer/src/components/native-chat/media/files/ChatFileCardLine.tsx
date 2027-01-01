@@ -9,7 +9,7 @@ export function ChatFileCardLine({
   state: BotFileDownloadState
   meta: string
 }): React.ReactNode {
-  return state.status === 'running' && state.total > 0 ? (
+  return state.status === 'running' && (state.total > 0 || state.bytes > 0) ? (
     <TransferLine bytes={state.bytes} total={state.total} />
   ) : (
     meta

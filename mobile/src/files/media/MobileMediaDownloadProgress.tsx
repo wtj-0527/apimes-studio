@@ -25,7 +25,7 @@ export function MobileMediaDownloadProgress({
   return (
     <View style={styles.state}>
       <ActivityIndicator color={colors.textSecondary} />
-      {total > 0 ? (
+      {total > 0 || bytes > 0 ? (
         <TransferLine bytes={bytes} total={total} align="center" />
       ) : (
         <Text style={styles.stateText}>{loadingLabel}</Text>

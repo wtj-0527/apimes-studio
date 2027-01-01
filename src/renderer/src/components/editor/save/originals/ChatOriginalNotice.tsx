@@ -162,7 +162,7 @@ function RemoteNotice({
       }
       actions={
         <>
-          {download.status === 'running' && download.total > 0 ? (
+          {download.status === 'running' && (download.total > 0 || download.bytes > 0) ? (
             <TransferLine bytes={download.bytes} total={download.total} className="text-xs" />
           ) : null}
           <Button
