@@ -544,14 +544,14 @@ export function createRelayServer(
   const observedFetch: typeof app.fetch = async (...args) => {
     if (journal) {
       const response = handle(args[0])
-      if (response) return response
+      if (response) { return response }
       journal.requests++
     }
     const startedAt = performance.now()
     try {
       return (await forwarding.handle(args[0])) ?? (await app.fetch(...args))
     } finally {
-      if (journal) journal.requests--
+      if (journal) { journal.requests-- }
       observability.recordHttp(performance.now() - startedAt)
     }
   }

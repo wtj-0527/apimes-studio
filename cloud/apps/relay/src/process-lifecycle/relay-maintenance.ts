@@ -18,7 +18,9 @@ export function relayMaintenance(
   pending: () => { metered: number; assigned: number; desktopQueued: number }
 ) {
   const maintenanceStatus = () => {
-    if (!journal) return undefined
+    if (!journal) {
+      return undefined
+    }
     const counts = runtimeCounts()
     const state = journal.status()
     const { metered, assigned, desktopQueued } = pending()
@@ -49,9 +51,10 @@ export function relayMaintenance(
       if (path.startsWith('/v1/admin/maintenance/')) {
         if (
           request.method !== 'POST' ||
-          !sameSecret(request.headers.get('authorization') ?? '', 'Bearer ' + journal.admin)
-        )
+          !sameSecret(request.headers.get('authorization') ?? '', `Bearer ${journal.admin}`)
+        ) {
           return new Response(null, { status: 404 })
+        }
         const command = path.slice('/v1/admin/maintenance/'.length)
         if (command === 'pause' && !journal.paused) {
           journal.pauseEpoch++
@@ -62,18 +65,21 @@ export function relayMaintenance(
           journal.sealed = false
           journal.confirmedEmpty = false
         } else if (command === 'prepare') {
-          if (!maintenanceStatus()?.ready)
+          if (!maintenanceStatus()?.ready) {
             return Response.json(maintenanceStatus(), { status: 409 })
+          }
           journal.sealed = true
-        } else if (command !== 'status' && command !== 'pause')
+        } else if (command !== 'status' && command !== 'pause') {
           return new Response(null, { status: 404 })
+        }
         return Response.json(maintenanceStatus())
       }
       if (
         (journal.sealed && path !== '/health') ||
         (journal.paused && (path === '/v1/assign' || path === '/v1/resolve'))
-      )
+      ) {
         return new Response(null, { status: 503 })
+      }
     }
     return undefined
   }

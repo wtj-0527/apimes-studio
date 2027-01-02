@@ -1,7 +1,7 @@
 import { DRAINED } from '../connections/host-session-close.js'
 import type { HostSessionRegistry } from '../connections/host-session-registry.js'
 import type { RelayIdentity } from '../credentials/credential-store.js'
-import { ForwarderSettlement } from './forwarder-settlement.js'
+import { ForwarderSettlement, IN_FLIGHT_MS } from './forwarder-settlement.js'
 import { ForwarderReachability, type ForwarderReach } from './forwarder-reach.js'
 import { FORWARDER_TIMING, type ForwarderTiming } from './forwarder-protocol.js'
 import {
@@ -38,6 +38,7 @@ export class RelayRoute {
   readonly settlement: ForwarderSettlement
   /** Placed computers whose epoch this process gave out, or that it saw on the forwarder. */
   private readonly confirmed = new Set<string>()
+  private readonly absentSince = new Map<string, number>()
   private readonly connected = new Set<string>()
   private readonly reachability: ForwarderReachability
   private readonly reports = new Map<string, ForwarderReach>()
@@ -111,6 +112,7 @@ export class RelayRoute {
   /** The computer asked where to connect; true sends it to the forwarder. */
   async place(identity: RelayIdentity, mint: () => Promise<void>): Promise<boolean> {
     const key = keyOf(identity)
+    this.absentSince.delete(key)
     const reach = this.reports.get(key)
     this.reports.delete(key)
     if (reach) {
@@ -188,6 +190,13 @@ export class RelayRoute {
         leave.push(identity)
       }
     }
+    for (const key of this.placed.keys()) {
+      if (this.connected.has(key)) {
+        this.absentSince.delete(key)
+      } else if (!this.absentSince.has(key)) {
+        this.absentSince.set(key, this.heardAt)
+      }
+    }
     this.reachability.seen((identity) => this.connected.has(keyOf(identity)))
     const { traffic } = this.state
     markDay(traffic.days, this.now(), traffic.total)
@@ -196,6 +205,26 @@ export class RelayRoute {
       trafficCounter >= traffic.counter ? trafficCounter - traffic.counter : trafficCounter
     traffic.counter = trafficCounter
     return leave
+  }
+
+  // Only a committed current report can retire a placement without creating a new debt.
+  settleCurrent(rows: Parameters<ForwarderSettlement['counted']>[0], arrivedAt: number) {
+    const active = new Set(rows.filter((row) => row.hosts || row.phones).map((row) => row.user_id))
+    for (const [key, since] of this.absentSince) {
+      const host = this.placed.get(key)
+      if (
+        host &&
+        !active.has(host.userId) &&
+        this.heardAt > since &&
+        arrivedAt - since >= IN_FLIGHT_MS &&
+        arrivedAt - this.heardAt < this.timing.unhealthyMs
+      ) {
+        this.absentSince.delete(key)
+        this.placed.delete(key)
+        this.confirmed.delete(key)
+      }
+    }
+    this.settlement.counted(rows, undefined, arrivedAt)
   }
 
   status() {
@@ -278,9 +307,7 @@ export class RelayRoute {
 
   private coversUser(userId: string): boolean {
     const mode = this.mode()
-    return (
-      mode === 'all' || (mode === 'accounts' && this.state.settings.accounts.includes(userId))
-    )
+    return mode === 'all' || (mode === 'accounts' && this.state.settings.accounts.includes(userId))
   }
 
   private covers(identity: RelayIdentity): boolean {
@@ -323,6 +350,7 @@ export class RelayRoute {
     for (const [key, identity] of this.placed) {
       if (!this.belongsThere(identity)) {
         this.placed.delete(key)
+        this.absentSince.delete(key)
         this.connected.delete(key)
         this.confirmed.delete(key)
         this.settlement.left(identity)

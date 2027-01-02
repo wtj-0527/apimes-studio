@@ -2635,7 +2635,7 @@ export class HostSessionRegistry {
     try {
       const identity = { userId: session.identity.sub, relayHostId: session.relayHostId }
       if (type === 'invite-create') {
-        if (this.maintenancePaused()) throw new Error('authorization_expired')
+        if (this.maintenancePaused()) { throw new Error('authorization_expired') }
         if (session.state !== 'active') throw new Error('authorization_expired')
         const request = InviteCreateSchema.parse(payload(raw, type))
         const activityId = `invite-offer:${request.reqId}`

@@ -23,6 +23,7 @@ type ReportAnswer = {
   require_app_attestation?: unknown
   limit_exempt_hosts?: unknown
   relay_route?: unknown
+  awaiting_settlement?: unknown
 }
 
 export type RelayAccountReportDeps = {
@@ -106,6 +107,7 @@ export async function reportRelayAccounts(
   let answer: ReportAnswer
   const journal = deps.journal
   let saved = false
+  let deliveryFailure: { error: unknown } | undefined
   try {
     if (journal) {
       journal.inFlight = true
@@ -121,16 +123,22 @@ export async function reportRelayAccounts(
       const pause = journal.paused ? journal.pauseEpoch : undefined
       const current = journal.enqueue(JSON.stringify({ cell, accounts: entries, health }), total)
       saved = true
-      await journal.send(signal, current)
+      try {
+        await journal.send(signal, current)
+      } catch (error) {
+        deliveryFailure = { error }
+      }
       const state = journal.status()
-      answer = await exchange(journal.api, signal, 'policy', {
+      const policySignal = deliveryFailure ? AbortSignal.timeout(REPORT_TIMEOUT_MS) : signal
+      answer = await exchange(journal.api, policySignal, 'policy', {
         cell,
         accounts: entries.map(({ user_id }) => ({ user_id })),
-        receipt: deps.batches ? state.receipt : undefined,
+        receipt: deps.batches && !deliveryFailure ? state.receipt : undefined,
         relay_route: deps.route?.status()
       })
-      if (journal.paused && pause === journal.pauseEpoch)
-        journal.confirmedEmpty = empty && state.batches === 0
+      if (journal.paused && pause === journal.pauseEpoch) {
+        journal.confirmedEmpty = empty && state.batches === 0 && answer.awaiting_settlement !== true
+      }
     } else {
       const response = await (deps.fetch ?? fetch)(deps.url, {
         method: 'POST',
@@ -151,7 +159,9 @@ export async function reportRelayAccounts(
       deps.batches?.confirmed()
     }
   } catch (error) {
-    if (saved) throw error
+    if (saved) {
+      throw error
+    }
     // Keep the bytes for the next report; keep enforcing the last answer.
     deps.meter.restoreBytes(bytes)
     if (desktop) {
@@ -162,7 +172,9 @@ export async function reportRelayAccounts(
     }
     throw error
   } finally {
-    if (journal) journal.inFlight = false
+    if (journal) {
+      journal.inFlight = false
+    }
   }
   // APIMes without the switch (older releases) sends none: the last settings hold.
   if (answer.relay_route !== undefined && answer.relay_route !== null) {
@@ -195,6 +207,9 @@ export async function reportRelayAccounts(
   }
   if (closed > 0) {
     deps.log?.(`[apimes-relay] account report closed ${closed} phone(s) of blocked accounts`)
+  }
+  if (deliveryFailure) {
+    throw deliveryFailure.error
   }
   const seconds =
     typeof answer.next_report_seconds === 'number'

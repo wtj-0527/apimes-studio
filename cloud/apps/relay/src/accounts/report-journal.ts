@@ -25,12 +25,12 @@ export async function exchange(
   body?: object,
   current = false
 ) {
-  const response = await fetch(api.url.replace(/\/$/, '') + '/' + action, {
+  const response = await fetch(`${api.url.replace(/\/$/, '')}/${action}`, {
     method: body ? 'POST' : 'GET',
     headers: {
       ...(current ? { 'x-relay-current': '1' } : {}),
       'content-type': 'application/json',
-      authorization: 'Bearer ' + api.secret
+      authorization: `Bearer ${api.secret}`
     },
     body: body && JSON.stringify(body),
     redirect: 'error',
@@ -38,7 +38,7 @@ export async function exchange(
   })
   if (response.status !== 200) {
     await response.body?.cancel()
-    throw new Error(action + ' status ' + response.status)
+    throw new Error(`${action} status ${response.status}`)
   }
   const answer = z.record(z.string(), z.unknown()).parse(await response.json())
   if (action === 'capabilities' && (answer.version !== 1 || answer.cell !== api.cell)) {
@@ -84,12 +84,14 @@ export class ReportJournal {
       PRAGMA synchronous=FULL;
       CREATE TABLE IF NOT EXISTS sender(id INTEGER PRIMARY KEY, cell TEXT, generation TEXT, receipt TEXT);
       CREATE TABLE IF NOT EXISTS queue(sequence INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT, bytes INTEGER);
+      CREATE TABLE IF NOT EXISTS desktop_tail(user_id TEXT PRIMARY KEY, granted INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS inbound(id INTEGER PRIMARY KEY, body TEXT, receipt TEXT, confirmed INTEGER NOT NULL);
     `)
     this.db.prepare('INSERT OR IGNORE INTO sender VALUES(1,?,?,NULL)').run(api.cell, randomUUID())
     const state = this.db.prepare('SELECT * FROM sender WHERE id=1').get()!
-    if (state.cell !== api.cell || (!peer && this.pendingPeer()))
+    if (state.cell !== api.cell || (!peer && this.pendingPeer())) {
       throw new Error('report journal configuration changed')
+    }
     this.generation = identity.parse(state.generation)
   }
 
@@ -111,7 +113,9 @@ export class ReportJournal {
       const next = this.db
         .prepare('SELECT sequence,payload FROM queue ORDER BY sequence LIMIT 1')
         .get()
-      if (!next) break
+      if (!next) {
+        break
+      }
       const batch = envelope.parse({
         version: 1,
         cell: this.api.cell,
@@ -131,30 +135,67 @@ export class ReportJournal {
     }
   }
 
+  rememberDesktop(userId: string) {
+    this.db.prepare('INSERT OR REPLACE INTO desktop_tail VALUES(?,?)').run(userId, Date.now())
+  }
+
+  desktopUsers() {
+    return new Set(
+      this.db
+        .prepare('SELECT user_id FROM desktop_tail')
+        .all()
+        .map((row) => String(row.user_id))
+    )
+  }
+
+  // Allow the 30s lease and a report already in flight to finish before retiring a grant.
+  settleDesktops(active: Set<string>, arrivedAt: number) {
+    this.db
+      .prepare(
+        'DELETE FROM desktop_tail WHERE granted<=? AND user_id NOT IN (SELECT value FROM json_each(?))'
+      )
+      .run(arrivedAt - 45_000, JSON.stringify([...active]))
+  }
+
   confirmPeer(receipt: unknown) {
     const updated = this.db
       .prepare('UPDATE inbound SET confirmed=1 WHERE receipt=?')
       .run(JSON.stringify(receipt))
-    if (!updated.changes) throw new Error('unexpected peer receipt')
+    if (!updated.changes) {
+      throw new Error('unexpected peer receipt')
+    }
   }
 
   private pendingPeer() {
-    return !!this.db.prepare('SELECT 1 FROM inbound WHERE confirmed=0').get()
+    return !!this.db
+      .prepare(
+        'SELECT 1 FROM inbound WHERE confirmed=0 UNION ALL SELECT 1 FROM desktop_tail LIMIT 1'
+      )
+      .get()
   }
 
   // Pin authorization across placement changes until the sender receives the same receipt.
   async forward(batch: Batch, authorized: boolean, signal: AbortSignal, counted: () => void) {
-    if (!this.peer || batch.cell !== this.peer.cell) throw new Error('wrong cell')
+    if (!this.peer || batch.cell !== this.peer.cell) {
+      throw new Error('wrong cell')
+    }
     const body = JSON.stringify(batch)
     const last = this.db.prepare('SELECT * FROM inbound WHERE id=1').get()
-    if (last?.body === body && typeof last.receipt === 'string') return JSON.parse(last.receipt)
+    if (last?.body === body && typeof last.receipt === 'string') {
+      return JSON.parse(last.receipt)
+    }
     if (last?.body !== body) {
-      if (!authorized || (last && !last.receipt)) throw new Error('unconfirmed or unauthorized')
+      if (!authorized || (last && !last.receipt)) {
+        throw new Error('unconfirmed or unauthorized')
+      }
       if (last) {
         const previous = envelope.parse(JSON.parse(String(last.body)))
-        if (previous.generation !== batch.generation || previous.sequence + 1 !== batch.sequence)
+        if (previous.generation !== batch.generation || previous.sequence + 1 !== batch.sequence) {
           throw new Error('unexpected sequence')
-      } else if (batch.sequence !== 1) throw new Error('missing prior batch')
+        }
+      } else if (batch.sequence !== 1) {
+        throw new Error('missing prior batch')
+      }
       this.db.prepare('INSERT OR REPLACE INTO inbound VALUES(1,?,NULL,0)').run(body)
     }
     const receipt = await deliver(this.peer, signal, batch)
@@ -198,6 +239,10 @@ export function openReportJournal(
       const db = new DatabaseSync(path, { readOnly: true })
       try {
         if (
+          (db
+            .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='desktop_tail'")
+            .get() &&
+            db.prepare('SELECT 1 FROM desktop_tail LIMIT 1').get()) ||
           db
             .prepare(
               'SELECT 1 FROM queue UNION ALL SELECT 1 FROM inbound WHERE confirmed=0 LIMIT 1'
@@ -213,8 +258,9 @@ export function openReportJournal(
     return undefined
   }
   const api = config.accountReport
-  if (enabled !== '1' || config.role !== 'combined' || !api)
+  if (enabled !== '1' || config.role !== 'combined' || !api) {
     throw new Error('batch reporting requires a combined relay with reporting')
+  }
   const secret = z.string().min(16)
   const admin = secret.parse(env.APIMES_STUDIO_RELAY_MAINTENANCE_SECRET)
   const own =
@@ -232,8 +278,9 @@ export function openReportJournal(
     ...(peer ? [peer.secret] : []),
     ...(setup?.side === 'scheduler' ? [setup.key] : [])
   ]
-  if (new Set(keys).size !== keys.length || peer?.cell === cell)
+  if (new Set(keys).size !== keys.length || peer?.cell === cell) {
     throw new Error('duplicate reporting credentials or cell')
+  }
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   return new ReportJournal(path, { url: api.url, secret: own, cell }, admin, peer)
 }

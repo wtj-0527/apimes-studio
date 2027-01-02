@@ -70,7 +70,9 @@ export class RelayAccountMeter {
   // The bytes since the last report; give them back with restoreBytes when the report fails.
   pendingBytes() {
     let total = 0
-    for (const n of this.bytes.values()) total += n
+    for (const n of this.bytes.values()) {
+      total += n
+    }
     return total
   }
 

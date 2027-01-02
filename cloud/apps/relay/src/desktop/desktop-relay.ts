@@ -160,7 +160,9 @@ export function desktopRelay(
           return existing && !existing[id.side] && binding(existing.id) === binding(id)
         }
         if (!end) {
-          if (paused() && !companion()) throw new Error('busy')
+          if (paused() && !companion()) {
+            throw new Error('busy')
+          }
           if (!entry.prove(id.sub)) {
             throw new Error('busy')
           }
@@ -185,7 +187,9 @@ export function desktopRelay(
           throw new Error('expired')
         }
         if (!end) {
-          if (paused() && !companion()) throw new Error('busy')
+          if (paused() && !companion()) {
+            throw new Error('busy')
+          }
           pair = claim(id, order)
           if (!pair.host && !pair.device) {
             watcher.restart()
@@ -302,7 +306,9 @@ export function desktopRelay(
     waiting: () => [...pairs.values()].some((p) => !p.device || !p.host),
     pendingBytes() {
       let total = 0
-      for (const n of traffic.values()) total += n
+      for (const n of traffic.values()) {
+        total += n
+      }
       return total
     },
     take() {

@@ -3,7 +3,10 @@ import { z } from 'zod'
 import type { RelayConfig } from '../config.js'
 import type { RelayRoute } from './relay-route.js'
 
-const Ticket = z.object({ ticket: z.string().min(1).max(4096), desktopRenewV1: z.boolean().optional() })
+const Ticket = z.object({
+  ticket: z.string().min(1).max(4096),
+  desktopRenewV1: z.boolean().optional()
+})
 const Grants = z.object({
   grants: z
     .array(z.object({ grantId: z.string().min(1).max(128), revision: z.literal(1) }))
@@ -26,7 +29,8 @@ export class ForwardedLinks {
 
   constructor(
     private readonly config: RelayConfig,
-    private readonly route: Pick<RelayRoute, 'forwardsLinksOf'>
+    private readonly route: Pick<RelayRoute, 'forwardsLinksOf'>,
+    private readonly remember?: (userId: string) => void
   ) {}
 
   /** Whether the forwarder may report usage of this account's links. */
@@ -46,6 +50,7 @@ export class ForwardedLinks {
     }
     const answer = await this.ask('consume', question.data, signal, CONSUME_MS)
     if (answer.ok) {
+      this.remember?.(userId)
       const now = Date.now()
       for (const [user, until] of this.users) {
         if (until <= now) {

@@ -64,7 +64,11 @@ export class ForwarderService {
     private readonly store: RelayCredentialStore,
     private readonly journal?: ReportJournal
   ) {
-    this.links = new ForwardedLinks(config, route)
+    this.links = new ForwardedLinks(
+      config,
+      route,
+      journal?.peer ? (id) => journal.rememberDesktop(id) : undefined
+    )
     const mine = <T extends Identity>(input: T): T => {
       if (!route.isPlaced(input)) {
         throw new RelayStoreError('not_on_this_relay')
@@ -241,29 +245,35 @@ export class ForwarderService {
 
   private async forwardBatch(body: unknown, policy: boolean, current: boolean) {
     const journal = this.journal
-    if (!journal?.peer) return Response.json({ error: 'disabled' }, { status: 503 })
+    if (!journal?.peer) {
+      return Response.json({ error: 'disabled' }, { status: 503 })
+    }
     const peer = journal.peer
     const signal = AbortSignal.timeout(SITE_TIMEOUT_MS)
     const seen = this.route.reportable()
     const users = new Set(seen.map((row) => row.userId))
-    const allowed = (id: string) => users.has(id) || this.links.carried(id)
+    const desktopUsers = journal.desktopUsers()
+    const allowed = (id: string) => users.has(id) || desktopUsers.has(id)
     try {
       if (policy) {
         const query = z
           .strictObject({
             cell: z.literal(FORWARDER_CELL_ID),
-            receipt: z.record(z.string(), z.unknown()),
+            receipt: z.record(z.string(), z.unknown()).optional(),
             accounts: z.array(z.strictObject({ user_id: z.string() })).max(20000)
           })
           .parse(body)
         query.accounts = query.accounts.filter((row) => allowed(row.user_id))
-        journal.confirmPeer(query.receipt)
+        if (query.receipt) {
+          journal.confirmPeer(query.receipt)
+        }
         const answer = await exchange(peer, signal, 'policy', {
           cell: query.cell,
           accounts: query.accounts
         })
         const hosts = new Set(seen.map((row) => row.relayHostId))
         return Response.json({
+          awaiting_settlement: seen.length > 0 || journal.status().pendingPeer,
           blocked: Array.isArray(answer.blocked) ? answer.blocked.filter((id) => allowed(id)) : [],
           blocked_reasons: Object.fromEntries(
             Object.entries(answer.blocked_reasons ?? {}).filter(([id]) => allowed(id))
@@ -288,11 +298,24 @@ export class ForwarderService {
       const arrivedAt = Date.now()
       const receipt = await journal.forward(
         item,
-        report.accounts.every((row) => allowed(row.user_id)),
+        report.accounts.every(
+          (row) =>
+            users.has(row.user_id) ||
+            (desktopUsers.has(row.user_id) &&
+              row.hosts === 0 &&
+              row.phones === 0 &&
+              row.bytes === 0)
+        ),
         signal,
         () => {
           // A historical snapshot cannot retire hosts that left after it was captured.
-          if (current) this.route.settlement.counted(report.accounts, undefined, arrivedAt)
+          if (current) {
+            this.route.settleCurrent(report.accounts, arrivedAt)
+            journal.settleDesktops(
+              new Set(report.accounts.filter((row) => row.desktops).map((row) => row.user_id)),
+              arrivedAt
+            )
+          }
         }
       )
       return Response.json(receipt)

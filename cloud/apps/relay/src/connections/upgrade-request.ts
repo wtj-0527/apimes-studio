@@ -22,7 +22,9 @@ export function rejectUpgrade(
   socket.write(
     `HTTP/1.1 ${status} ${message}\r\n${retryAfter}Connection: close\r\nContent-Length: 0\r\n\r\n`
   )
-  if ('destroy' in socket && typeof socket.destroy === 'function') socket.destroy()
+  if ('destroy' in socket && typeof socket.destroy === 'function') {
+    socket.destroy()
+  }
 }
 
 export function refusePhone(webSocket: WebSocket, reason: string): void {
@@ -49,7 +51,9 @@ export function admissionSource(request: IncomingMessage): string {
 export function firstPayload(raw: RawData, expectedType: string): unknown {
   try {
     const parsed = JSON.parse(raw.toString()) as Record<string, unknown>
-    if (parsed.type !== expectedType) return null
+    if (parsed.type !== expectedType) {
+      return null
+    }
     const { type: _type, ...rest } = parsed
     return rest
   } catch {

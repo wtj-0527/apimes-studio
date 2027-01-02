@@ -3,7 +3,7 @@ import type { ForwarderBatch, ForwarderUsage } from './forwarder-protocol.js'
 import type { RelayRouteState } from './relay-route-state.js'
 
 // A report this soon after a computer left may have been counted before it left.
-const IN_FLIGHT_MS = 15_000
+export const IN_FLIGHT_MS = 15_000
 
 const same = (left: RelayIdentity, right: RelayIdentity) =>
   left.userId === right.userId && left.relayHostId === right.relayHostId
