@@ -806,8 +806,8 @@ it.each(['us', 'hk', 'restored', 'replaced', 'grace reply lost', 'reply lost', '
     relay.switchTo('us', [], 0, { disabled: true, revoke_installed: true })
     onTestFinished(() => { vi.restoreAllMocks() })
     const revoke = store.revokeInstalledBy.bind(store)
-    vi.spyOn(store, 'revokeInstalledBy').mockImplementationOnce(async (cell) => {
-      const result = await revoke(cell)
+    vi.spyOn(store, 'revokeInstalledBy').mockImplementationOnce(async (cell, revision) => {
+      const result = await revoke(cell, revision)
       if (scenario.endsWith('reply lost')) {
         throw new Error('lost commit reply')
       }
@@ -820,7 +820,7 @@ it.each(['us', 'hk', 'restored', 'replaced', 'grace reply lost', 'reply lost', '
     })
     await vi.advanceTimersByTimeAsync(10_000)
     expect([...relay.connected]).toEqual([])
-    const counts = { devices: graceOnly ? 0 : 1, invites: 1 }
+    const counts = { devices: graceOnly ? 0 : 1, new_devices: graceOnly ? 0 : 1, invites: 1 }
     expect(relay.forwarding.route!.status().revoked).toEqual(counts)
     expect(new RelayRouteFile(relay.dir).read().revoked).toMatchObject(counts)
     expect(await relay.db.query('SELECT current_hash FROM relay_devices WHERE revoked_at IS NULL'))

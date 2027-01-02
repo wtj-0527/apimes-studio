@@ -40,7 +40,9 @@ Bulk revocation excludes US credentials the forwarder only saw in transit. If co
 
 During a website rollback, do not save routing settings in the older admin page. After upgrading again, confirm the disabled state and traffic epoch before resuming reports.
 
-If startup logs `apimes_relay_usage_review_unreadable`, preserve the quarantined `relay-usage-review.json.corrupt-*` file and reconcile it against website records before crediting any missing usage.
+**Usage review alert.** Alert on `apimes_relay_usage_review_unreadable`. The scheduler quarantines the damaged file and reports `review_unreadable` while any `relay-usage-review.json.corrupt-*` backup is present at startup. Preserve the backup and reconcile it against website records before crediting any missing usage. After reconciliation, archive the backups outside the state directory and restart at the next planned stop to clear the warning.
+
+The optional `revoked.new_devices` counts phones revoked by this action. Changing the traffic limit while disabled keeps that result. A revoked pairing gets no grace period on reinstallation. Normal rotation retains the previous credential for 24 hours.
 
 What the forwarder still owed, and what it sends while disabled, is charged to nobody. It is listed in APIMes for an administrator to check:
 

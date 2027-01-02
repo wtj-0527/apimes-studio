@@ -412,7 +412,7 @@ export class RelayCredentialStore {
       }
       const currentVersion = current ? number(current, 'current_version') + 1 : 1
       const resumeExpiresAt = now + RELAY_PROTOCOL_LIMITS.resumeTtlMs
-      const graceExpiresAt = current ? now + CREDENTIAL_GRACE_MS : undefined
+      const graceExpiresAt = current && current.revoked_at == null ? now + CREDENTIAL_GRACE_MS : undefined
       await transaction.query(
         `INSERT INTO relay_devices
          (user_id, relay_host_id, relay_device_id, current_hash, current_version,
@@ -429,8 +429,8 @@ export class RelayCredentialStore {
           updated_at = excluded.updated_at`,
         [
           input.userId, input.relayHostId, input.relayDeviceId, input.newResumeTokenHash,
-          currentVersion, resumeExpiresAt, current ? string(current, 'current_hash') : null,
-          current ? number(current, 'current_version') : null, graceExpiresAt, now
+          currentVersion, resumeExpiresAt, graceExpiresAt ? string(current!, 'current_hash') : null,
+          graceExpiresAt ? number(current!, 'current_version') : null, graceExpiresAt, now
         ]
       )
       if (cellId) {
@@ -682,11 +682,11 @@ export class RelayCredentialStore {
   }
 
   /** Ends everything `cellId` installed or invited, and nothing whose origin is unknown. */
-  async revokeInstalledBy(cellId: string): Promise<RevokedByOrigin> {
+  async revokeInstalledBy(cellId: string, revision?: number): Promise<RevokedByOrigin> {
     return await revokeByOrigin(this.origins, this.database, cellId, this.now, async (transaction, device) => {
       await this.devices.forgetShared(transaction, device, device.relayDeviceId)
       await this.auditWith(transaction, { type: 'device-revoked', ...device, detail: { installedBy: cellId } })
-    })
+    }, revision)
   }
 
   async revoke(identity: RelayIdentity, relayDeviceId: string, cellId?: string): Promise<void> {

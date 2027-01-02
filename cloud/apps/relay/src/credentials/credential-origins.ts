@@ -4,6 +4,7 @@ import { RelayStoreError } from './relay-store-error.js'
 
 type Device = { userId: string; relayHostId: string; relayDeviceId: string }
 export type RevokedByOrigin = {
+  new_devices: number
   devices: number
   invites: number
   /** Whose phones may still be connected with what just ended. */
@@ -87,7 +88,8 @@ export async function revokeByOrigin(
   database: RelayDatabase,
   cellId: string,
   now: () => number,
-  revoked: (transaction: RelayDatabase, device: Device) => Promise<void>
+  revoked: (transaction: RelayDatabase, device: Device) => Promise<void>,
+  revision?: number
 ): Promise<RevokedByOrigin> {
   if (!(await table.exists(database))) {
     throw new RelayStoreError('credential_origins_unavailable')
@@ -99,6 +101,7 @@ export async function revokeByOrigin(
     return host
   }
   return database.transaction(async (transaction) => {
+    let newlyRevoked = 0
     for (;;) {
       const at = now()
       const rows = await transaction.query(
@@ -116,6 +119,7 @@ export async function revokeByOrigin(
           relayDeviceId: string(row, 'relay_device_id')
         })
       }
+      newlyRevoked += rows.length
       if (rows.length < REVOKE_BATCH) {
         break
       }
@@ -146,6 +150,20 @@ export async function revokeByOrigin(
        WHERE i.state = 'invalidated' AND ${installedBy('i', 'token_hash')}`,
       [cellId, 'invite']
     )
-    return { devices: devices.length, invites: number(invites!, 'total'), hosts: [...hosts.values()] }
+    // Keep the original count with the commit, even if its reply never arrives.
+    if (revision !== undefined) {
+      const id = `relay-revocation:${cellId}:${revision}`
+      const [record] = await transaction.query(
+        `INSERT INTO relay_audit_events (id, at, type, detail_json)
+         VALUES (?, ?, 'forwarder-revoked', ?)
+         ON CONFLICT (id) DO UPDATE SET id = excluded.id RETURNING detail_json`,
+        [id, at, JSON.stringify({ newlyRevoked })]
+      )
+      newlyRevoked = number(JSON.parse(string(record!, 'detail_json')), 'newlyRevoked')
+    }
+    return {
+      devices: devices.length, new_devices: newlyRevoked,
+      invites: number(invites!, 'total'), hosts: [...hosts.values()]
+    }
   })
 }

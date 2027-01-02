@@ -145,7 +145,7 @@ export function createForwarding(
         hops.closeAll()
         bridges.forEach((relay) => relay.terminate())
       },
-      revokeInstalled: () => store.revokeInstalledBy(FORWARDER_CELL_ID)
+      revokeInstalled: (revision) => store.revokeInstalledBy(FORWARDER_CELL_ID, revision)
     })
     return {
       store,

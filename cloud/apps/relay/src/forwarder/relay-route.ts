@@ -40,7 +40,7 @@ const LINK_SAVED_MS = 60_000
 export type WhenDisabled = {
   /** Repeated while it stays disabled, so every step must bear that. */
   enforce(): void
-  revokeInstalled(): Promise<RevokedByOrigin>
+  revokeInstalled(revision: number): Promise<RevokedByOrigin>
 }
 
 const keyOf = ({ userId, relayHostId }: RelayIdentity) => `${userId}\0${relayHostId}`
@@ -61,6 +61,7 @@ export class RelayRoute {
   private readonly linksUnknownUntil: number
   private whenDisabled: WhenDisabled | null = null
   private revoking = false
+  private pendingRevocation?: RelayRouteState['revoked']
   /** Placed computers whose epoch this process gave out, or that it saw on the forwarder. */
   private readonly confirmed = new Set<string>()
   private readonly absentSince = new Map<string, number>()
@@ -219,7 +220,7 @@ export class RelayRoute {
       this.placed.set(key, { userId: identity.userId, relayHostId: identity.relayHostId })
       this.confirmed.add(key)
       this.settlement.returned(identity)
-      this.save()
+      await this.file.savePlacements(() => this.save())
     }
     this.evict()
     return this.placed.has(key)
@@ -265,6 +266,12 @@ export class RelayRoute {
     if (trafficEpoch !== this.state.traffic.epoch) {
       this.traffic.restart(trafficEpoch)
     }
+    // Limit edits during a disable belong to the same revocation, even while it commits.
+    if (next.disabled && next.revokeInstalled && before.disabled && before.revokeInstalled) {
+      this.state.revocationRevision ??= before.revision
+    } else {
+      delete this.state.revocationRevision
+    }
     this.state.settings = next
     const { revision, mode, accounts, disabled } = next
     log('settings', { revision, mode, accounts: accounts.length, limitBytes, resetDay, disabled })
@@ -299,15 +306,21 @@ export class RelayRoute {
   }
 
   private revokeInstalled(sessions: HostSessionRegistry): void {
-    const { revision, disabled, revokeInstalled } = this.state.settings
+    const { disabled, revokeInstalled } = this.state.settings
+    const revision = this.state.revocationRevision ?? this.state.settings.revision
     const wanted = disabled && revokeInstalled && this.state.revoked?.revision !== revision
     if (!wanted || !this.whenDisabled || this.revoking) {
       return
     }
+    if (this.pendingRevocation?.revision === revision) {
+      this.save(this.pendingRevocation)
+      this.pendingRevocation = undefined
+      return
+    }
     this.revoking = true
     void this.whenDisabled
-      .revokeInstalled()
-      .then(({ devices, invites, hosts }) => {
+      .revokeInstalled(revision)
+      .then(({ hosts, ...counts }) => {
         // Their computers come straight back; a phone whose pairing just ended does not.
         const affected = new Set(hosts.map(keyOf))
         sessions.reviewSessions(({ identity, relayHostId }) =>
@@ -315,8 +328,10 @@ export class RelayRoute {
             ? { ...DRAINED, sendDrainFirst: true }
             : null
         )
-        this.save({ revision, devices, invites })
-        log('pairings_revoked', { revision, devices, invites })
+        this.pendingRevocation = { revision, ...counts }
+        this.save(this.pendingRevocation)
+        this.pendingRevocation = undefined
+        log('pairings_revoked', { revision, ...counts })
       })
       .catch(() => log('pairings_revoke_failed', { revision }))
       .finally(() => {
@@ -406,9 +421,10 @@ export class RelayRoute {
       can_disable: true,
       disabled: settings.disabled,
       traffic_epoch: settings.trafficEpoch,
-      ...(revoked?.revision === settings.revision
-        ? { revoked: { devices: revoked.devices, invites: revoked.invites } }
+      ...(revoked?.revision === (this.state.revocationRevision ?? settings.revision)
+        ? { revoked: { devices: revoked.devices, invites: revoked.invites, new_devices: revoked.new_devices } }
         : {}),
+      ...(this.state.review_unreadable ? { review_unreadable: true } : {}),
       ...(review ? { review } : {}),
       ...(this.forwardsDesktop ? { desktop_url: this.forwarderUrl } : {}),
       held: this.reachability
