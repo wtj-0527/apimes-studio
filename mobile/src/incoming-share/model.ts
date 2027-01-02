@@ -95,10 +95,18 @@ export function sameChat(
   )
 }
 export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: number): Batch | null {
-  if (batch.intent && !hosts.has(batch.intent.hostId)) {
+  const pendingLifetime = 7 * 86400000
+  const age = now - batch.created
+  if (
+    (batch.intent && !hosts.has(batch.intent.hostId)) ||
+    (batch.target && !hosts.has(batch.target.hostId))
+  ) {
+    if (batch.opened || (!batch.target && age >= pendingLifetime)) {
+      return null
+    }
     return {
       ...batch,
-      created: now,
+      created: batch.target ? now : batch.created,
       intent: undefined,
       reselect: true,
       target: undefined,
@@ -107,22 +115,13 @@ export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: num
     }
   }
   if (batch.target) {
-    return hosts.has(batch.target.hostId)
-      ? batch
-      : {
-          ...batch,
-          created: now,
-          target: undefined,
-          reselect: true,
-          opened: false,
-          presentation: 'choosing'
-        }
-  }
-  // A share the app has not shown yet has only been promised as saved, so it waits as long as a choice.
-  if ((batch.intent || batch.presentation === 'new') && now - batch.created < 7 * 86400000) {
     return batch
   }
-  return !batch.presentation || now - batch.created >= 86400000 ? null : batch
+  const pending = batch.reselect || batch.intent || batch.presentation === 'new'
+  if (pending) {
+    return age < pendingLifetime ? batch : null
+  }
+  return !batch.presentation || age >= 86400000 ? null : batch
 }
 const images = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i
 function rejectItem(item: Item, error: NonNullable<Item['error']>): Item {

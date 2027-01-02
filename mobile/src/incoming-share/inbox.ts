@@ -35,7 +35,11 @@ function recoveryIntent(batch: Batch, target: Target) {
 export function dismissShare(id: string) {
   return serialize(async (store) => {
     const batch = await read(store, id)
-    if (batch && !batch.target && !batch.intent) {
+    if (
+      batch &&
+      !batch.target &&
+      (!batch.intent || (batch.reselect && batch.presentation === 'shown'))
+    ) {
       await store.remove(id)
     }
   })
@@ -63,6 +67,15 @@ export function removeSharedItem(id: string, index: number) {
       await store.discard(id, removed.key).catch(() => undefined)
     }
   })
+}
+
+// A visible picker belongs to this process. A restart must reclaim even a shown reselection.
+let shownReselection: string | undefined
+function pendingPicker(batch: Batch, hasHosts: boolean) {
+  if (batch.reselect && !batch.target) {
+    return hasHosts && (batch.presentation !== 'shown' || shownReselection !== batch.id)
+  }
+  return !!batch.intent || (hasHosts && batch.presentation === 'choosing' && !batch.target)
 }
 
 /** `arrival` takes only a new share, for when another one is already on screen. */
@@ -111,11 +124,7 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
         if (
           !next.opened &&
           (next.presentation === 'new' ||
-            (trigger === 'foreground' && !!next.intent) ||
-            (trigger === 'foreground' &&
-              hosts.length &&
-              next.presentation === 'choosing' &&
-              !next.target))
+            (trigger === 'foreground' && pendingPicker(next, hosts.length > 0)))
         ) {
           batches.unshift(next)
         }
@@ -128,6 +137,7 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
     if (first) {
       first.presentation = 'shown'
       await store.write(first.id, JSON.stringify(first))
+      shownReselection = first.reselect ? first.id : undefined
     }
     return {
       targets: targets.filter((t) => hosts.some((h) => h.id === t.hostId)),
