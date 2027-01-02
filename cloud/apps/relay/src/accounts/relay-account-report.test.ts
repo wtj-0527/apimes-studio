@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ReportJournal } from './report-journal.js'
 import { ReportBatches } from '../forwarder/forwarder-settlement.js'
 import { RelayAccountMeter } from './relay-account-meter.js'
 import { RELAY_ACCOUNT_REPORT_MS, reportRelayAccounts, startRelayAccountReport, type RelayAccountActivityRow } from './relay-account-report.js'
@@ -234,4 +235,23 @@ it('logs only the combined unconfirmed bytes after both attempts fail', async ()
   await stop()(Date.now() + 5000)
   expect(h.sent).toHaveLength(2)
   expect(lines).toEqual(['[apimes-relay] unconfirmed usage: 29 bytes'])
+})
+
+it('still enforces account policy when a queued batch is refused', async () => {
+  const { deps, meter } = harness([], [{ userId: '7', hosts: 1, phones: 0 }])
+  const journal = new ReportJournal(':memory:', { url: deps.url, secret: deps.secret, cell: 'us' }, 'admin')
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/capabilities')) { return Response.json({ version: 1, cell: 'us' }) }
+    if (url.endsWith('/policy')) { return Response.json({ blocked: ['7'] }) }
+    return new Response(null, { status: 503 })
+  })
+  try {
+    meter.addBytes('7', 107)
+    await expect(reportRelayAccounts({ ...deps, journal })).rejects.toThrow('batch status 503')
+    expect(journal.status().bytes).toBe(107)
+    expect(meter.admitPhone('7')).toBe('studio_plan_required')
+  } finally {
+    journal.close()
+    vi.unstubAllGlobals()
+  }
 })

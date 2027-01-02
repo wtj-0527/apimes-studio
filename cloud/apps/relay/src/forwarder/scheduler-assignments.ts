@@ -57,7 +57,12 @@ export class SchedulerAssignments extends RelayAssignmentStore {
   }
 
   async verifyForwarded(identity: Identity, assignmentEpoch: number): Promise<boolean> {
-    return this.route.isPlaced(identity) && (await this.epochOf(identity)) === assignmentEpoch + 1
+    return this.inTurn(identity.relayHostId, async () => {
+      if (!this.route.isPlaced(identity) || (await this.epochOf(identity)) !== assignmentEpoch + 1) {
+        return false
+      }
+      return this.route.recordVerifiedControl(identity)
+    })
   }
 
   async epochOf({ userId, relayHostId }: Identity): Promise<number> {

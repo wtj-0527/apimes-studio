@@ -23,7 +23,8 @@ export function desktopRelay(
   jwks: JWTVerifyGetKey,
   meter: RelayAccountMeter,
   /** A computer's connection broke off without a goodbye. */
-  brokeOff: (userId: string) => void = () => {}
+  brokeOff: (userId: string) => void = () => {},
+  paused: () => boolean = () => false
 ) {
   const limits = config.desktop,
     api = config.accountReport
@@ -38,7 +39,12 @@ export function desktopRelay(
   })
   const bandwidth = new DesktopBandwidth(limits)
   const log = new DesktopLog(config.cellId)
-  const { live: pairs, owns, cut, claim } = desktopPairs(
+  const {
+    live: pairs,
+    owns,
+    cut,
+    claim
+  } = desktopPairs(
     limits.sessions,
     () => meter.maxDesktopLinksPerAccount,
     log,
@@ -149,7 +155,14 @@ export function desktopRelay(
         const limit = end?.correlated
           ? end.until
           : end && Math.min(end.until, performance.now() + 10000)
+        const companion = () => {
+          const existing = pairs.get(id.grantId)
+          return existing && !existing[id.side] && binding(existing.id) === binding(id)
+        }
         if (!end) {
+          if (paused() && !companion()) {
+            throw new Error('busy')
+          }
           if (!entry.prove(id.sub)) {
             throw new Error('busy')
           }
@@ -174,6 +187,9 @@ export function desktopRelay(
           throw new Error('expired')
         }
         if (!end) {
+          if (paused() && !companion()) {
+            throw new Error('busy')
+          }
           pair = claim(id, order)
           if (!pair.host && !pair.device) {
             watcher.restart()
@@ -286,6 +302,15 @@ export function desktopRelay(
         ? undefined
         : admission.enter(source),
     phone: (bytes: number) => bandwidth.phone(bytes),
+    queuedBytes: () => bandwidth.queuedBytes(),
+    waiting: () => [...pairs.values()].some((p) => !p.device || !p.host),
+    pendingBytes() {
+      let total = 0
+      for (const n of traffic.values()) {
+        total += n
+      }
+      return total
+    },
     take() {
       const bytes = traffic
       traffic = new Map()

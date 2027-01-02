@@ -1,4 +1,5 @@
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { decodeCanonicalBase64, relayHostId } from './host-key.js'
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { ASSIGNMENT_LIMITS } from '@apimes-cloud/relay-contract/assignment-invariants'
 import { RELAY_DEFAULT_REGION, type RelayRegion } from '@apimes-cloud/relay-contract/relay-regions'
 import { AuthRefreshSchema, DeviceRevokeSchema, HostChallengeAckSchema, HostHelloSchema, InviteCreateSchema, MAX_EARLY_E2EE_HEADER_BYTES, RELAY_HOST_CAPABILITY_EARLY_E2EE_HELLO, RELAY_HOST_CAPABILITY_PENDING_CONN_DETAILS, RELAY_HOST_CAPABILITY_IDLE_REGIONAL_REHOME } from '@apimes-cloud/relay-contract/control-messages'
@@ -152,18 +153,6 @@ type ClientAcceptTiming = {
   startedAt: number
   connOpenAt: number
   stageMs: Record<RelayClientAcceptStage, number>
-}
-
-function decodeCanonicalBase64(value: string, bytes: number): Uint8Array | null {
-  if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
-    return null
-  }
-  const decoded = Buffer.from(value, 'base64')
-  return decoded.length === bytes && decoded.toString('base64') === value ? decoded : null
-}
-
-function relayHostId(publicKey: Uint8Array): string {
-  return createHash('sha256').update(publicKey).digest('base64url').slice(0, 16)
 }
 
 function payload(raw: RawData, expectedType: string): unknown {
@@ -921,7 +910,7 @@ export class HostSessionRegistry {
     markStage('credential')
     const sessionKey = this.key(reservation.userId, hostId)
     const session = this.sessions.get(sessionKey)
-    if (session?.socket && this.demotedSeats.get(sessionKey) === session.socket) {
+    if (this.maintenancePaused() || (session?.socket && this.demotedSeats.get(sessionKey) === session.socket)) {
       capacityReservation?.release()
       await this.store.failReservation(reservation)
       this.rejectClient(socket, RELAY_CLOSE_CODE.DRAINING)
@@ -986,6 +975,7 @@ export class HostSessionRegistry {
     }
     // Admission may have crossed a drain or control replacement while persisting activity.
     if (
+      this.maintenancePaused() ||
       this.drainSentHosts.has(hostId) ||
       this.sessions.get(sessionKey) !== session ||
       session.state !== 'active' ||
@@ -1143,6 +1133,12 @@ export class HostSessionRegistry {
     session.pendingConns.delete(connId)
     this.forgetPendingConnOwner(session, connId)
   }
+
+  hasPendingData(connId: string) {
+    return this.pendingConnOwners.has(connId)
+  }
+
+  maintenancePaused = () => false
 
   canAttachHostDataEarly(
     connId: string,
@@ -1974,7 +1970,7 @@ export class HostSessionRegistry {
         return
       }
     }
-    if (this.draining || socket.readyState !== socket.OPEN) {
+    if (this.maintenancePaused() || this.draining || socket.readyState !== socket.OPEN) {
       if (controlActivityId) {
         this.releaseActivityBestEffort(
           { userId: identity.sub, relayHostId: identity.relayHostId },
@@ -2639,6 +2635,7 @@ export class HostSessionRegistry {
     try {
       const identity = { userId: session.identity.sub, relayHostId: session.relayHostId }
       if (type === 'invite-create') {
+        if (this.maintenancePaused()) { throw new Error('authorization_expired') }
         if (session.state !== 'active') throw new Error('authorization_expired')
         const request = InviteCreateSchema.parse(payload(raw, type))
         const activityId = `invite-offer:${request.reqId}`

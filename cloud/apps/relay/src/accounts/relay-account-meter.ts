@@ -68,6 +68,14 @@ export class RelayAccountMeter {
   }
 
   // The bytes since the last report; give them back with restoreBytes when the report fails.
+  pendingBytes() {
+    let total = 0
+    for (const n of this.bytes.values()) {
+      total += n
+    }
+    return total
+  }
+
   takeBytes(): Map<string, number> {
     const taken = this.bytes
     this.bytes = new Map()
@@ -86,7 +94,10 @@ export class RelayAccountMeter {
     if (limit !== undefined && Number.isInteger(limit) && limit >= 1 && limit <= 10) {
       this.maxDesktopLinks = limit
     }
-    if (Number.isInteger(answer.maxPairedPhonesPerAccount) && answer.maxPairedPhonesPerAccount >= 1) {
+    if (
+      Number.isInteger(answer.maxPairedPhonesPerAccount) &&
+      answer.maxPairedPhonesPerAccount >= 1
+    ) {
       this.maxPairedPhones = Math.min(100, answer.maxPairedPhonesPerAccount)
     }
     const next = new Map<string, RelayAccountRefusal>()
@@ -94,13 +105,20 @@ export class RelayAccountMeter {
       if (typeof id !== 'string' || id === '') {
         continue
       }
-      next.set(id, answer.blockedReasons?.[id] === 'relay_daily_limit' ? 'relay_daily_limit' : 'studio_plan_required')
+      next.set(
+        id,
+        answer.blockedReasons?.[id] === 'relay_daily_limit'
+          ? 'relay_daily_limit'
+          : 'studio_plan_required'
+      )
     }
     if (typeof answer.requireAppAttestation === 'boolean') {
       this.requireApp = answer.requireAppAttestation
     }
     if (answer.limitExemptHosts) {
-      this.exemptHosts = new Set(answer.limitExemptHosts.filter((id) => typeof id === 'string' && id !== ''))
+      this.exemptHosts = new Set(
+        answer.limitExemptHosts.filter((id) => typeof id === 'string' && id !== '')
+      )
     }
     const added = [...next.keys()].filter((id) => !this.blocked.has(id))
     this.blocked = next

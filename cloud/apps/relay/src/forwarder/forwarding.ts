@@ -2,6 +2,7 @@ import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
 import { randomUUID } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
 import type { WebSocket } from 'ws'
+import type { ReportJournal } from '../accounts/report-journal.js'
 import type { RelayAccountReportDeps } from '../accounts/relay-account-report.js'
 import { RelayAssignmentStore } from '../assignment/assignment-store.js'
 import type { RelayConfig } from '../config.js'
@@ -22,6 +23,7 @@ import { RelayRouteFile } from './relay-route-state.js'
 import { SchedulerAssignments } from './scheduler-assignments.js'
 
 type PhoneArrival = {
+  journal?: ReportJournal
   phone: WebSocket
   relayHostId: string
   credential: string
@@ -57,6 +59,10 @@ function whereElse(other: ForwardingConfig, where: () => Promise<AdmitAnswer['ki
     if (kind === 'here' || kind === 'reserved') {
       return false
     }
+    if (arrival.journal?.paused) {
+      closeRelayWebSocket(arrival.phone, RELAY_CLOSE_CODE.DRAINING, 'maintenance')
+      return true
+    }
     if (kind === 'bridge' && arrival.headers[RELAY_HOP_HEADER] === undefined) {
       bridgePhone({ ...arrival, relayUrl: other.url, key: other.key })
       return true
@@ -79,7 +85,8 @@ export function createForwarding(
   setup: ForwardingConfig | undefined,
   database: RelayDatabase,
   now: (() => number) | undefined,
-  assignmentOptions: AssignmentOptions
+  assignmentOptions: AssignmentOptions,
+  journal?: ReportJournal
 ): Forwarding {
   if (!setup) {
     return {
@@ -99,7 +106,7 @@ export function createForwarding(
     const route = new RelayRoute(new RelayRouteFile(config.dataDir), setup.url, setup.timing, now)
     const store = new RelayCredentialStore(database, now)
     const assignments = new SchedulerAssignments(database, route, now, assignmentOptions)
-    const service = new ForwarderService(config, setup.key, route, assignments, store)
+    const service = new ForwarderService(config, setup.key, route, assignments, store, journal)
     return {
       store,
       assignments,

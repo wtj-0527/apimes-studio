@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { ReportJournal, envelope } from '../accounts/report-journal.js'
 import { RelayAssignmentStore } from '../assignment/assignment-store.js'
 import { reconcileCellAdmissionAtStartup } from '../cell/admission/cell-admission-startup.js'
 import { loadRelayConfig } from '../config.js'
@@ -15,12 +17,14 @@ const KEY = 'forwarder-key-forwarder-key-forwarder-key'
 const ACCOUNT = '101'
 const OTHER = '202'
 let forwarderUp = true
+let beforeReceipt: (() => Promise<void>) | undefined
 type SiteBody = { accounts: { user_id: string }[] }
 let site: ((path: string, body: SiteBody) => Response | undefined) | undefined
 
 beforeEach(() => {
   vi.useFakeTimers()
   forwarderUp = true
+  beforeReceipt = undefined
   site = undefined
   vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
     if (url.pathname === '/health') {
@@ -28,6 +32,14 @@ beforeEach(() => {
         throw new TypeError('unreachable')
       }
       return Response.json({ ok: true })
+    }
+    if (String(url).endsWith('/report/batch')) {
+      await beforeReceipt?.()
+      const batch = envelope.parse(JSON.parse(String(init.body)))
+      return Response.json({
+        version: 1, generation: batch.generation, sequence: batch.sequence, cell: batch.cell,
+        day: '2027-01-02', sha256: createHash('sha256').update(batch.payload).digest('hex')
+      })
     }
     const answer = site?.(url.pathname, JSON.parse(String(init.body)))
     if (answer) {
@@ -53,7 +65,8 @@ const computer = (userId: string) => ({
 
 async function scheduler(
   database?: RelayDatabase,
-  dir = mkdtempSync(join(tmpdir(), 'relay-route-'))
+  dir = mkdtempSync(join(tmpdir(), 'relay-route-')),
+  journal?: ReportJournal
 ) {
   const db = database ?? (await openInMemoryRelayDatabase())
   const config = loadRelayConfig({
@@ -74,7 +87,8 @@ async function scheduler(
     { side: 'scheduler', url: HK, key: KEY },
     db,
     undefined,
-    {}
+    {},
+    journal
   )
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the route only reviews sessions, and none is connected here.
   forwarding.start({ reviewSessions: () => 0 } as unknown as HostSessionRegistry)
@@ -85,12 +99,12 @@ async function scheduler(
       await db.close()
     }
   })
-  const ask = async (path: string, body: object, key = KEY) => {
+  const ask = async (path: string, body: object, key = KEY, current = false) => {
     const text = JSON.stringify(body)
     const response = await forwarding.handle(
       new Request(`${US}/v1/forwarder/${path}`, {
         method: 'POST',
-        headers: { authorization: `Bearer ${key}`, 'content-length': String(text.length) },
+        headers: { ...(current ? { 'x-relay-current': '1' } : {}), authorization: `Bearer ${key}`, 'content-length': String(text.length) },
         body: text
       })
     )
@@ -150,6 +164,7 @@ it.each(['switched back', 'traffic', 'unhealthy'])(
     }
     await vi.advanceTimersByTimeAsync(60_000)
     forwarderUp = true
+  beforeReceipt = undefined
     await vi.advanceTimersByTimeAsync(20_000)
     await relay.heartbeat([host])
     const back = await relay.connect(host)
@@ -450,4 +465,129 @@ it('counts links between computers for their account, also after it was switched
   relay.switchTo('us')
   await report()
   expect(reported).toEqual([[ACCOUNT], [ACCOUNT]])
+})
+
+function batchJournal(path = ':memory:') {
+  const api = { url: 'https://site.test/report', secret: KEY, cell: 'us' }
+  const journal = new ReportJournal(path, api, 'admin', { ...api, cell: 'hk' })
+  if (path === ':memory:') { onTestFinished(() => journal.close()) }
+  return journal
+}
+
+function usageBatch(sequence: number, accounts: object[]) {
+  return { version: 1, cell: 'hk', generation: 'first', sequence, payload: JSON.stringify({ cell: 'hk', accounts }) }
+}
+
+it('retires a silent placement only after a current settled snapshot and repeated absence', async () => {
+  const relay = await scheduler(undefined, undefined, batchJournal())
+  const host = computer(ACCOUNT)
+  relay.switchTo('all')
+  await relay.connect(host)
+  await relay.heartbeat([host])
+  await relay.heartbeat([])
+  await vi.advanceTimersByTimeAsync(20_000)
+  await relay.heartbeat([])
+  const route = relay.forwarding.route!
+  expect(route.reportable()).toEqual([host])
+  await relay.ask('site/report/batch', usageBatch(1, []))
+  expect(route.reportable()).toEqual([host])
+  const active = { user_id: ACCOUNT, hosts: 0, phones: 1, bytes: 1, desktops: 0, desktop_bytes: 0 }
+  await relay.ask('site/report/batch', usageBatch(2, [active]), KEY, true)
+  expect(route.reportable()).toEqual([host])
+  await relay.ask('site/report/batch', usageBatch(3, []), KEY, true)
+  expect(route.reportable()).toEqual([])
+  await vi.advanceTimersByTimeAsync(50_000)
+  expect(route.reportable()).toEqual([])
+})
+
+it('recovers a desktop-only tail after scheduler restart without admitting phone usage', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'relay-desktop-'))
+  const path = join(dir, 'journal.sqlite')
+  const initial = batchJournal(path)
+  const before = await scheduler(undefined, dir, initial)
+  before.switchTo('all')
+  await before.ask('heartbeat', { controls: [], trafficCounter: 1_000, desktop: true })
+  site = (path) => path === '/desktop-consume' ? Response.json({ serverNow: 1 }) : undefined
+  expect((await before.ask('site/desktop-consume', { ticket: ticketOf(ACCOUNT) })).status).toBe(200)
+  before.switchTo('us')
+  before.forwarding.stop()
+  initial.close()
+  const next = batchJournal(path)
+  const after = await scheduler(before.db, dir, next)
+  onTestFinished(() => next.close())
+  await vi.advanceTimersByTimeAsync(1_000_000)
+  const row = { user_id: ACCOUNT, hosts: 0, phones: 0, bytes: 0, desktops: 0, desktop_bytes: 107 }
+  const submit = async (n: number, rows: object[], current = false) =>
+    (await after.ask('site/report/batch', usageBatch(n, rows), KEY, current)).status
+  expect(await submit(1, [{ ...row, user_id: OTHER }])).toBe(503)
+  expect(await submit(1, [{ ...row, bytes: 1 }])).toBe(503)
+  expect(await submit(1, [row])).toBe(200)
+  expect(await submit(2, [row], true)).toBe(200)
+  expect(await submit(3, [row])).toBe(503)
+})
+
+it('keeps a same-epoch reconnect verified while a silent snapshot awaits its receipt', async () => {
+  const relay = await scheduler(undefined, undefined, batchJournal())
+  const host = computer(ACCOUNT)
+  relay.switchTo('all')
+  const { epoch } = await relay.connect(host)
+  for (let second = 0; second <= 18; second += 3) {
+    if (second) {
+      await vi.advanceTimersByTimeAsync(3000)
+    }
+    await relay.heartbeat([])
+  }
+  const arrived = Promise.withResolvers<void>()
+  const receipt = Promise.withResolvers<void>()
+  beforeReceipt = () => {
+    arrived.resolve()
+    return receipt.promise
+  }
+  await vi.advanceTimersByTimeAsync(100)
+  const empty = relay.ask('site/report/batch', usageBatch(1, []), KEY, true)
+  await arrived.promise
+  await vi.advanceTimersByTimeAsync(100)
+  const verified = await relay.ask('verify', { ...host, assignmentEpoch: epoch })
+  await vi.advanceTimersByTimeAsync(200)
+  receipt.resolve()
+  expect((await empty).status).toBe(200)
+  expect(verified.body.result).toBe(true)
+  await vi.advanceTimersByTimeAsync(2600)
+  const heartbeat = await relay.heartbeat([host])
+  const row = { user_id: ACCOUNT, hosts: 1, phones: 0, bytes: 107, desktops: 0, desktop_bytes: 0 }
+  const tail = await relay.ask('site/report/batch', usageBatch(2, [row]), KEY, true)
+  expect({ placed: relay.forwarding.route!.isPlaced(host), heartbeat, tail: tail.status }).toMatchObject({
+    placed: true, heartbeat: { leave: [] }, tail: 200
+  })
+})
+
+it('refuses a stale epoch read if settlement retired the host while verification waited', async () => {
+  const relay = await scheduler(undefined, undefined, batchJournal())
+  const host = computer(ACCOUNT)
+  relay.switchTo('all')
+  const { epoch } = await relay.connect(host)
+  await relay.heartbeat([])
+  await vi.advanceTimersByTimeAsync(18_000)
+  await relay.heartbeat([])
+  const reading = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const query = relay.db.query.bind(relay.db)
+  const pending = vi.spyOn(relay.db, 'query').mockImplementationOnce(async (sql, params) => {
+    const rows = await query(sql, params)
+    reading.resolve()
+    await resume.promise
+    return rows
+  })
+  try {
+    const verify = relay.ask('verify', { ...host, assignmentEpoch: epoch })
+    await reading.promise
+    const empty = await relay.ask('site/report/batch', usageBatch(1, []), KEY, true)
+    expect(empty.status).toBe(200)
+    expect(relay.forwarding.route!.isPlaced(host)).toBe(false)
+    resume.resolve()
+    expect((await verify).body.result).toBe(false)
+  } finally {
+    resume.resolve()
+    pending.mockRestore()
+  }
 })

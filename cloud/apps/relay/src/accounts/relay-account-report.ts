@@ -1,3 +1,4 @@
+import { exchange, type ReportJournal } from './report-journal.js'
 import type { RelayAccountMeter, RelayAccountRefusal } from './relay-account-meter.js'
 import type { RelayReportHealth } from './relay-report-health.js'
 
@@ -22,9 +23,11 @@ type ReportAnswer = {
   require_app_attestation?: unknown
   limit_exempt_hosts?: unknown
   relay_route?: unknown
+  awaiting_settlement?: unknown
 }
 
 export type RelayAccountReportDeps = {
+  journal?: ReportJournal
   desktop?: {
     take(): { bytes: Map<string, number>; counts: Map<string, number> }
     restore(bytes: Map<string, number>): void
@@ -102,25 +105,63 @@ export async function reportRelayAccounts(
     }
   }
   let answer: ReportAnswer
+  const journal = deps.journal
+  let saved = false
+  let deliveryFailure: { error: unknown } | undefined
   try {
-    const response = await (deps.fetch ?? fetch)(deps.url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.secret}` },
-      body: JSON.stringify({
-        cell: deps.cellId,
-        accounts: [...accounts.values()],
-        health,
-        relay_route: deps.route?.status(),
-        batch: deps.batches?.next()
-      }),
-      signal
-    })
-    if (!response.ok) {
-      throw new Error(`status ${response.status}`)
+    if (journal) {
+      journal.inFlight = true
+      const cell = journal.api.cell
+      const entries = [...accounts.values()].map((row) => ({
+        desktops: 0,
+        desktop_bytes: 0,
+        ...row
+      }))
+      const total = entries.reduce((n, row) => n + row.bytes + row.desktop_bytes, 0)
+      const empty = entries.every((row) => !row.hosts && !row.phones && !row.desktops)
+      journal.confirmedEmpty = false
+      const pause = journal.paused ? journal.pauseEpoch : undefined
+      const current = journal.enqueue(JSON.stringify({ cell, accounts: entries, health }), total)
+      saved = true
+      try {
+        await journal.send(signal, current)
+      } catch (error) {
+        deliveryFailure = { error }
+      }
+      const state = journal.status()
+      const policySignal = deliveryFailure ? AbortSignal.timeout(REPORT_TIMEOUT_MS) : signal
+      answer = await exchange(journal.api, policySignal, 'policy', {
+        cell,
+        accounts: entries.map(({ user_id }) => ({ user_id })),
+        receipt: deps.batches && !deliveryFailure ? state.receipt : undefined,
+        relay_route: deps.route?.status()
+      })
+      if (journal.paused && pause === journal.pauseEpoch) {
+        journal.confirmedEmpty = empty && state.batches === 0 && answer.awaiting_settlement !== true
+      }
+    } else {
+      const response = await (deps.fetch ?? fetch)(deps.url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${deps.secret}` },
+        body: JSON.stringify({
+          cell: deps.cellId,
+          accounts: [...accounts.values()],
+          health,
+          relay_route: deps.route?.status(),
+          batch: deps.batches?.next()
+        }),
+        signal
+      })
+      if (!response.ok) {
+        throw new Error(`status ${response.status}`)
+      }
+      answer = (await response.json()) as ReportAnswer
+      deps.batches?.confirmed()
     }
-    answer = (await response.json()) as ReportAnswer
-    deps.batches?.confirmed()
   } catch (error) {
+    if (saved) {
+      throw error
+    }
     // Keep the bytes for the next report; keep enforcing the last answer.
     deps.meter.restoreBytes(bytes)
     if (desktop) {
@@ -130,6 +171,10 @@ export async function reportRelayAccounts(
       deps.health?.restore(health)
     }
     throw error
+  } finally {
+    if (journal) {
+      journal.inFlight = false
+    }
   }
   // APIMes without the switch (older releases) sends none: the last settings hold.
   if (answer.relay_route !== undefined && answer.relay_route !== null) {
@@ -163,6 +208,9 @@ export async function reportRelayAccounts(
   if (closed > 0) {
     deps.log?.(`[apimes-relay] account report closed ${closed} phone(s) of blocked accounts`)
   }
+  if (deliveryFailure) {
+    throw deliveryFailure.error
+  }
   const seconds =
     typeof answer.next_report_seconds === 'number'
       ? answer.next_report_seconds * 1000
@@ -171,7 +219,9 @@ export async function reportRelayAccounts(
 }
 
 // Reports until stopped. Failures are logged once until a report succeeds again.
-export function startRelayAccountReport(deps: RelayAccountReportDeps): () => (deadline: number) => Promise<void> {
+export function startRelayAccountReport(
+  deps: RelayAccountReportDeps
+): () => (deadline: number) => Promise<void> {
   const schedule =
     deps.schedule ??
     ((run: () => void, ms: number) => {
@@ -186,6 +236,10 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => (de
   const controller = new AbortController()
   let inFlight: Promise<void> | undefined
   const tick = (): void => {
+    if (deps.journal?.sealed) {
+      cancel = schedule(tick, RELAY_ACCOUNT_REPORT_MS)
+      return
+    }
     if (stopped) {
       return
     }
@@ -212,7 +266,7 @@ export function startRelayAccountReport(deps: RelayAccountReportDeps): () => (de
         }
       })
   }
-  cancel = schedule(tick, RELAY_ACCOUNT_REPORT_MS)
+  cancel = schedule(tick, deps.journal?.status().batches ? 0 : RELAY_ACCOUNT_REPORT_MS)
   return () => {
     stopped = true
     cancel?.()
