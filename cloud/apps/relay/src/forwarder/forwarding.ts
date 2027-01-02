@@ -1,4 +1,5 @@
 import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
+import { RELAY_PHONE_AUTH_HEADER } from '@apimes-cloud/relay-contract/control-messages'
 import { randomUUID } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
 import type { WebSocket } from 'ws'
@@ -15,7 +16,15 @@ import { ForwarderClient } from './forwarder-client.js'
 import { ReportBatches } from './forwarder-settlement.js'
 import { ForwarderService } from './forwarder-service.js'
 import { ForwarderAssignments, ForwarderCredentials } from './forwarder-stores.js'
-import { hopSource, RELAY_HOP_HEADER, type AdmitAnswer } from './forwarder-protocol.js'
+import { ForwarderKeys } from './forwarder-keys.js'
+import { HopPlaces, type HopPlace } from './forwarder-limits.js'
+import {
+  FORWARDER_CELL_ID,
+  FORWARDER_PATH,
+  hopSource,
+  RELAY_HOP_HEADER,
+  type AdmitAnswer
+} from './forwarder-protocol.js'
 import type { ForwardingConfig } from './forwarding-config.js'
 import { bridgePhone } from './phone-bridge.js'
 import { RelayRoute } from './relay-route.js'
@@ -44,15 +53,22 @@ export type Forwarding = {
   handle(request: Request): Promise<Response | undefined>
   start(sessions: HostSessionRegistry): void
   stop(): void
+  /** Work for a relay nobody uses any more, which a planned stop does not wait for. */
+  ignores(request: Request): boolean
   /** Where a phone the other relay carried over dialed from. */
   sourceOf(headers: IncomingHttpHeaders): string | undefined
+  /** A place for a phone the other relay carries here: null refuses it, undefined is for any other. */
+  enterHop(headers: IncomingHttpHeaders): HopPlace | null | undefined
   /** True when the phone was answered or carried over, and this relay is done with it. */
   takePhone(arrival: PhoneArrival): Promise<boolean>
 }
 
 type AssignmentOptions = ConstructorParameters<typeof RelayAssignmentStore>[2]
 
-function whereElse(other: ForwardingConfig, where: () => Promise<AdmitAnswer['kind'] | 'here'>) {
+function whereElse(
+  other: { url: string; hopKey: () => string; bridged?: (relay: WebSocket) => void },
+  where: () => Promise<AdmitAnswer['kind'] | 'here'>
+) {
   return async (arrival: PhoneArrival): Promise<boolean> => {
     // Unknown is not refused: a refusal would make the phone drop its pairing.
     const kind = await where().catch(() => 'unavailable' as const)
@@ -64,7 +80,8 @@ function whereElse(other: ForwardingConfig, where: () => Promise<AdmitAnswer['ki
       return true
     }
     if (kind === 'bridge' && arrival.headers[RELAY_HOP_HEADER] === undefined) {
-      bridgePhone({ ...arrival, relayUrl: other.url, key: other.key })
+      const relay = bridgePhone({ ...arrival, relayUrl: other.url, key: other.hopKey() })
+      other.bridged?.(relay)
       return true
     }
     const code = {
@@ -95,7 +112,9 @@ export function createForwarding(
       handle: async () => undefined,
       start: () => {},
       stop: () => {},
+      ignores: () => false,
       sourceOf: () => undefined,
+      enterHop: () => undefined,
       takePhone: async () => false
     }
   }
@@ -103,10 +122,31 @@ export function createForwarding(
     throw new Error('only a combined relay works with a forwarder')
   }
   if (setup.side === 'scheduler') {
-    const route = new RelayRoute(new RelayRouteFile(config.dataDir), setup.url, setup.timing, now)
-    const store = new RelayCredentialStore(database, now)
+    const route = new RelayRoute(
+      new RelayRouteFile(config.dataDir),
+      setup.url,
+      setup.timing,
+      now,
+      setup.maxTrafficBytesPerSecond
+    )
+    const store = new RelayCredentialStore(database, now, config.cellId)
     const assignments = new SchedulerAssignments(database, route, now, assignmentOptions)
-    const service = new ForwarderService(config, setup.key, route, assignments, store, journal)
+    const keys = new ForwarderKeys(setup.key, setup.previous, now)
+    const service = new ForwarderService(config, keys, route, assignments, store, journal, now)
+    const hops = new HopPlaces(now ?? Date.now)
+    const bridges = new Set<WebSocket>()
+    const bridged = (relay: WebSocket) => {
+      bridges.add(relay)
+      relay.once('close', () => bridges.delete(relay))
+    }
+    route.onDisabled({
+      enforce: () => {
+        service.closeBooks()
+        hops.closeAll()
+        bridges.forEach((relay) => relay.terminate())
+      },
+      revokeInstalled: () => store.revokeInstalledBy(FORWARDER_CELL_ID)
+    })
     return {
       store,
       assignments,
@@ -115,9 +155,18 @@ export function createForwarding(
       handle: (request) => service.handle(request),
       start: (sessions) => route.start(sessions),
       stop: () => route.stop(),
-      sourceOf: (headers) => hopSource(setup.key, headers),
+      ignores: (request) =>
+        route.disabled && new URL(request.url).pathname.startsWith(FORWARDER_PATH),
+      sourceOf: (headers) => hopSource(keys.accepted(), headers),
+      enterHop: (headers) => {
+        if (hopSource(keys.accepted(), headers) === undefined) {
+          return undefined
+        }
+        // A carried phone always names its credential at once, so none waits here unknown.
+        return route.disabled || !headers[RELAY_PHONE_AUTH_HEADER] ? null : hops.enter()
+      },
       takePhone: async (arrival) =>
-        await whereElse(setup, () => service.whereIs(arrival.relayHostId, arrival.credential))(
+        await whereElse({ url: setup.url, hopKey: () => keys.forHops(), bridged }, () => service.whereIs(arrival.relayHostId, arrival.credential))(
           arrival
         )
     }
@@ -135,10 +184,12 @@ export function createForwarding(
         : undefined,
     start: (sessions) => client.start(sessions),
     stop: () => client.stop(),
-    sourceOf: (headers) => hopSource(setup.key, headers),
+    ignores: () => false,
+    sourceOf: (headers) => hopSource([setup.key], headers),
+    enterHop: () => undefined,
     takePhone: async (arrival) =>
       await whereElse(
-        setup,
+        { url: setup.url, hopKey: () => setup.key },
         async () => (await store.admit(arrival.relayHostId, arrival.credential)).kind
       )(arrival)
   }

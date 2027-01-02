@@ -1,3 +1,4 @@
+import { RELAY_PHONE_AUTH_HEADER } from '@apimes-cloud/relay-contract/control-messages'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,6 +10,8 @@ import { reconcileCellAdmissionAtStartup } from '../cell/admission/cell-admissio
 import { loadRelayConfig } from '../config.js'
 import type { HostSessionRegistry } from '../connections/host-session-registry.js'
 import { openInMemoryRelayDatabase, type RelayDatabase } from '../database/database.js'
+import { hopHeaders } from './forwarder-protocol.js'
+import { readForwardingConfig } from './forwarding-config.js'
 import { createForwarding } from './forwarding.js'
 
 const US = 'https://us.example.test'
@@ -66,7 +69,8 @@ const computer = (userId: string) => ({
 async function scheduler(
   database?: RelayDatabase,
   dir = mkdtempSync(join(tmpdir(), 'relay-route-')),
-  journal?: ReportJournal
+  journal?: ReportJournal,
+  previous?: { key: string; until: number }
 ) {
   const db = database ?? (await openInMemoryRelayDatabase())
   const config = loadRelayConfig({
@@ -84,7 +88,7 @@ async function scheduler(
   await reconcileCellAdmissionAtStartup(config, new RelayAssignmentStore(db))
   const forwarding = createForwarding(
     config,
-    { side: 'scheduler', url: HK, key: KEY },
+    { side: 'scheduler', url: HK, key: KEY, previous },
     db,
     undefined,
     {},
@@ -116,8 +120,8 @@ async function scheduler(
     return (await ask('heartbeat', { controls, trafficCounter })).body.result
   }
   let revision = 0
-  const switchTo = (mode: string, accounts: string[] = [], limit_bytes = 1_000_000) =>
-    forwarding.route!.applySettings({ revision: ++revision, mode, accounts, limit_bytes })
+  const switchTo = (mode: string, accounts: string[] = [], limit_bytes = 1_000_000, more = {}) =>
+    forwarding.route!.applySettings({ revision: ++revision, mode, accounts, limit_bytes, ...more })
   // What `/v1/assign` does when a computer asks where to connect.
   const connect = async (host: ReturnType<typeof computer>) => {
     const { cellUrl, assignmentEpoch } = await forwarding.assignments.assign(
@@ -590,4 +594,210 @@ it('refuses a stale epoch read if settlement retired the host while verification
     resume.resolve()
     pending.mockRestore()
   }
+})
+
+const reviewOf = (relay: Awaited<ReturnType<typeof scheduler>>) =>
+  relay.forwarding.route!.status().review?.rows.map(({ user_id, reason, bytes, desktop_bytes }) => [
+    user_id, reason, bytes, desktop_bytes
+  ])
+
+it('charges nobody this relay never sent there, and keeps what was claimed on record once', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  await relay.ask('heartbeat', { controls: [], trafficCounter: 1_000, desktop: true })
+  await relay.connect(computer(ACCOUNT))
+  const rows = [
+    { user_id: ACCOUNT, bytes: 5 },
+    { user_id: OTHER, bytes: 9e18, desktop_bytes: 7, hosts: 1 }
+  ]
+  const report = (number: number, confirmed: number) =>
+    relay.ask('site/report', { accounts: rows, batch: { run: 'run', number, confirmed } })
+  site = () => Response.json({ policy: { blocked: [ACCOUNT, OTHER] } }, { status: 503 })
+  // Not written down: the forwarder keeps the bytes, and still learns whom to refuse.
+  expect(await report(1, 0)).toMatchObject({ status: 502, body: { policy: { blocked: [ACCOUNT] } } })
+  expect(reviewOf(relay)).toBeUndefined()
+  site = undefined
+  expect((await report(2, 0)).body.asked).toMatchObject({ accounts: [{ user_id: ACCOUNT, bytes: 5 }] })
+  // The answer got lost, so the same bytes come again.
+  expect((await report(3, 0)).body.asked).toMatchObject({ accounts: [{ user_id: ACCOUNT, bytes: 0 }] })
+  expect(reviewOf(relay)).toEqual([[OTHER, 'unticketed', Number.MAX_SAFE_INTEGER, 7]])
+  const { source, change } = relay.forwarding.route!.status().review!
+  relay.forwarding.route!.reviewed({ source: 'another', change })
+  expect(reviewOf(relay)).toHaveLength(1)
+  relay.forwarding.route!.reviewed({ source, change })
+  expect(reviewOf(relay)).toBeUndefined()
+})
+
+const HASH = 'h'.repeat(43)
+async function installThere(relay: Awaited<ReturnType<typeof scheduler>>, host: object, hash: string) {
+  const device = { ...host, relayDeviceId: 'phone', owningControlGeneration: 1 }
+  await relay.ask('recordDirect', { ...device, directAuthId: hash, deadline: Date.now() + 20_000 })
+  return await relay.ask('install', {
+    ...device, reqId: hash, newResumeTokenHash: hash,
+    authorization: { mode: 'authenticated-direct', directAuthId: hash }
+  })
+}
+
+it('ends every pairing the forwarder installed, and none of another or unknown origin', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  const [theirs, here, unknown] = [computer(ACCOUNT), computer(ACCOUNT), computer(OTHER)]
+  await relay.connect(theirs)
+  await relay.connect(unknown)
+  expect((await installThere(relay, theirs, `a${HASH}`)).status).toBe(200)
+  expect((await installThere(relay, unknown, `b${HASH}`)).status).toBe(200)
+  // As an older relay left it.
+  await relay.db.query(`DELETE FROM relay_credential_origins WHERE token_hash = ?`, [`b${HASH}`])
+  const { store } = relay.forwarding
+  const own = { ...here, relayDeviceId: 'phone', owningControlGeneration: 1 }
+  await store.recordDirectAuthorization({ ...own, directAuthId: 'own', deadline: Date.now() + 20_000 })
+  await store.installCredential({
+    ...own, reqId: 'own', newResumeTokenHash: `c${HASH}`,
+    authorization: { mode: 'authenticated-direct', directAuthId: 'own' }
+  })
+  await relay.ask('createInvite', { ...theirs, relayDeviceId: 'next' })
+  relay.switchTo('us', [], 0, { disabled: true, revoke_installed: true })
+  await vi.advanceTimersByTimeAsync(4_000)
+  expect(relay.forwarding.route!.status()).toMatchObject({
+    disabled: true, revoked: { devices: 1, invites: 1 }
+  })
+  const left = await relay.db.query(
+    `SELECT current_hash FROM relay_devices WHERE revoked_at IS NULL ORDER BY current_hash`
+  )
+  expect(left.map((row) => row.current_hash)).toEqual([`b${HASH}`, `c${HASH}`])
+  expect((await installThere(relay, theirs, `d${HASH}`)).status).toBe(503)
+})
+
+it('holds what the forwarder writes to a rate, and to an expiry this relay sets', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  const host = computer(ACCOUNT)
+  await relay.connect(host)
+  const direct = async (n: number) =>
+    (await relay.ask('recordDirect', {
+      ...host, relayDeviceId: 'phone', owningControlGeneration: 1, directAuthId: `auth-${n}`,
+      deadline: Number.MAX_SAFE_INTEGER
+    })).status
+  const answers: number[] = []
+  for (let i = 0; i < 300; i++) {
+    answers.push(await direct(i))
+  }
+  expect(answers.filter((status) => status === 200)).toHaveLength(120)
+  expect(answers.at(-1)).toBe(409)
+  const [row] = await relay.db.query(
+    `SELECT COUNT(*) AS n, MAX(deadline) AS latest FROM relay_direct_authorizations`
+  )
+  expect(Number(row!.latest)).toBeLessThanOrEqual(Date.now() + 60_000)
+  await vi.advanceTimersByTimeAsync(3_000)
+  expect(await direct(1_000)).toBe(200)
+  // Other computers are not held back by this one.
+  const next = computer(OTHER)
+  await relay.connect(next)
+  expect((await installThere(relay, next, `e${HASH}`)).status).toBe(200)
+})
+
+it('takes only as much traffic as the forwarder’s machine can move, and recovers from a wild claim', async () => {
+  const relay = await scheduler()
+  const route = relay.forwarding.route!
+  relay.switchTo('all', [], 1e15)
+  await vi.advanceTimersByTimeAsync(3_000)
+  await relay.heartbeat([], Number.MAX_SAFE_INTEGER)
+  await vi.advanceTimersByTimeAsync(3_000)
+  await relay.heartbeat([], 5_000)
+  expect(route.status()).toMatchObject({ effective: 'all' })
+  expect(route.status().traffic_bytes).toBeLessThan(2e9)
+  expect(route.status().traffic_ignored_bytes).toBeGreaterThan(9e15)
+  // A new machine starts the count over, whatever it moved before.
+  relay.switchTo('all', [], 1e15, { traffic_epoch: 1 })
+  await relay.heartbeat([], 700_000_000)
+  await vi.advanceTimersByTimeAsync(3_000)
+  await relay.heartbeat([], 700_000_100)
+  expect(route.status()).toMatchObject({ traffic_bytes: 100 })
+  expect(route.status()).not.toHaveProperty('traffic_ignored_bytes')
+})
+
+it('stops waiting for a disabled forwarder, and keeps what it owed on record', async () => {
+  const journal = batchJournal()
+  const relay = await scheduler(undefined, undefined, journal)
+  const host = computer(ACCOUNT)
+  relay.switchTo('all')
+  await relay.ask('heartbeat', { controls: [host], trafficCounter: 1_000, desktop: true })
+  await relay.connect(host)
+  site = (path) => path === '/desktop-consume' ? Response.json({ serverNow: 1 }) : undefined
+  await relay.ask('site/desktop-consume', { ticket: ticketOf(OTHER) })
+  const row = { user_id: ACCOUNT, hosts: 1, phones: 0, bytes: 107, desktops: 0, desktop_bytes: 0 }
+  beforeReceipt = async () => { throw new TypeError('unreachable') }
+  expect((await relay.ask('site/report/batch', usageBatch(1, [row]))).status).toBe(503)
+  const route = relay.forwarding.route!
+  expect([journal.status().pendingPeer, route.reportable().length]).toEqual([true, 1])
+  relay.switchTo('us', [], 0, { disabled: true })
+  expect([journal.status().pendingPeer, route.reportable().length]).toEqual([false, 0])
+  beforeReceipt = undefined
+  // It sends the batch again and again; the record does not grow.
+  for (let i = 0; i < 3; i++) {
+    expect((await relay.ask('site/report/batch', usageBatch(1, [row]), KEY, true)).status).toBe(503)
+  }
+  await relay.ask('site/report', { accounts: [{ user_id: ACCOUNT, bytes: 3 }] })
+  expect(reviewOf(relay)).toEqual(expect.arrayContaining([
+    [ACCOUNT, 'unsettled', 0, 0], [OTHER, 'unsettled', 0, 0], [ACCOUNT, 'unconfirmed', 107, 0],
+    [ACCOUNT, 'held', 107, 0], [ACCOUNT, 'disabled', 3, 0]
+  ]))
+  expect((await relay.heartbeat([host]))).toMatchObject({ leave: [host] })
+  expect((await relay.ask('admit', { relayHostId: host.relayHostId, credential: 'x' })).status).toBe(503)
+  // Enabled again, another machine with its own journal takes over.
+  relay.switchTo('all', [], 1_000_000, { traffic_epoch: 1 })
+  await relay.heartbeat()
+  await relay.connect(host)
+  const batch = { ...usageBatch(1, [row]), generation: 'second' }
+  expect((await relay.ask('site/report/batch', batch)).status).toBe(200)
+  const stale = { ...usageBatch(1, [row]), generation: 'third' }
+  expect((await relay.ask('site/report/batch', stale)).status).toBe(503)
+})
+
+it('takes the key being replaced until its time is up, and answers carried phones with it', async () => {
+  const OLD = 'old-key-old-key-old-key-old-key-old-key'
+  const relay = await scheduler(undefined, undefined, undefined, {
+    key: OLD, until: Date.now() + 60_000
+  })
+  const beat = async (key: string) =>
+    (await relay.ask('heartbeat', { controls: [], trafficCounter: 1_000 }, key)).status
+  const carried = (key: string) => relay.forwarding.sourceOf(hopHeaders(key, '192.0.2.1'))
+  expect([await beat(OLD), await beat(KEY)]).toEqual([200, 200])
+  expect([carried(OLD), carried(KEY)]).toEqual(['hop:192.0.2.1', 'hop:192.0.2.1'])
+  await vi.advanceTimersByTimeAsync(61_000)
+  expect([await beat(OLD), await beat(KEY)]).toEqual([404, 200])
+  expect(carried(OLD)).toBeUndefined()
+})
+
+it('starts whatever the previous key looks like', () => {
+  const read = (key: string, until?: string) => {
+    const setup = readForwardingConfig({
+      APIMES_STUDIO_RELAY_FORWARDER_URL: HK,
+      APIMES_STUDIO_RELAY_FORWARDER_KEY: KEY,
+      APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY: key,
+      APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY_UNTIL: until
+    })
+    if (setup?.side !== 'scheduler') {
+      throw new Error('not started')
+    }
+    return setup.previous
+  }
+  const old = 'o'.repeat(40)
+  const in30Days = new Date(Date.now() + 30 * 24 * 60 * MINUTE).toISOString()
+  expect(read(old, in30Days)?.until).toBe(Date.now() + 7 * 24 * 60 * MINUTE)
+  expect([read(old), read(old, 'soon'), read(old, '2020-01-01T00:00:00Z'), read('short', in30Days), read(KEY, in30Days)])
+    .toEqual([undefined, undefined, undefined, undefined, undefined])
+})
+
+it('gives carried phones a share of the places, whatever addresses are named for them', async () => {
+  const { forwarding } = await scheduler()
+  const enter = (n: number) =>
+    forwarding.enterHop({ ...hopHeaders(KEY, `192.0.2.${n}`), [RELAY_PHONE_AUTH_HEADER]: 'Bearer x' })
+  const places = Array.from({ length: 40 }, (_, n) => enter(n))
+  expect(places.filter(Boolean)).toHaveLength(15)
+  places[0]!.leave()
+  expect(enter(99)).toBeTruthy()
+  // One that says nothing would hold its place until it timed out.
+  expect(forwarding.enterHop(hopHeaders(KEY, '192.0.2.1'))).toBeNull()
+  expect(forwarding.enterHop({})).toBeUndefined()
 })

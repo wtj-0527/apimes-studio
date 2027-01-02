@@ -2,7 +2,7 @@
 
 A second relay machine that carries traffic for the scheduling relay. It keeps no pairing or message store. With v1 enabled it retains pending usage and the latest receipt locally. For live authorization it asks the scheduling relay, which checks every request against the accounts switched to this machine. An administrator switches accounts in APIMes; everyone stays on the scheduling relay until then.
 
-The only secret the two share is the forwarder key. Changing it on the scheduling relay revokes this machine.
+The only secret the two share is the forwarder key. Changing it on the scheduling relay, without keeping the old one (below), revokes this machine.
 
 ## First legacy install
 
@@ -11,6 +11,60 @@ The only secret the two share is the forwarder key. Changing it on the schedulin
 3. Fill in `/opt/apimes-forwarder/.env` on the machine, then `docker compose -f /opt/apimes-forwarder/compose.yml up -d`.
 4. On the scheduling relay, set `APIMES_STUDIO_RELAY_FORWARDER_URL` (this machine's https origin) and `APIMES_STUDIO_RELAY_FORWARDER_KEY` (`APIMES_STUDIO_RELAY_FORWARD_KEY` from `.env`), and restart it.
 5. APIMes shows the machine as working within about a minute. Both machines need synchronised clocks, because sign-in tokens expire.
+
+The scheduling relay listens on `127.0.0.1` unless `APIMES_STUDIO_RELAY_LISTEN_HOST` names another IP address. Keep the default when its proxy runs on the same machine. If the proxy reaches it over a network, set the address before installing this version. A forwarder listens on every interface of its container, because Caddy is another container; `compose.yml` and the image say so explicitly, and `compose.yml` publishes no relay port.
+
+## Change the key
+
+Both keys work for a while, so neither machine has to restart at the same moment as the other. The following variables use the prefix `APIMES_STUDIO_RELAY_`.
+
+1. Generate a key with `openssl rand -hex 32`. On the scheduling relay move the present `FORWARDER_KEY` to `FORWARDER_PREVIOUS_KEY`, set `FORWARDER_KEY` to the new one and `FORWARDER_PREVIOUS_KEY_UNTIL` to a time such as `2027-01-31T12:00:00Z`. Stop and start it as planned maintenance. No date lets the old key work longer than seven days after a start.
+2. Set `FORWARD_KEY` in the forwarder's `.env` to the new key and restart it the same way. Until then it keeps working with the old key, and the scheduling relay logs `apimes_relay_forwarder_previous_key_used`.
+3. The old key stops working at the time given, without a restart. To revoke it at once, remove both `PREVIOUS` settings and restart the scheduling relay.
+
+A previous key that is too short, has no readable date or is past it counts as revoked. It never keeps the relay from starting. To go back, swap the two keys on the scheduling relay. Receipts and the journal do not depend on the key.
+
+## Stop trusting a forwarder
+
+Use "停用并忽略此中继" (Disable and ignore this relay) in APIMes when the machine is lost or may be compromised. It needs nothing from that machine. The scheduling relay takes every computer back, refuses whatever the forwarder asks, closes the phones it carried over, and no longer waits for it at a planned stop. Optionally it also ends every pairing that was installed through the forwarder. Pairings from before the origin was recorded are of unknown origin and stay.
+
+What the forwarder still owed, and what it sends while disabled, is charged to nobody. It is listed in APIMes for an administrator to check:
+
+- `unsettled`: the last usage of these accounts never arrived, so the amount is unknown.
+- `unconfirmed`: a batch was on its way at that moment. APIMes may have counted it.
+- `held`: a numbered batch arrived afterwards. The forwarder keeps it, and every later one, in its own journal. If the same machine is enabled again, it delivers them and they are counted then.
+- `disabled`: usage in the older report format that arrived afterwards. It is not sent again.
+- `unticketed`: usage for an account the scheduling relay never sent there.
+
+Then change the forwarder key. Replace the machine with an empty directory: a new `.env`, a new signing key and a new journal. Do not copy `reports` or `.env` from the old one. When enabling the new machine in APIMes, choose to start its traffic count over. Its first batch may then replace the old machine's sequence; APIMes keeps every receipt.
+
+An older scheduling relay does not know the setting. It gets "US only" with it, so everyone still comes back, but it goes on waiting for the last usage. Install this version first.
+
+## Limits on a forwarder
+
+The scheduling relay bounds what a forwarder can cost it. The bounds are several times what a full machine needs:
+
+| What | Limit |
+| --- | --- |
+| Questions, heartbeats aside | 200 a second, 4,000 at once |
+| Changes to one computer | 2 a second, 120 at once |
+| Pairings of one account | 1 every 2 seconds, 30 at once |
+| Pairings altogether | 5 a second, 300 at once |
+| Questions passed on to APIMes | 10 a second, 200 at once |
+| Phones carried over to the scheduling relay | 300 connected, 15 connecting, 10 a second |
+| Authorizations it records | expire within 60 seconds by the scheduling relay's clock |
+| Traffic it claims | 250 MB a second, which is 1 Gbps each way |
+
+For a faster network card set `APIMES_STUDIO_RELAY_FORWARDER_MAX_MBPS` on the scheduling relay. Traffic above the limit is not counted and shows up in APIMes as ignored.
+
+## Pairings installed on a user's behalf
+
+A forwarder can ask for a pairing only for a computer whose control connection it carries, within the rates above, and the origin is recorded. Nothing yet proves that the computer or phone itself asked: released versions send no signature, and requiring one would stop every one of them from pairing through a forwarder. The plan, each step safe with older peers:
+
+1. The computer announces a capability `signed-install-v1` and signs the install (account, computer, phone, token hash, request id, time) with a key bound to the host key it already proves. The forwarder passes the signature on unread.
+2. The scheduling relay verifies a signature whenever there is one, refuses a wrong one, and records whether the pairing was signed.
+3. Once a computer has signed, the scheduling relay refuses unsigned installs for it, so a forwarder cannot drop the signature.
+4. When unsigned installs are rare, refuse them through a forwarder for everyone. Older versions then pair through the scheduling relay.
 
 ## When something fails
 

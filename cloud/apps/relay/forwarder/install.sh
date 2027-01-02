@@ -23,7 +23,7 @@ FORWARDER_INTERFACE=eth0
 APIMES_STUDIO_RELAY_FORWARD_TO=
 APIMES_STUDIO_RELAY_AUTH_ISSUER=
 APIMES_STUDIO_RELAY_JWKS_URL=
-# The scheduling relay gets this as APIMES_STUDIO_RELAY_FORWARDER_KEY. Changing it there revokes this machine.
+# The scheduling relay gets this as APIMES_STUDIO_RELAY_FORWARDER_KEY. Changing it there revokes this machine, unless the old one is kept for a while (README.md).
 APIMES_STUDIO_RELAY_FORWARD_KEY=$(openssl rand -hex 32)
 # This machine's own; nothing else accepts it.
 APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY=$(openssl rand -hex 32)

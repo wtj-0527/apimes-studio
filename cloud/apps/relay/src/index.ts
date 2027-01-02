@@ -32,6 +32,7 @@ import {
   readRelayDatabasePoolPressure
 } from './database/database.js'
 import { runAssignmentCleanup } from './assignment/assignment-cleanup-steps.js'
+import { listenHost } from './process-lifecycle/listen-host.js'
 import { runRelayBackgroundOperation } from './process-lifecycle/relay-background-operation.js'
 import { readPostgresLockWaitSample } from './database/postgres-lock-wait-sample.js'
 import { jitteredSweepIntervalMs } from './process-lifecycle/relay-sweep-schedule.js'
@@ -204,8 +205,11 @@ server.on('connection', (socket: Socket) => {
   openSockets.add(socket)
   socket.once('close', () => openSockets.delete(socket))
 })
-server.listen(config.port, () => {
-  console.log(`[apimes-relay] listening on ${config.publicUrl} (port ${config.port})`)
+const host = listenHost(process.env, config.role, forwarding?.side === 'forwarder')
+server.listen({ port: config.port, host }, () => {
+  console.log(
+    `[apimes-relay] listening on ${config.publicUrl} (${host ?? 'every interface'}, port ${config.port})`
+  )
 })
 
 // server.close() waits on every socket and stops header timeouts, so one silent TCP peer held exit until docker's SIGKILL.

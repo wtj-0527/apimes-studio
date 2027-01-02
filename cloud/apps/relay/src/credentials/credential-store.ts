@@ -3,8 +3,13 @@ import { decideResumeCommit } from '@apimes-cloud/relay-contract/persistence-inv
 import { RELAY_PROTOCOL_LIMITS } from '@apimes-cloud/relay-contract/protocol-limits'
 import type { DeviceCredentialInstalled, DeviceResumeConfirmed } from '@apimes-cloud/relay-contract/credential-messages'
 import type { RelayDatabase, SqlRow } from '../database/database.js'
-import { changes, HeapWindowReaper } from './heap-window-reaper.js'
+import { CredentialReaper } from './credential-reaper.js'
 import { AccountDevices, type PairedPhoneLimit } from './account-devices.js'
+import {
+  recordOrigin,
+  revokeByOrigin,
+  type RevokedByOrigin
+} from './credential-origins.js'
 import { number, optionalNumber, string } from './relay-row-values.js'
 import { RelayStoreError } from './relay-store-error.js'
 import { ResumeConfirmedAuditBuffer } from './resume-confirmed-audit-buffer.js'
@@ -12,27 +17,7 @@ import { ResumeConfirmedAuditBuffer } from './resume-confirmed-audit-buffer.js'
 const CREDENTIAL_GRACE_MS = 24 * 60 * 60 * 1000
 // Issue below released desktops’ zero-tolerance inviteTtlMs ceiling so clients lagging by this margin can still pair.
 const INVITE_ISSUE_SKEW_MARGIN_MS = 30 * 1000
-// Terminal invite readers recheck state/expiry; retain one week only for pairing support, with audit events already durable.
-const TERMINAL_INVITE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
-// Readers require active/unconsumed and unexpired ≤30s deadlines; settled rows cannot authorize again, so one day is forensic margin.
-const INACTIVE_AUTHORIZATION_RETENTION_MS = 24 * 60 * 60 * 1000
-// Confirm retries must match the same request and per-phone connection basis; keep one week for pairing support.
-export const CONFIRM_RESULT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000
-// Nothing in the relay reads audit events back; 90 days covers support and incident questions.
-export const AUDIT_EVENT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000
-// Bounded so one cycle cannot hold row locks or grow WAL without limit; the backlog drains over
-// however many cycles it takes.
-const REAP_BATCH_ROWS = 5000
-// Unindexed, a drained reap rescans the whole heap; retention is days, so minutes of reap lag are harmless.
-const UNINDEXED_REAP_PAUSE_MS = 5 * 60 * 1000
-// At ~14 rows/page and ~9 ticks/min, budget reaps ~3M rows/day (~2–3 days for 7.4M backlog); empty walks read ~1MB/tick.
-const CONFIRM_RESULT_REAP_BUDGET = {
-  pagesPerStatement: 16,
-  maxPagesPerTick: 128,
-  maxRowsPerTick: 250,
-  budgetMs: 250
-}
-
+export { AUDIT_EVENT_RETENTION_MS, CONFIRM_RESULT_RETENTION_MS } from './credential-reaper.js'
 export { RelayStoreError }
 
 export type RelayIdentity = { userId: string; relayHostId: string }
@@ -134,23 +119,19 @@ function resumeReservation(
 }
 
 export class RelayCredentialStore {
-  // committed_at has no index, so a LIMIT delete would plan as a sequential scan of the whole table.
-  private readonly confirmResultReaper = new HeapWindowReaper(
-    'relay_confirm_results',
-    'committed_at <= ?',
-    CONFIRM_RESULT_REAP_BUDGET
-  )
-  private readonly unindexedReapResumesAt = new Map<string, number>()
-
+  private readonly reaper: CredentialReaper
   // Only memory confirms add to it, so its flush timer never starts on a director.
   readonly resumeAudit: ResumeConfirmedAuditBuffer
   private readonly devices: AccountDevices
 
   constructor(
     private readonly database: RelayDatabase,
-    private readonly now: () => number = Date.now
+    private readonly now: () => number = Date.now,
+    /** Recorded as the origin of what is installed here; undefined records none. */
+    private readonly cellId?: string
   ) {
     this.resumeAudit = new ResumeConfirmedAuditBuffer(database, now)
+    this.reaper = new CredentialReaper(database)
     this.devices = new AccountDevices((transaction, event) => this.auditWith(transaction, event))
   }
 
@@ -171,7 +152,7 @@ export class RelayCredentialStore {
     })
   }
 
-  async createInvite(identity: RelayIdentity, relayDeviceId: string): Promise<{
+  async createInvite(identity: RelayIdentity, relayDeviceId: string, cellId = this.cellId): Promise<{
     inviteToken: string
     expiresAt: number
     maxAttempts: number
@@ -195,8 +176,11 @@ export class RelayCredentialStore {
         type: 'invite-created',
         ...identity,
         relayDeviceId,
-        detail: { expiresAt }
+        detail: { expiresAt, ...(cellId ? { cellId } : {}) }
       })
+      if (cellId) {
+        await recordOrigin(transaction, { ...identity, relayDeviceId, tokenHash, kind: 'invite', cellId }, now)
+      }
       await transaction.query(
         `INSERT INTO relay_invites
          (user_id, relay_host_id, relay_device_id, token_hash, state, attempt_count,
@@ -387,11 +371,14 @@ export class RelayCredentialStore {
     )
   }
 
-  async installCredential(input: InstallInput): Promise<DeviceCredentialInstalled> {
+  async installCredential(
+    input: InstallInput,
+    cellId = this.cellId
+  ): Promise<DeviceCredentialInstalled> {
     let lastError: unknown
     for (let attempt = 0; attempt <= 3; attempt++) {
       try {
-        return await this.installCredentialOnce(input)
+        return await this.installCredentialOnce(input, cellId)
       } catch (error) {
         if (error instanceof RelayStoreError) throw error
         const committed = await this.installStatus(input)
@@ -405,7 +392,10 @@ export class RelayCredentialStore {
     throw lastError
   }
 
-  private async installCredentialOnce(input: InstallInput): Promise<DeviceCredentialInstalled> {
+  private async installCredentialOnce(
+    input: InstallInput,
+    cellId: string | undefined
+  ): Promise<DeviceCredentialInstalled> {
     return await this.database.transaction(async (transaction) => {
       const existing = await this.installStatusWith(transaction, input)
       if (existing) return existing
@@ -446,6 +436,10 @@ export class RelayCredentialStore {
           current ? number(current, 'current_version') : null, graceExpiresAt, now
         ]
       )
+      if (cellId) {
+        const { userId, relayHostId, relayDeviceId, newResumeTokenHash: tokenHash } = input
+        await recordOrigin(transaction, { userId, relayHostId, relayDeviceId, tokenHash, kind: 'device', cellId }, now)
+      }
       if (basisInviteHash) {
         await transaction.query(
           `UPDATE relay_invites SET state = ?, reservation_id = NULL,
@@ -492,7 +486,12 @@ export class RelayCredentialStore {
         userId: input.userId,
         relayHostId: input.relayHostId,
         relayDeviceId: input.relayDeviceId,
-        detail: { reqId: input.reqId, authorizationMode: input.authorization.mode, currentVersion }
+        detail: {
+          reqId: input.reqId,
+          authorizationMode: input.authorization.mode,
+          currentVersion,
+          ...(cellId ? { cellId } : {})
+        }
       })
       return result
     })
@@ -685,7 +684,15 @@ export class RelayCredentialStore {
     ])
   }
 
-  async revoke(identity: RelayIdentity, relayDeviceId: string): Promise<void> {
+  /** Ends everything `cellId` installed or invited, and nothing whose origin is unknown. */
+  async revokeInstalledBy(cellId: string): Promise<RevokedByOrigin> {
+    return await revokeByOrigin(this.database, cellId, this.now, async (transaction, device) => {
+      await this.devices.forgetShared(transaction, device, device.relayDeviceId)
+      await this.auditWith(transaction, { type: 'device-revoked', ...device, detail: { installedBy: cellId } })
+    })
+  }
+
+  async revoke(identity: RelayIdentity, relayDeviceId: string, cellId?: string): Promise<void> {
     await this.database.transaction(async (transaction) => {
       const now = this.now()
       await transaction.query(
@@ -703,7 +710,7 @@ export class RelayCredentialStore {
         type: 'device-revoked',
         ...identity,
         relayDeviceId,
-        detail: {}
+        detail: cellId ? { cellId } : {}
       })
     })
   }
@@ -778,98 +785,7 @@ export class RelayCredentialStore {
   }
 
   async cleanup(): Promise<void> {
-    const now = this.now()
-    await this.database.transaction(async (transaction) => {
-      await transaction.query(
-        `UPDATE relay_invites SET state = ?, reservation_id = NULL,
-         reservation_expires_at = NULL, updated_at = ?
-         WHERE expires_at <= ? AND state IN (?, ?, ?)`,
-        ['expired', now, now, 'available', 'reserved', 'cooldown']
-      )
-      await transaction.query(
-        `UPDATE relay_invites SET state = ?, reservation_id = NULL,
-         reservation_expires_at = NULL, cooldown_until = ?, updated_at = ?
-         WHERE state = ? AND reservation_expires_at <= ? AND expires_at > ?`,
-        ['cooldown', now + RELAY_PROTOCOL_LIMITS.inviteAttemptCooldownMs, now, 'reserved', now, now]
-      )
-      await transaction.query(
-        `UPDATE relay_connection_bases SET active = ? WHERE active = ? AND deadline <= ?`,
-        [0, 1, now]
-      )
-      await transaction.query(
-        `UPDATE relay_direct_authorizations SET consumed_at = ?
-         WHERE consumed_at IS NULL AND deadline <= ?`,
-        [now, now]
-      )
-      await transaction.query(
-        `DELETE FROM relay_rate_windows WHERE window_started_at < ?`,
-        [now - 24 * 60 * 60 * 1000]
-      )
-    })
-    await this.reapSettledCredentials(now)
-  }
-
-  // Idempotent reaping stays outside transition transaction or locks last across unrelated batch deletes.
-  private async reapSettledCredentials(now: number): Promise<void> {
-    await this.reapUnindexed(
-      'relay_invites',
-      'state IN (?, ?, ?) AND updated_at <= ?',
-      ['expired', 'consumed', 'invalidated', now - TERMINAL_INVITE_RETENTION_MS],
-      now
-    )
-    // Use indexed active/deadline range to avoid scanning 1.5GB drained heap; both readers reject expired deadlines regardless of flag, so one-day-old bases are unusable.
-    await this.reapBatch('relay_connection_bases', 'active = ? AND deadline <= ?', [
-      0,
-      now - INACTIVE_AUTHORIZATION_RETENTION_MS
-    ])
-    // consumed_at, not deadline: consumption is what settles this row, and it can happen well
-    // before the deadline, so measuring from it retains the row for the full window either way.
-    await this.reapUnindexed(
-      'relay_direct_authorizations',
-      'consumed_at IS NOT NULL AND consumed_at <= ?',
-      [now - INACTIVE_AUTHORIZATION_RETENTION_MS],
-      now
-    )
-    await this.confirmResultReaper.reap(this.database, [now - CONFIRM_RESULT_RETENTION_MS])
-    // Ordered so the plan walks relay_audit_events_at from its oldest entry: unordered, a LIMIT
-    // can plan as a sequential scan that rereads the retained rows before reaching the old ones.
-    await this.reapBatch('relay_audit_events', 'at <= ?', [now - AUDIT_EVENT_RETENTION_MS], 'at')
-  }
-
-  // Paused before the delete, so an overlapping or failed reap waits too; only a full batch (a backlog) clears it.
-  private async reapUnindexed(
-    table: string,
-    predicate: string,
-    params: unknown[],
-    now: number
-  ): Promise<void> {
-    if (now < (this.unindexedReapResumesAt.get(table) ?? 0)) {
-      return
-    }
-    this.unindexedReapResumesAt.set(table, now + UNINDEXED_REAP_PAUSE_MS)
-    if ((await this.reapBatch(table, predicate, params)) >= REAP_BATCH_ROWS) {
-      this.unindexedReapResumesAt.delete(table)
-    }
-  }
-
-  // Delete located physical ctid/rowid; PostgreSQL ANY(TID array) guarantees TID scan, while IN can hash-join a full heap scan.
-  private async reapBatch(
-    table: string,
-    predicate: string,
-    params: unknown[],
-    orderBy?: string
-  ): Promise<number> {
-    const sqlite = this.database.dialect === 'sqlite'
-    const address = sqlite ? 'rowid' : 'ctid'
-    const order = orderBy ? `ORDER BY ${orderBy} ` : ''
-    const batch = `SELECT ${address} FROM ${table} WHERE ${predicate} ${order}LIMIT ${REAP_BATCH_ROWS}`
-    const rows = await this.database.query(
-      sqlite
-        ? `DELETE FROM ${table} WHERE rowid IN (${batch})`
-        : `DELETE FROM ${table} WHERE ctid = ANY(ARRAY(${batch}))`,
-      params
-    )
-    return changes(rows)
+    await this.reaper.cleanup(this.now())
   }
 
   private async installStatusWith(

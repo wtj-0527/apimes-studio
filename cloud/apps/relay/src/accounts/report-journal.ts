@@ -87,6 +87,7 @@ export class ReportJournal {
       CREATE TABLE IF NOT EXISTS queue(sequence INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT, bytes INTEGER);
       CREATE TABLE IF NOT EXISTS desktop_tail(user_id TEXT PRIMARY KEY, granted INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS inbound(id INTEGER PRIMARY KEY, body TEXT, receipt TEXT, confirmed INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS peer_notes(name TEXT PRIMARY KEY, value TEXT NOT NULL);
     `)
     this.db.prepare('INSERT OR IGNORE INTO sender VALUES(1,?,?,NULL)').run(api.cell, randomUUID())
     const state = this.db.prepare('SELECT * FROM sender WHERE id=1').get()!
@@ -184,6 +185,42 @@ export class ReportJournal {
       .get()
   }
 
+  /** What the other relay's last batch and links still leave open. */
+  peerOwed(): { payload?: string; desktops: string[] } {
+    const open = this.db
+      .prepare('SELECT body FROM inbound WHERE confirmed=0 AND receipt IS NULL')
+      .get()
+    return {
+      payload: open && envelope.parse(JSON.parse(String(open.body))).payload,
+      desktops: [...this.desktopUsers()]
+    }
+  }
+
+  /** It is no longer used: nothing it owes holds a stop back, and another one may take its place. */
+  forgetPeer() {
+    if (this.pendingPeer()) {
+      this.db.exec('UPDATE inbound SET confirmed=1; DELETE FROM desktop_tail')
+    }
+    if (this.db.prepare('SELECT 1 FROM inbound').get()) {
+      this.db.exec("INSERT OR REPLACE INTO peer_notes VALUES('replaceable','1')")
+    }
+  }
+
+  /** True the first time this batch is refused; the other relay keeps sending the same one. */
+  refusePeer(batch: Batch): boolean {
+    const name = `${batch.generation} ${batch.sequence}`
+    const known = this.db.prepare("SELECT value FROM peer_notes WHERE name='refused'").get()
+    if (known?.value === name) {
+      return false
+    }
+    this.db.prepare("INSERT OR REPLACE INTO peer_notes VALUES('refused',?)").run(name)
+    return true
+  }
+
+  private replaceable() {
+    return !!this.db.prepare("SELECT 1 FROM peer_notes WHERE name='replaceable'").get()
+  }
+
   // Pin authorization across placement changes until the sender receives the same receipt.
   async forward(batch: Batch, authorized: boolean, signal: AbortSignal, counted: () => void) {
     if (!this.peer || batch.cell !== this.peer.cell) {
@@ -195,11 +232,13 @@ export class ReportJournal {
       return JSON.parse(last.receipt)
     }
     if (last?.body !== body) {
-      if (!authorized || (last && !last.receipt)) {
+      const previous = last && envelope.parse(JSON.parse(String(last.body)))
+      const successor =
+        batch.sequence === 1 && previous?.generation !== batch.generation && this.replaceable()
+      if (!authorized || (last && !last.receipt && !successor)) {
         throw new Error('unconfirmed or unauthorized')
       }
-      if (last) {
-        const previous = envelope.parse(JSON.parse(String(last.body)))
+      if (previous && !successor) {
         if (previous.generation !== batch.generation || previous.sequence + 1 !== batch.sequence) {
           throw new Error('unexpected sequence')
         }
@@ -207,10 +246,13 @@ export class ReportJournal {
         throw new Error('missing prior batch')
       }
       this.db.prepare('INSERT OR REPLACE INTO inbound VALUES(1,?,NULL,0)').run(body)
+      this.db.exec("DELETE FROM peer_notes WHERE name='replaceable'")
     }
     const receipt = await deliver(this.peer, signal, batch)
     counted()
-    this.db.prepare('UPDATE inbound SET receipt=? WHERE id=1').run(JSON.stringify(receipt))
+    this.db
+      .prepare('UPDATE inbound SET receipt=? WHERE id=1 AND body=?')
+      .run(JSON.stringify(receipt), body)
     return receipt
   }
 

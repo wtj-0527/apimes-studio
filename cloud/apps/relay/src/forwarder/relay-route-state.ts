@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { ForwarderBatchSchema, ForwarderUsageSchema } from './forwarder-protocol.js'
+import { UsageReviewSchema } from './usage-review.js'
 
 export const RelayRouteSettingsSchema = z.object({
   revision: z.number().int().nonnegative(),
@@ -9,7 +10,13 @@ export const RelayRouteSettingsSchema = z.object({
   accounts: z.array(z.string().min(1).max(128)).max(5_000),
   limitBytes: z.number().nonnegative(),
   /** The day of the month the forwarder's traffic starts over, in Beijing. */
-  resetDay: z.number().int().min(1).max(28).default(1)
+  resetDay: z.number().int().min(1).max(28).default(1),
+  /** An administrator stopped using the forwarder: nothing it says counts any more. */
+  disabled: z.boolean().default(false),
+  /** And ended the pairings it installed. */
+  revokeInstalled: z.boolean().default(false),
+  /** A new number starts the traffic count over, for another machine. */
+  trafficEpoch: z.number().int().nonnegative().default(0)
 })
 export type RelayRouteSettings = z.infer<typeof RelayRouteSettingsSchema>
 
@@ -23,7 +30,12 @@ const StateSchema = z.object({
     total: z.number(),
     counter: z.number(),
     atSwitch: z.number(),
-    days: z.array(z.object({ day: z.number(), total: z.number() })).default([])
+    days: z.array(z.object({ day: z.number(), total: z.number() })).default([]),
+    /** When the counter was last heard. */
+    at: z.number().optional(),
+    /** Claimed faster than the machine can count. */
+    ignored: z.number().default(0),
+    epoch: z.number().default(0)
   }),
   /** Computers assigned to the forwarder. */
   placed: z.array(z.object({ userId: z.string(), relayHostId: z.string() })),
@@ -34,15 +46,32 @@ const StateSchema = z.object({
   /** The forwarder's last report APIMes took. */
   counted: ForwarderBatchSchema.pick({ run: true, number: true })
     .extend({ rows: z.array(ForwarderUsageSchema) })
+    .optional(),
+  /** Accounts whose links between computers this relay let onto the forwarder, and until when. */
+  linked: z.array(z.object({ userId: z.string(), until: z.number() })).optional(),
+  review: UsageReviewSchema.optional(),
+  /** What ending the forwarder's pairings came to, for the settings of that revision. */
+  revoked: z
+    .object({ revision: z.number(), devices: z.number(), invites: z.number() })
     .optional()
 })
 export type RelayRouteState = z.infer<typeof StateSchema>
 
 const EMPTY: RelayRouteState = {
-  settings: { revision: 0, mode: 'us', accounts: [], limitBytes: 0, resetDay: 1 },
-  traffic: { total: 0, counter: 0, atSwitch: 0, days: [] },
+  settings: {
+    revision: 0,
+    mode: 'us',
+    accounts: [],
+    limitBytes: 0,
+    resetDay: 1,
+    disabled: false,
+    revokeInstalled: false,
+    trafficEpoch: 0
+  },
+  traffic: { total: 0, counter: 0, atSwitch: 0, days: [], ignored: 0, epoch: 0 },
   placed: [],
-  unsettled: []
+  unsettled: [],
+  linked: []
 }
 
 /** Kept beside the database, not in it: an older relay ignores the file and serves everyone. */
@@ -64,7 +93,11 @@ export class RelayRouteFile {
       throw error
     }
     try {
-      return StateSchema.parse(JSON.parse(text))
+      const state = StateSchema.parse(JSON.parse(text))
+      if (state.traffic.counter > 0) {
+        state.traffic.at ??= statSync(this.path).mtimeMs
+      }
+      return state
     } catch {
       // Unreadable: everyone is served here, and the next report brings the settings again.
       console.error(JSON.stringify({ event: 'apimes_relay_route_state_unreadable' }))

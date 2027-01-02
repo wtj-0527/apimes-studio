@@ -23,6 +23,7 @@ type ReportAnswer = {
   require_app_attestation?: unknown
   limit_exempt_hosts?: unknown
   relay_route?: unknown
+  relay_usage_review?: unknown
   awaiting_settlement?: unknown
 }
 
@@ -40,7 +41,11 @@ export type RelayAccountReportDeps = {
   /** The cell's network health since the last report; a failed report hands it back. */
   health?: { take: () => RelayReportHealth; restore: (health: RelayReportHealth) => void }
   /** Which relay carries whom, when this one has a forwarder: its state, and APIMes' settings. */
-  route?: { status(): object; applySettings(settings: unknown): void }
+  route?: {
+    status(): object
+    applySettings(settings: unknown): void
+    reviewed?(answer: unknown): void
+  }
   /** Numbers the reports of a relay whose reports another one passes on. */
   batches?: { next(): object; confirmed(): void }
   closePhones: (userId: string, refusal: RelayAccountRefusal) => number
@@ -104,6 +109,16 @@ export async function reportRelayAccounts(
       )
     }
   }
+  // Keep the bytes for the next report; keep enforcing the last answer.
+  const giveBack = () => {
+    deps.meter.restoreBytes(bytes)
+    if (desktop) {
+      deps.desktop?.restore(desktop.bytes)
+    }
+    if (health) {
+      deps.health?.restore(health)
+    }
+  }
   let answer: ReportAnswer
   const journal = deps.journal
   let saved = false
@@ -152,24 +167,25 @@ export async function reportRelayAccounts(
         }),
         signal
       })
-      if (!response.ok) {
-        throw new Error(`status ${response.status}`)
+      if (response.ok) {
+        answer = (await response.json()) as ReportAnswer
+        deps.batches?.confirmed()
+      } else {
+        // APIMes could not write the usage down, but still says whom to serve and where.
+        const { policy } = (await response.json().catch(() => ({}))) as { policy?: ReportAnswer }
+        if (!policy || typeof policy !== 'object') {
+          throw new Error(`status ${response.status}`)
+        }
+        answer = policy
+        deliveryFailure = { error: new Error(`status ${response.status}`) }
+        giveBack()
       }
-      answer = (await response.json()) as ReportAnswer
-      deps.batches?.confirmed()
     }
   } catch (error) {
     if (saved) {
       throw error
     }
-    // Keep the bytes for the next report; keep enforcing the last answer.
-    deps.meter.restoreBytes(bytes)
-    if (desktop) {
-      deps.desktop?.restore(desktop.bytes)
-    }
-    if (health) {
-      deps.health?.restore(health)
-    }
+    giveBack()
     throw error
   } finally {
     if (journal) {
@@ -180,6 +196,7 @@ export async function reportRelayAccounts(
   if (answer.relay_route !== undefined && answer.relay_route !== null) {
     deps.route?.applySettings(answer.relay_route)
   }
+  deps.route?.reviewed?.(answer.relay_usage_review)
   const blocked = strings(answer.blocked)
   deps.meter.apply({
     maxDesktopLinksPerAccount:

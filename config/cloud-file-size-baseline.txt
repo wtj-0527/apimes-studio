@@ -11,8 +11,8 @@
 749 cloud/apps/relay/src/cell/seats/shadow-seat-directory.ts
 505 cloud/apps/relay/src/config.ts
 2649 cloud/apps/relay/src/connections/host-session-registry.ts
-893 cloud/apps/relay/src/credentials/credential-store.ts
+828 cloud/apps/relay/src/credentials/credential-store.ts
 1428 cloud/apps/relay/src/database/database.ts
 822 cloud/apps/relay/src/observability/relay-observability.ts
-1095 cloud/apps/relay/src/relay-server.ts
+1093 cloud/apps/relay/src/relay-server.ts
 620 cloud/packages/cloud-database/src/cloud-database.ts

@@ -153,6 +153,19 @@ describe('relay account report', () => {
     expect(h.sent[2]?.body.accounts).toEqual([{ user_id: '7', hosts: 1, phones: 1, bytes: 300 }])
   })
 
+  it('keeps the bytes, yet follows the route and the blocks, when APIMes could not write them down', async () => {
+    const policy = { blocked: ['8'], relay_route: { revision: 4 } }
+    const h = harness([Response.json({ policy }, { status: 503 }), Response.json({ blocked: [] })], [])
+    const applied: unknown[] = []
+    const deps = { ...h.deps, route: { status: () => ({}), applySettings: (next: unknown) => void applied.push(next) } }
+    h.meter.addBytes('7', 300)
+    await expect(reportRelayAccounts(deps)).rejects.toThrow('status 503')
+    expect(applied).toEqual([{ revision: 4 }])
+    expect(h.meter.admitPhone('8')).toBe('studio_plan_required')
+    await reportRelayAccounts(deps)
+    expect(h.sent[1]?.body.accounts).toEqual([{ user_id: '7', hosts: 0, phones: 0, bytes: 300 }])
+  })
+
   it('clamps the server interval and keeps reporting after a failure, logging once', async () => {
     const timers: { run: () => void; ms: number }[] = []
     const lines: string[] = []

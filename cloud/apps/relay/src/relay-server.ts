@@ -536,25 +536,19 @@ export function createRelayServer(
       : undefined,
     recordRegionSelection: (input) => observability.recordRegionSelection?.(input)
   })
-  const { maintenanceStatus, handle } = relayMaintenance(journal, () => runtimeCounts(), () => ({
+  const { maintenanceStatus, serve } = relayMaintenance(journal, () => runtimeCounts(), () => ({
     metered: accountMeter.pendingBytes() + (desktop?.pendingBytes() ?? 0),
     assigned: forwarding.route?.reportable().length ?? 0,
     desktopQueued: desktop?.queuedBytes() ?? 0
-  }))
-  const observedFetch: typeof app.fetch = async (...args) => {
-    if (journal) {
-      const response = handle(args[0])
-      if (response) { return response }
-      journal.requests++
-    }
+  }), (request) => forwarding.ignores(request))
+  const observedFetch: typeof app.fetch = (...args) => serve(args[0], async () => {
     const startedAt = performance.now()
     try {
       return (await forwarding.handle(args[0])) ?? (await app.fetch(...args))
     } finally {
-      if (journal) { journal.requests-- }
       observability.recordHttp(performance.now() - startedAt)
     }
-  }
+  })
   const server = createAdaptorServer({ fetch: observedFetch })
   const clients = new WebSocketServer({
     noServer: true,
@@ -702,7 +696,7 @@ export function createRelayServer(
       // Desktops have their own slots and counts, so they and phones never use up each other's.
       const none = { preAuthConnections: 0, sourcePreAuthConnections: 0 }
       const roomy = hasAdmissionCapacity({ ...connectionUse(), ...none })
-      const entry = roomy && (slot || !connectionLedger) ? desktop.enter(source) : undefined
+      const entry = roomy && (slot || !connectionLedger) ? desktop.enter(admissionSource(request)) : undefined
       if (!entry) {
         slot?.release()
         rejectUpgrade(socket, 429, 'Too Many Requests')
@@ -723,7 +717,9 @@ export function createRelayServer(
         rejectUpgrade(socket, 503, 'Service Unavailable')
         return
       }
-      if (!admit(source)) {
+      const hop = forwarding.enterHop(request.headers)
+      if (hop === null || !admit(source)) {
+        hop?.leave()
         phoneAdmission?.upgrade.release()
         phoneAdmission?.hostData.release()
         rejectUpgrade(socket, 429, 'Too Many Requests')
@@ -731,6 +727,7 @@ export function createRelayServer(
       }
       const releasePhoneUpgrade = (): void => {
         authenticated(source)
+        hop?.leave()
         phoneAdmission?.upgrade.release()
         phoneAdmission?.hostData.release()
       }
@@ -802,6 +799,7 @@ export function createRelayServer(
       try {
         clients.handleUpgrade(request, socket, head, (webSocket) => {
           socket.off('close', releasePhoneUpgrade)
+          hop?.carry(webSocket)
           trackConnection(webSocket, phoneAdmission?.upgrade ?? null)
           guardSocketErrors(webSocket, 'client')
           if (phoneAdmission) {

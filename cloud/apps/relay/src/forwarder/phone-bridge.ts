@@ -31,7 +31,7 @@ export function bridgePhone(input: {
   headers: IncomingHttpHeaders
   budget: ProcessQueuedByteBudget
   dropLeadingFrame?: () => ((data: WebSocket.RawData, binary: boolean) => boolean) | undefined
-}): void {
+}): WebSocket {
   const { phone, relayUrl, relayHostId, credential } = input
   const headers: Record<string, string> = {
     [RELAY_PHONE_AUTH_HEADER]: `Bearer ${credential}`,
@@ -88,4 +88,5 @@ export function bridgePhone(input: {
     })
     phone.resume()
   })
+  return relay
 }

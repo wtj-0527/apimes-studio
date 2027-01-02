@@ -1,3 +1,5 @@
+import { isApimesForkActive } from '#shared/branding/apimes-fork-mode'
+
 // Mirror relay-contract AssignmentResponse.alternateCellUrls: at most two origins.
 const RELAY_MAX_ALTERNATE_CELL_URLS = 2
 
@@ -69,6 +71,8 @@ export function relayAuthOrigin(
   directorUrl: string
 ): string | undefined {
   if (
+    // APIMes sends none: its account token is exchanged only at the configured site.
+    isApimesForkActive() ||
     typeof value !== 'string' ||
     !isCanonicalHttpsOrigin(value) ||
     !isAuthOriginUnderDirector(value, directorUrl)

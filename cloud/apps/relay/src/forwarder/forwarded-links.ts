@@ -17,26 +17,17 @@ const Grants = z.object({
 // Longer than the forwarder waits, so its own limit decides.
 const CONSUME_MS = 5_000
 const WATCH_MS = 14_000
-// The last report about a link that left may be late.
-const REPORTED_AFTER_MS = 15 * 60_000
 
 /**
  * Links between computers on the forwarder. It holds no secret of APIMes, so it asks here about each
  * ticket, and APIMes alone decides. Any failure on the way refuses the link there.
  */
 export class ForwardedLinks {
-  private readonly users = new Map<string, number>()
-
   constructor(
     private readonly config: RelayConfig,
-    private readonly route: Pick<RelayRoute, 'forwardsLinksOf'>,
+    private readonly route: Pick<RelayRoute, 'forwardsLinksOf' | 'linkSeen'>,
     private readonly remember?: (userId: string) => void
   ) {}
-
-  /** Whether the forwarder may report usage of this account's links. */
-  carried(userId: string): boolean {
-    return this.route.forwardsLinksOf(userId) || this.users.has(userId)
-  }
 
   async consume(body: unknown, signal: AbortSignal): Promise<Response> {
     const question = Ticket.safeParse(body)
@@ -51,13 +42,7 @@ export class ForwardedLinks {
     const answer = await this.ask('consume', question.data, signal, CONSUME_MS)
     if (answer.ok) {
       this.remember?.(userId)
-      const now = Date.now()
-      for (const [user, until] of this.users) {
-        if (until <= now) {
-          this.users.delete(user)
-        }
-      }
-      this.users.set(userId, now + REPORTED_AFTER_MS)
+      this.route.linkSeen(userId)
     }
     return answer
   }

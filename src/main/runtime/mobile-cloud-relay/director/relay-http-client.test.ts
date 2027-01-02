@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { setApimesUpstreamTestMode } from '#shared/branding/apimes-fork-mode'
 import { RelayAssignRateGate } from './relay-assign-rate-gate'
 import { RelayHttpError, requestRelayAssignment } from './relay-http-client'
 
@@ -80,6 +81,19 @@ describe('requestRelayAssignment authOrigin', () => {
       fakeDirector(assignmentAnswer({ alternateCellUrls: [DOOR], authOrigin: DOOR })).fetch
     )
     expect(viaAlternate).toMatchObject({ cellUrl: CELL_URL, authOrigin: DOOR })
+  })
+
+  it('never lets a relay answer choose where the APIMes account token goes', async () => {
+    setApimesUpstreamTestMode(false)
+    try {
+      const assignment = await assign(
+        fakeDirector({ ...assignmentAnswer({ authOrigin: DOOR }), cellUrl: DOOR }).fetch
+      )
+      expect(assignment.cellUrl).toBe(DOOR)
+      expect('authOrigin' in assignment).toBe(false)
+    } finally {
+      setApimesUpstreamTestMode(true)
+    }
   })
 
   it('ignores an invalid authOrigin or one this assignment does not connect to', async () => {

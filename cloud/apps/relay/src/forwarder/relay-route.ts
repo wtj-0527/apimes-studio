@@ -1,6 +1,8 @@
 import { DRAINED } from '../connections/host-session-close.js'
 import type { HostSessionRegistry } from '../connections/host-session-registry.js'
 import type { RelayIdentity } from '../credentials/credential-store.js'
+import type { RevokedByOrigin } from '../credentials/credential-origins.js'
+import { z } from 'zod'
 import { ForwarderSettlement, IN_FLIGHT_MS } from './forwarder-settlement.js'
 import { ForwarderReachability, type ForwarderReach } from './forwarder-reach.js'
 import { FORWARDER_TIMING, type ForwarderTiming } from './forwarder-protocol.js'
@@ -10,7 +12,8 @@ import {
   type RelayRouteSettings,
   type RelayRouteState
 } from './relay-route-state.js'
-import { markDay, periodStart, periodTraffic } from './traffic-period.js'
+import { ForwarderTraffic } from './forwarder-traffic.js'
+import { UsageReview } from './usage-review.js'
 
 // Losing the latest count is harmless: the forwarder reports a running total.
 const SAVE_TRAFFIC_MS = 30_000
@@ -19,11 +22,26 @@ const MAX_REPORTED_HELD = 200
 /** The settings as APIMes sends them. */
 const SettingsAnswerSchema = RelayRouteSettingsSchema.omit({
   limitBytes: true,
-  resetDay: true
+  resetDay: true,
+  revokeInstalled: true,
+  trafficEpoch: true
 }).extend({
   limit_bytes: RelayRouteSettingsSchema.shape.limitBytes,
-  reset_day: RelayRouteSettingsSchema.shape.resetDay
+  reset_day: RelayRouteSettingsSchema.shape.resetDay,
+  revoke_installed: RelayRouteSettingsSchema.shape.revokeInstalled,
+  traffic_epoch: RelayRouteSettingsSchema.shape.trafficEpoch
 })
+const ReviewAnswerSchema = z.object({ source: z.string(), change: z.number() })
+// The last report about a link that left may be late.
+const LINK_REPORTED_MS = 15 * 60_000
+const LINK_SAVED_MS = 60_000
+
+/** What else ends when the forwarder is no longer used. */
+export type WhenDisabled = {
+  /** Repeated while it stays disabled, so every step must bear that. */
+  enforce(): void
+  revokeInstalled(): Promise<RevokedByOrigin>
+}
 
 const keyOf = ({ userId, relayHostId }: RelayIdentity) => `${userId}\0${relayHostId}`
 
@@ -36,6 +54,13 @@ export class RelayRoute {
   private readonly state: RelayRouteState
   private readonly placed = new Map<string, RelayIdentity>()
   readonly settlement: ForwarderSettlement
+  readonly review: UsageReview
+  private readonly traffic: ForwarderTraffic
+  private readonly linked: Map<string, number>
+  /** A state file from before links were noted: for a while, whoever it may carry counts. */
+  private readonly linksUnknownUntil: number
+  private whenDisabled: WhenDisabled | null = null
+  private revoking = false
   /** Placed computers whose epoch this process gave out, or that it saw on the forwarder. */
   private readonly confirmed = new Set<string>()
   private readonly absentSince = new Map<string, number>()
@@ -58,7 +83,8 @@ export class RelayRoute {
     private readonly file: RelayRouteFile,
     readonly forwarderUrl: string,
     timing: Partial<ForwarderTiming> = {},
-    private readonly now: () => number = Date.now
+    private readonly now: () => number = Date.now,
+    trafficBytesPerSecond?: number
   ) {
     this.timing = { ...FORWARDER_TIMING, ...timing }
     this.state = file.read()
@@ -66,8 +92,22 @@ export class RelayRoute {
       this.placed.set(keyOf(identity), identity)
     }
     this.settlement = new ForwarderSettlement(this.state, () => this.save(), now)
+    this.review = new UsageReview(this.state, now)
+    this.traffic = new ForwarderTraffic(this.state, now, trafficBytesPerSecond)
+    this.linked = new Map(this.state.linked?.map(({ userId, until }) => [userId, until]))
+    this.linksUnknownUntil = this.state.linked ? 0 : now() + LINK_REPORTED_MS
     this.reachability = new ForwarderReachability(now)
     this.waitingSince = now()
+  }
+
+  /** An administrator stopped using the forwarder: whatever it asks is refused. */
+  get disabled(): boolean {
+    return this.state.settings.disabled
+  }
+
+  onDisabled(whenDisabled: WhenDisabled): void {
+    this.whenDisabled = whenDisabled
+    this.enforceDisabled()
   }
 
   isPlaced(identity: RelayIdentity): boolean {
@@ -100,6 +140,41 @@ export class RelayRoute {
   /** Whether the forwarder may carry a link between this account's computers. */
   forwardsLinksOf(userId: string): boolean {
     return this.forwardsDesktop && this.coversUser(userId)
+  }
+
+  /** This relay had APIMes approve a link of the account, or the forwarder still reports it. */
+  linkSeen(userId: string): void {
+    const until = this.now() + LINK_REPORTED_MS
+    const known = this.linked.get(userId) ?? 0
+    this.linked.set(userId, until)
+    if (until - known > LINK_SAVED_MS) {
+      for (const [id, end] of this.linked) {
+        if (end <= this.now()) {
+          this.linked.delete(id)
+        }
+      }
+      this.save()
+    }
+  }
+
+  /** Whether the forwarder may report links of this account: it was let onto it. */
+  linkKnown(userId: string): boolean {
+    return (
+      (this.linked.get(userId) ?? 0) > this.now() ||
+      (this.now() < this.linksUnknownUntil && this.forwardsLinksOf(userId))
+    )
+  }
+
+  /** Accounts the forwarder may ask about. */
+  accounts(): Set<string> {
+    const linked = [...this.linked.keys()].filter((userId) => this.linkKnown(userId))
+    return new Set([...this.reportable().map(({ userId }) => userId), ...linked])
+  }
+
+  /** Keeps usage nobody is charged for; APIMes lists it with the next report. */
+  setAside(...usage: Parameters<UsageReview['add']>): void {
+    this.review.add(...usage)
+    this.save()
   }
 
   /** What a computer says with its next question. */
@@ -156,8 +231,14 @@ export class RelayRoute {
       log('settings_invalid', {})
       return
     }
-    const { limit_bytes: limitBytes, reset_day: resetDay, ...given } = answer.data
-    const next = { ...given, limitBytes, resetDay }
+    const {
+      limit_bytes: limitBytes,
+      reset_day: resetDay,
+      revoke_installed: revokeInstalled,
+      traffic_epoch: trafficEpoch,
+      ...given
+    } = answer.data
+    const next = { ...given, limitBytes, resetDay, revokeInstalled, trafficEpoch }
     const before = this.state.settings
     if (JSON.stringify(next) === JSON.stringify(before)) {
       return
@@ -169,16 +250,73 @@ export class RelayRoute {
     }
     if (next.revision !== before.revision) {
       if (this.mode() === 'us') {
-        this.state.traffic.atSwitch = this.state.traffic.total
+        this.traffic.switched()
       }
       delete this.state.fallback
       this.reachability.clear()
       this.waitingSince = this.now()
     }
+    if (trafficEpoch !== this.state.traffic.epoch) {
+      this.traffic.restart(trafficEpoch)
+    }
     this.state.settings = next
-    const { revision, mode, accounts } = next
-    log('settings', { revision, mode, accounts: accounts.length, limitBytes, resetDay })
+    const { revision, mode, accounts, disabled } = next
+    log('settings', { revision, mode, accounts: accounts.length, limitBytes, resetDay, disabled })
+    this.enforceDisabled()
     this.save()
+  }
+
+  /** APIMes wrote down what was set aside, up to some change. */
+  reviewed(answer: unknown): void {
+    const confirmed = ReviewAnswerSchema.safeParse(answer)
+    if (confirmed.success && this.review.confirm(confirmed.data)) {
+      this.save()
+    }
+  }
+
+  // Nobody waits for the forwarder any more: what it still owes becomes a record to check.
+  private enforceDisabled(): void {
+    if (!this.disabled) {
+      return
+    }
+    this.evict()
+    const owed = [...new Set([...this.settlement.abandon(), ...this.linked.keys()])]
+    this.linked.clear()
+    if (owed.length > 0) {
+      log('usage_abandoned', { accounts: owed.length })
+      this.setAside(
+        'unsettled',
+        owed.map((user_id) => ({ user_id }))
+      )
+    }
+    this.whenDisabled?.enforce()
+  }
+
+  private revokeInstalled(sessions: HostSessionRegistry): void {
+    const { revision, disabled, revokeInstalled } = this.state.settings
+    const wanted = disabled && revokeInstalled && this.state.revoked?.revision !== revision
+    if (!wanted || !this.whenDisabled || this.revoking) {
+      return
+    }
+    this.revoking = true
+    void this.whenDisabled
+      .revokeInstalled()
+      .then(({ devices, invites, hosts }) => {
+        log('pairings_revoked', { revision, devices, invites })
+        this.state.revoked = { revision, devices, invites }
+        this.save()
+        // Their computers come straight back; a phone whose pairing just ended does not.
+        const affected = new Set(hosts.map(keyOf))
+        sessions.reviewSessions(({ identity, relayHostId }) =>
+          affected.has(keyOf({ userId: identity.sub, relayHostId }))
+            ? { ...DRAINED, sendDrainFirst: true }
+            : null
+        )
+      })
+      .catch(() => log('pairings_revoke_failed', { revision }))
+      .finally(() => {
+        this.revoking = false
+      })
   }
 
   /** The forwarder reported in. Answers the computers that should leave it. */
@@ -188,7 +326,7 @@ export class RelayRoute {
     forwardsDesktop = false
   ): RelayIdentity[] {
     this.heardAt = this.now()
-    this.forwardsDesktop = forwardsDesktop
+    this.forwardsDesktop = forwardsDesktop && !this.disabled
     this.connected.clear()
     const leave: RelayIdentity[] = []
     for (const identity of controls) {
@@ -208,12 +346,7 @@ export class RelayRoute {
       }
     }
     this.reachability.seen((identity) => this.connected.has(keyOf(identity)))
-    const { traffic } = this.state
-    markDay(traffic.days, this.now(), traffic.total)
-    // A smaller counter means the machine restarted and counts from zero.
-    traffic.total +=
-      trafficCounter >= traffic.counter ? trafficCounter - traffic.counter : trafficCounter
-    traffic.counter = trafficCounter
+    this.traffic.heard(trafficCounter, !this.disabled)
     return leave
   }
 
@@ -247,7 +380,8 @@ export class RelayRoute {
   }
 
   status() {
-    const { settings, fallback, traffic } = this.state
+    const { settings, fallback, revoked } = this.state
+    const review = this.review.status()
     return {
       revision: settings.revision,
       effective: this.mode(),
@@ -262,9 +396,15 @@ export class RelayRoute {
             }
           }
         : {}),
-      traffic_bytes: Math.round(this.periodBytes()),
-      traffic_period_start: new Date(periodStart(this.now(), settings.resetDay)).toISOString(),
-      traffic_since_switch_bytes: Math.round(traffic.total - traffic.atSwitch),
+      ...this.traffic.status(settings.resetDay),
+      // APIMes offers to disable the forwarder only to a relay that can.
+      can_disable: true,
+      disabled: settings.disabled,
+      traffic_epoch: settings.trafficEpoch,
+      ...(revoked?.revision === settings.revision
+        ? { revoked: { devices: revoked.devices, invites: revoked.invites } }
+        : {}),
+      ...(review ? { review } : {}),
       ...(this.forwardsDesktop ? { desktop_url: this.forwarderUrl } : {}),
       held: this.reachability
         .held()
@@ -297,6 +437,8 @@ export class RelayRoute {
       void this.probe()
       this.decideFallback()
       this.evict()
+      this.enforceDisabled()
+      this.revokeInstalled(sessions)
       sessions.reviewSessions(({ state, identity, relayHostId }) => {
         const host = { userId: identity.sub, relayHostId }
         if (state !== 'active') {
@@ -321,7 +463,7 @@ export class RelayRoute {
   }
 
   private mode(): RelayRouteSettings['mode'] {
-    return this.state.fallback ? 'us' : this.state.settings.mode
+    return this.state.fallback || this.disabled ? 'us' : this.state.settings.mode
   }
 
   private coversUser(userId: string): boolean {
@@ -337,11 +479,6 @@ export class RelayRoute {
     return this.covers(identity) && !this.reachability.isHeld(identity)
   }
 
-  private periodBytes(): number {
-    const { settings, traffic } = this.state
-    return periodTraffic(traffic.days, this.now(), settings.resetDay, traffic.total)
-  }
-
   private usable(): boolean {
     return this.now() - Math.min(this.heardAt, this.probedAt) < this.timing.unhealthyMs
   }
@@ -354,7 +491,7 @@ export class RelayRoute {
     const silent = !this.usable() && this.now() - this.waitingSince >= this.timing.unhealthyMs
     const reason = silent
       ? 'unhealthy'
-      : settings.limitBytes > 0 && this.periodBytes() >= settings.limitBytes
+      : settings.limitBytes > 0 && this.traffic.periodBytes(settings.resetDay) >= settings.limitBytes
         ? 'traffic'
         : null
     if (reason) {
@@ -384,6 +521,9 @@ export class RelayRoute {
 
   private async probe(): Promise<void> {
     const startedAt = this.now()
+    if (this.disabled) {
+      return
+    }
     if (startedAt - this.lastProbeAt < this.timing.probeMs) {
       return
     }
@@ -405,6 +545,7 @@ export class RelayRoute {
 
   private save(): void {
     this.state.placed = [...this.placed.values()]
+    this.state.linked = [...this.linked].map(([userId, until]) => ({ userId, until }))
     this.file.write(this.state)
     this.savedAt = this.now()
   }
