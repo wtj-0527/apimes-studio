@@ -1,4 +1,5 @@
 import {
+  Fragment,
   memo,
   useCallback,
   useEffect,
@@ -8,8 +9,9 @@ import {
   type ReactNode
 } from 'react'
 import { useWindowDimensions, View } from 'react-native'
-import type { AgentListRow } from '../agents/agent-list-rows'
-import { MobileAgentListRows, type AgentListRowHandlers } from '../agents/MobileAgentListRows'
+import type { HomeThread } from './home-threads'
+import { SharedHomeChatRow } from './bots/SharedHomeChatRow'
+import { MobileAgentListRow, type AgentListRowHandlers } from '../agents/MobileAgentListRows'
 import { ArrivalFade } from '../components/motion/ArrivalFade'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { HostProfile } from '../host-catalog/host-profile'
@@ -24,7 +26,7 @@ import { useHeldListOrder, type ListOrderHold } from './tabs/use-list-order-hold
 
 type ThreadsSectionProps = {
   handlers: AgentListRowHandlers
-  rows: readonly AgentListRow[]
+  rows: readonly HomeThread[]
   hosts: readonly HostProfile[]
   nameDesktop: boolean
   holdOrder: ListOrderHold
@@ -65,7 +67,8 @@ export function MobileHomeRecentChats(props: ThreadsSectionProps) {
 }
 
 const ROWS_SHOWN = { active: ACTIVE_ROWS_SHOWN, recent: RECENT_ROWS_SHOWN } as const
-const rowKey = (row: AgentListRow) => row.key
+const ignoreToggle = () => {}
+const rowKey = (row: HomeThread) => row.key
 
 /**
  * A short list of chats. While a computer's first read is out, placeholders keep the room its rows took
@@ -113,16 +116,28 @@ const ThreadsSection = memo(function ThreadsSection(
       ) : (
         <View style={styles.group}>
           <ArrivalFade animate={arriving && !reduceMotion}>
-            <MobileAgentListRows
-              rows={shown}
-              footer="workspace"
-              nameDesktop={props.nameDesktop}
-              hosts={props.hosts}
-              handlers={props.handlers}
-              staleStateEmpty
-              lastSaid
-              onRowLayout={onRowLayout}
-            />
+            {shown.map((row, index) => (
+              <Fragment key={row.key}>
+                {index > 0 ? <View style={styles.separator} /> : null}
+                <View onLayout={(event) => onRowLayout(row.key, event.nativeEvent.layout.height)}>
+                  {'chat' in row ? (
+                    <SharedHomeChatRow row={row} />
+                  ) : (
+                    <MobileAgentListRow
+                      row={row}
+                      host={props.hosts.find((host) => host.id === row.hostId) ?? null}
+                      footer="workspace"
+                      nameDesktop={props.nameDesktop}
+                      handlers={props.handlers}
+                      simple
+                      staleStateEmpty
+                      lastSaid
+                      onToggleWorkers={ignoreToggle}
+                    />
+                  )}
+                </View>
+              </Fragment>
+            ))}
           </ArrivalFade>
           {placeholder}
         </View>

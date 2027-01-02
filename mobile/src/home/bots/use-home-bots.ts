@@ -1,3 +1,6 @@
+import type { HomeComputerScope } from '../scope/home-computer-scope'
+import { feedBots } from '../feed-replies'
+import { sharedHomeThreads } from './shared-home-chats'
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import {
   hashKey,
@@ -16,7 +19,7 @@ import type { ConnectionState } from '../../transport/connection/connection-stat
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { HostWorktreeInfo } from '../../worktree/catalog/home-worktree-info'
 import {
-  compareHomeBotRows,
+  homeBotRoutes,
   homeBotRows,
   reuseUnchangedHomeBotRows,
   type HomeBots,
@@ -61,6 +64,7 @@ const combineRelayedGroups = (results: QueryObserverResult<HomeRelayedBotGroups>
 
 /** Home's bots: one read per paired computer, each computer's last answers kept, and the rows. */
 export function useHomeBots(args: {
+  computerScope: HomeComputerScope
   homeHosts: readonly { hostId: string; client: RpcClient | null }[]
   /** Paired computers in Home's order. */
   hosts: readonly {
@@ -352,26 +356,43 @@ export function useHomeBots(args: {
       ),
     [hosts]
   )
-  const shared = useHomeSharedAgentRows(homeHosts, hostStates, botsReadAt, bots.rows, peers)
+  const { hostId, loaded } = args.computerScope
+  const shared = useHomeSharedAgentRows(
+    homeHosts,
+    hostStates,
+    botsReadAt,
+    subscribed && loaded,
+    bots.rows,
+    peers,
+    hostId
+  )
+  const routes = useMemo(() => homeBotRoutes(bots.rows, shared, peers), [bots.rows, shared, peers])
+  const feedRows = useMemo(
+    () => feedBots(hostId ? routes.scopedRows : routes.rows, hostId),
+    [routes, hostId]
+  )
+  const sharedThreads = useMemo(() => sharedHomeThreads(feedRows), [feedRows])
   const signInKey = useSignInKey()
   const scope = useMemo(
     () =>
       botsListScope(
         signInKey,
         hostIds.map((id) => ({ id, generation: records.get(id)?.generation })),
-        shared.map((row) => row.key)
+        shared.map((row) => row.identity)
       ),
     [signInKey, hostIds, records, shared]
   )
   const listed = useMemo(
     () => ({
       ...bots,
-      rows: shared.length === 0 ? bots.rows : [...bots.rows, ...shared].sort(compareHomeBotRows),
+      ...routes,
+      feedRows,
+      sharedThreads,
       firstListed,
       settled,
       scope
     }),
-    [bots, shared, firstListed, settled, scope]
+    [bots, routes, feedRows, sharedThreads, firstListed, settled, scope]
   )
   return listed
 }

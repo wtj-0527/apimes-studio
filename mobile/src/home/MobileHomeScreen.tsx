@@ -97,8 +97,10 @@ export function MobileHomeScreen() {
     () => ({ agents: agentsBadge, bots: botsNeedingYou, activity: activityNeedsYou }),
     [agentsBadge, botsNeedingYou, activityNeedsYou]
   )
+  const [sessionsFromFeed, setSessionsFromFeed] = useState(false)
   const selectTab = useCallback(
-    (next: HomeTabId) => {
+    (next: HomeTabId, fromFeed = false) => {
+      setSessionsFromFeed(fromFeed)
       cancelBot()
       switchTab(next)
     },
@@ -236,7 +238,9 @@ export function MobileHomeScreen() {
     [bots, t]
   )
   const openComputers = useCallback(() => selectTab('computers'), [selectTab])
-  const openSessions = useCallback(() => selectTab('agents'), [selectTab])
+  const openSessions = useCallback(() => {
+    selectTab('agents', true)
+  }, [selectTab])
   const openNewBot = useCallback(() => setNewBotOpen(true), [])
   const clientOf = useCallback(
     (pairedHostId: string) =>
@@ -336,6 +340,8 @@ export function MobileHomeScreen() {
                       />
                     ) : id === 'agents' ? (
                       <MobileHomeAgentsTab
+                        key={sessionsFromFeed ? 'feed' : 'sessions'}
+                        fromFeed={sessionsFromFeed}
                         data={data}
                         handlers={agentActions.handlers}
                         active={id === tab}

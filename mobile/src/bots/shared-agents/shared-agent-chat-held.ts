@@ -2,9 +2,10 @@
 // ones only its held messages name, each chat's latest held word, and a chat's held messages as sent
 // rows until its host's own rows replace them.
 import { agentJournalSubmissionKey } from '../../../../src/shared/agent-session/journal/agent-session-journal-item-key'
-import type {
-  BotChatPerson,
-  BotChatTreeChat
+import {
+  orderBotChats,
+  type BotChatPerson,
+  type BotChatTreeChat
 } from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { NO_HOME_CHAT_ID } from '../../../../src/shared/bots/chat-tree/bot-chat-tree-homes'
 import {
@@ -17,7 +18,7 @@ import type { MobileNativeChatPendingItem } from '../../session/native-chat/tran
 /** A held message's word under it: still waiting, or refused and able to be sent again. */
 export type SharedAgentHeldWord = { state: 'waiting' | 'not_sent'; clientMessageId: string }
 
-/** The agent's chats, and a new chat for each placeholder its held messages name, newest first. */
+/** The agent's chats, and a new chat for each placeholder its held messages name, in the regular chat order. */
 export function sharedAgentChats(
   chats: readonly BotChatTreeChat[],
   held: readonly SharedBotHeldView[]
@@ -48,7 +49,7 @@ export function sharedAgentChats(
       failedTotal: 0
     })
   }
-  return [...started.values(), ...chats].sort((a, b) => b.lastActiveAt - a.lastActiveAt)
+  return orderBotChats([...started.values(), ...chats])
 }
 
 /** One person's chats with the agent; `unsaid` where its host is too old to say whose a chat is. */

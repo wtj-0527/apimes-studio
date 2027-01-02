@@ -154,7 +154,11 @@ function sameHomeBotRow(a: HomeBotRow, b: HomeBotRow): boolean {
   }
   if (a.kind === 'shared' && b.kind === 'shared') {
     return (
-      a.environmentId === b.environmentId && a.dot === b.dot && sameAvatarSource(a.avatar, b.avatar)
+      a.identity === b.identity &&
+      a.chats === b.chats &&
+      a.environmentId === b.environmentId &&
+      a.dot === b.dot &&
+      sameAvatarSource(a.avatar, b.avatar)
     )
   }
   return false
