@@ -14,7 +14,8 @@ import {
 } from '../bots/shared-agents/shared-agent-chat-held'
 import type { BotChatTreeChat } from '../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { watchSharedChatTree } from '../bots/chat-tree/watch-shared-chat-tree'
-import { homeThreads } from './home-threads'
+import { sharedAgentChatHref } from '../bots/shared-agents/shared-agent-chat-href'
+import { homeThreads, withSharedSessions } from './home-threads'
 
 type Status = 'working' | 'permission' | 'done' | 'idle'
 const NOW = 1_800_000_000_000
@@ -189,6 +190,48 @@ describe('homeThreads', () => {
     })
     expect(done.active).toEqual([])
     expect(done.recent[0]).toBe(shared[0]!.key)
+    const many = feed(
+      Array.from({ length: 11 }, (_, i) => ({
+        ...side,
+        chatId: 'side-' + i,
+        title: 'Branch ' + i,
+        live: i < 4 ? 'replying' : 'idle',
+        lastActiveAt: 20 - i
+      }))
+    )
+    const home = keys(input, { shared: many })
+    expect(home.active).toHaveLength(4)
+    expect(home.recent).toHaveLength(5)
+    const sessions = withSharedSessions(
+      { sections: [], groupsRemaining: 0 },
+      many,
+      {},
+      '',
+      () => 'Shared'
+    )
+    const group = sessions.sections[0]!
+    expect(group.remaining).toBe(1)
+    const paths = group.data.flatMap((item) =>
+      item.kind === 'shared'
+        ? [
+            sharedAgentChatHref(
+              item.thread.hostId,
+              item.thread.environmentId,
+              item.thread.chat.chatId
+            )
+          ]
+        : []
+    )
+    expect(paths[3]).toBe('/h/a/shared/env/side-3')
+    expect(paths[9]).toBe('/h/a/shared/env/side-9')
+    const found = withSharedSessions(
+      { sections: [], groupsRemaining: 0 },
+      many,
+      {},
+      'branch 10',
+      () => 'Shared'
+    )
+    expect(found.sections[0]?.data.map((row) => row.key)).toEqual([many[10]!.key])
   })
   it('lists each chat once: at work, or lately moved, and leaves out what needs you', () => {
     const input = list({

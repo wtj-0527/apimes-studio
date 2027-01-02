@@ -25,7 +25,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { FeedSearch, type FeedSearchProps } from '../search/FeedSearch'
 import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeSignedOutNotice } from '../MobileHomeSignedOutNotice'
-import { feedBots, feedReplies } from '../feed-replies'
+import { feedReplies } from '../feed-replies'
 import { MobileHomeFeedStatus, type MobileHomeFeedStatusHandlers } from '../MobileHomeFeedStatus'
 import { MobileHomeReplies } from '../MobileHomeReplies'
 import { MobileHomeActiveAgents, MobileHomeRecentChats } from '../MobileHomeActiveAgents'
@@ -53,8 +53,7 @@ export function MobileHomeFeedTab(
   const { data } = props
   const chrome = useHomeComputerChrome()
   const scopedId = chrome?.scope.hostId ?? null
-  const source = scopedId ? data.bots.scopedRows : data.bots.rows
-  const botRows = useMemo(() => feedBots(source, scopedId), [source, scopedId])
+  const botRows = data.bots.feedRows
   const replies = useMemo(
     () =>
       feedReplies(
@@ -69,8 +68,7 @@ export function MobileHomeFeedTab(
   const threads = useHomeThreads(data, {
     active: props.active,
     hostFilter: scopedId,
-    replies,
-    botRows
+    replies
   })
   const showsComputers = useNoComputerConnected(
     data.connectedHosts.length > 0,

@@ -1,8 +1,9 @@
+import { sharedBotRoutes, type HomeBotRow } from './home-bot-rows'
 import { sharedAgentIdentity } from '../../bots/shared-agents/shared-agent-identity'
 import { useAppActive } from '../../hooks/use-now'
 import { readTree } from '../../bots/chat-tree/use-phone-bot-chat-tree'
 import { watchSharedChatTree } from '../../bots/chat-tree/watch-shared-chat-tree'
-import { sharedHomeChats, type SharedHomeChat } from './shared-home-chats'
+import { syncSharedWatches, sharedHomeChats, type SharedHomeChat } from './shared-home-chats'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import { hostConnectionEpoch } from '../../query/host-status-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -86,7 +87,10 @@ export function useHomeSharedAgentRows(
   hostStates: Readonly<Record<string, ConnectionState>>,
   /** When Home's bots read of each computer last landed. */
   botsReadAt: Readonly<Record<string, number | undefined>>,
-  subscribed: boolean
+  subscribed: boolean,
+  rows: readonly HomeBotRow[],
+  peers: ReadonlyMap<string, string | undefined>,
+  scope: string | null
 ): readonly HomeSharedAgentRow[] {
   const connected = useMemo(
     () =>
@@ -120,25 +124,49 @@ export function useHomeSharedAgentRows(
     return () => stop()
   }, [hostIds])
   const active = useAppActive()
-  const records = useSharedAgentBots(hosts, views, subscribed && active)
   const t = useMobileTranslation()
-  return useMemo(
+  const entries = useMemo(
     () =>
       hosts.flatMap(({ hostId, client }) =>
-        (views.get(hostId) ?? []).map((view) => {
-          const snapshot = records.get(sharedAgentIdentity(hostId, view))
-          const current = snapshot?.client === client ? snapshot : undefined
-          return homeSharedAgentRow(
-            hostId,
-            view,
-            current?.bot,
-            t,
-            view.link === 'live' ? current?.chats : undefined
-          )
-        })
+        (views.get(hostId) ?? []).map((view) => ({
+          hostId,
+          client,
+          view,
+          row: homeSharedAgentRow(hostId, view, undefined, t)
+        }))
       ),
-    [hosts, views, records, t]
+    [hosts, views, t]
   )
+  const live = useMemo(() => {
+    if (!entries.length) {
+      return []
+    }
+    const routes = sharedBotRoutes(
+      rows,
+      entries.map((entry) => entry.row),
+      peers
+    )
+    const visible = new Set(
+      scope
+        ? routes.scopedRows.filter((row) => row.pairedHostId === scope)
+        : routes.selected.values()
+    )
+    return entries.flatMap(({ hostId, client, view, row }) =>
+      client && !row.offline && visible.has(row)
+        ? [{ hostId, client, view, key: row.identity }]
+        : []
+    )
+  }, [entries, rows, peers, scope])
+  const records = useSharedAgentBots(live, subscribed && active)
+  return useMemo(() => {
+    const selected = new Set(live.map((entry) => entry.key))
+    return entries.map(({ hostId, client, view, row }) => {
+      const snapshot = records.get(row.identity)
+      return snapshot && snapshot.client === client && selected.has(row.identity)
+        ? homeSharedAgentRow(hostId, view, snapshot.bot, t, snapshot.chats)
+        : row
+    })
+  }, [entries, records, live, t])
 }
 
 /** Follows each computer's shared agents; the returned function stops them all. */
@@ -157,8 +185,7 @@ function watchComputers(
 type Snapshot = { client: RpcClient; bot?: PhoneBot; chats?: readonly SharedHomeChat[] }
 
 function useSharedAgentBots(
-  hosts: readonly Host[],
-  views: ReadonlyMap<string, SharedBotHostView[]>,
+  live: readonly { hostId: string; client: RpcClient; view: SharedBotHostView; key: string }[],
   active: boolean
 ) {
   const [records, setRecords] = useState<ReadonlyMap<string, Snapshot>>(new Map())
@@ -173,20 +200,7 @@ function useSharedAgentBots(
     []
   )
   useEffect(() => {
-    const live = hosts.flatMap(({ hostId, client }) =>
-      client
-        ? (views.get(hostId) ?? [])
-            .filter((view) => view.link === 'live')
-            .map((view) => ({ hostId, client, view, key: sharedAgentIdentity(hostId, view) }))
-        : []
-    )
-    const clients = new Map(live.map(({ key, client }) => [key, client]))
-    for (const [key, watcher] of watchers.current) {
-      if (!active || clients.get(key) !== watcher.client) {
-        watcher.stop()
-        watchers.current.delete(key)
-      }
-    }
+    const start = syncSharedWatches(watchers.current, active ? live : [])
     setRecords((previous) => {
       const kept = new Map<string, Snapshot>()
       for (const { key, client } of live) {
@@ -197,13 +211,7 @@ function useSharedAgentBots(
       }
       return kept.size === previous.size ? previous : kept
     })
-    if (!active) {
-      return
-    }
-    for (const { hostId, client, view, key } of live) {
-      if (watchers.current.has(key)) {
-        continue
-      }
+    for (const { hostId, client, view, key } of start) {
       let current = true
       const routed = sharedAgentClient(hostId, client)
       const update = (patch: Partial<Snapshot>) => {
@@ -242,6 +250,6 @@ function useSharedAgentBots(
         }
       })
     }
-  }, [hosts, views, active])
+  }, [live, active])
   return records
 }

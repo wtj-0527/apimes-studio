@@ -8,8 +8,6 @@ import {
   usePreviewLayout,
   type FeedRowsLayout
 } from './feed-preview-layout'
-import type { HomeBotRow } from './bots/home-bot-rows'
-import { sharedHomeThreads } from './bots/shared-home-chats'
 import type { feedReplies } from './feed-replies'
 import { ACTIVE_ROWS_SHOWN, homeThreads } from './home-threads'
 import { FeedSkeletonRows } from './tabs/FeedSkeletonRows'
@@ -26,11 +24,10 @@ export function useHomeThreads(
   options: {
     active: boolean
     hostFilter: string | null
-    botRows: readonly HomeBotRow[]
     replies: ReturnType<typeof feedReplies>
   }
 ) {
-  const { active, hostFilter, replies, botRows } = options
+  const { active, hostFilter, replies } = options
   const showWorkers = useSessionsShowsWorkers(active)
   const agentList = useWhileActive(data.agentList, active)
   const { unreachableHosts } = data
@@ -41,9 +38,9 @@ export function useHomeThreads(
         hostFilter,
         unreachableHosts,
         replies,
-        shared: sharedHomeThreads(botRows)
+        shared: data.bots.sharedThreads
       }),
-    [agentList, showWorkers, hostFilter, unreachableHosts, replies, botRows]
+    [agentList, showWorkers, hostFilter, unreachableHosts, replies, data.bots.sharedThreads]
   )
   const agentsPending = useHomeAgentsPending(
     data.agentList,

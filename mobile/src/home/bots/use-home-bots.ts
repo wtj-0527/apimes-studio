@@ -1,3 +1,6 @@
+import type { HomeComputerScope } from '../scope/home-computer-scope'
+import { feedBots } from '../feed-replies'
+import { sharedHomeThreads } from './shared-home-chats'
 import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import {
   hashKey,
@@ -61,6 +64,7 @@ const combineRelayedGroups = (results: QueryObserverResult<HomeRelayedBotGroups>
 
 /** Home's bots: one read per paired computer, each computer's last answers kept, and the rows. */
 export function useHomeBots(args: {
+  computerScope: HomeComputerScope
   homeHosts: readonly { hostId: string; client: RpcClient | null }[]
   /** Paired computers in Home's order. */
   hosts: readonly {
@@ -352,7 +356,22 @@ export function useHomeBots(args: {
       ),
     [hosts]
   )
-  const shared = useHomeSharedAgentRows(homeHosts, hostStates, botsReadAt, subscribed)
+  const { hostId, loaded } = args.computerScope
+  const shared = useHomeSharedAgentRows(
+    homeHosts,
+    hostStates,
+    botsReadAt,
+    subscribed && loaded,
+    bots.rows,
+    peers,
+    hostId
+  )
+  const routes = useMemo(() => homeBotRoutes(bots.rows, shared, peers), [bots.rows, shared, peers])
+  const feedRows = useMemo(
+    () => feedBots(hostId ? routes.scopedRows : routes.rows, hostId),
+    [routes, hostId]
+  )
+  const sharedThreads = useMemo(() => sharedHomeThreads(feedRows), [feedRows])
   const signInKey = useSignInKey()
   const scope = useMemo(
     () =>
@@ -366,12 +385,14 @@ export function useHomeBots(args: {
   const listed = useMemo(
     () => ({
       ...bots,
-      ...homeBotRoutes(bots.rows, shared, peers),
+      ...routes,
+      feedRows,
+      sharedThreads,
       firstListed,
       settled,
       scope
     }),
-    [bots, shared, peers, firstListed, settled, scope]
+    [bots, routes, feedRows, sharedThreads, firstListed, settled, scope]
   )
   return listed
 }

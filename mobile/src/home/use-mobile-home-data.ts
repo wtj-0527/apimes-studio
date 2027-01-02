@@ -1,3 +1,4 @@
+import { useHomeComputerScope } from './scope/home-computer-scope'
 import { useRouteHandoff } from '../navigation/route-handoff'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -269,7 +270,13 @@ export function useMobileHomeData() {
   const hostsConnecting = hosts.some(
     (host) => hostStates[host.id] !== 'connected' && !unreachableHosts.has(host.id)
   )
+  const pairedHostIds = useMemo(() => hostCatalog.map((host) => host.id), [hostCatalog])
+  const computerScope = useHomeComputerScope({
+    pairedHostIds,
+    catalogAuthoritative: hostCatalogAuthoritative
+  })
   const bots = useHomeBots({
+    computerScope,
     homeHosts,
     hosts: recentHosts,
     displayHosts: sortedHosts,
@@ -294,6 +301,7 @@ export function useMobileHomeData() {
 
   return {
     ...connections,
+    computerScope,
     hostStates,
     activityNeedsYou: settledBotsList?.activityNeedsYou ?? 0,
     /** The Bots tab's badge. */

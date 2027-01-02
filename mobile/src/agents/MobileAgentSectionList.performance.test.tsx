@@ -101,6 +101,7 @@ vi.mock('./agent-list-row-text', async (importOriginal) => {
 })
 
 // The tab's chrome and each row's leaf widgets are outside what this contract counts.
+vi.mock('../home/bots/SharedHomeChatRow', () => ({ SharedHomeChatRow: () => null }))
 vi.mock('../home/tabs/MobileHomeTabHeader', () => ({
   MobileHomeTabTitle: () => null,
   useMobileHomeTabTitle: () => ({ scrollProps: {} }),
@@ -158,6 +159,7 @@ function homeData(now: number): MobileHomeData {
     unreachableHosts: new Set<string>(),
     hostCatalogLoaded: true,
     allClients: [],
+    bots: { sharedThreads: [] },
     agentList,
     refreshAgents: () => Promise.resolve()
   } as unknown as MobileHomeData
@@ -170,6 +172,7 @@ const tab = (data: MobileHomeData, active = true) =>
     createElement(MobileHomeAgentsTab, {
       data,
       handlers,
+      fromFeed: false,
       active,
       onBarHeightChange: () => {}
     })

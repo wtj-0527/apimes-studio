@@ -50,6 +50,8 @@ export type SharedHomeThread = {
   timeAt: number
   environmentId: string
   avatar: MobileBotAvatarSource
+  ownerName: string
+  identity: string
   botName: string
   chat: SharedHomeChat
 }
@@ -69,9 +71,26 @@ export function sharedHomeThreads(rows: readonly HomeBotRow[]): SharedHomeThread
                   environmentId: row.environmentId,
                   avatar: row.avatar,
                   botName: row.title,
+                  ownerName: row.hostLabel,
+                  identity: row.identity,
                   chat
                 }
               ]
         )
   )
+}
+
+// A replacement client has a different lifetime even when its share identity is unchanged.
+export function syncSharedWatches<C, Route extends { key: string; client: C }>(
+  watchers: Map<string, { client: C; stop: () => void }>,
+  live: readonly Route[]
+): Route[] {
+  const clients = new Map(live.map(({ key, client }) => [key, client]))
+  for (const [key, watcher] of watchers) {
+    if (clients.get(key) !== watcher.client) {
+      watcher.stop()
+      watchers.delete(key)
+    }
+  }
+  return live.filter((route) => !watchers.has(route.key))
 }

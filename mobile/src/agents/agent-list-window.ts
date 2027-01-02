@@ -1,3 +1,4 @@
+import type { SharedHomeThread } from '../home/bots/shared-home-chats'
 import type { AgentListGroupBy, AgentListSection } from './agent-list-model'
 import { byStatusThenRecent, rowNeedsYou, type AgentListRow } from './agent-list-rows'
 
@@ -25,6 +26,7 @@ export type AgentListWindowState = Readonly<{
 }>
 
 export type AgentListWindowItem =
+  | Readonly<{ kind: 'shared'; key: string; thread: SharedHomeThread }>
   | Readonly<{ kind: 'row'; key: string; row: AgentListRow; workersOpen?: boolean }>
   | Readonly<{ kind: 'workers-more'; key: string; coordinator: string; remaining: number }>
 

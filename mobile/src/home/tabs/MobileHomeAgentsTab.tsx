@@ -1,3 +1,4 @@
+import { withSharedSessions } from '../home-threads'
 import { CheckCheck, Ellipsis, SquareTerminal, Trash2 } from '../../components/icons/app-icons'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react'
 import { View, type HostInstance } from 'react-native'
@@ -52,6 +53,7 @@ const NO_GROUPS: ReadonlySet<string> = new Set()
 
 /** The Agents tab: every agent's session on every paired computer. */
 export function MobileHomeAgentsTab(props: {
+  fromFeed: boolean
   data: MobileHomeData
   handlers: AgentListRowHandlers
   /** The tab is showing; a hidden tab keeps its list but drops its bar. */
@@ -74,7 +76,12 @@ export function MobileHomeAgentsTab(props: {
   )
   const { refresh } = stored
   useEffect(() => refresh(), [refresh])
-  const view = stored.value
+  const [showAll, setShowAll] = useState(props.fromFeed)
+  const view = useMemo(
+    () =>
+      showAll && stored.value.unreadOnly ? { ...stored.value, unreadOnly: false } : stored.value,
+    [showAll, stored.value]
+  )
   const { query, filterQuery, onQueryChange } = useHomeTabSearch()
   const [menuOpen, setMenuOpen] = useState(false)
   const [barHeight, setBarHeight] = useState(0)
@@ -147,6 +154,21 @@ export function MobileHomeAgentsTab(props: {
       ),
     [list.sections, view.groupBy, searching, paging, props.active]
   )
+  const sessions = useMemo(
+    () =>
+      props.active && !view.unreadOnly
+        ? withSharedSessions(listWindow, data.bots.sharedThreads, paging.shown, filterQuery, t)
+        : listWindow,
+    [
+      listWindow,
+      data.bots.sharedThreads,
+      paging.shown,
+      filterQuery,
+      t,
+      props.active,
+      view.unreadOnly
+    ]
+  )
   const sectionActions = useMemo<AgentSectionListActions>(
     () => ({
       onToggle: (key) => {
@@ -183,6 +205,7 @@ export function MobileHomeAgentsTab(props: {
     void data.refreshAgents(hostFilter).finally(() => setRefreshing(false))
   }
   const setView = (next: typeof view) => {
+    setShowAll(false)
     stored.setValue(next)
     stored.persist(next)
   }
@@ -287,7 +310,7 @@ export function MobileHomeAgentsTab(props: {
       />
       <MobileHomeTabTitle />
       <MobileAgentSectionList
-        window={listWindow}
+        window={sessions}
         groupBy={view.groupBy}
         hosts={hosts}
         nameDesktop={list.nameDesktop}

@@ -1,3 +1,9 @@
+import {
+  SECTION_FIRST,
+  type AgentListWindow,
+  type AgentListWindowSection
+} from '../agents/agent-list-window'
+import type { Translate } from '../i18n/mobile-i18n'
 import type { SharedHomeThread } from './bots/shared-home-chats'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import { buildAgentList } from '../agents/agent-list-model'
@@ -87,4 +93,61 @@ export function homeThreads(
     nameDesktop: list.nameDesktop,
     anyLive: list.anyLive
   }
+}
+
+// These sessions have their own route and never enter desktop bulk actions.
+export function withSharedSessions(
+  window: AgentListWindow,
+  threads: readonly SharedHomeThread[],
+  shown: Readonly<Record<string, number>>,
+  query: string,
+  t: Translate
+): AgentListWindow {
+  const needle = query.trim().toLowerCase()
+  const groups = new Map<string, SharedHomeThread[]>()
+  for (const thread of threads) {
+    if (
+      needle &&
+      ![thread.botName, thread.ownerName, thread.chat.title, thread.chat.preview].some((text) =>
+        text?.toLowerCase().includes(needle)
+      )
+    ) {
+      continue
+    }
+    const rows = groups.get(thread.identity) ?? []
+    rows.push(thread)
+    groups.set(thread.identity, rows)
+  }
+  if (!groups.size) {
+    return window
+  }
+  const sections: AgentListWindowSection[] = []
+  for (const [identity, rows] of groups) {
+    rows.sort(
+      (a, b) =>
+        Number(b.chat.live === 'replying') - Number(a.chat.live === 'replying') || newestFirst(a, b)
+    )
+    const key = 'shared:' + identity
+    const first = rows[0]!
+    const title = t('bots.shared.chatOf', '{{name}} · Shared by {{owner}}', {
+      name: first.botName,
+      owner: first.ownerName
+    })
+    const page = rows.slice(0, shown[key] ?? SECTION_FIRST)
+    sections.push({
+      key,
+      section: { key, kind: 'agent', title, rows: [], footer: 'agent', nameDesktop: false },
+      open: true,
+      total: rows.length,
+      needsYou: 0,
+      remaining: rows.length - page.length,
+      data: page.map((thread) => ({ kind: 'shared', key: thread.key, thread }))
+    })
+  }
+  const first = window.sections[0]
+  const ordered =
+    first?.section.kind === 'needs-you'
+      ? [first, ...sections, ...window.sections.slice(1)]
+      : [...sections, ...window.sections]
+  return { ...window, sections: ordered }
 }

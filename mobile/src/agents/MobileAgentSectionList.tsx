@@ -1,3 +1,4 @@
+import { SharedHomeChatRow } from '../home/bots/SharedHomeChatRow'
 import { ChevronDown, WifiOff } from '../components/icons/app-icons'
 import { useCallback, useMemo, type ReactElement } from 'react'
 import {
@@ -91,13 +92,20 @@ export function MobileAgentSectionList(props: {
     reduced
   })
   const { begin: beginFold, phaseOf } = folds
-  const results = listWindow.sections[0]
+  const results = listWindow.sections.find((entry) => entry.section.kind === 'search')
   const searching = results?.section.kind === 'search'
 
   const renderItem = useCallback(
     ({ item, index, section }: ItemInfo) => {
       const edges = styles.cell
       const phase = phaseOf(section, index)
+      if (item.kind === 'shared') {
+        return (
+          <View style={edges}>
+            <SharedHomeChatRow row={item.thread} />
+          </View>
+        )
+      }
       if (item.kind === 'workers-more') {
         return (
           <FoldRow phase={phase} reduced={reduced}>

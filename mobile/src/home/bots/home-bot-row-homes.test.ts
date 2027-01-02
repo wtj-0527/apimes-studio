@@ -14,6 +14,7 @@ import { botHomeWorktreeId, hostBotsKey } from '../../bots/core/host-bots-read'
 import { phoneBotSchema, type PhoneBot } from '../../bots/core/host-bots-operations'
 import type { Translate } from '../../i18n/mobile-i18n'
 import type { HomeAgentEntry } from '../../worktree/catalog/home-worktree-info'
+import { syncSharedWatches } from './shared-home-chats'
 import { feedBots, feedReplies, botFaceState } from '../feed-replies'
 import type { AgentListRow } from '../../agents/agent-list-rows'
 import { sharedAgentViewSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-shared-agents-verb'
@@ -143,6 +144,7 @@ describe('Home bot dots by host-qualified home', () => {
     })
     const viaPeer = {
       ...rows[0]!,
+      chats: [],
       identity: 'sample',
       kind: 'shared' as const,
       botId: share.botId,
@@ -158,6 +160,46 @@ describe('Home bot dots by host-qualified home', () => {
     expect(feedBots(routes.rows, null)).toEqual(rows)
     expect(feedBots(routes.scopedRows, 'mac-2')).toContain(viaPeer)
     expect(feedBots(routes.scopedRows, 'mac-1')).not.toContain(viaPeer)
+    const other = {
+      ...viaPeer,
+      identity: 'other',
+      key: 'other',
+      pairedHostId: 'mac-3',
+      activityAt: 99999
+    }
+    const watches = new Map<string, { client: string; stop: () => void }>()
+    const open = new Set<string>()
+    const show = (
+      scope: string | null,
+      shares: (typeof viaPeer)[],
+      client = 'one',
+      paired = rows
+    ) => {
+      const choices = homeBotRoutes(paired, shares, peers)
+      const live = feedBots(scope ? choices.scopedRows : choices.rows, scope).flatMap((row) =>
+        row.kind === 'shared' && !row.offline ? [{ key: row.identity, client }] : []
+      )
+      for (const route of syncSharedWatches(watches, live)) {
+        const id = route.key + route.client
+        open.add(id)
+        watches.set(route.key, {
+          client: route.client,
+          stop: () => {
+            open.delete(id)
+          }
+        })
+      }
+      return [...open]
+    }
+    expect(show(null, [viaPeer, other])).toEqual([])
+    expect(show('mac-2', [viaPeer, other])).toEqual(['sampleone'])
+    expect(show('mac-3', [viaPeer, other])).toEqual(['otherone'])
+    expect(show(null, [viaPeer, other], 'one', [])).toEqual(['sampleone'])
+    expect(show(null, [{ ...viaPeer, offline: true }, other], 'one', [])).toEqual(['otherone'])
+    expect(show('mac-2', [{ ...viaPeer, offline: true }, other])).toEqual([])
+    expect(show('mac-2', [viaPeer])).toEqual(['sampleone'])
+    expect(show('mac-2', [viaPeer], 'two')).toEqual(['sampletwo'])
+    expect(show('mac-2', [])).toEqual([])
     const direct = directlyListedBots(rows, peers)
     expect(direct(share)).toBe(true)
     expect(direct({ ...share, botId: serverBot.id })).toBe(false)
