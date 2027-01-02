@@ -72,6 +72,8 @@ export class ForwarderService {
     private readonly journal?: ReportJournal,
     private readonly now: () => number = Date.now
   ) {
+    const cell = route.node?.id??FORWARDER_CELL_ID
+    const scope=(id:string)=>route.node?cell+":"+id:id
     this.limits = new ForwarderLimits(now)
     this.links = new ForwardedLinks(
       config,
@@ -95,24 +97,26 @@ export class ForwarderService {
         takesShareDevices: await store.takesShareDevices().catch(() => false)
       }),
       admit: async (input) => await this.admit(input.relayHostId, input.credential),
-      verify: async (input) => await assignments.verifyForwarded(input, input.assignmentEpoch),
-      recordBasis: async (input) => await store.recordConnectionBasis(soon(mine(input))),
+      verify: async (input) => await assignments.verifyForwarded(input, input.assignmentEpoch,route),
+      recordBasis: async (input) => await store.recordConnectionBasis({...soon(mine(input)),basisConnId:scope(input.basisConnId)}),
       failReservation: async (input) => {
         // Also after the computer left: an invite it was holding becomes usable again.
         if (route.wasPlaced(input)) {
           await store.failReservation(input)
         }
       },
-      recordDirect: async (input) => await store.recordDirectAuthorization(soon(mine(input))),
+      recordDirect: async (input) => await store.recordDirectAuthorization({...soon(mine(input)),directAuthId:scope(input.directAuthId)}),
       install: async (input) => 
-        await store.installCredential(mine(input), FORWARDER_CELL_ID),
+        await store.installCredential({...mine(input),authorization:input.authorization.mode==='relay-basis'?
+          {...input.authorization,basisConnId:scope(input.authorization.basisConnId)}:
+          {...input.authorization,directAuthId:scope(input.authorization.directAuthId)}}, cell),
       installStatus: async (input) => await store.installStatus(mine(input)),
-      confirmResume: async (input) => await store.confirmResume(mine(input)),
-      deactivateBasis: async ({ basisConnId }) => await store.deactivateBasis(basisConnId),
+      confirmResume: async (input) => await store.confirmResume({...mine(input),basisConnId:scope(input.basisConnId)}),
+      deactivateBasis: async ({ basisConnId }) => await store.deactivateBasis(scope(basisConnId)),
       createInvite: async (input) => 
-        await store.createInvite(mine(input), input.relayDeviceId, FORWARDER_CELL_ID),
+        await store.createInvite(mine(input), input.relayDeviceId, cell),
       revoke: async (input) => 
-        await store.revoke(mine(input), input.relayDeviceId, FORWARDER_CELL_ID),
+        await store.revoke(mine(input), input.relayDeviceId, cell),
       declareShareDevice: async (input) =>
         await store.declareShareDevice(mine(input), input.relayDeviceId),
       isShareDevice: async (input) => await store.isShareDevice(mine(input), input.relayDeviceId)
@@ -131,6 +135,7 @@ export class ForwarderService {
     if ((!capabilities && request.method !== 'POST') || !bearer || !this.keys.accepts(bearer)) {
       return Response.json({ error: 'not_found' }, { status: 404 })
     }
+    if(this.route.node && name==='site/report')return Response.json({error:'batch_required'},{status:409})
     const batch = name === 'site/report/batch'
     const report = name === 'site/report' || batch
     if (this.route.disabled && name !== 'heartbeat' && !report) {
@@ -295,12 +300,15 @@ export class ForwarderService {
     const seen = this.route.reportable()
     const users = new Set(seen.map((row) => row.userId))
     const desktopUsers = journal.desktopUsers()
-    const allowed = (id: string) => users.has(id) || desktopUsers.has(id)
+    const activeUsers=this.route.node ? new Set(seen.filter(host=>this.route.isPlaced(host)).map(host=>host.userId)) : users
+    const allowed = (id: string) => this.route.node
+      ? activeUsers.has(id) || (desktopUsers.has(id)&&this.route.forwardsLinksOf(id))
+      : users.has(id) || desktopUsers.has(id)
     try {
       if (policy) {
         const query = z
           .strictObject({
-            cell: z.literal(FORWARDER_CELL_ID),
+            cell: z.literal(this.route.node?.id??FORWARDER_CELL_ID),
             receipt: z.record(z.string(), z.unknown()).optional(),
             accounts: z.array(z.strictObject({ user_id: z.string() })).max(20000)
           })
@@ -313,9 +321,9 @@ export class ForwarderService {
           cell: query.cell,
           accounts: query.accounts
         })
-        const hosts = new Set(seen.map((row) => row.relayHostId))
+        const hosts = new Set(seen.filter(h=>!this.route.node||this.route.isPlaced(h)).map((row) => row.relayHostId))
         return Response.json({
-          awaiting_settlement: seen.length > 0 || journal.status().pendingPeer,
+          awaiting_settlement: seen.length > 0 || journal.hasPendingPeer(),
           blocked: Array.isArray(answer.blocked) ? answer.blocked.filter((id) => allowed(id)) : [],
           blocked_reasons: Object.fromEntries(
             Object.entries(answer.blocked_reasons ?? {}).filter(([id]) => allowed(id))
@@ -332,7 +340,7 @@ export class ForwarderService {
       const item = envelope.parse(body)
       const report = z
         .strictObject({
-          cell: z.literal(FORWARDER_CELL_ID),
+          cell: z.literal(this.route.node?.id??FORWARDER_CELL_ID),
           accounts: SiteReport.shape.accounts.max(20000),
           health: z.unknown().optional()
         })

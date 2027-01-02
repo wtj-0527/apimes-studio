@@ -24,7 +24,8 @@ export async function scheduler(
   database?: RelayDatabase,
   dir = mkdtempSync(join(tmpdir(), 'relay-route-')),
   journal?: ReportJournal,
-  previous?: { key: string; until: number }
+  previous?: { key: string; until: number },
+  nodes?:import("./fleet-config.js").FleetNode[]
 ) {
   const db = database ?? (await openInMemoryRelayDatabase())
   const config = loadRelayConfig({
@@ -42,7 +43,7 @@ export async function scheduler(
   await reconcileCellAdmissionAtStartup(config, new RelayAssignmentStore(db))
   const forwarding = createForwarding(
     config,
-    { side: 'scheduler', url: HK, key: KEY, previous },
+    nodes?{side:'scheduler',nodes}:{ side: 'scheduler', url: HK, key: KEY, previous },
     db,
     undefined,
     {},

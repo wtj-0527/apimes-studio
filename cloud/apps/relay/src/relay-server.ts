@@ -416,7 +416,7 @@ export function createRelayServer(
   sessions.maintenancePaused = paused
   const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
   const desktop = desktopRelay(config, relayJwks, accountMeter, (userId) =>
-    forwarding.route?.trouble(userId), paused
+    (forwarding.fleet??forwarding.route)?.trouble(userId), paused
   )
   if (config.role !== 'director') {
     if (desktop) {
@@ -468,7 +468,7 @@ export function createRelayServer(
     assignments,
     drain: (graceMs, options) => sessions.drain(graceMs, options ?? {}),
     drainHost: (input) => sessions.drainHost(input),
-    relayRoute: forwarding.route,
+    relayRoute: forwarding.fleet??forwarding.route,
     idleRehome: (input) => {
       const now = (options.now ?? Date.now)()
       if (input.directorSafety.observedAt > now || now - input.directorSafety.observedAt > 60_000) {
@@ -536,8 +536,8 @@ export function createRelayServer(
   })
   const { maintenanceStatus, serve } = relayMaintenance(journal, () => runtimeCounts(), () => ({
     metered: accountMeter.pendingBytes() + (desktop?.pendingBytes() ?? 0),
-    forwarderDisabled: forwarding.route?.disabled,
-    assigned: forwarding.route?.reportable().length ?? 0,
+    forwarderDisabled: (forwarding.fleet??forwarding.route)?.disabled,
+    assigned: (forwarding.fleet??forwarding.route)?.reportable().length ?? 0,
     desktopQueued: desktop?.queuedBytes() ?? 0
   }), (request) => forwarding.ignores(request))
   const observedFetch: typeof app.fetch = (...args) => serve(args[0], async () => {

@@ -1,24 +1,24 @@
+import { readFleet, nodeId, type FleetNode } from './fleet-config.js'
 import type { ForwarderTiming } from './forwarder-protocol.js'
 
-export type ForwardingConfig = {
-  /** The other relay's origin. */
+type SinglePeer = {
+  nodes?: undefined
   url: string
   key: string
   timing?: Partial<ForwarderTiming>
-} & (
-  | {
+}
+export type ForwardingConfig =
+  | { side: 'scheduler'; nodes: FleetNode[]; previous?: never }
+  | (SinglePeer & {
       side: 'scheduler'
-      /** The key being replaced, still accepted until then. */
       previous?: { key: string; until: number }
-      /** The fastest the forwarder's machine can count traffic, in and out together. */
       maxTrafficBytesPerSecond?: number
-    }
-  | {
+    })
+  | (SinglePeer & {
       side: 'forwarder'
-      /** Directory holding the machine's rx_bytes and tx_bytes. */
+      cell?: string
       trafficDir: string
-    }
-)
+    })
 
 function origin(value: string, name: string): string {
   const url = new URL(value)
@@ -59,10 +59,7 @@ function trafficRate(env: NodeJS.ProcessEnv): number | undefined {
 }
 
 /** Undefined when neither side is configured: the relay then works alone, as it always did. */
-export function readForwardingConfig(
-  env: NodeJS.ProcessEnv,
-  now = Date.now()
-): ForwardingConfig | undefined {
+export function readForwardingConfig(env: NodeJS.ProcessEnv, now = Date.now()): ForwardingConfig | undefined {
   const pair = (urlName: string, keyName: string) => {
     const url = env[urlName]
     const key = env[keyName]
@@ -76,6 +73,15 @@ export function readForwardingConfig(
   }
   const scheduler = pair('APIMES_STUDIO_RELAY_FORWARDER_URL', 'APIMES_STUDIO_RELAY_FORWARDER_KEY')
   const forwarder = pair('APIMES_STUDIO_RELAY_FORWARD_TO', 'APIMES_STUDIO_RELAY_FORWARD_KEY')
+  if (env.APIMES_STUDIO_RELAY_MULTI === '1') {
+    if (scheduler || env.APIMES_STUDIO_RELAY_BATCH_V1 !== '1')
+      throw new Error('multi requires batch v1 and no legacy scheduler')
+    if (!forwarder) {
+      const nodes = readFleet(env, now)
+      return { side: 'scheduler', nodes }
+    }
+    if (env.APIMES_STUDIO_RELAY_NODES) throw new Error('unexpected peer configuration')
+  }
   if (scheduler && forwarder) {
     throw new Error('a relay cannot both have a forwarder and be one')
   }
@@ -94,5 +100,11 @@ export function readForwardingConfig(
   if (!trafficDir) {
     throw new Error('APIMES_STUDIO_RELAY_FORWARD_TRAFFIC_DIR is needed to count traffic')
   }
-  return { side: 'forwarder', ...forwarder, trafficDir }
+  const multi = env.APIMES_STUDIO_RELAY_MULTI === '1'
+  return {
+    side: 'forwarder',
+    ...forwarder,
+    trafficDir,
+    ...(multi ? { cell: nodeId.parse(env.APIMES_STUDIO_RELAY_CELL_ID) } : {})
+  }
 }

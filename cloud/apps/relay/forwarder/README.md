@@ -40,7 +40,9 @@ Bulk revocation excludes US credentials the forwarder only saw in transit. If co
 
 During a website rollback, do not save routing settings in the older admin page. After upgrading again, confirm the disabled state and traffic epoch before resuming reports.
 
-If startup logs `apimes_relay_usage_review_unreadable`, preserve the quarantined `relay-usage-review.json.corrupt-*` file and reconcile it against website records before crediting any missing usage.
+**Usage review alert.** Alert on `apimes_relay_usage_review_unreadable`. The scheduler quarantines the damaged file and reports `review_unreadable` while any `relay-usage-review.json.corrupt-*` backup is present at startup. Preserve the backup and reconcile it against website records before crediting any missing usage. After reconciliation, archive the backups outside the state directory and restart at the next planned stop to clear the warning.
+
+The optional `revoked.new_devices` counts phones revoked by this action. Changing the traffic limit while disabled keeps that result. A revoked pairing gets no grace period on reinstallation. Normal rotation retains the previous credential for 24 hours.
 
 What the forwarder still owed, and what it sends while disabled, is charged to nobody. It is listed in APIMes for an administrator to check:
 
@@ -136,3 +138,19 @@ A new process or resume changes the admission ID even when the container PID is 
 These checks cannot atomically fence a supervisor between the last read and signal delivery. Block rollout unless all starts, deploys, resumes and manager jobs share the controller lock and independent restarts are controlled during handoff. Keep admin credentials with that controller. A privileged client can bypass it. On lost SSH, changed identity, missing seal or ambiguous exit, check both managers and the remote lock before any retry or resume. An in-progress stop can still escalate. Do not infer a successful reboot from SSH disconnect.
 
 For an isolated regression run use a disposable paired project and website. Run the full wrapper over SSH with an unpaused forwarder and verify nonzero exit with the same container running. Pause it, run `guarded-action.sh hk stop`, try a concurrent guarded resume and require refusal. After receipt confirmation require wrapper success and independently inspect the original container for `exited 0`. Repeat with restart and require a new admission ID. In a disposable empty project only, set the relay stop signal to SIGKILL before recreating it. After preparing it, require the wrapper to fail even when Compose reports a successful stop. Verify exit 137 independently.
+
+## Multiple forwarders (opt in)
+
+Deploy the compatible website and relay builds with flags off. Enable persistent batch v1 on every machine and confirm all journals are caught up. Keep one US scheduler. Schedule a controlled restart with the website configured for its authenticated primary cell and verify route_version 2 on that cell. Legacy report senders must be retired first.
+
+On the scheduler remove the single FORWARDER_URL and FORWARDER_KEY pair. Set APIMES_STUDIO_RELAY_MULTI=1 and provide APIMES_STUDIO_RELAY_NODES as a JSON array, for example:
+
+```json
+[{"id":"hk","name":"香港","url":"https://a.example.test","enabled":true,"capacity":100,"limit_bytes":25000000000,"max_mbps":100},{"id":"b","name":"B","url":"https://b.example.test","enabled":true,"capacity":80,"limit_bytes":20000000000,"max_mbps":100}]
+```
+
+Use 1–32 stable lowercase alphanumeric IDs starting with a letter. Preserve hk for the existing volume. Each origin needs its own DNS and certificate. Capacity counts assigned computers. The byte limit caps the admin setting. Set APIMES_STUDIO_RELAY_<ID>_KEY and _BATCH_SECRET separately for each uppercase ID using secret storage. For rotation use _PREVIOUS_KEY and _PREVIOUS_KEY_UNTIL for at most seven days. Never share keys between nodes. Give the operator environment the corresponding _LOCAL_PORT, _MAINTENANCE_SECRET, _JOURNAL_GENERATION and _SSH_HOST for guarded-action.sh.
+
+On each forwarder use the compose template with APIMES_STUDIO_RELAY_MULTI=1, APIMES_STUDIO_RELAY_CELL_ID matching its ID, BATCH_V1 enabled, its own persistent journal, FORWARD_TO pointing to the scheduler and FORWARD_KEY matching only its own key (all relay variables use the APIMES_STUDIO_RELAY_ prefix). Keep website batch secrets on the scheduler. Do not copy the inventory onto a forwarder.
+
+Check reported health, route one test account, compare cell totals and receipts, then change the default. After failure only an explicit retry clears fallback. To retire a node stop admissions, move all assignments, drain pending usage, verify the stop gate, disable and remove from inventory after shutdown. Keep historical IDs and volumes reserved. For downgrade move everyone to US, clear exceptions, settle all machines and verify legacy settings before disabling flags together. Never roll back one live writer independently.

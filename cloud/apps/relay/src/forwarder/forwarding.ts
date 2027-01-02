@@ -1,3 +1,4 @@
+import { Fleet } from './fleet.js'
 import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
 import { RELAY_PHONE_AUTH_HEADER } from '@apimes-cloud/relay-contract/control-messages'
 import { randomUUID } from 'node:crypto'
@@ -47,6 +48,7 @@ type PhoneArrival = {
 export type Forwarding = {
   store: RelayCredentialStore
   assignments: RelayAssignmentStore
+  fleet?: Fleet
   route?: RelayRoute
   /** What its account reports carry besides. */
   report?: Pick<RelayAccountReportDeps, 'route' | 'batches'>
@@ -122,53 +124,97 @@ export function createForwarding(
     throw new Error('only a combined relay works with a forwarder')
   }
   if (setup.side === 'scheduler') {
-    const route = new RelayRoute(
-      new RelayRouteFile(config.dataDir),
-      setup.url,
-      setup.timing,
-      now,
-      setup.maxTrafficBytesPerSecond
-    )
-    const store = new RelayCredentialStore(database, now, config.cellId)
-    const assignments = new SchedulerAssignments(database, route, now, assignmentOptions)
-    const keys = new ForwarderKeys(setup.key, setup.previous, now)
-    const service = new ForwarderService(config, keys, route, assignments, store, journal, now)
-    const hops = new HopPlaces(now ?? Date.now)
-    const bridges = new Set<WebSocket>()
-    const bridged = (relay: WebSocket) => {
-      bridges.add(relay)
-      relay.once('close', () => bridges.delete(relay))
+    let fleet: Fleet | undefined
+    let routes: Map<string, RelayRoute>
+    if (setup.nodes) {
+      if (!journal) throw new Error('missing fleet journal')
+      fleet = new Fleet(setup.nodes, config.dataDir, journal, now)
+      routes = fleet.routes
+    } else {
+      const single = new RelayRoute(
+        new RelayRouteFile(config.dataDir),
+        setup.url,
+        setup.timing,
+        now,
+        setup.maxTrafficBytesPerSecond
+      )
+      routes = new Map([[FORWARDER_CELL_ID, single]])
     }
-    route.onDisabled({
-      enforce: () => {
-        service.closeBooks()
-        hops.closeAll()
-        bridges.forEach((relay) => relay.terminate())
-      },
-      revokeInstalled: () => store.revokeInstalledBy(FORWARDER_CELL_ID)
+    const route = routes.values().next().value!
+    const store = new RelayCredentialStore(database, now, config.cellId, !!fleet)
+    const assignments = new SchedulerAssignments(database, fleet?.routes ?? route, now, assignmentOptions)
+    const peers = [...routes].map(([id, r]) => {
+      const node = setup.nodes ? r.node! : setup
+      const keys = new ForwarderKeys(node.key, node.previous, now)
+      const service = new ForwarderService(
+        config,
+        keys,
+        r,
+        assignments,
+        store,
+        fleet ? journal?.peers.get(id) : journal,
+        now
+      )
+      const hops = new HopPlaces(now ?? Date.now)
+      const bridges = new Set<WebSocket>()
+      const bridged = (relay: WebSocket) => {
+        bridges.add(relay)
+        relay.once('close', () => bridges.delete(relay))
+      }
+      r.onDisabled({
+        enforce: () => {
+          service.closeBooks()
+          hops.closeAll()
+          bridges.forEach((relay) => relay.terminate())
+        },
+        revokeInstalled: (revision) => store.revokeInstalledBy(id, revision)
+      })
+      return { r, keys, service, hops, bridged }
     })
+    function peer(request: Request) {
+      const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
+      return token ? peers.find((p) => p.keys.accepts(token)) : undefined
+    }
+    const hop = (headers: IncomingHttpHeaders) =>
+      headers[RELAY_HOP_HEADER] === undefined
+        ? undefined
+        : peers.find((p) => hopSource(p.keys.accepted(), headers) !== undefined)
     return {
       store,
       assignments,
-      route,
-      report: { route },
-      handle: (request) => service.handle(request),
-      start: (sessions) => route.start(sessions),
-      stop: () => route.stop(),
-      ignores: (request) =>
-        route.disabled && new URL(request.url).pathname.startsWith(FORWARDER_PATH),
-      sourceOf: (headers) => hopSource(keys.accepted(), headers),
-      enterHop: (headers) => {
-        if (hopSource(keys.accepted(), headers) === undefined) {
-          return undefined
-        }
-        // A carried phone always names its credential at once, so none waits here unknown.
-        return route.disabled || !headers[RELAY_PHONE_AUTH_HEADER] ? null : hops.enter()
+      ...(fleet ? { fleet } : { route }),
+      report: { route: fleet ?? route },
+      handle: async (request) => {
+        if (!new URL(request.url).pathname.startsWith(FORWARDER_PATH)) return undefined
+        const selected = peer(request)
+        return selected
+          ? selected.service.handle(request)
+          : Response.json({ error: 'not_found' }, { status: 404 })
       },
-      takePhone: async (arrival) =>
-        await whereElse({ url: setup.url, hopKey: () => keys.forHops(), bridged }, () => service.whereIs(arrival.relayHostId, arrival.credential))(
-          arrival
-        )
+      start: (sessions) => peers.forEach((p) => p.r.start(sessions)),
+      stop: () => peers.forEach((p) => p.r.stop()),
+      ignores: (request) =>
+        new URL(request.url).pathname.startsWith(FORWARDER_PATH) &&
+        (fleet ? peer(request)?.r.disabled === true : route.disabled),
+      sourceOf: (headers) => {
+        const selected = hop(headers)
+        if (!selected) return undefined
+        const source = hopSource(selected.keys.accepted(), headers)
+        return fleet && source ? selected.r.node!.id + ':' + source : source
+      },
+      enterHop: (headers) => {
+        const selected = hop(headers)
+        if (!selected) return undefined
+        return selected.r.disabled || !headers[RELAY_PHONE_AUTH_HEADER] ? null : selected.hops.enter()
+      },
+      takePhone: async (arrival) => {
+        const selected = peers.find((p) => p.r.hasHost(arrival.relayHostId))
+        if (!selected) return false
+        const { keys, bridged, service, r } = selected
+        return whereElse({ url: r.forwarderUrl, hopKey: () => keys.forHops(), bridged }, () =>
+          service.whereIs(arrival.relayHostId, arrival.credential)
+        )(arrival)
+      }
     }
   }
   const client = new ForwarderClient(setup.url, setup.key, config, setup.trafficDir, setup.timing)
@@ -196,10 +242,7 @@ export function createForwarding(
 }
 
 /** A forwarder reports its accounts through the scheduler, which holds APIMes' secret. */
-export function withForwardedReports(
-  config: RelayConfig,
-  setup: ForwardingConfig | undefined
-): RelayConfig {
+export function withForwardedReports(config: RelayConfig, setup: ForwardingConfig | undefined): RelayConfig {
   return setup?.side === 'forwarder'
     ? {
         ...config,

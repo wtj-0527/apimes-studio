@@ -1,0 +1,1 @@
+{"version":2,"revision":11,"default_target":"hk","overrides":{"101":"fwd02","202":"us"},"nodes":{"hk":{"revision":8,"limit_bytes":25000000000,"reset_day":1,"disabled":false,"draining":false,"revoke_installed":false,"traffic_epoch":0},"fwd02":{"revision":1,"limit_bytes":40000000000,"reset_day":1,"disabled":false,"draining":false,"revoke_installed":false,"traffic_epoch":0}}}

@@ -1,9 +1,11 @@
+import {z} from 'zod'
 import type { RelayDatabase, SqlRow } from '../database/database.js'
 import { number, string } from './relay-row-values.js'
 import { RelayStoreError } from './relay-store-error.js'
 
 type Device = { userId: string; relayHostId: string; relayDeviceId: string }
 export type RevokedByOrigin = {
+  new_devices: number
   devices: number
   invites: number
   /** Whose phones may still be connected with what just ended. */
@@ -25,6 +27,7 @@ export const ORPHANED_ORIGIN = `created_at <= ?
 
 /** Directors create the table, and a cell may run this before its director does. */
 export class OriginTable {
+  constructor(private readonly primary?:string){}
   private stored = false
   private warned = false
 
@@ -51,6 +54,7 @@ export class OriginTable {
     now: number
   ): Promise<void> {
     if (!(await this.exists(transaction))) {
+      if(this.primary)throw new RelayStoreError('credential_origins_unavailable')
       return
     }
     const { tokenHash, userId, relayHostId, relayDeviceId, kind, cellId } = origin
@@ -59,13 +63,14 @@ export class OriginTable {
        (token_hash, user_id, relay_host_id, relay_device_id, kind, cell_id, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (token_hash) DO UPDATE SET
-         cell_id = CASE WHEN excluded.cell_id = 'hk' THEN excluded.cell_id ELSE relay_credential_origins.cell_id END
+         cell_id = CASE WHEN ${this.primary ? 'relay_credential_origins.cell_id = ?' : "excluded.cell_id = 'hk'"} THEN excluded.cell_id ELSE relay_credential_origins.cell_id END
        WHERE relay_credential_origins.user_id = excluded.user_id
          AND relay_credential_origins.relay_host_id = excluded.relay_host_id
          AND relay_credential_origins.relay_device_id = excluded.relay_device_id
          AND relay_credential_origins.kind = excluded.kind
+         ${this.primary ? 'AND (relay_credential_origins.cell_id = excluded.cell_id OR relay_credential_origins.cell_id = ? OR excluded.cell_id = ?)' : ''}
        RETURNING token_hash`,
-      [tokenHash, userId, relayHostId, relayDeviceId, kind, cellId, now]
+      [tokenHash, userId, relayHostId, relayDeviceId, kind, cellId, now,...(this.primary?[this.primary,this.primary,this.primary]:[])]
     )
     if (!recorded.length) {
       throw new RelayStoreError('credential_origin_conflict')
@@ -87,7 +92,8 @@ export async function revokeByOrigin(
   database: RelayDatabase,
   cellId: string,
   now: () => number,
-  revoked: (transaction: RelayDatabase, device: Device) => Promise<void>
+  revoked: (transaction: RelayDatabase, device: Device) => Promise<void>,
+  revision?: number
 ): Promise<RevokedByOrigin> {
   if (!(await table.exists(database))) {
     throw new RelayStoreError('credential_origins_unavailable')
@@ -99,6 +105,7 @@ export async function revokeByOrigin(
     return host
   }
   return database.transaction(async (transaction) => {
+    let newlyRevoked = 0
     for (;;) {
       const at = now()
       const rows = await transaction.query(
@@ -116,6 +123,7 @@ export async function revokeByOrigin(
           relayDeviceId: string(row, 'relay_device_id')
         })
       }
+      newlyRevoked += rows.length
       if (rows.length < REVOKE_BATCH) {
         break
       }
@@ -146,6 +154,25 @@ export async function revokeByOrigin(
        WHERE i.state = 'invalidated' AND ${installedBy('i', 'token_hash')}`,
       [cellId, 'invite']
     )
-    return { devices: devices.length, invites: number(invites!, 'total'), hosts: [...hosts.values()] }
+    // Keep the original count with the commit, even if its reply never arrives.
+    if (revision !== undefined) {
+      const id = `relay-revocation:${cellId}:${revision}`
+      const [record] = await transaction.query(
+        `INSERT INTO relay_audit_events (id, at, type, detail_json)
+         VALUES (?, ?, 'forwarder-revoked', ?)
+         ON CONFLICT (id) DO UPDATE SET id = excluded.id RETURNING detail_json`,
+        [id, at, JSON.stringify({ newlyRevoked, hosts:[...hosts.values()] })]
+      )
+      const stored=z.object({
+        newlyRevoked:z.number().int().nonnegative(),
+        hosts:z.array(z.object({userId:z.string(),relayHostId:z.string()})).optional()
+      }).parse(JSON.parse(string(record!, 'detail_json')))
+      newlyRevoked=stored.newlyRevoked
+      for(const host of stored.hosts??[]) hosts.set(`${host.userId}\0${host.relayHostId}`,host)
+    }
+    return {
+      devices: devices.length, new_devices: newlyRevoked,
+      invites: number(invites!, 'total'), hosts: [...hosts.values()]
+    }
   })
 }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { setImmediate } from 'node:timers/promises'
+import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { ForwarderBatchSchema, ForwarderUsageSchema } from './forwarder-protocol.js'
@@ -7,6 +8,8 @@ import { UsageReviewSchema } from './usage-review.js'
 
 export const RelayRouteSettingsSchema = z.object({
   revision: z.number().int().nonnegative(),
+  policyRevision:z.number().int().nonnegative().optional(),
+  draining:z.boolean().optional(),
   mode: z.enum(['us', 'accounts', 'all']),
   accounts: z.array(z.string().min(1).max(128)).max(5_000),
   limitBytes: z.number().nonnegative(),
@@ -51,9 +54,11 @@ const StateSchema = z.object({
   /** Accounts whose links between computers this relay let onto the forwarder, and until when. */
   linked: z.array(z.object({ userId: z.string(), until: z.number() })).optional(),
   review: UsageReviewSchema.optional(),
+  review_unreadable: z.boolean().optional(),
+  revocationRevision: z.number().optional(),
   /** What ending the forwarder's pairings came to, for the settings of that revision. */
   revoked: z
-    .object({ revision: z.number(), devices: z.number(), invites: z.number() })
+    .object({ revision: z.number(), devices: z.number(), new_devices: z.number().optional(), invites: z.number() })
     .optional()
 })
 export type RelayRouteState = z.infer<typeof StateSchema>
@@ -99,7 +104,24 @@ export class RelayRouteFile {
         this.replace(this.reviewPath, state.review)
       }
     }
+    try {
+      state.review_unreadable = readdirSync(this.dir).some((name) => name.startsWith('relay-usage-review.json.corrupt-'))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error
+      }
+    }
     return state
+  }
+
+  private pending?: Promise<void>
+
+  savePlacements(save: () => void): Promise<void> {
+    this.pending ??= setImmediate().then(() => {
+      this.pending = undefined
+      save()
+    })
+    return this.pending
   }
 
   private get reviewPath(): string {

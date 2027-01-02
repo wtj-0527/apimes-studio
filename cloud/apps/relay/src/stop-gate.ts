@@ -24,11 +24,20 @@ const status = z.object({
   pendingPeer: z.boolean(),
   forwarderDisabled: z.boolean().default(false),
   receipt: receipt.nullish(),
+  peers: z
+    .record(
+      z.string().regex(/^[a-z][a-z0-9]{0,30}$/),
+      z.object({
+        pending: z.boolean(),
+        disabled: z.boolean(),
+        receipt: receipt.nullish()
+      })
+    )
+    .optional(),
   peerReceipt: receipt.nullish()
 })
 type State = z.infer<typeof status>
-const setting = (name: string) =>
-  z.string().min(1).parse(process.env[`APIMES_STUDIO_RELAY_${name}`])
+const setting = (name: string) => z.string().min(1).parse(process.env[`APIMES_STUDIO_RELAY_${name}`])
 async function read(url: string, secret: string, method: string, admission?: string) {
   const response = await fetch(url, {
     method,
@@ -45,17 +54,17 @@ async function read(url: string, secret: string, method: string, admission?: str
   return response.json()
 }
 
-async function inspect(hk: boolean, command = 'status', admission?: string) {
-  const prefix = hk ? 'HK_' : ''
+async function inspect(node: string | false, command = 'status', admission?: string) {
+  const prefix = node ? node.toUpperCase() + '_' : ''
   const port = z.coerce
     .number()
     .int()
     .positive()
     .max(65535)
-    .parse(hk ? setting('HK_LOCAL_PORT') : process.env.PORT || 8080)
+    .parse(node ? setting(prefix + 'LOCAL_PORT') : process.env.PORT || 8080)
   const state = status.parse(
     await read(
-      `http://${hk ? '127.0.0.1' : maintenanceHost(process.env)}:${port}/v1/admin/maintenance/${command}`,
+      `http://${node ? '127.0.0.1' : maintenanceHost(process.env)}:${port}/v1/admin/maintenance/${command}`,
       setting(`${prefix}MAINTENANCE_SECRET`),
       'POST',
       admission
@@ -63,14 +72,14 @@ async function inspect(hk: boolean, command = 'status', admission?: string) {
   )
   if (
     state.generation !== setting(`${prefix}JOURNAL_GENERATION`) ||
-    (hk ? state.topology !== 'forwarder' || state.cell !== 'hk' : state.topology === 'forwarder')
+    (node ? state.topology !== 'forwarder' || state.cell !== node : state.topology === 'forwarder')
   ) {
     throw new Error('wrong maintenance target')
   }
   return state
 }
 
-async function verify(state: State, hk: boolean) {
+async function verify(state: State, node: string | false) {
   const last = receipt.parse(state.receipt)
   const query = new URLSearchParams({
     cell: state.cell,
@@ -79,41 +88,44 @@ async function verify(state: State, hk: boolean) {
   })
   const url = setting('REPORT_URL').replace(/\/$/, '')
   const stored = receipt.parse(
-    await read(`${url}/receipt?${query}`, setting(hk ? 'HK_BATCH_SECRET' : 'BATCH_SECRET'), 'GET')
+    await read(
+      `${url}/receipt?${query}`,
+      setting(node ? node.toUpperCase() + '_BATCH_SECRET' : 'BATCH_SECRET'),
+      'GET'
+    )
   )
-  if (
-    last.cell !== state.cell ||
-    last.generation !== state.generation ||
-    !isDeepStrictEqual(last, stored)
-  ) {
+  if (last.cell !== state.cell || last.generation !== state.generation || !isDeepStrictEqual(last, stored)) {
     throw new Error('website receipt mismatch')
   }
   console.error(JSON.stringify(stored))
 }
 
-async function prepare(hk: boolean) {
-  let state = await inspect(hk)
+async function prepare(node: string | false) {
+  let state = await inspect(node)
   const admission = state.admission
   while (state.paused && !state.ready) {
     await wait(1000)
-    state = await inspect(hk)
+    state = await inspect(node)
   }
   if (!state.paused || state.admission !== admission) {
     throw new Error('maintenance not paused or cancelled')
   }
-  await verify(state, hk)
-  const prepared = await inspect(hk, 'prepare')
+  await verify(state, node)
+  const prepared = await inspect(node, 'prepare')
   if (!prepared.ready || !isDeepStrictEqual(prepared, { ...state, sealed: true })) {
     throw new Error('prepare failed')
   }
   return prepared
 }
 
-const target = z.enum(['primary', 'hk']).parse(process.argv[2])
+const target = z
+  .string()
+  .regex(/^[a-z][a-z0-9]{0,30}$/)
+  .parse(process.argv[2])
 if (process.argv[3] === 'resume') {
-  const hk = target === 'hk'
-  const before = await inspect(hk)
-  const after = await inspect(hk, 'resume', before.admission)
+  const node = target === 'primary' ? false : target
+  const before = await inspect(node)
+  const after = await inspect(node, 'resume', before.admission)
   if (after.paused || after.sealed) {
     throw new Error('resume refused')
   }
@@ -128,11 +140,24 @@ if (
   throw new Error('primary must be paused and match the service process')
 }
 const paired = primary.topology === 'scheduler'
-if (target === 'hk' && !paired) {
+if (
+  target !== 'primary' &&
+  (!paired || !(primary.peers ? Object.hasOwn(primary.peers, target) : target === 'hk'))
+) {
   throw new Error('scheduler required')
 }
-const skipForwarder = target === 'primary' && primary.forwarderDisabled
-const remote = paired && !skipForwarder ? await prepare(true) : undefined
+const ids =
+  target !== 'primary'
+    ? [target]
+    : !paired
+      ? []
+      : primary.peers
+        ? Object.keys(primary.peers).filter((id) => !primary.peers![id]!.disabled)
+        : primary.forwarderDisabled
+          ? []
+          : ['hk']
+const remotes = new Map<string, State>()
+for (const id of ids) remotes.set(id, await prepare(id))
 const local = target === 'primary' ? await prepare(false) : undefined
 const current = await inspect(false)
 if (
@@ -145,11 +170,17 @@ if (
   throw new Error('primary changed after prepare')
 }
 if (
-  remote &&
-  (current.pendingPeer ||
-    !isDeepStrictEqual(current.peerReceipt, remote.receipt) ||
-    !isDeepStrictEqual(await inspect(true), remote))
-) {
-  throw new Error('forwarder confirmation missing or changed')
+  !isDeepStrictEqual(Object.keys(primary.peers ?? {}), Object.keys(current.peers ?? {})) ||
+  Object.entries(primary.peers ?? {}).some(([id, p]) => p.disabled !== current.peers?.[id]?.disabled)
+)
+  throw new Error('relay inventory changed')
+for (const [id, remote] of remotes) {
+  const peer = current.peers?.[id]
+  if (
+    (peer ? peer.pending : current.pendingPeer) ||
+    !isDeepStrictEqual(peer ? peer.receipt : current.peerReceipt, remote.receipt) ||
+    !isDeepStrictEqual(await inspect(id), remote)
+  )
+    throw new Error('forwarder confirmation missing or changed')
 }
-console.log((target === 'primary' ? local : remote)!.admission)
+console.log((target === 'primary' ? local : remotes.get(target))!.admission)
