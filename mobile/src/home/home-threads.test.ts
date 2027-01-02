@@ -193,8 +193,8 @@ describe('homeThreads', () => {
     const many = feed(
       Array.from({ length: 11 }, (_, i) => ({
         ...side,
-        chatId: 'side-' + i,
-        title: 'Branch ' + i,
+        chatId: `side-${i}`,
+        title: `Branch ${i}`,
         live: i < 4 ? 'replying' : 'idle',
         lastActiveAt: 20 - i
       }))

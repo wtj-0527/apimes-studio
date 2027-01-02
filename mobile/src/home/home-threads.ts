@@ -127,7 +127,7 @@ export function withSharedSessions(
       (a, b) =>
         Number(b.chat.live === 'replying') - Number(a.chat.live === 'replying') || newestFirst(a, b)
     )
-    const key = 'shared:' + identity
+    const key = `shared:${identity}`
     const first = rows[0]!
     const title = t('bots.shared.chatOf', '{{name}} · Shared by {{owner}}', {
       name: first.botName,
