@@ -123,3 +123,30 @@ it('keeps the original count when the limit changes during revocation', async ()
   expect(relay.connected.has(host)).toBe(true)
   expect(relay.forwarding.route!.status().revoked).toMatchObject({ new_devices: 1 })
 })
+
+it('persists a retried placement before acknowledging it after a failed write', async () => {
+  const relay = await scheduler()
+  const host = computer('101')
+  relay.switchTo('all')
+  vi.spyOn(RelayRouteFile.prototype, 'write').mockImplementationOnce(() => {
+    throw new Error('disk full')
+  })
+  await expect(relay.connect(host)).rejects.toThrow('disk full')
+  expect((await relay.connect(host)).on).toBe('hk')
+  expect(new RelayRouteFile(relay.dir).read().placed).toEqual([host])
+})
+
+it('disconnects the original host after a lost commit reply and a replacement credential', async () => {
+  const { relay, host, store, install } = await paired()
+  const original = store.revokeInstalledBy.bind(store)
+  vi.spyOn(store, 'revokeInstalledBy').mockImplementationOnce(async (...args) => {
+    await original(...args)
+    await install(next, 'us')
+    throw new Error('lost commit reply')
+  })
+  relay.connected.add(host)
+  relay.switchTo('us', [], 0, disable)
+  await vi.advanceTimersByTimeAsync(7000)
+  expect(relay.connected.has(host)).toBe(false)
+  expect((await store.lookupResumeHash(host.relayHostId, next)).outcome).toBe('resume')
+})

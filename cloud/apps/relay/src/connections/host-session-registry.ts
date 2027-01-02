@@ -1319,7 +1319,7 @@ export class HostSessionRegistry {
       },
       onForwardedBytes: (bytes) => {
         this.observer.recordForwardedBytes(bytes)
-        this.accounts?.addBytes(identity.userId, bytes)
+        this.accounts?.recordSplice(session, pending.client, connId, bytes)
       },
       onClosed: (closeInfo) => {
         this.observer.recordSpliceClose?.(closeInfo.trigger)

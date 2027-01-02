@@ -1,4 +1,4 @@
-import { computer, HK, KEY, scheduler } from './scheduler.test-support.js'
+import { computer, HK, KEY, scheduler, batchJournal, usageBatch } from './scheduler.test-support.js'
 import { RelayRouteFile } from './relay-route-state.js'
 import { RELAY_PHONE_AUTH_HEADER } from '@apimes-cloud/relay-contract/control-messages'
 import { createHash } from 'node:crypto'
@@ -6,7 +6,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
-import { ReportJournal, envelope } from '../accounts/report-journal.js'
+import { envelope } from '../accounts/report-journal.js'
 import { RelayAssignmentStore } from '../assignment/assignment-store.js'
 import { hopHeaders } from './forwarder-protocol.js'
 import { readForwardingConfig } from './forwarding-config.js'
@@ -386,17 +386,6 @@ it('counts links between computers for their account, also after it was switched
   await report()
   expect(reported).toEqual([[ACCOUNT], [ACCOUNT]])
 })
-
-function batchJournal(path = ':memory:') {
-  const api = { url: 'https://site.test/report', secret: KEY, cell: 'us' }
-  const journal = new ReportJournal(path, api, 'admin', { ...api, cell: 'hk' })
-  if (path === ':memory:') { onTestFinished(() => journal.close()) }
-  return journal
-}
-
-function usageBatch(sequence: number, accounts: object[]) {
-  return { version: 1, cell: 'hk', generation: 'first', sequence, payload: JSON.stringify({ cell: 'hk', accounts }) }
-}
 
 it('retires a silent placement only after a current settled snapshot and repeated absence', async () => {
   const relay = await scheduler(undefined, undefined, batchJournal())

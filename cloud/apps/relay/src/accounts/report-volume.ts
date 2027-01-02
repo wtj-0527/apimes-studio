@@ -35,6 +35,11 @@ export function claimReportVolume(
       if (sender?.cell !== cell || sender.generation !== generation) {
         throw new Error('wrong report journal cell or generation')
       }
+      if ((legacy || env.APIMES_STUDIO_RELAY_MULTI !== '1') &&
+          db.prepare("SELECT 1 FROM sqlite_master WHERE name='peer_notes'").get() &&
+          db.prepare("SELECT 1 FROM peer_notes WHERE name IN ('registry','sealed')").get()) {
+        throw new Error('registry volume requires fleet-aware recovery')
+      }
       if (
         legacy &&
         db
@@ -46,7 +51,7 @@ export function claimReportVolume(
         throw new Error('cannot downgrade with pending reports')
       }
     }
-    process.once('exit', () => db.close())
+    process.once('exit', () => { if (db.isOpen) { db.close() } })
     return legacy ? undefined : db
   } catch (error) {
     db.close()

@@ -8,6 +8,8 @@ import { UsageReviewSchema } from './usage-review.js'
 
 export const RelayRouteSettingsSchema = z.object({
   revision: z.number().int().nonnegative(),
+  policyRevision:z.number().int().nonnegative().optional(),
+  draining:z.boolean().optional(),
   mode: z.enum(['us', 'accounts', 'all']),
   accounts: z.array(z.string().min(1).max(128)).max(5_000),
   limitBytes: z.number().nonnegative(),
@@ -86,8 +88,8 @@ export class RelayRouteFile {
     this.path = join(dir, 'relay-route.json')
   }
 
-  read(): RelayRouteState {
-    const state = this.readRoute()
+  read(fleet = false): RelayRouteState {
+    const state = this.readRoute(fleet)
     try {
       state.review = UsageReviewSchema.parse(JSON.parse(readFileSync(this.reviewPath, 'utf8')))
     } catch (error) {
@@ -126,7 +128,7 @@ export class RelayRouteFile {
     return join(this.dir, 'relay-usage-review.json')
   }
 
-  private readRoute(): RelayRouteState {
+  private readRoute(fleet: boolean): RelayRouteState {
     let text: string
     try {
       text = readFileSync(this.path, 'utf8')
@@ -137,7 +139,16 @@ export class RelayRouteFile {
       throw error
     }
     try {
-      const state = StateSchema.parse(JSON.parse(text))
+      const raw = JSON.parse(text)
+      if (fleet && Array.isArray(raw?.placed)) {
+        const valid = z.object({userId:z.string().min(1).max(256).regex(/^[^\0]+$/),relayHostId:z.string().regex(/^[A-Za-z0-9_-]{16}$/)})
+        const size = raw.placed.length
+        raw.placed = raw.placed.filter((row:unknown) => valid.safeParse(row).success)
+        if (size !== raw.placed.length) {
+          console.warn(JSON.stringify({event:'apimes_relay_invalid_placement', count:size-raw.placed.length}))
+        }
+      }
+      const state = StateSchema.parse(raw)
       if (state.traffic.counter > 0) {
         state.traffic.at ??= statSync(this.path).mtimeMs
       }

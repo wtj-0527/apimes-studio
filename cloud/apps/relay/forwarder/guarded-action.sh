@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run on the scheduler host with the operator environment and the installed app as cwd.
 set -euo pipefail
-target=${1:?primary or hk}
+target=${1:?primary or node id}
 action=${2:?stop, restart, reboot or poweroff}
 case "$action" in
   stop|restart|reboot|poweroff|resume) ;;
@@ -12,11 +12,14 @@ case "$target" in
     unit=${RELAY_SYSTEMD_UNIT:?}
     [[ $unit =~ ^[a-zA-Z0-9_@.][a-zA-Z0-9_.@-]*\.service$ ]] || exit 2
     ;;
-  hk)
-    host=${RELAY_COMPOSE_SSH_HOST:?}
+  *)
+    [[ $target =~ ^[a-z][a-z0-9]{0,30}$ ]] || exit 2
+    prefix=APIMES_STUDIO_RELAY_${target^^}_
+    hostvar=${prefix}SSH_HOST
+    host=${!hostvar:-}
+    if [[ $target == hk && -z $host ]]; then host=${RELAY_COMPOSE_SSH_HOST:?}; fi
     [[ $host =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]] || exit 2
     ;;
-  *) exit 2 ;;
 esac
 
 exec 9>>"${RELAY_OPERATOR_LOCK:?}"
@@ -29,7 +32,8 @@ if [[ $target == primary ]]; then
   [[ $RELAY_EXPECTED_PID =~ ^[1-9][0-9]*$ ]] || exit 1
   export RELAY_EXPECTED_PID
 else
-  generation=${APIMES_STUDIO_RELAY_HK_JOURNAL_GENERATION:?}
+  genvar=${prefix}JOURNAL_GENERATION
+  generation=${!genvar:?}
   [[ $generation =~ ^[a-zA-Z0-9_.-]{1,64}$ ]] || exit 2
 fi
 admission=$(node dist/stop-gate.js "$target" </dev/null)

@@ -1,3 +1,4 @@
+import { placementKey } from './placement-migration.js'
 import type { RelayDatabase } from '../database/database.js'
 import { RelayAssignmentStore } from '../assignment/assignment-store.js'
 import { RelayStoreError } from '../credentials/relay-store-error.js'
@@ -16,7 +17,7 @@ export class SchedulerAssignments extends RelayAssignmentStore {
 
   constructor(
     private readonly rows: RelayDatabase,
-    private readonly route: RelayRoute,
+    private readonly route: RelayRoute | ReadonlyMap<string, RelayRoute>,
     ...rest: ConstructorParameters<typeof RelayAssignmentStore> extends [unknown, ...infer Rest]
       ? Rest
       : never
@@ -24,17 +25,27 @@ export class SchedulerAssignments extends RelayAssignmentStore {
     super(rows, ...rest)
   }
 
+  private routes() {
+    return 'place' in this.route ? [this.route] : [...this.route.values()]
+  }
+  private owner(host: Identity) {
+    return this.routes().find((r) => r.isPlaced(host))
+  }
   override async assign(
     ...args: Parameters<RelayAssignmentStore['assign']>
   ): ReturnType<RelayAssignmentStore['assign']> {
-    return await this.inTurn(args[0].relayHostId, async () => {
+    return await this.inTurn(placementKey(args[0]), async () => {
       const own = await super.assign(...args)
       // Only the computer's own question moves it; a phone's is answered as things stand.
       if (!args[4]?.hostRequested) {
         return this.seen(own)
       }
       let epoch = own.assignmentEpoch
-      await this.route.place(own, async () => {
+      const route =
+        'place' in this.route
+          ? this.route
+          : (this.owner(own) ?? this.routes().find((r) => r.coversUser(own.userId)))
+      await route?.place(own, async () => {
         epoch = await this.advance(own)
       })
       return this.seen({ ...own, assignmentEpoch: epoch })
@@ -44,7 +55,7 @@ export class SchedulerAssignments extends RelayAssignmentStore {
   override async resolve(
     ...args: Parameters<RelayAssignmentStore['resolve']>
   ): ReturnType<RelayAssignmentStore['resolve']> {
-    return await this.inTurn(args[0].relayHostId, async () => {
+    return await this.inTurn(placementKey(args[0]), async () => {
       const own = await super.resolve(...args)
       return own && this.seen(own)
     })
@@ -53,15 +64,16 @@ export class SchedulerAssignments extends RelayAssignmentStore {
   override async verifyCellAssignment(
     input: Parameters<RelayAssignmentStore['verifyCellAssignment']>[0]
   ): Promise<boolean> {
-    return !this.route.isPlaced(input) && (await super.verifyCellAssignment(input))
+    return !this.owner(input) && (await super.verifyCellAssignment(input))
   }
 
-  async verifyForwarded(identity: Identity, assignmentEpoch: number): Promise<boolean> {
-    return this.inTurn(identity.relayHostId, async () => {
-      if (!this.route.isPlaced(identity) || (await this.epochOf(identity)) !== assignmentEpoch + 1) {
+  async verifyForwarded(identity: Identity, assignmentEpoch: number, source?: RelayRoute): Promise<boolean> {
+    return this.inTurn(placementKey(identity), async () => {
+      const route = this.owner(identity)
+      if (!route || (source && route !== source) || (await this.epochOf(identity)) !== assignmentEpoch + 1) {
         return false
       }
-      return this.route.recordVerifiedControl(identity)
+      return route.recordVerifiedControl(identity)
     })
   }
 
@@ -102,14 +114,13 @@ export class SchedulerAssignments extends RelayAssignmentStore {
     return Number(rows[0].assignment_epoch)
   }
 
-  private seen<T extends Identity & { cellId: string; cellUrl: string; assignmentEpoch: number }>(
-    own: T
-  ): T {
-    return this.route.isPlaced(own)
+  private seen<T extends Identity & { cellId: string; cellUrl: string; assignmentEpoch: number }>(own: T): T {
+    const route = this.owner(own)
+    return route
       ? {
           ...own,
-          cellId: FORWARDER_CELL_ID,
-          cellUrl: this.route.forwarderUrl,
+          cellId: route.node?.id ?? FORWARDER_CELL_ID,
+          cellUrl: route.forwarderUrl,
           assignmentEpoch: own.assignmentEpoch - 1
         }
       : own

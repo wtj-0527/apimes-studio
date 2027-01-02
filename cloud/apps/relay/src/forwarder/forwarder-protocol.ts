@@ -43,6 +43,20 @@ const reservation = device.extend({
 export const FORWARDER_REQUESTS = {
   heartbeat: z.object({
     controls: z.array(identity).max(10_000),
+    evidence: z
+      .object({
+        boot: z.string().uuid().optional(),
+        generation: z.string().uuid(),
+        sealed: z.boolean(),
+        digest: z
+          .string()
+          .regex(/^[a-f0-9]{64}$/)
+          .optional(),
+        receipt: z
+          .object({ generation: z.string(), cell: z.string(), sequence: count, sha256: z.string() })
+          .nullish()
+      })
+      .optional(),
     trafficCounter: count,
     /** It carries links between computers too; older ones do not say. */
     desktop: z.boolean().optional()
@@ -95,6 +109,7 @@ export type ForwarderOp = keyof typeof FORWARDER_REQUESTS
 export type ForwarderRequest<Op extends ForwarderOp> = z.infer<(typeof FORWARDER_REQUESTS)[Op]>
 
 export type HeartbeatAnswer = {
+  maintenance?: boolean
   /** Computers that belong elsewhere now. */
   leave: { userId: string; relayHostId: string }[]
   maxShareDevicesPerAccount: number
@@ -117,10 +132,7 @@ export function hopHeaders(key: string, source: string): Record<string, string> 
 }
 
 /** The address the other relay says the phone dialed from. It picks a phone's limit, never the hop's. */
-export function hopSource(
-  keys: readonly string[],
-  headers: IncomingHttpHeaders
-): string | undefined {
+export function hopSource(keys: readonly string[], headers: IncomingHttpHeaders): string | undefined {
   const proof = headers[RELAY_HOP_HEADER]
   const source = headers[RELAY_HOP_SOURCE_HEADER]
   return typeof proof === 'string' &&

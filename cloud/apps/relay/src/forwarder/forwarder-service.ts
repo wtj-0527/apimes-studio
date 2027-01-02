@@ -1,3 +1,4 @@
+import {askSite, SITE_TIMEOUT_MS} from './forwarder-site.js'
 import { exchange, envelope, type ReportJournal } from '../accounts/report-journal.js'
 import { z } from 'zod'
 import type { RelayConfig } from '../config.js'
@@ -26,7 +27,6 @@ import type { RelayRoute } from './relay-route.js'
 import type { SchedulerAssignments } from './scheduler-assignments.js'
 
 const MAX_BODY_BYTES = 1024 * 1024
-const SITE_TIMEOUT_MS = 9_000
 const MAX_MOVED = 20_000
 const BODY_MS = 10_000
 // Twice what any relay asks for: a date of the forwarder's choosing would never expire.
@@ -72,6 +72,8 @@ export class ForwarderService {
     private readonly journal?: ReportJournal,
     private readonly now: () => number = Date.now
   ) {
+    const cell = route.node?.id??FORWARDER_CELL_ID
+    const scope=(id:string)=>route.node?`${cell}:${id}`:id
     this.limits = new ForwarderLimits(now)
     this.links = new ForwardedLinks(
       config,
@@ -89,30 +91,42 @@ export class ForwarderService {
       deadline: Math.min(input.deadline, now() + MAX_AUTHORIZATION_MS)
     })
     this.handlers = {
-      heartbeat: async ({ controls, trafficCounter, desktop }): Promise<HeartbeatAnswer> => ({
+      heartbeat: async ({ controls, trafficCounter, desktop, evidence }): Promise<HeartbeatAnswer> => {
+        if (route.node?.generation && (evidence?.generation !== route.node.generation ||
+          !evidence.boot || !journal?.acceptsWriter(evidence.boot,now(),true))) {
+          throw new RelayStoreError('not_on_this_relay')
+        }
+        if (route.node) {
+          route.node.evidence = evidence
+          route.node.observed = now()
+        }
+        return {
+        maintenance:route.node?.maintenance,
         leave: route.heartbeat(controls, trafficCounter, desktop),
         maxShareDevicesPerAccount: config.maxShareDevicesPerAccount ?? 0,
         takesShareDevices: await store.takesShareDevices().catch(() => false)
-      }),
+      }},
       admit: async (input) => await this.admit(input.relayHostId, input.credential),
-      verify: async (input) => await assignments.verifyForwarded(input, input.assignmentEpoch),
-      recordBasis: async (input) => await store.recordConnectionBasis(soon(mine(input))),
+      verify: async (input) => await assignments.verifyForwarded(input, input.assignmentEpoch,route),
+      recordBasis: async (input) => await store.recordConnectionBasis({...soon(mine(input)),basisConnId:scope(input.basisConnId)}),
       failReservation: async (input) => {
         // Also after the computer left: an invite it was holding becomes usable again.
         if (route.wasPlaced(input)) {
           await store.failReservation(input)
         }
       },
-      recordDirect: async (input) => await store.recordDirectAuthorization(soon(mine(input))),
+      recordDirect: async (input) => await store.recordDirectAuthorization({...soon(mine(input)),directAuthId:scope(input.directAuthId)}),
       install: async (input) => 
-        await store.installCredential(mine(input), FORWARDER_CELL_ID),
+        await store.installCredential({...mine(input),authorization:input.authorization.mode==='relay-basis'?
+          {...input.authorization,basisConnId:scope(input.authorization.basisConnId)}:
+          {...input.authorization,directAuthId:scope(input.authorization.directAuthId)}}, cell),
       installStatus: async (input) => await store.installStatus(mine(input)),
-      confirmResume: async (input) => await store.confirmResume(mine(input)),
-      deactivateBasis: async ({ basisConnId }) => await store.deactivateBasis(basisConnId),
+      confirmResume: async (input) => await store.confirmResume({...mine(input),basisConnId:scope(input.basisConnId)}),
+      deactivateBasis: async ({ basisConnId }) => await store.deactivateBasis(scope(basisConnId)),
       createInvite: async (input) => 
-        await store.createInvite(mine(input), input.relayDeviceId, FORWARDER_CELL_ID),
+        await store.createInvite(mine(input), input.relayDeviceId, cell),
       revoke: async (input) => 
-        await store.revoke(mine(input), input.relayDeviceId, FORWARDER_CELL_ID),
+        await store.revoke(mine(input), input.relayDeviceId, cell),
       declareShareDevice: async (input) =>
         await store.declareShareDevice(mine(input), input.relayDeviceId),
       isShareDevice: async (input) => await store.isShareDevice(mine(input), input.relayDeviceId)
@@ -128,9 +142,10 @@ export class ForwarderService {
     const bearer = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
     const name = pathname.slice(FORWARDER_PATH.length)
     const capabilities = name === 'site/report/capabilities' && request.method === 'GET'
-    if ((!capabilities && request.method !== 'POST') || !bearer || !this.keys.accepts(bearer)) {
+    if (this.route.node?.frozen || (!capabilities && request.method !== 'POST') || !bearer || !this.keys.accepts(bearer)) {
       return Response.json({ error: 'not_found' }, { status: 404 })
     }
+    if(this.route.node && name==='site/report'){ return Response.json({error:'batch_required'},{status:409}) }
     const batch = name === 'site/report/batch'
     const report = name === 'site/report' || batch
     if (this.route.disabled && name !== 'heartbeat' && !report) {
@@ -150,11 +165,16 @@ export class ForwarderService {
       }
     }
     const policy = name === 'site/report/policy'
+    if ((batch || policy) && this.route.node?.generation &&
+        !this.journal?.acceptsWriter(request.headers.get('x-relay-writer') ?? '',this.now())) {
+      return Response.json({error:'wrong_writer'},{status:409})
+    }
     const length = Number(request.headers.get('content-length') ?? Number.NaN)
     if (!(length <= (batch || policy ? 4 * MAX_BODY_BYTES : MAX_BODY_BYTES))) {
       return Response.json({ error: 'request_too_large' }, { status: 413 })
     }
     const body = await readBody(request)
+    if (this.route.node?.frozen) { return Response.json({ error: 'not_found' }, { status: 404 }) }
     if (report || policy) {
       // A sender timeout can leave the previous batch awaiting confirmation here.
       // Bound the queue to one periodic report and the two shutdown attempts.
@@ -162,6 +182,7 @@ export class ForwarderService {
         return Response.json({ error: 'report_busy' }, { status: 503 })
       }
       this.pendingReports++
+      if(this.route.node){this.route.node.inFlight=this.pendingReports}
       const answer = this.reports.then(() =>
         batch || policy
           ? this.forwardBatch(body, policy, request.headers.get('x-relay-current') === '1')
@@ -175,6 +196,7 @@ export class ForwarderService {
         return await answer
       } finally {
         this.pendingReports--
+        if(this.route.node){this.route.node.inFlight=this.pendingReports}
       }
     }
     if (this.route.disabled && name !== 'heartbeat') {
@@ -224,11 +246,7 @@ export class ForwarderService {
   }
 
   /** Where a phone that reached this relay belongs. `here` also covers a credential nobody knows. */
-  async whereIs(relayHostId: string, credential: string): Promise<'here' | 'moved' | 'bridge'> {
-    if (!this.route.hasHost(relayHostId)) {
-      return 'here'
-    }
-    const owner = await this.ownerOf(relayHostId, credential)
+  async whereIs(owner: Identity & {relayDeviceId:string; paired:boolean}, credential: string): Promise<'here' | 'moved' | 'bridge'> {
     return owner && this.route.isPlaced(owner)
       ? await this.movedOrBridge(owner, credential)
       : 'here'
@@ -249,7 +267,7 @@ export class ForwarderService {
     return reservation ? { kind: 'reserved', reservation } : { kind: 'invalid' }
   }
 
-  private async ownerOf(relayHostId: string, credential: string) {
+  async ownerOf(relayHostId: string, credential: string) {
     const resume = await this.store.resolveResume(relayHostId, credential)
     const found = resume ?? (await this.store.resolveInviteForMove(relayHostId, credential))
     return found && { ...found, relayHostId, paired: resume !== null }
@@ -295,12 +313,15 @@ export class ForwarderService {
     const seen = this.route.reportable()
     const users = new Set(seen.map((row) => row.userId))
     const desktopUsers = journal.desktopUsers()
-    const allowed = (id: string) => users.has(id) || desktopUsers.has(id)
+    const activeUsers=this.route.node ? new Set(seen.filter(host=>this.route.isPlaced(host)).map(host=>host.userId)) : users
+    const allowed = (id: string) => this.route.node
+      ? activeUsers.has(id) || (desktopUsers.has(id)&&this.route.forwardsLinksOf(id))
+      : users.has(id) || desktopUsers.has(id)
     try {
       if (policy) {
         const query = z
           .strictObject({
-            cell: z.literal(FORWARDER_CELL_ID),
+            cell: z.literal(this.route.node?.id??FORWARDER_CELL_ID),
             receipt: z.record(z.string(), z.unknown()).optional(),
             accounts: z.array(z.strictObject({ user_id: z.string() })).max(20000)
           })
@@ -313,9 +334,9 @@ export class ForwarderService {
           cell: query.cell,
           accounts: query.accounts
         })
-        const hosts = new Set(seen.map((row) => row.relayHostId))
+        const hosts = new Set(seen.filter(h=>!this.route.node||this.route.isPlaced(h)).map((row) => row.relayHostId))
         return Response.json({
-          awaiting_settlement: seen.length > 0 || journal.status().pendingPeer,
+          awaiting_settlement: seen.length > 0 || journal.hasPendingPeer(),
           blocked: Array.isArray(answer.blocked) ? answer.blocked.filter((id) => allowed(id)) : [],
           blocked_reasons: Object.fromEntries(
             Object.entries(answer.blocked_reasons ?? {}).filter(([id]) => allowed(id))
@@ -330,18 +351,31 @@ export class ForwarderService {
         })
       }
       const item = envelope.parse(body)
+      if (this.route.node?.generation && this.route.node.generation !== item.generation) {
+        throw new Error('wrong generation')
+      }
       const report = z
         .strictObject({
-          cell: z.literal(FORWARDER_CELL_ID),
+          cell: z.literal(this.route.node?.id??FORWARDER_CELL_ID),
           accounts: SiteReport.shape.accounts.max(20000),
           health: z.unknown().optional()
         })
         .parse(JSON.parse(item.payload))
       const arrivedAt = Date.now()
       const settle = current ? this.route.prepareSettlement(report.accounts, arrivedAt) : undefined
+      // A retry must preserve the receipt hash, even after the account has moved.
+      const live = Buffer.alloc(Math.ceil(report.accounts.length / 8))
+      if (this.route.node && current) {
+        report.accounts.forEach((row,index) => {
+          if (allowed(row.user_id)) { live[index >> 3]! |= 1 << (index % 8) }
+        })
+      }
+      const late = this.route.node && report.accounts.some(row=>
+        ((row.bytes??0)>0 && !activeUsers.has(row.user_id) && !this.route.settlement.acceptsTail(row.user_id)) ||
+        ((row.desktop_bytes??0)>0 && !journal.desktopTailCurrent(row.user_id,arrivedAt) && !this.route.forwardsLinksOf(row.user_id)))
       const receipt = await journal.forward(
         item,
-        report.accounts.every(
+        !late && report.accounts.every(
           (row) =>
             users.has(row.user_id) ||
             (desktopUsers.has(row.user_id) &&
@@ -359,10 +393,12 @@ export class ForwarderService {
               arrivedAt
             )
           }
-        }
+        },
+        this.route.node && current ? live.toString('base64') : undefined
       )
       return Response.json(receipt)
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message==='unconfirmed or unauthorized') {this.refuseBatch(journal,body)}
       return Response.json({ error: 'report_unconfirmed' }, { status: 503 })
     }
   }
@@ -437,7 +473,7 @@ export class ForwarderService {
         limit_exempt_hosts: listed(answer.limit_exempt_hosts, hosts)
       }
     }
-    return await this.askSite(
+    return await askSite(this.config.accountReport,
       '',
       { cell: FORWARDER_CELL_ID, accounts: rows, health },
       (answer) => {
@@ -457,7 +493,7 @@ export class ForwarderService {
   private async endedSessions(body: unknown): Promise<Response> {
     const question = EndedQuestion.safeParse(body)
     return question.success
-      ? await this.askSite(
+      ? await askSite(this.config.accountReport,
           './ended-sessions',
           // APIMes answers only about these accounts' sessions.
           { ...question.data, user_ids: [...this.route.accounts()] },
@@ -466,37 +502,7 @@ export class ForwarderService {
       : Response.json({ error: 'invalid_request' }, { status: 400 })
   }
 
-  private async askSite(
-    path: string,
-    body: object,
-    keep: (answer: Record<string, unknown>) => object,
-    /** For an answer that could not write the usage down but still says whom to serve. */
-    keepPolicy?: (policy: Record<string, unknown>) => object
-  ): Promise<Response> {
-    const api = this.config.accountReport
-    if (!api) {
-      return Response.json({ error: 'not_configured' }, { status: 503 })
-    }
-    try {
-      const response = await fetch(new URL(path, api.url), {
-        method: 'POST',
-        redirect: 'error',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${api.secret}` },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(SITE_TIMEOUT_MS)
-      })
-      if (!response.ok) {
-        const { policy } = (await response.json()) as { policy?: Record<string, unknown> }
-        return Response.json(
-          { error: 'site_unavailable', policy: policy && keepPolicy?.(policy) },
-          { status: 502 }
-        )
-      }
-      return Response.json(keep((await response.json()) as Record<string, unknown>))
-    } catch {
-      return Response.json({ error: 'site_unavailable' }, { status: 502 })
-    }
-  }
+
 }
 
 async function readBody(request: Request): Promise<unknown> {

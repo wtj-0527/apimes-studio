@@ -1,3 +1,4 @@
+import {z} from 'zod'
 import type { RelayDatabase, SqlRow } from '../database/database.js'
 import { number, string } from './relay-row-values.js'
 import { RelayStoreError } from './relay-store-error.js'
@@ -26,6 +27,7 @@ export const ORPHANED_ORIGIN = `created_at <= ?
 
 /** Directors create the table, and a cell may run this before its director does. */
 export class OriginTable {
+  constructor(private readonly primary?:string){}
   private stored = false
   private warned = false
 
@@ -52,6 +54,7 @@ export class OriginTable {
     now: number
   ): Promise<void> {
     if (!(await this.exists(transaction))) {
+      if(this.primary){ throw new RelayStoreError('credential_origins_unavailable') }
       return
     }
     const { tokenHash, userId, relayHostId, relayDeviceId, kind, cellId } = origin
@@ -60,13 +63,14 @@ export class OriginTable {
        (token_hash, user_id, relay_host_id, relay_device_id, kind, cell_id, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (token_hash) DO UPDATE SET
-         cell_id = CASE WHEN excluded.cell_id = 'hk' THEN excluded.cell_id ELSE relay_credential_origins.cell_id END
+         cell_id = CASE WHEN ${this.primary ? 'relay_credential_origins.cell_id = ?' : "excluded.cell_id = 'hk'"} THEN excluded.cell_id ELSE relay_credential_origins.cell_id END
        WHERE relay_credential_origins.user_id = excluded.user_id
          AND relay_credential_origins.relay_host_id = excluded.relay_host_id
          AND relay_credential_origins.relay_device_id = excluded.relay_device_id
          AND relay_credential_origins.kind = excluded.kind
+         ${this.primary ? 'AND (relay_credential_origins.cell_id = excluded.cell_id OR relay_credential_origins.cell_id = ? OR excluded.cell_id = ?)' : ''}
        RETURNING token_hash`,
-      [tokenHash, userId, relayHostId, relayDeviceId, kind, cellId, now]
+      [tokenHash, userId, relayHostId, relayDeviceId, kind, cellId, now,...(this.primary?[this.primary,this.primary,this.primary]:[])]
     )
     if (!recorded.length) {
       throw new RelayStoreError('credential_origin_conflict')
@@ -157,9 +161,14 @@ export async function revokeByOrigin(
         `INSERT INTO relay_audit_events (id, at, type, detail_json)
          VALUES (?, ?, 'forwarder-revoked', ?)
          ON CONFLICT (id) DO UPDATE SET id = excluded.id RETURNING detail_json`,
-        [id, at, JSON.stringify({ newlyRevoked })]
+        [id, at, JSON.stringify({ newlyRevoked, hosts:[...hosts.values()] })]
       )
-      newlyRevoked = number(JSON.parse(string(record!, 'detail_json')), 'newlyRevoked')
+      const stored=z.object({
+        newlyRevoked:z.number().int().nonnegative(),
+        hosts:z.array(z.object({userId:z.string(),relayHostId:z.string()})).optional()
+      }).parse(JSON.parse(string(record!, 'detail_json')))
+      newlyRevoked=stored.newlyRevoked
+      for(const host of stored.hosts??[]) { hosts.set(`${host.userId}\0${host.relayHostId}`,host) }
     }
     return {
       devices: devices.length, new_devices: newlyRevoked,

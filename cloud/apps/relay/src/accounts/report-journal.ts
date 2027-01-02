@@ -1,3 +1,7 @@
+import { writer } from '../forwarder/registry-writer.js'
+import { recordTotals, totalsDigest } from './relay-ledger.js'
+import { join } from 'node:path'
+import { readdirSync, lstatSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { claimReportVolume } from './report-volume.js'
 import { DatabaseSync } from 'node:sqlite'
@@ -14,7 +18,7 @@ export const envelope = z.strictObject({
   payload: z.string()
 })
 export type Batch = z.infer<typeof envelope>
-export type Endpoint = { url: string; secret: string; cell: string }
+export type Endpoint = { boot?: string; url: string; secret: string; cell: string }
 const digest = (batch: Batch) => createHash('sha256').update(batch.payload).digest('hex')
 
 type ReceivePolicy = (policy: Record<string, unknown>) => void
@@ -25,11 +29,15 @@ export async function exchange(
   action: 'capabilities' | 'batch' | 'policy',
   body?: object,
   current = false,
-  receivePolicy?: ReceivePolicy
+  receivePolicy?: ReceivePolicy,
+  online?: string
 ) {
   const response = await fetch(`${api.url.replace(/\/$/, '')}/${action}`, {
     method: body ? 'POST' : 'GET',
     headers: {
+      ...(api.boot ? { 'x-relay-writer': api.boot } : {}),
+      'x-relay-cell': api.cell,
+      ...(online ? { 'x-relay-online': online } : {}),
       ...(current ? { 'x-relay-current': '1' } : {}),
       ...(receivePolicy ? { 'x-relay-include-policy': '1' } : {}),
       'content-type': 'application/json',
@@ -41,7 +49,8 @@ export async function exchange(
   })
   if (response.status !== 200) {
     if (receivePolicy && response.status === 503) {
-      const result = z.object({ policy: z.record(z.string(), z.unknown()) })
+      const result = z
+        .object({ policy: z.record(z.string(), z.unknown()) })
         .safeParse(await response.json().catch(() => null))
       if (result.success) {
         receivePolicy(result.data.policy)
@@ -58,8 +67,15 @@ export async function exchange(
   return answer
 }
 
-export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, current = false, receivePolicy?: ReceivePolicy) {
-  const receipt = await exchange(api, signal, 'batch', batch, current, receivePolicy)
+export async function deliver(
+  api: Endpoint,
+  signal: AbortSignal,
+  batch: Batch,
+  current = false,
+  receivePolicy?: ReceivePolicy,
+  online?: string
+) {
+  const receipt = await exchange(api, signal, 'batch', batch, current, receivePolicy, online)
   if (
     receipt.version !== 1 ||
     receipt.cell !== batch.cell ||
@@ -82,6 +98,10 @@ export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, 
 }
 
 export class ReportJournal {
+  schedulerUrl?: string
+  directory?: string
+  readonly peers = new Map<string, ReportJournal>()
+  readonly disabledPeers = new Set<string>()
   private readonly db: DatabaseSync
   readonly generation: string
   inFlight = false
@@ -102,6 +122,7 @@ export class ReportJournal {
     this.db = typeof path === 'string' ? new DatabaseSync(path) : path
     this.db.exec(`
       PRAGMA synchronous=FULL;
+      CREATE TABLE IF NOT EXISTS relay_totals(user_id INTEGER PRIMARY KEY, bytes INTEGER NOT NULL, desktop_bytes INTEGER NOT NULL) STRICT;
       CREATE TABLE IF NOT EXISTS maintenance(id INTEGER PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS sender(id INTEGER PRIMARY KEY, cell TEXT, generation TEXT, receipt TEXT);
       CREATE TABLE IF NOT EXISTS queue(sequence INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT, bytes INTEGER);
@@ -111,11 +132,53 @@ export class ReportJournal {
     `)
     this.db.prepare('INSERT OR IGNORE INTO sender VALUES(1,?,?,NULL)').run(api.cell, randomUUID())
     const state = this.db.prepare('SELECT * FROM sender WHERE id=1').get()!
-    if (state.cell !== api.cell || (!peer && this.pendingPeer())) {
+    if (state.cell !== api.cell || (!peer && this.hasPendingPeer())) {
       throw new Error('report journal configuration changed')
     }
     this.generation = identity.parse(state.generation)
+    if (topology === 'forwarder') {
+      this.api.boot = randomUUID()
+    }
     this.paused = !!this.db.prepare('SELECT 1 FROM maintenance').get()
+    this.sealed = this.remotePause && !!this.db.prepare("SELECT 1 FROM peer_notes WHERE name='sealed'").get()
+    this.confirmedEmpty = this.sealed
+  }
+
+  acceptsWriter(boot: string, now: number, claim = false) {
+    return writer(this.db, boot, now, claim)
+  }
+  hasWriter() {
+    return Boolean(this.db.prepare("SELECT 1 FROM peer_notes WHERE name='writer'").get())
+  }
+  readRegistry() {
+    const row = this.db.prepare("SELECT value FROM peer_notes WHERE name='registry'").get()
+    return row && JSON.parse(String(row.value))
+  }
+  saveRegistry(policy: object) {
+    const raw = JSON.stringify(policy)
+    this.db
+      .prepare(
+        "INSERT INTO peer_notes VALUES('registry',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value WHERE value<>excluded.value"
+      )
+      .run(raw)
+  }
+  get remotePause() {
+    return !!this.db.prepare('SELECT 1 FROM maintenance WHERE id=2').get()
+  }
+  maintain(pause: boolean) {
+    if (pause === this.remotePause || (this.paused && !this.remotePause)) {
+      return
+    }
+    this.db.exec(
+      pause
+        ? 'INSERT INTO maintenance VALUES(2)'
+        : "BEGIN IMMEDIATE; DELETE FROM maintenance WHERE id=2; DELETE FROM peer_notes WHERE name='sealed'; COMMIT"
+    )
+    this.paused = pause
+    this.confirmedEmpty = false
+    this.sealed = false
+    this.pauseEpoch++
+    this.proof = undefined
   }
 
   setPaused(paused: boolean) {
@@ -127,23 +190,58 @@ export class ReportJournal {
   }
 
   close() {
+    for (const peer of this.peers.values()) {
+      if (peer !== this) {
+        peer.close()
+      }
+    }
     this.db.close()
   }
 
   enqueue(payload: string, bytes: number) {
-    return Number(
-      this.db.prepare('INSERT INTO queue(payload,bytes) VALUES(?,?)').run(payload, bytes)
-        .lastInsertRowid
-    )
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      const sequence = Number(
+        this.db.prepare('INSERT INTO queue(payload,bytes) VALUES(?,?)').run(payload, bytes).lastInsertRowid
+      )
+      if (this.topology === 'forwarder') {
+        recordTotals(this.db, payload)
+      }
+      this.db.exec('COMMIT')
+      return sequence
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
+  }
+
+  ready?: () => boolean
+  private proof?: string
+  evidence() {
+    const state = this.status()
+    if (this.ready?.()) {
+      if (!this.sealed) {
+        this.db.exec("INSERT OR REPLACE INTO peer_notes VALUES('sealed','1')")
+      }
+      this.sealed = true
+      this.proof ??= totalsDigest(this.db)
+      return {
+        boot: this.api.boot,
+        generation: this.generation,
+        sealed: true,
+        digest: this.proof,
+        receipt: state.receipt
+      }
+    }
+    this.proof = undefined
+    return { boot: this.api.boot, generation: this.generation, sealed: false }
   }
 
   async send(signal: AbortSignal, current: number, receivePolicy?: ReceivePolicy) {
     await exchange(this.api, signal, 'capabilities')
     // Limit catch-up work per tick, leaving later batches on disk.
     for (let i = 0; i < 3; i++) {
-      const next = this.db
-        .prepare('SELECT sequence,payload FROM queue ORDER BY sequence LIMIT 1')
-        .get()
+      const next = this.db.prepare('SELECT sequence,payload FROM queue ORDER BY sequence LIMIT 1').get()
       if (!next) {
         break
       }
@@ -171,6 +269,11 @@ export class ReportJournal {
     this.db.prepare('INSERT OR REPLACE INTO desktop_tail VALUES(?,?)').run(userId, Date.now())
   }
 
+  desktopTailCurrent(userId: string, now: number) {
+    const at = this.db.prepare('SELECT granted FROM desktop_tail WHERE user_id=?').get(userId)?.granted
+    return typeof at === 'number' && at <= now && now - at <= 300000
+  }
+
   desktopUsers() {
     return new Set(
       this.db
@@ -183,34 +286,26 @@ export class ReportJournal {
   // Allow the 30s lease and a report already in flight to finish before retiring a grant.
   settleDesktops(active: Set<string>, arrivedAt: number) {
     this.db
-      .prepare(
-        'DELETE FROM desktop_tail WHERE granted<=? AND user_id NOT IN (SELECT value FROM json_each(?))'
-      )
+      .prepare('DELETE FROM desktop_tail WHERE granted<=? AND user_id NOT IN (SELECT value FROM json_each(?))')
       .run(arrivedAt - 45_000, JSON.stringify([...active]))
   }
 
   confirmPeer(receipt: unknown) {
-    const updated = this.db
-      .prepare('UPDATE inbound SET confirmed=1 WHERE receipt=?')
-      .run(JSON.stringify(receipt))
+    const updated = this.db.prepare('UPDATE inbound SET confirmed=1 WHERE receipt=?').run(JSON.stringify(receipt))
     if (!updated.changes) {
       throw new Error('unexpected peer receipt')
     }
   }
 
-  private pendingPeer() {
+  hasPendingPeer() {
     return !!this.db
-      .prepare(
-        'SELECT 1 FROM inbound WHERE confirmed=0 UNION ALL SELECT 1 FROM desktop_tail LIMIT 1'
-      )
+      .prepare('SELECT 1 FROM inbound WHERE confirmed=0 UNION ALL SELECT 1 FROM desktop_tail LIMIT 1')
       .get()
   }
 
   /** What the other relay's last batch and links still leave open. */
   peerOwed(): { payload?: string; desktops: string[] } {
-    const open = this.db
-      .prepare('SELECT body FROM inbound WHERE confirmed=0 AND receipt IS NULL')
-      .get()
+    const open = this.db.prepare('SELECT body FROM inbound WHERE confirmed=0 AND receipt IS NULL').get()
     return {
       payload: open && envelope.parse(JSON.parse(String(open.body))).payload,
       desktops: [...this.desktopUsers()]
@@ -219,7 +314,7 @@ export class ReportJournal {
 
   /** It is no longer used: nothing it owes holds a stop back, and another one may take its place. */
   forgetPeer() {
-    if (this.pendingPeer()) {
+    if (this.hasPendingPeer()) {
       this.db.exec('UPDATE inbound SET confirmed=1; DELETE FROM desktop_tail')
     }
     if (this.db.prepare('SELECT 1 FROM inbound').get()) {
@@ -243,7 +338,7 @@ export class ReportJournal {
   }
 
   // Pin authorization across placement changes until the sender receives the same receipt.
-  async forward(batch: Batch, authorized: boolean, signal: AbortSignal, counted: () => void) {
+  async forward(batch: Batch, authorized: boolean, signal: AbortSignal, counted: () => void, online?: string) {
     if (!this.peer || batch.cell !== this.peer.cell) {
       throw new Error('wrong cell')
     }
@@ -254,8 +349,7 @@ export class ReportJournal {
     }
     if (last?.body !== body) {
       const previous = last && envelope.parse(JSON.parse(String(last.body)))
-      const successor =
-        batch.sequence === 1 && previous?.generation !== batch.generation && this.replaceable()
+      const successor = batch.sequence === 1 && previous?.generation !== batch.generation && this.replaceable()
       if (!authorized || (last && !last.receipt && !successor)) {
         throw new Error('unconfirmed or unauthorized')
       }
@@ -269,18 +363,18 @@ export class ReportJournal {
       this.db.prepare('INSERT OR REPLACE INTO inbound VALUES(1,?,NULL,0)').run(body)
       this.db.exec("DELETE FROM peer_notes WHERE name='replaceable'")
     }
-    const receipt = await deliver(this.peer, signal, batch)
+    const receipt = await deliver(this.peer, signal, batch, online !== undefined, undefined, online)
     counted()
-    this.db
-      .prepare('UPDATE inbound SET receipt=? WHERE id=1 AND body=?')
-      .run(JSON.stringify(receipt), body)
+    this.db.prepare('UPDATE inbound SET receipt=? WHERE id=1 AND body=?').run(JSON.stringify(receipt), body)
     return receipt
   }
 
+  private statusReceipt() {
+    const raw = this.db.prepare('SELECT receipt FROM inbound WHERE id=1').get()?.receipt
+    return raw && JSON.parse(String(raw))
+  }
   status() {
-    const queue = this.db
-      .prepare('SELECT count(*) AS batches,coalesce(sum(bytes),0) AS bytes FROM queue')
-      .get()!
+    const queue = this.db.prepare('SELECT count(*) AS batches,coalesce(sum(bytes),0) AS bytes FROM queue').get()!
     const inbound = this.db.prepare('SELECT receipt FROM inbound WHERE id=1').get()
     const last = this.db.prepare('SELECT receipt FROM sender WHERE id=1').get()!
     return {
@@ -288,7 +382,17 @@ export class ReportJournal {
       batches: Number(queue.batches),
       bytes: Number(queue.bytes),
       receipt: last.receipt && JSON.parse(String(last.receipt)),
-      pendingPeer: this.pendingPeer(),
+      ...(this.peers.size
+        ? {
+            peers: Object.fromEntries(
+              [...this.peers].map(([id, j]) => [
+                id,
+                { disabled: this.disabledPeers.has(id), pending: j.hasPendingPeer(), receipt: j.statusReceipt() }
+              ])
+            )
+          }
+        : {}),
+      pendingPeer: this.hasPendingPeer() || [...this.peers.values()].some((j) => j.hasPendingPeer()),
       reporting: this.inFlight,
       requests: this.requests,
       bridges: this.bridges,
@@ -307,7 +411,7 @@ export function openReportJournal(
 ) {
   const enabled = env.APIMES_STUDIO_RELAY_BATCH_V1
   const dir = env.APIMES_STUDIO_RELAY_JOURNAL_DIR || config.dataDir
-  const cell = setup?.side === 'forwarder' ? 'hk' : config.cellId
+  const cell = setup?.side === 'forwarder' ? (setup.cell ?? 'hk') : config.cellId
   if (!enabled || enabled === '0') {
     claimReportVolume(dir, cell, env, initialize)
     return undefined
@@ -319,23 +423,78 @@ export function openReportJournal(
   }
   const secret = z.string().min(16)
   const admin = secret.parse(env.APIMES_STUDIO_RELAY_MAINTENANCE_SECRET)
-  const own =
-    setup?.side === 'forwarder' ? api.secret : secret.parse(env.APIMES_STUDIO_RELAY_BATCH_SECRET)
+  const own = setup?.side === 'forwarder' ? api.secret : secret.parse(env.APIMES_STUDIO_RELAY_BATCH_SECRET)
   const peerSecret =
-    setup?.side === 'scheduler' ? env.APIMES_STUDIO_RELAY_HK_BATCH_SECRET : undefined
-  const peer = peerSecret
-    ? { url: api.url, cell: 'hk', secret: secret.parse(peerSecret) }
-    : undefined
+    setup?.side === 'scheduler'
+      ? setup.nodes
+        ? setup.nodes.find((n) => n.id === 'hk')?.batch
+        : env.APIMES_STUDIO_RELAY_HK_BATCH_SECRET
+      : undefined
+  const peer = peerSecret ? { url: api.url, cell: 'hk', secret: secret.parse(peerSecret) } : undefined
   const keys = [
     admin,
     own,
     ...(setup?.side === 'forwarder' ? [] : [api.secret]),
-    ...(peer ? [peer.secret] : []),
-    ...(setup?.side === 'scheduler' ? [setup.key] : [])
+    ...(peer && !setup?.nodes ? [peer.secret] : []),
+    ...(setup?.nodes
+      ? setup.nodes.flatMap((n) => [n.key, n.batch, ...(n.previous ? [n.previous.key] : [])])
+      : setup?.side === 'scheduler'
+        ? [setup.key]
+        : [])
   ]
   if (new Set(keys).size !== keys.length || peer?.cell === cell) {
     throw new Error('duplicate reporting credentials or cell')
   }
+  if (setup?.nodes && setup.nodes.some((n) => n.url === config.cellUrl)) {
+    throw new Error('node cannot be the scheduler')
+  }
+  if (setup?.side !== 'forwarder') {
+    const expected = new Set(setup?.nodes?.map((n) => n.id))
+    for (const file of readdirSync(dir)) {
+      const id = /^inbound-([a-z][a-z0-9]{0,30})\.sqlite$/.exec(file)?.[1]
+      if (!id) {
+        continue
+      }
+      const filename = join(dir, file)
+      const stat = lstatSync(filename)
+      if (!stat.isFile() || stat.nlink !== 1) {
+        throw new Error('invalid node journal')
+      }
+      if (expected.has(id)) {
+        continue
+      }
+      const db = new DatabaseSync(filename, { readOnly: true })
+      try {
+        if (
+          db.prepare('SELECT 1 FROM inbound WHERE confirmed=0 UNION ALL SELECT 1 FROM desktop_tail LIMIT 1').get()
+        ) {
+          throw new Error('removed node still has pending reports')
+        }
+      } finally {
+        db.close()
+      }
+    }
+  }
   const path = claimReportVolume(dir, cell, env, initialize)!
-  return new ReportJournal(path, { url: api.url, secret: own, cell }, admin, peer, setup?.side)
+  if (setup?.nodes?.some((n) => n.id === cell)) {
+    throw new Error('duplicate relay cell')
+  }
+  const journal = new ReportJournal(path, { url: api.url, secret: own, cell }, admin, peer, setup?.side)
+  journal.schedulerUrl = config.cellUrl
+  journal.directory = dir
+  for (const node of setup?.nodes ?? []) {
+    journal.peers.set(
+      node.id,
+      node.id === 'hk'
+        ? journal
+        : new ReportJournal(
+            join(dir, `inbound-${node.id}.sqlite`),
+            journal.api,
+            admin,
+            { cell: node.id, url: api.url, secret: node.batch },
+            'scheduler'
+          )
+    )
+  }
+  return journal
 }
