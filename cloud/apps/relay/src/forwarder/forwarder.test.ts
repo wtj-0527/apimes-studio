@@ -799,7 +799,9 @@ it('keeps the previous key expired through successive scheduler starts', async (
       APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY: previous,
       APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY_UNTIL: new Date(until).toISOString()
     })
-    if (config?.side !== 'scheduler') throw new Error('expected scheduler')
+    if (config?.side !== 'scheduler') {
+      throw new Error('expected scheduler')
+    }
     const relay = await scheduler(undefined, undefined, undefined, config.previous)
     expect(relay.forwarding.sourceOf(hopHeaders(previous, '192.0.2.1')))
       .toBe(offset < 0 ? 'hop:192.0.2.1' : undefined)

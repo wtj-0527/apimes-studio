@@ -43,7 +43,9 @@ export async function exchange(
     if (receivePolicy && response.status === 503) {
       const result = z.object({ policy: z.record(z.string(), z.unknown()) })
         .safeParse(await response.json().catch(() => null))
-      if (result.success) receivePolicy(result.data.policy)
+      if (result.success) {
+        receivePolicy(result.data.policy)
+      }
     } else {
       await response.body?.cancel()
     }
@@ -71,7 +73,9 @@ export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, 
   if (receivePolicy && 'policy' in receipt) {
     const { policy, ...proof } = receipt
     const parsed = z.record(z.string(), z.unknown()).safeParse(policy)
-    if (parsed.success) receivePolicy(parsed.data)
+    if (parsed.success) {
+      receivePolicy(parsed.data)
+    }
     return proof
   }
   return receipt

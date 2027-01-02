@@ -16,7 +16,9 @@ const state = {
   admission: crypto.randomUUID(), paused: true, ready: true, sealed: false, pendingPeer: false
 }
 const server = createServer((request, response) => {
-  if (request.url.endsWith('/prepare')) state.sealed = true
+  if (request.url.endsWith('/prepare')) {
+    state.sealed = true
+  }
   response.end(JSON.stringify(request.url.startsWith('/receipt') ? receipt : state))
 })
 try {
@@ -36,7 +38,7 @@ esac
   const lock = join(scratch, 'lock')
   const env = {
     ...process.env,
-    PATH: scratch + ':' + process.env.PATH,
+    PATH: `${scratch}:${process.env.PATH}`,
     RELAY_OPERATOR_LOCK: lock,
     RELAY_SYSTEMD_UNIT: 'fixture.service',
     PORT: String(port),
@@ -57,7 +59,7 @@ esac
     })
     assert.equal(code, disabled ? 0 : 1)
     assert.equal(state.sealed, disabled)
-    assert.equal(existsSync(lock + '.stopped'), disabled)
+    assert.equal(existsSync(`${lock}.stopped`), disabled)
   }
 } finally {
   server.close()

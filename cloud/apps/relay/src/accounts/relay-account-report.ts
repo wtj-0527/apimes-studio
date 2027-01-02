@@ -157,7 +157,9 @@ export async function reportRelayAccounts(
           journal.confirmedEmpty = empty && state.batches === 0 && answer.awaiting_settlement !== true
         }
       } catch (error) {
-        if (!batchPolicy) throw error
+        if (!batchPolicy) {
+          throw error
+        }
         // Only the policy endpoint can confirm settlement for maintenance.
         answer = batchPolicy
         deliveryFailure ??= { error }
