@@ -20,6 +20,7 @@ import {
   desktopBrowserBridgeRequesterPeerKey,
   noteDesktopBrowserBridgeInputRequester
 } from '../../../../desktop-browser-bridge/desktop-browser-bridge-requester'
+import { clearTypedAsMessage } from './structured-agent-session-typed-clear'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 
 /** Older clients wait past acceptance until handoff/rejection because they cannot show later failure.
@@ -37,6 +38,14 @@ export async function sendStructuredAgentSessionForClient(
   // A pick names the agent the chat will run next, so this client must be able to use it.
   if (params.targetSelection && isAgentSessionProviderSwitchReleased()) {
     requireStructuredAgentAudience(context, params.targetSelection.agent)
+  }
+  const cleared = await clearTypedAsMessage(
+    params,
+    context,
+    host.reads.sessionAgent(params.envelope.sessionId)
+  )
+  if (cleared) {
+    return cleared
   }
   // Person provenance lets undelivered text recover as an ordinary queued card.
   const typedBy = typedByOf(context)
