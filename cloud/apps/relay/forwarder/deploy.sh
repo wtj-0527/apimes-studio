@@ -1,6 +1,8 @@
 #!/bin/bash
 # Build the relay from a git ref and install it as a forwarder: deploy.sh root@host [ref]. Does not start it.
 set -euo pipefail
+exec 9>>"${RELAY_OPERATOR_LOCK:?}"
+flock -n 9
 host=$1 ref=${2:-origin/main}
 here=$(cd "$(dirname "$0")" && pwd)
 build=$(mktemp -d "${TMPDIR:-/tmp}/apimes-forwarder.XXXXXX")

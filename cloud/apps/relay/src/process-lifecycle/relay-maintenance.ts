@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import type { ReportJournal } from '../accounts/report-journal.js'
 import { sameSecret } from '../forwarder/forwarder-protocol.js'
 
@@ -17,6 +18,7 @@ export function relayMaintenance(
   runtimeCounts: () => Counts,
   pending: () => { metered: number; assigned: number; desktopQueued: number }
 ) {
+  let admission = randomUUID()
   const maintenanceStatus = () => {
     if (!journal) {
       return undefined
@@ -50,6 +52,7 @@ export function relayMaintenance(
       assigned,
       desktopQueued,
       ready,
+      admission,
       pid: process.pid,
       generation: journal.generation,
       cell: journal.api.cell,
@@ -70,7 +73,11 @@ export function relayMaintenance(
         if (command === 'pause' && !journal.paused) {
           journal.setPaused(true)
         } else if (command === 'resume') {
+          if (request.headers.get('x-relay-admission') !== admission) {
+            return Response.json(maintenanceStatus(), { status: 409 })
+          }
           journal.setPaused(false)
+          admission = randomUUID()
         } else if (command === 'prepare') {
           if (!maintenanceStatus()?.ready) {
             return Response.json(maintenanceStatus(), { status: 409 })

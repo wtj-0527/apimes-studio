@@ -4,6 +4,9 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 dir=/opt/apimes-forwarder
 umask 077
+mkdir -p "$dir"
+exec 8>>"$dir/.manager.lock"
+flock -n 8
 if [ -e "$dir/compose.yml" ]; then
   states=$(docker compose -f "$dir/compose.yml" ps -a --format '{{.State}}' relay)
   if [[ -n $states && $states != exited ]]; then
@@ -11,7 +14,6 @@ if [ -e "$dir/compose.yml" ]; then
     exit 1
   fi
 fi
-mkdir -p "$dir"
 if [ ! -e "$dir/.env" ]; then
   cat > "$dir/.env" <<EOF
 # This machine's public name, and its network interface.

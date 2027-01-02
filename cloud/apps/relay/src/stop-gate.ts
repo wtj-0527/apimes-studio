@@ -15,6 +15,7 @@ const status = z.object({
   topology: z.enum(['scheduler', 'forwarder', 'standalone']),
   generation: z.string().min(1),
   cell: z.string().min(1),
+  admission: z.uuid(),
   pid: z.number().int().positive(),
   paused: z.boolean(),
   ready: z.boolean(),
@@ -26,11 +27,14 @@ const status = z.object({
 type State = z.infer<typeof status>
 const setting = (name: string) =>
   z.string().min(1).parse(process.env[`APIMES_STUDIO_RELAY_${name}`])
-async function read(url: string, secret: string, method: string) {
+async function read(url: string, secret: string, method: string, admission?: string) {
   const response = await fetch(url, {
     method,
     redirect: 'error',
-    headers: { authorization: `Bearer ${secret}` },
+    headers: {
+      authorization: `Bearer ${secret}`,
+      ...(admission && { 'x-relay-admission': admission })
+    },
     signal: AbortSignal.timeout(5000)
   })
   if (response.status !== 200) {
@@ -39,7 +43,7 @@ async function read(url: string, secret: string, method: string) {
   return response.json()
 }
 
-async function inspect(hk: boolean, command = 'status') {
+async function inspect(hk: boolean, command = 'status', admission?: string) {
   const prefix = hk ? 'HK_' : ''
   const port = z.coerce
     .number()
@@ -51,7 +55,8 @@ async function inspect(hk: boolean, command = 'status') {
     await read(
       `http://127.0.0.1:${port}/v1/admin/maintenance/${command}`,
       setting(`${prefix}MAINTENANCE_SECRET`),
-      'POST'
+      'POST',
+      admission
     )
   )
   if (
@@ -81,16 +86,17 @@ async function verify(state: State, hk: boolean) {
   ) {
     throw new Error('website receipt mismatch')
   }
-  console.log(JSON.stringify(stored))
+  console.error(JSON.stringify(stored))
 }
 
 async function prepare(hk: boolean) {
   let state = await inspect(hk)
+  const admission = state.admission
   while (state.paused && !state.ready) {
     await wait(1000)
     state = await inspect(hk)
   }
-  if (!state.paused) {
+  if (!state.paused || state.admission !== admission) {
     throw new Error('maintenance not paused or cancelled')
   }
   await verify(state, hk)
@@ -102,6 +108,15 @@ async function prepare(hk: boolean) {
 }
 
 const target = z.enum(['primary', 'hk']).parse(process.argv[2])
+if (process.argv[3] === 'resume') {
+  const hk = target === 'hk'
+  const before = await inspect(hk)
+  const after = await inspect(hk, 'resume', before.admission)
+  if (after.paused || after.sealed) {
+    throw new Error('resume refused')
+  }
+  process.exit(0)
+}
 const primary = await inspect(false)
 if (
   target === 'primary' &&
@@ -118,6 +133,7 @@ const remote = paired ? await prepare(true) : undefined
 const local = target === 'primary' ? await prepare(false) : undefined
 const current = await inspect(false)
 if (
+  primary.admission !== current.admission ||
   primary.pid !== current.pid ||
   primary.topology !== current.topology ||
   (local && !isDeepStrictEqual(current, local))
@@ -132,3 +148,4 @@ if (
 ) {
   throw new Error('forwarder confirmation missing or changed')
 }
+console.log((target === 'primary' ? local : remote)!.admission)
