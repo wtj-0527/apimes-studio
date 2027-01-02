@@ -1,3 +1,4 @@
+import { relayMaintenance } from '../process-lifecycle/relay-maintenance.js'
 import { describe, expect, it, vi } from 'vitest'
 import { ReportJournal } from './report-journal.js'
 import { ReportBatches } from '../forwarder/forwarder-settlement.js'
@@ -253,5 +254,36 @@ it('still enforces account policy when a queued batch is refused', async () => {
   } finally {
     journal.close()
     vi.unstubAllGlobals()
+  }
+})
+
+it('keeps a prepared relay sealed against a concurrent or stale resume', () => {
+  const { deps } = harness([], [])
+  const journal = new ReportJournal(':memory:', { url: deps.url, secret: deps.secret, cell: 'us' }, 'admin')
+  try {
+    const { handle, maintenanceStatus } = relayMaintenance(
+      journal,
+      () => ({ totalConnections: 0, preAuthConnections: 0, controls: 0, splices: 0, pendingSplices: 0, queuedBytes: 0 }),
+      () => ({ metered: 0, assigned: 0, desktopQueued: 0 })
+    )
+    const post = (command: string, admission = '') =>
+      handle(new Request(`http://localhost/v1/admin/maintenance/${command}`, {
+        method: 'POST',
+        headers: { authorization: 'Bearer admin', 'x-relay-admission': admission }
+      }))!
+    post('pause')
+    journal.confirmedEmpty = true
+    expect(post('prepare').status).toBe(200)
+    const admission = maintenanceStatus()!.admission
+    expect(post('resume').status).toBe(409)
+    expect(journal.sealed).toBe(true)
+    expect(post('resume', admission).status).toBe(200)
+    post('pause')
+    journal.confirmedEmpty = true
+    expect(post('prepare').status).toBe(200)
+    expect(post('resume', admission).status).toBe(409)
+    expect(journal.sealed).toBe(true)
+  } finally {
+    journal.close()
   }
 })
