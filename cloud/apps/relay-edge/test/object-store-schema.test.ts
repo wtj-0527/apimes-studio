@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest'
+import { RelayCredentialStore } from '../../relay/src/credentials/credential-store'
+import { ObjectSqliteDatabase } from '../src/object-database'
 import { OBJECT_STORE_SCHEMA } from '../src/object-store-schema.generated'
 
 it('stamps fresh objects, keeps pre-version ones, refuses objects newer than the code', async () => {
@@ -29,4 +31,24 @@ it('stamps fresh objects, keeps pre-version ones, refuses objects newer than the
   // Written by newer code, then the deploy rolled back.
   fresh.exec('UPDATE edge_meta SET schema_version = ?', OBJECT_SCHEMA_VERSION + 1)
   expect(() => openSchema(fresh)).toThrow('edge_object_schema_newer')
+})
+
+it.each(['a new object', 'an object from before credential origins'])('%s cleans up, and keeps what it holds', async (kind) => {
+  const { nodeObjectSql } = await import('./object-sqlite-fake')
+  const { openSchema, OBJECT_SCHEMA_VERSION } = await import('../src/object-store')
+  const sql = nodeObjectSql()
+  if (kind !== 'a new object') {
+    for (const statement of OBJECT_STORE_SCHEMA) { if (!statement.includes('relay_credential_origins')) { sql.exec(statement) } }
+    sql.exec('CREATE TABLE edge_meta (id INTEGER PRIMARY KEY CHECK (id = 1), schema_version INTEGER NOT NULL)')
+    sql.exec('INSERT INTO edge_meta VALUES (1, 1)')
+    sql.exec("INSERT INTO relay_devices VALUES ('u', 'h', 'phone-1', 'hash', 1, 9999999999999, NULL, NULL, NULL, NULL, 1)")
+  }
+  openSchema(sql)
+  const names = sql.exec("SELECT name FROM sqlite_master WHERE tbl_name = 'relay_credential_origins' AND sql IS NOT NULL ORDER BY name").toArray()
+  expect(names.map((row) => row.name)).toEqual(['relay_credential_origins', 'relay_credential_origins_cell'])
+  expect(sql.exec('SELECT schema_version AS v FROM edge_meta').toArray()).toEqual([{ v: OBJECT_SCHEMA_VERSION }])
+  sql.exec("INSERT INTO relay_credential_origins VALUES ('gone', 'u', 'h', 'phone-0', 'device', 'edge', 1)")
+  await new RelayCredentialStore(new ObjectSqliteDatabase(sql, (operation) => operation())).cleanup()
+  expect(sql.exec('SELECT count(*) AS n FROM relay_credential_origins').toArray()).toEqual([{ n: 0 }])
+  expect(sql.exec('SELECT count(*) AS n FROM relay_devices').toArray()).toEqual([{ n: kind === 'a new object' ? 0 : 1 }])
 })

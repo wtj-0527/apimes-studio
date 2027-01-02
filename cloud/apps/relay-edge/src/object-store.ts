@@ -34,9 +34,9 @@ const META_DDL = `CREATE TABLE IF NOT EXISTS edge_meta (
   schema_version INTEGER NOT NULL
 )`
 export const OBJECT_DDL: readonly string[] = [...OBJECT_STORE_SCHEMA, ASSIGNMENT_DDL, MOVE_DDL]
-// A new table older code never reads needs no version: raising it would lock a rolled-back deploy
+// Tables older code never reads need no version: raising it would lock a rolled-back deploy
 // out of every object already opened. Created on open instead, in objects that lack it.
-const ADDED_DDL = OBJECT_STORE_SCHEMA.filter((statement) => /\brelay_share_devices\b/.test(statement))
+const ADDED_DDL = OBJECT_STORE_SCHEMA.filter((statement) => /\b(relay_share_devices|relay_credential_origins)\b/.test(statement))
 
 // Everything the credential store keeps for the host. A host moving onto the edge brings its
 // devices; invites, bases, results and audit rows from an earlier stay (possibly another account
@@ -45,6 +45,7 @@ const HOST_DATA_TABLES = [
   'relay_audit_events',
   'relay_devices',
   'relay_share_devices',
+  'relay_credential_origins',
   'relay_invites',
   'relay_connection_bases',
   'relay_direct_authorizations',

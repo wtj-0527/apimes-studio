@@ -9,6 +9,7 @@ export const OBJECT_STORE_TABLES = [
   'relay_invites',
   'relay_devices',
   'relay_share_devices',
+  'relay_credential_origins',
   'relay_install_results',
   'relay_connection_bases',
   'relay_direct_authorizations',

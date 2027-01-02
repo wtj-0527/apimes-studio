@@ -5,11 +5,7 @@ import type { DeviceCredentialInstalled, DeviceResumeConfirmed } from '@apimes-c
 import type { RelayDatabase, SqlRow } from '../database/database.js'
 import { CredentialReaper } from './credential-reaper.js'
 import { AccountDevices, type PairedPhoneLimit } from './account-devices.js'
-import {
-  recordOrigin,
-  revokeByOrigin,
-  type RevokedByOrigin
-} from './credential-origins.js'
+import { OriginTable, revokeByOrigin, type RevokedByOrigin } from './credential-origins.js'
 import { number, optionalNumber, string } from './relay-row-values.js'
 import { RelayStoreError } from './relay-store-error.js'
 import { ResumeConfirmedAuditBuffer } from './resume-confirmed-audit-buffer.js'
@@ -123,6 +119,7 @@ export class RelayCredentialStore {
   // Only memory confirms add to it, so its flush timer never starts on a director.
   readonly resumeAudit: ResumeConfirmedAuditBuffer
   private readonly devices: AccountDevices
+  private readonly origins = new OriginTable()
 
   constructor(
     private readonly database: RelayDatabase,
@@ -131,7 +128,7 @@ export class RelayCredentialStore {
     private readonly cellId?: string
   ) {
     this.resumeAudit = new ResumeConfirmedAuditBuffer(database, now)
-    this.reaper = new CredentialReaper(database)
+    this.reaper = new CredentialReaper(database, this.origins)
     this.devices = new AccountDevices((transaction, event) => this.auditWith(transaction, event))
   }
 
@@ -179,7 +176,7 @@ export class RelayCredentialStore {
         detail: { expiresAt, ...(cellId ? { cellId } : {}) }
       })
       if (cellId) {
-        await recordOrigin(transaction, { ...identity, relayDeviceId, tokenHash, kind: 'invite', cellId }, now)
+        await this.origins.record(transaction, { ...identity, relayDeviceId, tokenHash, kind: 'invite', cellId }, now)
       }
       await transaction.query(
         `INSERT INTO relay_invites
@@ -438,7 +435,7 @@ export class RelayCredentialStore {
       )
       if (cellId) {
         const { userId, relayHostId, relayDeviceId, newResumeTokenHash: tokenHash } = input
-        await recordOrigin(transaction, { userId, relayHostId, relayDeviceId, tokenHash, kind: 'device', cellId }, now)
+        await this.origins.record(transaction, { userId, relayHostId, relayDeviceId, tokenHash, kind: 'device', cellId }, now)
       }
       if (basisInviteHash) {
         await transaction.query(
@@ -686,7 +683,7 @@ export class RelayCredentialStore {
 
   /** Ends everything `cellId` installed or invited, and nothing whose origin is unknown. */
   async revokeInstalledBy(cellId: string): Promise<RevokedByOrigin> {
-    return await revokeByOrigin(this.database, cellId, this.now, async (transaction, device) => {
+    return await revokeByOrigin(this.origins, this.database, cellId, this.now, async (transaction, device) => {
       await this.devices.forgetShared(transaction, device, device.relayDeviceId)
       await this.auditWith(transaction, { type: 'device-revoked', ...device, detail: { installedBy: cellId } })
     })

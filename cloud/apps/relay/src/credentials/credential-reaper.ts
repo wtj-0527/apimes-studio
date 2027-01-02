@@ -1,6 +1,6 @@
 import { RELAY_PROTOCOL_LIMITS } from '@apimes-cloud/relay-contract/protocol-limits'
 import type { RelayDatabase } from '../database/database.js'
-import { ORPHANED_ORIGIN } from './credential-origins.js'
+import { ORPHANED_ORIGIN, type OriginTable } from './credential-origins.js'
 import { changes, HeapWindowReaper } from './heap-window-reaper.js'
 
 // Terminal invite readers recheck state/expiry; retain one week only for pairing support, with audit events already durable.
@@ -36,7 +36,10 @@ export class CredentialReaper {
   )
   private readonly unindexedReapResumesAt = new Map<string, number>()
 
-  constructor(private readonly database: RelayDatabase) {}
+  constructor(
+    private readonly database: RelayDatabase,
+    private readonly origins: OriginTable
+  ) {}
 
   async cleanup(now: number): Promise<void> {
     await this.database.transaction(async (transaction) => {
@@ -101,12 +104,14 @@ export class CredentialReaper {
       [now - INACTIVE_AUTHORIZATION_RETENTION_MS],
       now
     )
-    await this.reapUnindexed(
-      'relay_credential_origins',
-      ORPHANED_ORIGIN,
-      [now - INACTIVE_AUTHORIZATION_RETENTION_MS],
-      now
-    )
+    if (await this.origins.exists(this.database)) {
+      await this.reapUnindexed(
+        'relay_credential_origins',
+        ORPHANED_ORIGIN,
+        [now - INACTIVE_AUTHORIZATION_RETENTION_MS],
+        now
+      )
+    }
     await this.confirmResultReaper.reap(this.database, [now - CONFIRM_RESULT_RETENTION_MS])
     // Ordered so the plan walks relay_audit_events_at from its oldest entry: unordered, a LIMIT
     // can plan as a sequential scan that rereads the retained rows before reaching the old ones.

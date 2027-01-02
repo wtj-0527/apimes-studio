@@ -14,6 +14,14 @@ The only secret the two share is the forwarder key. Changing it on the schedulin
 
 The scheduling relay listens on `127.0.0.1` unless `APIMES_STUDIO_RELAY_LISTEN_HOST` names another IP address. Keep the default when its proxy runs on the same machine. If the proxy reaches it over a network, set the address before installing this version. A forwarder listens on every interface of its container, because Caddy is another container; `compose.yml` and the image say so explicitly, and `compose.yml` publishes no relay port.
 
+The image's setting reaches containers only. A scheduling relay run by systemd as plain Node does not read the Dockerfile and keeps the loopback default. The image listens on all IPv4 addresses; on an IPv6-only container network set `::`.
+
+## Upgrade order and the database
+
+- **Combined relays** (the scheduling relay and the forwarder of this guide) create missing tables in their own database at every start, before they listen. No separate step is needed.
+- **Split relays** (`ROLE=director` and `ROLE=cell` sharing PostgreSQL): upgrade the director first. Only it creates tables. A cell started before it keeps pairing and cleaning up, logs `apimes_relay_origins_table_missing` once, and records no origins, so those pairings are of unknown origin. Revoking by origin fails with `credential_origins_unavailable` until the table exists. The cell picks it up without a restart.
+- **Edge Worker objects** add the table when they are next opened. Their schema version stays the same, so the previous Worker can still open them.
+
 ## Change the key
 
 Both keys work for a while, so neither machine has to restart at the same moment as the other. The following variables use the prefix `APIMES_STUDIO_RELAY_`.

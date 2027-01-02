@@ -14,6 +14,7 @@ import { applyPostgresSchema } from '@apimes-cloud/postgres-schema/apply-postgre
 import { ACCOUNT_DEVICES_SCHEMA } from './account-devices-schema.js'
 import { POSTGRES_STATEMENT_STATS_MIGRATION } from './postgres-statement-stats.js'
 import { relaySqlitePath } from './relay-sqlite-file.js'
+import { postgresTransactionPhase } from './postgres-transaction-phase.js'
 import { reportPostgresQueryFailure } from './postgres-query-failure.js'
 import { noteStickySlotPoolWait, noteStickySlotStatement } from './sticky-slot-statements.js'
 import { noteConnectionStatement, SlowConnectionRetirement } from './postgres-connection-latency.js'
@@ -752,43 +753,7 @@ function returnsRows(sql: string): boolean {
   return /^\s*(select|with)/i.test(sql) || /returning/i.test(sql)
 }
 
-const POSTGRES_TRANSACTION_PHASES = [
-  ['relay_region_rehome_', 'regional-rehome'],
-  ['relay_assignment_activity_leases', 'activity-lease'],
-  ['relay_assignment_migration', 'migration'],
-  ['relay_post_drain_migration_pins', 'migration'],
-  ['relay_cell_connection_runtime', 'cell-runtime'],
-  ['relay_cell_connection_snapshots', 'cell-runtime'],
-  ['relay_cell_runtime', 'cell-runtime'],
-  ['relay_cell_drain_', 'cell-operation'],
-  ['relay_cell_fence', 'cell-operation'],
-  ['relay_cell_committed_fences', 'cell-operation'],
-  ['relay_cell_legacy_fence_adoptions', 'cell-operation'],
-  ['relay_admission_selector', 'admission'],
-  ['relay_cell_admission', 'admission'],
-  ['relay_control_connection_reservations', 'connection'],
-  ['relay_connection_bases', 'connection'],
-  ['relay_direct_authorizations', 'connection'],
-  ['relay_confirm_results', 'connection'],
-  ['relay_assignment_region_preferences', 'assignment'],
-  ['relay_assignments', 'assignment'],
-  ['relay_cell_', 'cell-inventory'],
-  ['relay_cells', 'cell-inventory'],
-  ['relay_invites', 'credential'],
-  ['relay_devices', 'credential'],
-  ['relay_install_results', 'credential'],
-  ['relay_phone_app_keys', 'credential'],
-  ['relay_share_devices', 'credential'],
-  ['relay_rate_windows', 'rate-limit'],
-  ['relay_audit_events', 'audit']
-] as const
-
 const postgresTransactionPhaseByError = new WeakMap<object, string>()
-
-function postgresTransactionPhase(sql: string): string {
-  const normalized = sql.toLowerCase()
-  return POSTGRES_TRANSACTION_PHASES.find(([table]) => normalized.includes(table))?.[1] ?? 'other'
-}
 
 function rememberPostgresTransactionPhase(error: unknown, sql: string): void {
   if (typeof error === 'object' && error !== null) {

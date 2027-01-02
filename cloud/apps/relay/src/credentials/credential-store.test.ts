@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
   hashCredential,
   INVITE_BUSY,
@@ -277,5 +277,35 @@ describe('relay credential store', () => {
       })
     ).rejects.toMatchObject({ code: 'confirmation_not_active' })
     await database.close()
+  })
+
+  it('pairs and cleans up on a database without the origins table, then records them once it exists', async () => {
+    const database = await openInMemoryRelayDatabase()
+    const created = await database.query(
+      `SELECT sql FROM sqlite_master WHERE tbl_name = 'relay_credential_origins' AND sql IS NOT NULL`
+    )
+    await database.query('DROP TABLE relay_credential_origins')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    onTestFinished(async () => {
+      warn.mockRestore()
+      await database.close()
+    })
+    const store = new RelayCredentialStore(database, () => 100, 'hk')
+    const early = await store.createInvite(identity, 'device-1')
+    await store.cleanup()
+    await expect(store.revokeInstalledBy('hk')).rejects.toMatchObject({
+      code: 'credential_origins_unavailable'
+    })
+    expect(warn).toHaveBeenCalledOnce()
+    // The director creates it while this cell runs.
+    for (const { sql } of created) {
+      await database.query(String(sql))
+    }
+    await store.createInvite(identity, 'device-2')
+    expect(await store.revokeInstalledBy('hk')).toMatchObject({ invites: 1 })
+    const [kept] = await database.query(`SELECT state FROM relay_invites WHERE token_hash = ?`, [
+      hashCredential(early.inviteToken)
+    ])
+    expect(kept).toMatchObject({ state: 'available' })
   })
 })

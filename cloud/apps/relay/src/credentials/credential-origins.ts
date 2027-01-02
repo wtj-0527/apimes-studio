@@ -1,5 +1,6 @@
 import type { RelayDatabase, SqlRow } from '../database/database.js'
 import { string } from './relay-row-values.js'
+import { RelayStoreError } from './relay-store-error.js'
 
 type Device = { userId: string; relayHostId: string; relayDeviceId: string }
 export type RevokedByOrigin = {
@@ -22,26 +23,45 @@ export const ORPHANED_ORIGIN = `created_at <= ?
   AND NOT EXISTS (SELECT 1 FROM relay_invites i
     WHERE i.token_hash = relay_credential_origins.token_hash)`
 
-export async function recordOrigin(
-  transaction: RelayDatabase,
-  origin: Device & { tokenHash: string; kind: 'device' | 'invite'; cellId: string },
-  now: number
-): Promise<void> {
-  await transaction.query(
-    `INSERT INTO relay_credential_origins
-     (token_hash, user_id, relay_host_id, relay_device_id, kind, cell_id, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT (token_hash) DO NOTHING`,
-    [
-      origin.tokenHash,
-      origin.userId,
-      origin.relayHostId,
-      origin.relayDeviceId,
-      origin.kind,
-      origin.cellId,
-      now
-    ]
-  )
+/** Directors create the table, and a cell may run this before its director does. */
+export class OriginTable {
+  private stored = false
+  private warned = false
+
+  async exists(database: Pick<RelayDatabase, 'query' | 'dialect'>): Promise<boolean> {
+    if (!this.stored) {
+      const rows = await database.query(
+        database.dialect === 'postgres'
+          ? `SELECT 1 AS found WHERE to_regclass('relay_credential_origins') IS NOT NULL`
+          : `SELECT 1 AS found FROM sqlite_master WHERE type = 'table' AND name = 'relay_credential_origins'`
+      )
+      this.stored = rows.length > 0
+      if (!this.stored && !this.warned) {
+        this.warned = true
+        console.warn(JSON.stringify({ event: 'apimes_relay_origins_table_missing', action: 'upgrade_director' }))
+      }
+    }
+    return this.stored
+  }
+
+  /** Without the table the credential still works, and its origin is unknown. */
+  async record(
+    transaction: RelayDatabase,
+    origin: Device & { tokenHash: string; kind: 'device' | 'invite'; cellId: string },
+    now: number
+  ): Promise<void> {
+    if (!(await this.exists(transaction))) {
+      return
+    }
+    const { tokenHash, userId, relayHostId, relayDeviceId, kind, cellId } = origin
+    await transaction.query(
+      `INSERT INTO relay_credential_origins
+       (token_hash, user_id, relay_host_id, relay_device_id, kind, cell_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (token_hash) DO NOTHING`,
+      [tokenHash, userId, relayHostId, relayDeviceId, kind, cellId, now]
+    )
+  }
 }
 
 const installedBy = (column: string) => `EXISTS (SELECT 1 FROM relay_credential_origins o
@@ -52,11 +72,15 @@ const installedBy = (column: string) => `EXISTS (SELECT 1 FROM relay_credential_
  * records, and ending them would cut off phones that never used it.
  */
 export async function revokeByOrigin(
+  table: OriginTable,
   database: RelayDatabase,
   cellId: string,
   now: () => number,
   revoked: (transaction: RelayDatabase, device: Device) => Promise<void>
 ): Promise<RevokedByOrigin> {
+  if (!(await table.exists(database))) {
+    throw new RelayStoreError('credential_origins_unavailable')
+  }
   const total: RevokedByOrigin = { devices: 0, invites: 0, hosts: [] }
   const hosts = new Map<string, RevokedByOrigin['hosts'][number]>()
   const affected = (row: SqlRow) => {

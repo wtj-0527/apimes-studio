@@ -1,11 +1,12 @@
 // Director calls through a front door: the shipped desktop and phone clients, with the director's
 // hostname unreachable, retry at the front door they were last handed; the Worker answers from a
 // real host object behind a trusted load balancer, read-only, and only for a host it holds.
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { hashCredential } from '../../relay/src/credentials/credential-store'
 import { INGRESS_HEADER } from '../../../packages/relay-contract/src/ingress-header'
 import { requestRelayAssignment } from '../../../../src/main/runtime/mobile-cloud-relay/director/relay-http-client'
 import { RelayAssignRateGate } from '../../../../src/main/runtime/mobile-cloud-relay/director/relay-assign-rate-gate'
+import { setApimesUpstreamTestMode } from '../../../../src/shared/branding/apimes-fork-mode'
 import { resolveRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
 import { parseFrontDoorDirector } from '../src/front-door-director'
 import { DIRECTOR_URL, EDGE_URL, FRONT_DOOR_URL, baseEnv, hostNamespace, relaySigner, stubObjectGlobals, type RelaySigner } from './director-fixture'
@@ -28,6 +29,8 @@ const LB_VARS = { INGRESS_TOKENS: TOKEN, INGRESS_ORIGINS: FRONT_DOOR_URL, INGRES
 // What the load balancer adds to every request it forwards.
 const LB_HEADERS = { [INGRESS_HEADER]: `v1s lb ${FRONT_DOOR_URL} ${TOKEN}`, 'cf-connecting-ip': '34.96.3.9', 'x-apimes-studio-client-ip': '198.51.100.7', 'x-apimes-studio-client-country': 'CN' }
 let signer: RelaySigner
+
+afterEach(() => setApimesUpstreamTestMode(false))
 
 beforeAll(async () => {
   stubObjectGlobals()
@@ -111,14 +114,25 @@ describe('FRONT_DOOR_DIRECTOR', () => {
 })
 
 describe('desktop: POST /v1/assign at the front door when the director is unreachable', () => {
-  it('confirms the host\'s placement here at its epoch, naming the front door, with authOrigin for a front-door-auth ask', async () => {
+  it('confirms the host\'s placement here at its epoch, naming the front door, with authOrigin for an upstream front-door-auth ask', async () => {
     const e = edge()
     await e.push(7)
+    setApimesUpstreamTestMode(true)
     expect(await assign(e)).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 7, lease: expect.any(String), authOrigin: FRONT_DOOR_URL })
     expect(e.asked).toEqual([DIRECTOR_URL, FRONT_DOOR_URL])
     // Read-only: the placement is unchanged.
     expect(e.store().assignment()).toEqual({ userId: USER, relayHostId: HOST, cellId: 'edge', assignmentEpoch: 7 })
     expect(e.metrics).toContain('front_door_director:assign:200')
+  })
+
+  // Without authOrigin the next ask falls back to the front door it was handed as its cellUrl.
+  it('an APIMes desktop keeps reaching its relay through the front door, without authOrigin', async () => {
+    const e = edge()
+    await e.push(7)
+    const first = await assign(e)
+    expect(first).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 7, lease: expect.any(String) })
+    expect(await assign(e, first.authOrigin ?? first.cellUrl)).toMatchObject({ cellUrl: FRONT_DOOR_URL, assignmentEpoch: 7 })
+    expect(e.asked).toEqual([DIRECTOR_URL, FRONT_DOOR_URL, DIRECTOR_URL, FRONT_DOOR_URL])
   })
 
   it('without auth-origin the answer has no authOrigin', async () => {
