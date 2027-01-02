@@ -11568,6 +11568,8 @@
     "paused": "En pause"
   },
   "incomingShare": {
+    "branches": "Branches : {{count}}",
+    "retryBranches": "Échec · Réessayer",
     "sendWhenConnected": "Envoyer une fois l’ordinateur reconnecté",
     "pending": "En attente",
     "note": "Ajouter une note",

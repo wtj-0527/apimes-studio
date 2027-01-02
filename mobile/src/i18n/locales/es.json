@@ -11569,6 +11569,8 @@
     "paused": "En pausa"
   },
   "incomingShare": {
+    "branches": "Ramas: {{count}}",
+    "retryBranches": "Error · Reintentar",
     "sendWhenConnected": "Envía cuando el ordenador vuelva a conectarse",
     "pending": "Pendiente",
     "note": "Añadir una nota",

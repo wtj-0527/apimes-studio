@@ -1,3 +1,5 @@
+import type { ShareTarget } from './share-targets'
+import { selectionKey } from './share-directory'
 import { randomV4Uuid } from '../platform/random-v4-uuid'
 import { getDocumentAsync } from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
@@ -15,10 +17,25 @@ import {
 } from './model'
 import { loadHostCatalog, loadKeptHosts } from '../host-catalog/host-store'
 
+// A persisted external choice must pass the live host check again after a restart or reconnect.
+const verified = new Map<string, { target: Target; current: () => boolean }>()
+function needsVerification(batch: Batch) {
+  if (batch.opened || !batch.target || (!batch.intent && batch.presentation !== 'new')) {
+    return false
+  }
+  const approval = verified.get(batch.id)
+  return !approval || !sameChat(approval.target, batch.target) || !approval.current()
+}
+
+function recoveryIntent(batch: Batch, target: Target) {
+  const intent = batch.intent ?? { hostId: target.hostId, key: selectionKey(target) }
+  return { ...intent, resolved: target }
+}
+
 export function dismissShare(id: string) {
   return serialize(async (store) => {
     const batch = await read(store, id)
-    if (batch && !batch.target && !batch.intent) {
+    if (batch && !batch.target && !batch.opened && (!batch.intent || batch.reselect)) {
       await store.remove(id)
     }
   })
@@ -48,6 +65,15 @@ export function removeSharedItem(id: string, index: number) {
   })
 }
 
+// A visible picker belongs to this process. A restart must reclaim even a shown reselection.
+let shownReselection: string | undefined
+function pendingPicker(batch: Batch, hasHosts: boolean) {
+  if (batch.reselect && !batch.target) {
+    return hasHosts && (batch.presentation !== 'shown' || shownReselection !== batch.id)
+  }
+  return !!batch.intent || (hasHosts && batch.presentation === 'choosing' && !batch.target)
+}
+
 /** `arrival` takes only a new share, for when another one is already on screen. */
 export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cleanup') {
   return serialize(async (store) => {
@@ -67,22 +93,34 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
     )
     await store.write('index', JSON.stringify(targets))
     const batches: Batch[] = []
-    for (const b of await all(store)) {
-      const next = retainedBatch(b, new Set(names.keys()), Date.now())
+    const stored = await all(store)
+    const pending = new Set(stored.filter((b) => !b.opened).map((b) => b.id))
+    for (const id of verified.keys()) {
+      if (!pending.has(id)) {
+        verified.delete(id)
+      }
+    }
+    for (const b of stored) {
+      let next = retainedBatch(b, new Set(names.keys()), Date.now())
       if (!next) {
         await store.remove(b.id)
       } else {
+        if (trigger !== 'cleanup' && needsVerification(next) && next.target) {
+          const { target } = next
+          next = {
+            ...next,
+            target: undefined,
+            intent: recoveryIntent(next, target),
+            presentation: 'new'
+          }
+        }
         if (next !== b) {
           await store.write(b.id, JSON.stringify(next))
         }
         if (
           !next.opened &&
           (next.presentation === 'new' ||
-            (trigger === 'foreground' && !!next.intent) ||
-            (trigger === 'foreground' &&
-              hosts.length &&
-              next.presentation === 'choosing' &&
-              !next.target))
+            (trigger === 'foreground' && pendingPicker(next, hosts.length > 0)))
         ) {
           batches.unshift(next)
         }
@@ -95,6 +133,7 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
     if (first) {
       first.presentation = 'shown'
       await store.write(first.id, JSON.stringify(first))
+      shownReselection = first.reselect ? first.id : undefined
     }
     return {
       targets: targets.filter((t) => hosts.some((h) => h.id === t.hostId)),
@@ -108,13 +147,18 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
     }
   })
 }
-export function stageChoice(batch: Batch, attempt?: { created: number; agent: string }) {
+export function stageChoice(
+  batch: Batch,
+  attempt?: { created: number; agent: string },
+  resume = false
+) {
   return serialize(async (store) => {
     const existing = await read(store, batch.id)
     if (
       !existing ||
       existing.target ||
       !batch.intent ||
+      (resume && (existing.reselect || existing.intent?.key !== batch.intent.key)) ||
       !(await loadHostCatalog()).some((h) => h.id === batch.intent?.hostId)
     ) {
       throw new Error('Share unavailable')
@@ -125,22 +169,56 @@ export function stageChoice(batch: Batch, attempt?: { created: number; agent: st
     return attempts?.[key]
   })
 }
-export function choose(batch: Batch, target: Target) {
+export async function bindHomeSession(batch: Batch, target: ShareTarget) {
+  const resolved = targetSchema.parse(target)
+  const intent = { hostId: target.hostId, key: selectionKey(target), resolved }
+  const bound = { ...batch, intent, reselect: true }
+  await stageChoice(bound)
+  return bound
+}
+
+function acceptsResolution(intent: Batch['intent'], target: ShareTarget) {
+  if (!intent) {
+    return !target.bot
+  }
+  if (intent.resolved && !sameChat(intent.resolved, target)) {
+    return false
+  }
+  return !target.bot || intent.key === selectionKey(target)
+}
+
+export function choose(batch: Batch, target: ShareTarget, current?: () => boolean) {
   return serialize(async (store) => {
     const existing = await read(store, batch.id)
     if (
       !existing ||
       existing.target ||
       !target.sessionId ||
+      !acceptsResolution(existing.intent, target) ||
+      (batch.intent &&
+        (existing.intent?.key !== batch.intent.key ||
+          batch.intent.hostId !== target.hostId ||
+          existing.intent.hostId !== target.hostId)) ||
       !(await loadHostCatalog()).some((h) => h.id === target.hostId)
     ) {
       throw new Error('Share expired')
     }
+    if (current && !current()) {
+      throw new Error('Share unavailable')
+    }
+    const resolved = targetSchema.parse(target)
+    const intent =
+      batch.intent && target.bot
+        ? { ...batch.intent, key: selectionKey(target), resolved }
+        : batch.intent
     const items = batch.items.filter((i) => !i.error)
     await store.write(
       batch.id,
-      JSON.stringify({ ...batch, target: targetSchema.parse(target), items })
+      JSON.stringify({ ...batch, reselect: undefined, intent, target: resolved, items })
     )
+    if (current) {
+      verified.set(batch.id, { target: resolved, current })
+    }
     for (const item of existing.items) {
       if (item.key && !items.some((i) => i.key === item.key)) {
         await store.discard(batch.id, item.key).catch(() => undefined)
@@ -162,7 +240,12 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
             await (b.intent && !b.opened
               ? store.write(
                   b.id,
-                  JSON.stringify({ ...b, target: undefined, presentation: 'choosing' })
+                  JSON.stringify({
+                    ...b,
+                    target: undefined,
+                    reselect: true,
+                    presentation: 'choosing'
+                  })
                 )
               : store.remove(b.id))
           }
@@ -173,7 +256,9 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
       if (!host) {
         return {}
       }
-      const batches = (await all(store)).filter((b) => b.target && sameChat(b.target, dest))
+      const batches = (await all(store)).filter(
+        (b) => b.target && sameChat(b.target, dest) && !needsVerification(b)
+      )
       const metadata = batches[0]?.target ?? current.find((t) => sameChat(t, dest))
       const target = targetSchema.parse({
         ...metadata,
@@ -234,7 +319,7 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
       return { batches: [batch] }
     }
     const batch = await read(store, request.id)
-    if (!batch?.target || !sameChat(batch.target, dest)) {
+    if (!batch?.target || !sameChat(batch.target, dest) || needsVerification(batch)) {
       throw new Error('Share unavailable')
     }
     if (request.action === 'read') {

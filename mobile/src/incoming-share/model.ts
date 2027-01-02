@@ -40,9 +40,16 @@ export const batchSchema = z.object({
     .record(z.string().length(64), z.object({ created: z.number().int(), agent: z.string() }))
     .optional(),
   intent: z
-    .object({ key: z.string().length(64), hostId: z.string(), project: z.string().optional() })
+    .object({
+      key: z.string().length(64),
+      hostId: z.string(),
+      project: z.string().optional(),
+      initialHome: z.boolean().optional(),
+      resolved: targetSchema.optional()
+    })
     .optional(),
   presentation: z.enum(['new', 'shown', 'choosing']).optional(),
+  reselect: z.boolean().optional(),
   opened: z.boolean().optional()
 })
 export type Batch = z.infer<typeof batchSchema>
@@ -88,26 +95,33 @@ export function sameChat(
   )
 }
 export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: number): Batch | null {
-  if (batch.intent && !hosts.has(batch.intent.hostId)) {
+  const pendingLifetime = 7 * 86400000
+  const age = now - batch.created
+  if (
+    (batch.intent && !hosts.has(batch.intent.hostId)) ||
+    (batch.target && !hosts.has(batch.target.hostId))
+  ) {
+    if (batch.opened || (!batch.target && age >= pendingLifetime)) {
+      return null
+    }
     return {
       ...batch,
-      created: now,
+      created: batch.target ? now : batch.created,
       intent: undefined,
+      reselect: true,
       target: undefined,
       opened: false,
       presentation: 'choosing'
     }
   }
   if (batch.target) {
-    return hosts.has(batch.target.hostId)
-      ? batch
-      : { ...batch, created: now, target: undefined, opened: false, presentation: 'choosing' }
-  }
-  // A share the app has not shown yet has only been promised as saved, so it waits as long as a choice.
-  if ((batch.intent || batch.presentation === 'new') && now - batch.created < 7 * 86400000) {
     return batch
   }
-  return !batch.presentation || now - batch.created >= 86400000 ? null : batch
+  const pending = batch.reselect || batch.intent || batch.presentation === 'new'
+  if (pending) {
+    return age < pendingLifetime ? batch : null
+  }
+  return !batch.presentation || age >= 86400000 ? null : batch
 }
 const images = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i
 function rejectItem(item: Item, error: NonNullable<Item['error']>): Item {

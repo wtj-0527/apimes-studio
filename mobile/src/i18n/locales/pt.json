@@ -11568,6 +11568,8 @@
     "paused": "Pausado"
   },
   "incomingShare": {
+    "branches": "Ramificações: {{count}}",
+    "retryBranches": "Falha · Tentar novamente",
     "sendWhenConnected": "Envie quando o computador se reconectar",
     "pending": "Pendente",
     "note": "Adicionar uma nota",

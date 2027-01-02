@@ -1,4 +1,3 @@
-import { botOwnChatTree } from '../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useQueries, type QueryObserverResult } from '@tanstack/react-query'
 import { useRpcClientContext } from '../transport/connection/client-context'
@@ -27,18 +26,21 @@ import {
 } from '../host-screen/catalog/host-list-queries'
 import { hostObserverOptions } from '../query/host-query'
 import { hostConnectionEpoch } from '../query/host-status-query'
-import { botChatTreeRead } from '../bots/chat-tree/use-phone-bot-chat-tree'
+import { readShareBot } from './read-share-bot'
 import { botPlaceClient } from '../bots/chats/use-open-bot-home'
-import { readHostMethodReply } from '../host-screen/sidebar-feed/host-sidebar-feed-operations'
+import type { BotChat } from './share-bot-chats'
 import { shareSupport, watchShareSupport, type ShareHost } from './share-status'
-import { botKey, shareTargets, type BotChat } from './share-targets'
+import { botKey, shareTargets } from './share-targets'
 import type { Target } from './model'
 
 const combine = (results: QueryObserverResult<HomeComputerBots>[]) => results.map((r) => r.data)
 type Clients = ReturnType<typeof useAllHostClients>
 
 function useBotChats(entries: HomeComputerEntry[], clients: Clients) {
-  const [trees, setTrees] = useState<ReadonlyMap<string, BotChat[]>>(new Map())
+  const [revision, retry] = useState(0)
+  const [reads, setReads] = useState<Map<string, { epoch: string; chats: BotChat[] | null }>>(
+    new Map()
+  )
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -55,31 +57,11 @@ function useBotChats(entries: HomeComputerEntry[], clients: Clients) {
       const client = botPlaceClient(paired.client, entry)
       const epoch = hostConnectionEpoch(client)
       return entry.answer.bots.map((bot) => async () => {
-        const reply = await botChatTreeRead.request(client, { botId: bot.id }, { signal })
+        const chats = await readShareBot(client, bot, signal).catch(() => null)
         if (signal.aborted || epoch !== hostConnectionEpoch(client)) {
           return
         }
-        const answer = readHostMethodReply(reply, botChatTreeRead.interpret)
-        if (answer.kind !== 'answered') {
-          return
-        }
-        const chats = botOwnChatTree(answer.value).chats.flatMap((chat) =>
-          chat.run || chat.homeOf || chat.origin === 'automation'
-            ? []
-            : [
-                {
-                  sessionId: chat.liveSessionId ?? chat.chatId,
-                  title: chat.title,
-                  closed: !!chat.closed,
-                  used: chat.lastActiveAt,
-                  home: chat.origin === 'home' && !chat.closed,
-                  workers: [...chat.running, ...chat.finished].flatMap((w) =>
-                    w.paneKey && !w.run ? [{ paneKey: w.paneKey, hostId: w.hostId }] : []
-                  )
-                }
-              ]
-        )
-        setTrees((prev) => new Map(prev).set(botKey(entry.key, bot.id), chats))
+        setReads((prev) => new Map(prev).set(botKey(entry, bot), { epoch, chats }))
       })
     })
     const queue = jobs.values()
@@ -95,8 +77,32 @@ function useBotChats(entries: HomeComputerEntry[], clients: Clients) {
       void load()
     }
     return () => controller.abort()
-  }, [entries, clients])
-  return trees
+  }, [entries, clients, revision])
+  const trees = useMemo(() => {
+    const current = new Map<string, BotChat[] | null>()
+    for (const entry of entries) {
+      const paired = clients.find((c) => c.hostId === entry.pairedHostId && c.state === 'connected')
+      if (!paired || entry.mode !== 'live' || entry.answer.kind !== 'bots') {
+        continue
+      }
+      const epoch = hostConnectionEpoch(botPlaceClient(paired.client, entry))
+      for (const bot of entry.answer.bots) {
+        const key = botKey(entry, bot)
+        const answer = reads.get(key)
+        if (answer?.epoch === epoch) {
+          current.set(key, answer.chats)
+        }
+      }
+    }
+    return current
+  }, [reads, clients, entries])
+  return {
+    trees,
+    retryTrees: () => {
+      setReads((prev) => new Map([...prev].filter(([, v]) => v.chats)))
+      retry((n) => n + 1)
+    }
+  }
 }
 
 const catalogs = (results: QueryObserverResult<HostRepoCatalog>[]) =>
@@ -168,7 +174,7 @@ export function useShareTargets(
       ),
     [home, records, reads]
   )
-  const trees = useBotChats(entries, clients)
+  const { trees, retryTrees } = useBotChats(entries, clients)
   const base = useMemo(
     () => hosts.flatMap((host) => shareTargets(host, entries, info[host.id], recent, trees)),
     [hosts, entries, info, recent, trees]
@@ -208,6 +214,7 @@ export function useShareTargets(
   return {
     clients,
     targets,
+    retryTrees,
     loading: history.some((r) => r.isFetching),
     support,
     states,

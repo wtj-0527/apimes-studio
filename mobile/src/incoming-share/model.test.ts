@@ -34,10 +34,20 @@ it('appends once without replacing text, even across an offline restart', () => 
 })
 it('unpairing requires a new selection and restarts expiry only for unclaimed drafts', () => {
   const reset = retainedBatch(batch, new Set(), 100)!
+  expect(retainedBatch({ ...batch, opened: true }, new Set(), 100)).toBeNull()
+  const waiting = { ...batch, target: undefined, intent: { hostId: 'one', key: 'a'.repeat(64) } }
+  const deadline = 7 * 86400000
+  const pending = retainedBatch(waiting, new Set(), deadline - 1)!
+  expect(pending).toMatchObject({ created: 0, reselect: true })
+  expect(retainedBatch(pending, new Set(), deadline)).toBeNull()
+  expect(retainedBatch(waiting, new Set(), deadline)).toBeNull()
+  expect(
+    retainedBatch({ ...waiting, intent: undefined, presentation: 'shown' }, new Set(), 86400000)
+  ).toBeNull()
   expect(reset.target).toBeUndefined()
   expect(reset.opened).toBe(false)
-  expect(retainedBatch(reset, new Set(), 86400099)).toEqual(reset)
-  expect(retainedBatch(reset, new Set(), 86400100)).toBeNull()
+  expect(retainedBatch(reset, new Set(), 7 * 86400000 + 99)).toEqual(reset)
+  expect(retainedBatch(reset, new Set(), 7 * 86400000 + 100)).toBeNull()
   expect(sameChat(target, { ...target, executionHost: 'other' })).toBe(false)
 })
 it('rejects individual items without consuming the remaining decimal byte budget', () => {
