@@ -23,6 +23,7 @@ const policy = z.object({
       maintenance: z.boolean().optional(),
       retired: z.boolean().optional(),
       withdrawn: z.boolean().optional(),
+      withdraw_by: count.positive().optional(),
       revision: count,
       limit_bytes: count.positive().max(1e15),
       reset_day: count.min(1).max(28),
@@ -66,6 +67,7 @@ export class Fleet {
       this.revision = Math.max(this.revision, previous.revision)
       for (const [id, r] of this.routes) {
         if (r.node) {
+          r.node.frozen = Boolean(previous.nodes[id]?.withdraw_by && !journal.peers.get(id)?.hasWriter())
           r.node.maintenance = previous.nodes[id]?.maintenance ?? false
         }
         if (r.disabled) {
@@ -134,10 +136,23 @@ export class Fleet {
       ) {
         throw new Error('missing registration')
       }
+      if (
+        cfg.withdraw_by &&
+        (!generation ||
+          cfg.retired ||
+          cfg.disabled ||
+          !cfg.draining ||
+          cfg.maintenance ||
+          [p.default_target, ...Object.values(p.overrides)].includes(id))
+      ) {
+        throw new Error('invalid freeze')
+      }
       if (!restoring && old && cfg.retired) {
         if (cfg.withdrawn) {
           if (
             !generation ||
+            !prev?.withdraw_by ||
+            !old.node?.frozen ||
             old.node?.observed ||
             !prev?.draining ||
             old.node?.maintenance ||
@@ -312,11 +327,14 @@ export class Fleet {
         this.nodes.map((n) => {
           const route = this.routes.get(n.id)!
           const journal = this.journal.peers.get(n.id)!
+          const used = n.generation && (n.observed || journal.hasWriter())
           return [
             n.id,
             {
               name: n.name,
-              unused_generation: n.generation && !n.observed && !journal.hasWriter() ? n.generation : undefined,
+              unused_generation: used ? undefined : n.generation,
+              frozen_generation: n.frozen && !used ? n.generation : undefined,
+              writer_generation: used ? n.generation : undefined,
               evidence: n.evidence,
               observed: n.observed,
               primary_path: journal.desktopUsers().size ? undefined : primary?.(route.reportable()),
@@ -419,6 +437,7 @@ export class Fleet {
     const failed: string[] = []
     for (const n of this.nodes) {
       const cfg = p.nodes[n.id]!
+      n.frozen = Boolean(cfg.withdraw_by && !n.observed && !this.journal.peers.get(n.id)?.hasWriter())
       n.maintenance = cfg.maintenance ?? false
       // In all mode, this list excludes the users explicitly routed elsewhere.
       const all = n.id === p.default_target

@@ -357,8 +357,24 @@ it('withdraws only an unused generation and keeps the previous peer set on a fai
   const registration = { generation, name: 'Draft', url: 'https://draft.example.test', capacity: 3, max_mbps: 20 }
   policy.nodes.draft = { ...policy.nodes.hk, registration, draining: true }
   fleet.applySettings(policy)
-  const previous = journal.readRegistry()
   const key = fleet.routes.get('draft')!.node!.key
+  const heartbeat = relay.ask(
+    'heartbeat',
+    {
+      controls: [],
+      trafficCounter: 0,
+      evidence: { generation, sealed: false, boot: '304f13a0-18b8-447c-94a7-fae35fec8021' }
+    },
+    key
+  )
+  policy.revision++
+  policy.nodes.draft.withdraw_by = 7
+  fleet.applySettings(policy)
+  expect((await heartbeat).status).not.toBe(200)
+  expect(fleet.status().nodes.draft?.frozen_generation).toBe(generation)
+  expect(journal.peers.get('draft')!.hasWriter()).toBe(false)
+  const previous = journal.readRegistry()
+  delete policy.nodes.draft.withdraw_by
   policy.revision++
   Object.assign(policy.nodes.draft, { retired: true, withdrawn: true, disabled: true })
   const bad = structuredClone(policy)

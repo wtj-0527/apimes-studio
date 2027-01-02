@@ -203,7 +203,7 @@ export function createForwarding(
     const hop = (headers: IncomingHttpHeaders) =>
       headers[RELAY_HOP_HEADER] === undefined
         ? undefined
-        : peers.find((p) => hopSource(p.keys.accepted(), headers) !== undefined)
+        : peers.find((p) => !p.r.node?.frozen && hopSource(p.keys.accepted(), headers) !== undefined)
     return {
       store,
       assignments,

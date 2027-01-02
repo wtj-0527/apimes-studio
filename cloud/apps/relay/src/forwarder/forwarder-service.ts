@@ -142,7 +142,7 @@ export class ForwarderService {
     const bearer = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
     const name = pathname.slice(FORWARDER_PATH.length)
     const capabilities = name === 'site/report/capabilities' && request.method === 'GET'
-    if ((!capabilities && request.method !== 'POST') || !bearer || !this.keys.accepts(bearer)) {
+    if (this.route.node?.frozen || (!capabilities && request.method !== 'POST') || !bearer || !this.keys.accepts(bearer)) {
       return Response.json({ error: 'not_found' }, { status: 404 })
     }
     if(this.route.node && name==='site/report'){ return Response.json({error:'batch_required'},{status:409}) }
@@ -174,6 +174,7 @@ export class ForwarderService {
       return Response.json({ error: 'request_too_large' }, { status: 413 })
     }
     const body = await readBody(request)
+    if (this.route.node?.frozen) { return Response.json({ error: 'not_found' }, { status: 404 }) }
     if (report || policy) {
       // A sender timeout can leave the previous batch awaiting confirmation here.
       // Bound the queue to one periodic report and the two shutdown attempts.

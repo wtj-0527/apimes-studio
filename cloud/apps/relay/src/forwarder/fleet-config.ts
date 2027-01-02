@@ -66,6 +66,7 @@ export function readFleet(env: NodeJS.ProcessEnv, now: number) {
 }
 export type FleetNode = ReturnType<typeof readFleet>[number] & {
   generation?: string
+  frozen?: boolean
   maintenance?: boolean
   evidence?: unknown
   observed?: number
