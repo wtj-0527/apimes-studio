@@ -221,7 +221,6 @@ async function closeDatabaseAndExit(shutdownStartedAt: number): Promise<void> {
   while (databasePoolBusy() && Date.now() - shutdownStartedAt < SHUTDOWN_POOL_SETTLE_DEADLINE_MS) {
     await new Promise((resolveTick) => setTimeout(resolveTick, 50))
   }
-  journal?.close()
   await database.close().catch(() => undefined)
   process.exit(0)
 }

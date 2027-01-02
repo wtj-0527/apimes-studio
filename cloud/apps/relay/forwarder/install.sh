@@ -4,6 +4,13 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 dir=/opt/apimes-forwarder
 umask 077
+if [ -e "$dir/compose.yml" ]; then
+  states=$(docker compose -f "$dir/compose.yml" ps -a --format '{{.State}}' relay)
+  if [[ -n $states && $states != exited ]]; then
+    echo "Stop the relay through the maintenance gate before replacing its files." >&2
+    exit 1
+  fi
+fi
 mkdir -p "$dir"
 if [ ! -e "$dir/.env" ]; then
   cat > "$dir/.env" <<EOF

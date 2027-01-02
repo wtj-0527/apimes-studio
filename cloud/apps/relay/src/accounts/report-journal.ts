@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { claimReportVolume } from './report-volume.js'
 import { DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import type { RelayConfig } from '../config.js'
@@ -74,14 +73,16 @@ export class ReportJournal {
   bridges = 0
 
   constructor(
-    path: string,
+    path: string | DatabaseSync,
     readonly api: Endpoint,
     readonly admin: string,
-    readonly peer?: Endpoint
+    readonly peer?: Endpoint,
+    readonly topology: ForwardingConfig['side'] | 'standalone' = 'standalone'
   ) {
-    this.db = new DatabaseSync(path)
+    this.db = typeof path === 'string' ? new DatabaseSync(path) : path
     this.db.exec(`
       PRAGMA synchronous=FULL;
+      CREATE TABLE IF NOT EXISTS maintenance(id INTEGER PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS sender(id INTEGER PRIMARY KEY, cell TEXT, generation TEXT, receipt TEXT);
       CREATE TABLE IF NOT EXISTS queue(sequence INTEGER PRIMARY KEY AUTOINCREMENT, payload TEXT, bytes INTEGER);
       CREATE TABLE IF NOT EXISTS desktop_tail(user_id TEXT PRIMARY KEY, granted INTEGER NOT NULL);
@@ -93,6 +94,15 @@ export class ReportJournal {
       throw new Error('report journal configuration changed')
     }
     this.generation = identity.parse(state.generation)
+    this.paused = !!this.db.prepare('SELECT 1 FROM maintenance').get()
+  }
+
+  setPaused(paused: boolean) {
+    this.db.exec(paused ? 'INSERT OR IGNORE INTO maintenance VALUES(1)' : 'DELETE FROM maintenance')
+    this.paused = paused
+    this.confirmedEmpty = false
+    this.sealed = false
+    this.pauseEpoch++
   }
 
   close() {
@@ -229,34 +239,17 @@ export class ReportJournal {
 export function openReportJournal(
   config: RelayConfig,
   setup: ForwardingConfig | undefined,
-  env: NodeJS.ProcessEnv
+  env: NodeJS.ProcessEnv,
+  initialize = false
 ) {
-  const dir = env.APIMES_STUDIO_RELAY_JOURNAL_DIR || config.dataDir
-  const path = join(dir, 'relay-reports.sqlite')
   const enabled = env.APIMES_STUDIO_RELAY_BATCH_V1
+  const dir = env.APIMES_STUDIO_RELAY_JOURNAL_DIR || config.dataDir
+  const cell = setup?.side === 'forwarder' ? 'hk' : config.cellId
   if (!enabled || enabled === '0') {
-    if (existsSync(path)) {
-      const db = new DatabaseSync(path, { readOnly: true })
-      try {
-        if (
-          (db
-            .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='desktop_tail'")
-            .get() &&
-            db.prepare('SELECT 1 FROM desktop_tail LIMIT 1').get()) ||
-          db
-            .prepare(
-              'SELECT 1 FROM queue UNION ALL SELECT 1 FROM inbound WHERE confirmed=0 LIMIT 1'
-            )
-            .get()
-        ) {
-          throw new Error('cannot downgrade with pending reports')
-        }
-      } finally {
-        db.close()
-      }
-    }
+    claimReportVolume(dir, cell, env, initialize)
     return undefined
   }
+  identity.parse(cell)
   const api = config.accountReport
   if (enabled !== '1' || config.role !== 'combined' || !api) {
     throw new Error('batch reporting requires a combined relay with reporting')
@@ -270,7 +263,6 @@ export function openReportJournal(
   const peer = peerSecret
     ? { url: api.url, cell: 'hk', secret: secret.parse(peerSecret) }
     : undefined
-  const cell = identity.parse(setup?.side === 'forwarder' ? 'hk' : config.cellId)
   const keys = [
     admin,
     own,
@@ -281,6 +273,6 @@ export function openReportJournal(
   if (new Set(keys).size !== keys.length || peer?.cell === cell) {
     throw new Error('duplicate reporting credentials or cell')
   }
-  mkdirSync(dir, { recursive: true, mode: 0o700 })
-  return new ReportJournal(path, { url: api.url, secret: own, cell }, admin, peer)
+  const path = claimReportVolume(dir, cell, env, initialize)!
+  return new ReportJournal(path, { url: api.url, secret: own, cell }, admin, peer, setup?.side)
 }

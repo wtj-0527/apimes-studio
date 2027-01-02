@@ -43,7 +43,18 @@ export function relayMaintenance(
       !counts.queuedBytes &&
       !counts.inFlightConnections &&
       !counts.reservedConnectionUnits
-    return { ...counts, ...state, metered, assigned, desktopQueued, ready }
+    return {
+      ...counts,
+      ...state,
+      metered,
+      assigned,
+      desktopQueued,
+      ready,
+      pid: process.pid,
+      generation: journal.generation,
+      cell: journal.api.cell,
+      topology: journal.topology
+    }
   }
   function handle(request: Request): Response | undefined {
     if (journal) {
@@ -57,13 +68,9 @@ export function relayMaintenance(
         }
         const command = path.slice('/v1/admin/maintenance/'.length)
         if (command === 'pause' && !journal.paused) {
-          journal.pauseEpoch++
-          journal.paused = true
-          journal.confirmedEmpty = false
+          journal.setPaused(true)
         } else if (command === 'resume') {
-          journal.paused = false
-          journal.sealed = false
-          journal.confirmedEmpty = false
+          journal.setPaused(false)
         } else if (command === 'prepare') {
           if (!maintenanceStatus()?.ready) {
             return Response.json(maintenanceStatus(), { status: 409 })
