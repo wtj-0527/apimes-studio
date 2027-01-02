@@ -1,5 +1,5 @@
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
-import { createContext, memo, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, memo, useContext, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { ROUTE_ICONS, routeStatusLabel } from '../../components/host-connection/RouteBadge'
 import { StatusDot } from '../../components/feedback/StatusDot'
@@ -61,6 +61,8 @@ export function HomeFleetSummary() {
   const chrome = useHomeComputerChrome()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  const [available, setAvailable] = useState(0)
+  const [required, setRequired] = useState(0)
   if (!chrome) {
     return null
   }
@@ -78,12 +80,27 @@ export function HomeFleetSummary() {
           count,
           online
         })
+  const compact = dot !== 'connecting' && available > 0 && required >= available
   return (
     <View style={styles.summary} accessible accessibilityLabel={text}>
       <StatusDot state={dot} />
-      <Text style={styles.summaryText} numberOfLines={1}>
-        {text}
-      </Text>
+      <View
+        style={styles.summarySlot}
+        onLayout={(event) => setAvailable(event.nativeEvent.layout.width)}
+      >
+        {/* Measure the full label independently of the visible one, including fractional overflow. */}
+        <View style={styles.measure} aria-hidden pointerEvents="none">
+          <Text
+            style={styles.summaryText}
+            onLayout={(event) => setRequired(event.nativeEvent.layout.width)}
+          >
+            {text}
+          </Text>
+        </View>
+        <Text style={styles.summaryText} numberOfLines={1}>
+          {compact ? `${t('account.computers.online', 'Online')} ${online}/${count}` : text}
+        </Text>
+      </View>
     </View>
   )
 }
@@ -260,10 +277,19 @@ const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    maxWidth: '100%',
+    width: '100%',
     paddingRight: spacing.xs
   },
-  summaryText: { ...type.rowTitle, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
+  summarySlot: { flex: 1, minWidth: 0, overflow: 'hidden' },
+  measure: {
+    position: 'absolute',
+    left: 0,
+    width: '200%',
+    top: 0,
+    flexDirection: 'row',
+    opacity: 0
+  },
+  summaryText: { ...type.rowTitle, fontWeight: '600', color: colors.textPrimary, flexShrink: 0 },
   scopeLine: { paddingTop: spacing.xs, paddingBottom: spacing.md },
   strip: { gap: spacing.sm, paddingHorizontal: layout.screenInset },
   chip: {
