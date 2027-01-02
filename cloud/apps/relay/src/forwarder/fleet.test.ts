@@ -218,29 +218,69 @@ it('changes live peers without accepting a retired key or another journal genera
   onTestFinished(() => {
     vi.unstubAllEnvs()
   })
-  const { relay, fleet, policy } = await setup()
+  const { relay, fleet, policy, journal, nodes } = await setup()
   const generation = '304f13a0-18b8-447c-94a7-fae35fec8000'
   const registration = { generation, name: 'C', url: 'https://c.example.test', capacity: 5, max_mbps: 20 }
   policy.nodes.alpha = { ...policy.nodes.fwd02, registration, draining: true }
   fleet.applySettings(policy)
   const key = fleet.routes.get('alpha')!.node!.key
+  expect(fleet.status().nodes.alpha?.unused_generation).toBe(generation)
   const beat = {
     controls: [],
     trafficCounter: 1,
     evidence: { generation, sealed: false, boot: '304f13a0-18b8-447c-94a7-fae35fec8003' }
   }
   expect((await relay.ask('heartbeat', beat, key)).status).toBe(200)
+  expect(fleet.status().nodes.alpha?.unused_generation).toBeUndefined()
   const duplicate = structuredClone(beat)
   duplicate.evidence.boot = '304f13a0-18b8-447c-94a7-fae35fec8004'
   expect((await relay.ask('heartbeat', duplicate, key)).status).not.toBe(200)
   policy.revision++
+  const missing = structuredClone(policy)
+  missing.default_target = 'alpha'
+  delete missing.nodes.alpha.registration
+  fleet.applySettings(missing)
+  expect.soft(fleet.status().policy_error).toBe('registration')
+  expect.soft(journal.readRegistry().default_target).toBe('hk')
+  fleet.routes.get('hk')!.node!.evidence = beat.evidence
+  policy.nodes.alpha.maintenance = true
+  fleet.applySettings(policy)
+  beat.evidence.sealed = true
+  await relay.ask('heartbeat', beat, key)
+  policy.revision++
   policy.nodes.alpha.retired = true
   policy.nodes.alpha.disabled = true
+  const unsafe = structuredClone(policy)
+  unsafe.default_target = 'us'
+  unsafe.overrides = {}
+  fleet.applySettings(unsafe)
+  expect.soft(fleet.status().policy_error).toBe('registration')
+  expect.soft(fleet.routes.has('alpha')).toBe(true)
+  const full = structuredClone(policy)
+  full.nodes.hk.limit_bytes = 1
+  fleet.routes.get('hk')!.node!.capacity = 0
+  fleet.applySettings(full)
+  expect(fleet.status().policy_error).toBe('registration')
+  fleet.routes.get('hk')!.node!.capacity = 4
+  const before = journal.readRegistry()
+  const save = vi.spyOn(journal, 'saveRegistry').mockImplementationOnce(() => {
+    throw new Error('disk full')
+  })
+  fleet.applySettings(policy)
+  save.mockRestore()
+  expect(journal.readRegistry()).toEqual(before)
+  expect(fleet.routes.has('alpha')).toBe(true)
   fleet.applySettings(policy)
   expect((await relay.ask('heartbeat', beat, key)).status).toBe(404)
   policy.revision++
   policy.nodes.alpha.retired = false
   policy.nodes.alpha.disabled = false
+  policy.nodes.alpha.maintenance = false
+  policy.nodes.alpha.revision++
+  const reboot = new Fleet([...nodes], relay.dir, journal)
+  reboot.applySettings(policy)
+  expect.soft(reboot.status().policy_error).toBe('registration')
+  expect.soft(reboot.routes.has('alpha')).toBe(false)
   registration.generation = '304f13a0-18b8-447c-94a7-fae35fec8001'
   fleet.applySettings(policy)
   const next = fleet.routes.get('alpha')!.node!.key
@@ -268,6 +308,7 @@ it('drains existing controls naturally while a new computer takes the updated ro
   })
   expect(answer.cellUrl).toBe('https://b.example.test')
   expect(fleet.routes.get('hk')!.isPlaced(active)).toBe(true)
+  fleet.routes.get('fwd02')!.node!.evidence = { sealed: false }
   policy.nodes.hk.maintenance = true
   policy.revision++
   fleet.applySettings(policy)
@@ -279,4 +320,55 @@ it('drains existing controls naturally while a new computer takes the updated ro
   await relay.heartbeat([])
   expect((await relay.ask('site/report/batch', usageBatch(1, []), KEY, true)).status).toBe(200)
   expect(fleet.routes.get('hk')!.reportable()).toHaveLength(0)
+})
+
+it('keeps draining placements through a late first heartbeat but expires a failed peer', async () => {
+  const { relay, policy, fleet, nodes, journal } = await setup()
+  policy.overrides = {}
+  fleet.applySettings(policy)
+  const host = computer('101')
+  await relay.connect(host)
+  await relay.heartbeat([host])
+  policy.nodes.hk.draining = true
+  policy.default_target = 'us'
+  policy.revision++
+  fleet.applySettings(policy)
+  relay.forwarding.stop()
+  const restored = new Fleet(nodes, relay.dir, journal).routes.get('hk')!
+  restored.start({ reviewSessions() {} } as never)
+  try {
+    await vi.advanceTimersByTimeAsync(12000)
+    expect(restored.heartbeat([host], 0)).toEqual([])
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(restored.heartbeat([host], 0)).toEqual([host])
+  } finally {
+    restored.stop()
+  }
+})
+
+it('withdraws only an unused generation and keeps the previous peer set on a failed multi-node update', async () => {
+  vi.stubEnv('APIMES_STUDIO_RELAY_REGISTRY_ROOT', 'test-only-registry-root-for-pg-12345')
+  vi.stubEnv('APIMES_STUDIO_RELAY_REGISTRY_DOMAIN', 'example.test')
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+  })
+  const { fleet, policy, journal, relay } = await setup()
+  const generation = '304f13a0-18b8-447c-94a7-fae35fec8020'
+  const registration = { generation, name: 'Draft', url: 'https://draft.example.test', capacity: 3, max_mbps: 20 }
+  policy.nodes.draft = { ...policy.nodes.hk, registration, draining: true }
+  fleet.applySettings(policy)
+  const previous = journal.readRegistry()
+  const key = fleet.routes.get('draft')!.node!.key
+  policy.revision++
+  Object.assign(policy.nodes.draft, { retired: true, withdrawn: true, disabled: true })
+  const bad = structuredClone(policy)
+  bad.nodes.invalid = { ...bad.nodes.hk, registration: { ...registration, url: 'https://invalid.test' } }
+  fleet.applySettings(bad)
+  expect(fleet.status().policy_error).toBe('registration')
+  expect(journal.readRegistry()).toEqual(previous)
+  expect(fleet.routes.has('draft')).toBe(true)
+  fleet.applySettings(policy)
+  expect(fleet.status().policy_error).toBeUndefined()
+  expect(journal.peers.has('draft')).toBe(false)
+  expect((await relay.ask('heartbeat', { controls: [], trafficCounter: 0 }, key)).status).toBe(404)
 })

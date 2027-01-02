@@ -22,6 +22,7 @@ const policy = z.object({
       registration: registration.optional(),
       maintenance: z.boolean().optional(),
       retired: z.boolean().optional(),
+      withdrawn: z.boolean().optional(),
       revision: count,
       limit_bytes: count.positive().max(1e15),
       reset_day: count.min(1).max(28),
@@ -61,7 +62,7 @@ export class Fleet {
     const saved = journal.readRegistry()
     if (saved && !nodes.some((n) => n.generation)) {
       const previous = policy.parse(saved)
-      this.reconcile(previous)
+      this.reconcile(previous, true)
       this.revision = Math.max(this.revision, previous.revision)
       for (const [id, r] of this.routes) {
         if (r.node) {
@@ -95,16 +96,79 @@ export class Fleet {
     }
   }
   changed?: () => void
-  private reconcile(p: z.infer<typeof policy>) {
+  private reconcile(p: z.infer<typeof policy>, restoring = false) {
     const add: FleetNode[] = []
     const remove: FleetNode[] = []
     const origins = new Set<string>()
     const saved = this.journal.readRegistry()
-    if (saved && p.revision === saved.revision && JSON.stringify(p) !== JSON.stringify(saved)) {
+    if (saved && p.revision === saved.revision && JSON.stringify(p) !== JSON.stringify(policy.parse(saved))) {
       throw new Error('registry revision conflict')
     }
+    if (saved && Object.keys(saved.nodes).some((id) => !p.nodes[id])) {
+      throw new Error('incomplete registry')
+    }
+    const history = new Set<string>(saved?.history ?? [])
     for (const [id, cfg] of Object.entries(p.nodes)) {
+      const prev = saved?.nodes[id]
+      const generation = cfg.registration?.generation
+      const token = JSON.stringify([id, generation])
+      if (prev?.retired) {
+        history.add(JSON.stringify([id, prev.registration?.generation]))
+        if (!cfg.retired && (!generation || cfg.revision <= prev.revision)) {
+          throw new Error('invalid rejoin')
+        }
+      }
+      if (cfg.retired) {
+        if (prev?.retired && generation !== prev.registration?.generation) {
+          throw new Error('retired generation changed')
+        }
+        history.add(token)
+      } else if (history.has(token)) {
+        throw new Error('reused generation')
+      }
       const old = this.routes.get(id)
+      if (
+        old &&
+        old.node?.generation !== generation &&
+        !(restoring && !old.node?.generation && history.has(JSON.stringify([id, undefined])))
+      ) {
+        throw new Error('missing registration')
+      }
+      if (!restoring && old && cfg.retired) {
+        if (cfg.withdrawn) {
+          if (
+            !generation ||
+            old.node?.observed ||
+            !prev?.draining ||
+            old.node?.maintenance ||
+            this.journal.peers.get(id)?.hasWriter() !== false
+          ) {
+            throw new Error('already used')
+          }
+        } else {
+          if (
+            !old.node?.maintenance ||
+            old.status().review_unreadable ||
+            old.status().fallback ||
+            old.disabled ||
+            !z.object({ sealed: z.literal(true) }).safeParse(old.node.evidence).success ||
+            old.review.status() ||
+            !old.status().healthy
+          ) {
+            throw new Error('unsealed')
+          }
+          this.requireAlternative(p, old)
+        }
+      }
+      if (!restoring && old && !cfg.retired && cfg.maintenance && !old.node?.maintenance && !cfg.disabled) {
+        if (!cfg.draining) {
+          throw new Error('not draining')
+        }
+        this.requireAlternative(p, old)
+      }
+      if (cfg.withdrawn && !cfg.retired) {
+        throw new Error('invalid withdrawal')
+      }
       const url = cfg.registration?.url ?? old?.forwarderUrl
       if (url && !cfg.retired) {
         if (origins.has(url) || url === this.journal.schedulerUrl) {
@@ -139,8 +203,34 @@ export class Fleet {
         add.push(registeredNode(id, cfg.registration, this.journal))
       }
     }
+    const staged: { n: FleetNode; route: RelayRoute; peer: ReportJournal }[] = []
+    try {
+      for (const n of add) {
+        const route = new RelayRoute(
+          new RelayRouteFile(join(this.dir, 'nodes', n.id, n.generation!)),
+          n.url,
+          {},
+          this.now,
+          n.max_mbps * 250000,
+          n
+        )
+        staged.push({ n, route, peer: attachJournal(this.journal, this.dir, n) })
+      }
+      if (
+        !restoring &&
+        (saved || Object.values(p.nodes).some((n) => n.registration || n.retired || n.maintenance))
+      ) {
+        this.journal.saveRegistry({ ...p, history: [...history] })
+      }
+    } catch (error) {
+      for (const { peer } of staged) {
+        peer.close()
+      }
+      throw error
+    }
+
     for (const n of remove) {
-      this.routes.get(n.id)?.stop()
+      this.routes.get(n.id)?.stop(true)
       this.routes.delete(n.id)
       this.nodes.splice(this.nodes.indexOf(n), 1)
       const peer = this.journal.peers.get(n.id)
@@ -150,21 +240,62 @@ export class Fleet {
       this.journal.peers.delete(n.id)
       this.journal.disabledPeers.delete(n.id)
     }
-    for (const n of add) {
-      const route = new RelayRoute(
-        new RelayRouteFile(join(this.dir, 'nodes', n.id, n.generation!)),
-        n.url,
-        {},
-        this.now,
-        n.max_mbps * 250000,
-        n
-      )
-      attachJournal(this.journal, this.dir, n)
+    for (const { n, route, peer } of staged) {
+      this.journal.peers.set(n.id, peer)
       this.nodes.push(n)
       this.routes.set(n.id, route)
     }
     if (add.length || remove.length) {
       this.changed?.()
+    }
+  }
+  private requireAlternative(p: z.infer<typeof policy>, old: RelayRoute) {
+    const id = old.node!.id
+    if ([p.default_target, ...Object.values(p.overrides)].includes(id)) {
+      throw new Error('pinned')
+    }
+    const hosts = old.reportable().filter((h) => old.isPlaced(h))
+    if (
+      p.default_target === 'us' &&
+      !Object.keys(p.overrides).length &&
+      !this.journal.peers.get(id)?.desktopUsers().size
+    ) {
+      const path = this.primaryPath.snapshot(this.journal.paused)?.(hosts)
+      if (path && path.until > this.now() && path.available >= Math.max(1, hosts.length)) {
+        return
+      }
+    }
+    const demand = new Map<string, number>()
+    for (const host of hosts) {
+      const target = p.overrides[host.userId] ?? p.default_target
+      demand.set(target, (demand.get(target) ?? 0) + 1)
+    }
+    if (!demand.size) {
+      demand.set(p.default_target, 1)
+    }
+    for (const [target, need] of demand) {
+      const cfg = p.nodes[target],
+        route = this.routes.get(target),
+        node = route?.node,
+        state = route?.status()
+      if (
+        !cfg ||
+        cfg.disabled ||
+        cfg.retired ||
+        cfg.draining ||
+        cfg.maintenance ||
+        !node?.enabled ||
+        !route ||
+        !state?.healthy ||
+        state.disabled ||
+        state.fallback ||
+        state.revision !== cfg.revision ||
+        !node.evidence ||
+        node.capacity - route.activeHosts < need ||
+        state.traffic_bytes >= Math.min(node.limit_bytes, cfg.limit_bytes)
+      ) {
+        throw new Error('no capacity')
+      }
     }
   }
   status() {
@@ -185,6 +316,7 @@ export class Fleet {
             n.id,
             {
               name: n.name,
+              unused_generation: n.generation && !n.observed && !journal.hasWriter() ? n.generation : undefined,
               evidence: n.evidence,
               observed: n.observed,
               primary_path: journal.desktopUsers().size ? undefined : primary?.(route.reportable()),
@@ -220,7 +352,7 @@ export class Fleet {
     }
     for (const [id, route] of this.routes) {
       const stop = z
-        .object({ disabled: z.literal(true), revision: count.optional() })
+        .object({ disabled: z.literal(true), retired: z.literal(false).optional(), revision: count.optional() })
         .safeParse(safety.data.nodes[id])
       if (
         !stop.success ||
@@ -312,12 +444,6 @@ export class Fleet {
     }
     if (failed.length) {
       throw new Error(`relay policy write failed for ${failed.join(',')}`)
-    }
-    if (
-      Object.values(p.nodes).some((n) => n.registration || n.retired || n.maintenance) ||
-      this.journal.readRegistry()
-    ) {
-      this.journal.saveRegistry(p)
     }
     this.primaryPath.policy(p.revision)
     this.revision = p.revision

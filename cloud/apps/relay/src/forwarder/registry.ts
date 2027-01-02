@@ -48,5 +48,5 @@ export function attachJournal(journal: ReportJournal, dir: string, node: FleetNo
     { cell: node.id, url: journal.api.url, secret: node.batch },
     'scheduler'
   )
-  journal.peers.set(node.id, peer)
+  return peer
 }

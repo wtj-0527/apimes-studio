@@ -147,6 +147,9 @@ export class ReportJournal {
   acceptsWriter(boot: string, now: number, claim = false) {
     return writer(this.db, boot, now, claim)
   }
+  hasWriter() {
+    return Boolean(this.db.prepare("SELECT 1 FROM peer_notes WHERE name='writer'").get())
+  }
   readRegistry() {
     const row = this.db.prepare("SELECT value FROM peer_notes WHERE name='registry'").get()
     return row && JSON.parse(String(row.value))

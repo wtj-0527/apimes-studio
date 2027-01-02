@@ -425,11 +425,11 @@ export class RelayRoute {
     void this.probe()
   }
 
-  stop(): void {
+  stop(retired = false): void {
     if (this.timer) {
       clearInterval(this.timer)
     }
-    this.save()
+    if (!retired) { this.save() }
   }
 
   private tick(sessions: HostSessionRegistry): void {
@@ -479,7 +479,7 @@ export class RelayRoute {
       (this.state.settings.draining || this.placed.size >= this.node.capacity)
     )
       { return false }
-    if (this.node && this.state.settings.draining && this.connected.has(keyOf(identity)) && !this.disabled && !this.state.fallback) { return true }
+    if (this.node && this.state.settings.draining && (this.heardAt === -Infinity || this.connected.has(keyOf(identity))) && !this.disabled && !this.state.fallback) { return true }
     return this.covers(identity) && this.migration.eligible(keyOf(identity)) && !this.reachability.isHeld(identity)
   }
 
@@ -489,9 +489,7 @@ export class RelayRoute {
 
   private decideFallback(): void {
     const { settings } = this.state
-    if (this.mode() === 'us') {
-      return
-    }
+    if (this.disabled || this.state.fallback || (settings.mode === 'us' && !(this.node && settings.draining && this.activeHosts))) { return }
     const silent = !this.usable() && this.now() - this.waitingSince >= this.timing.unhealthyMs
     const reason = silent
       ? 'unhealthy'
