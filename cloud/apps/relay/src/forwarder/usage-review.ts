@@ -71,7 +71,9 @@ export class UsageReview {
     }
     let bytes = 0
     for (const row of counted) {
-      const held = entry(row.user_id.slice(0, 64)) ?? entry(EVERYONE_ELSE)!
+      const id = row.user_id
+      const account = /^[1-9][0-9]{0,18}$/.test(id) && BigInt(id) <= 9223372036854775807n
+      const held = entry(account ? id : EVERYONE_ELSE) ?? entry(EVERYONE_ELSE)!
       held.bytes = sum(held.bytes, row.bytes)
       held.desktopBytes = sum(held.desktopBytes, row.desktop_bytes)
       held.at = this.now()

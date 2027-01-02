@@ -839,3 +839,16 @@ it('retains outstanding review totals through a legacy route rewrite', async () 
   writeFileSync(join(relay.dir, 'relay-route.json'), JSON.stringify(legacy))
   expect(file.read().review).toEqual(review)
 })
+
+it('preserves unknown account totals across review acknowledgements', async () => {
+  const relay = await scheduler()
+  const review = relay.forwarding.route!.review
+  const add = (user_id: string, bytes: number) =>
+    review.add('unticketed', [{ user_id, bytes, desktop_bytes: bytes }])
+  add('unknown-a', 500)
+  review.confirm(review.status()!)
+  add('unknown-b', 700)
+  expect(reviewOf(relay)).toEqual([['0', 'unticketed', 1200, 1200]])
+  add('9223372036854775808', Number.MAX_SAFE_INTEGER)
+  expect(reviewOf(relay)).toEqual([['0', 'unticketed', Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]])
+})
