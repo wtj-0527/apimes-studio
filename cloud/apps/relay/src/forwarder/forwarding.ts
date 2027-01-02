@@ -128,7 +128,9 @@ export function createForwarding(
     let fleet: Fleet | undefined
     let routes: Map<string, RelayRoute>
     if (setup.nodes) {
-      if (!journal) throw new Error('missing fleet journal')
+      if (!journal) {
+        throw new Error('missing fleet journal')
+      }
       fleet = new Fleet(setup.nodes, config.dataDir, journal, now)
       routes = fleet.routes
     } else {
@@ -142,7 +144,12 @@ export function createForwarding(
       routes = new Map([[FORWARDER_CELL_ID, single]])
     }
     const route = routes.values().next().value!
-    const store = new RelayCredentialStore(database, now, config.cellId, new OriginTable(fleet ? config.cellId : undefined))
+    const store = new RelayCredentialStore(
+      database,
+      now,
+      config.cellId,
+      new OriginTable(fleet ? config.cellId : undefined)
+    )
     const assignments = new SchedulerAssignments(database, fleet?.routes ?? route, now, assignmentOptions)
     const peers = [...routes].map(([id, r]) => {
       const node = setup.nodes ? r.node! : setup
@@ -186,7 +193,9 @@ export function createForwarding(
       ...(fleet ? { fleet } : { route }),
       report: { route: fleet ?? route },
       handle: async (request) => {
-        if (!new URL(request.url).pathname.startsWith(FORWARDER_PATH)) return undefined
+        if (!new URL(request.url).pathname.startsWith(FORWARDER_PATH)) {
+          return undefined
+        }
         const selected = peer(request)
         return selected
           ? selected.service.handle(request)
@@ -199,18 +208,24 @@ export function createForwarding(
         (fleet ? peer(request)?.r.disabled === true : route.disabled),
       sourceOf: (headers) => {
         const selected = hop(headers)
-        if (!selected) return undefined
+        if (!selected) {
+          return undefined
+        }
         const source = hopSource(selected.keys.accepted(), headers)
-        return fleet && source ? selected.r.node!.id + ':' + source : source
+        return fleet && source ? `${selected.r.node!.id}:${source}` : source
       },
       enterHop: (headers) => {
         const selected = hop(headers)
-        if (!selected) return undefined
+        if (!selected) {
+          return undefined
+        }
         return selected.r.disabled || !headers[RELAY_PHONE_AUTH_HEADER] ? null : selected.hops.enter()
       },
       takePhone: async (arrival) => {
         const selected = peers.find((p) => p.r.hasHost(arrival.relayHostId))
-        if (!selected) return false
+        if (!selected) {
+          return false
+        }
         const { keys, bridged, service, r } = selected
         return whereElse({ url: r.forwarderUrl, hopKey: () => keys.forHops(), bridged }, () =>
           service.whereIs(arrival.relayHostId, arrival.credential)

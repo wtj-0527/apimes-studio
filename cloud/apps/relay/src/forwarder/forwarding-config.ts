@@ -74,13 +74,16 @@ export function readForwardingConfig(env: NodeJS.ProcessEnv, now = Date.now()): 
   const scheduler = pair('APIMES_STUDIO_RELAY_FORWARDER_URL', 'APIMES_STUDIO_RELAY_FORWARDER_KEY')
   const forwarder = pair('APIMES_STUDIO_RELAY_FORWARD_TO', 'APIMES_STUDIO_RELAY_FORWARD_KEY')
   if (env.APIMES_STUDIO_RELAY_MULTI === '1') {
-    if (scheduler || env.APIMES_STUDIO_RELAY_BATCH_V1 !== '1')
+    if (scheduler || env.APIMES_STUDIO_RELAY_BATCH_V1 !== '1') {
       throw new Error('multi requires batch v1 and no legacy scheduler')
+    }
     if (!forwarder) {
       const nodes = readFleet(env, now)
       return { side: 'scheduler', nodes }
     }
-    if (env.APIMES_STUDIO_RELAY_NODES) throw new Error('unexpected peer configuration')
+    if (env.APIMES_STUDIO_RELAY_NODES) {
+      throw new Error('unexpected peer configuration')
+    }
   }
   if (scheduler && forwarder) {
     throw new Error('a relay cannot both have a forwarder and be one')

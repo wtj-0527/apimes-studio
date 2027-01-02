@@ -131,7 +131,7 @@ export class ReportJournal {
   }
 
   close() {
-    for(const peer of this.peers.values()) if(peer!==this) peer.close()
+    for(const peer of this.peers.values()) { if(peer!==this) { peer.close() } }
     this.db.close()
   }
 
@@ -352,16 +352,16 @@ export function openReportJournal(
     throw new Error('duplicate reporting credentials or cell')
   }
   if (setup?.nodes && setup.nodes.some((n) => n.url === config.cellUrl))
-    throw new Error('node cannot be the scheduler')
+    { throw new Error('node cannot be the scheduler') }
   if (setup?.side !== 'forwarder') {
     const expected = new Set(setup?.nodes?.map((n) => n.id))
     for (const file of readdirSync(dir)) {
       const id = /^inbound-([a-z][a-z0-9]{0,30})\.sqlite$/.exec(file)?.[1]
-      if (!id) continue
+      if (!id) { continue }
       const filename = join(dir, file)
       const stat = lstatSync(filename)
-      if (!stat.isFile() || stat.nlink !== 1) throw new Error('invalid node journal')
-      if (expected.has(id)) continue
+      if (!stat.isFile() || stat.nlink !== 1) { throw new Error('invalid node journal') }
+      if (expected.has(id)) { continue }
       const db = new DatabaseSync(filename, { readOnly: true })
       try {
         if (
@@ -377,7 +377,7 @@ export function openReportJournal(
     }
   }
   const path = claimReportVolume(dir, cell, env, initialize)!
-  if (setup?.nodes?.some((n) => n.id === cell)) throw new Error('duplicate relay cell')
+  if (setup?.nodes?.some((n) => n.id === cell)) { throw new Error('duplicate relay cell') }
   const journal = new ReportJournal(path, { url: api.url, secret: own, cell }, admin, peer, setup?.side)
   for (const node of setup?.nodes ?? []) {
     journal.peers.set(
@@ -385,7 +385,7 @@ export function openReportJournal(
       node.id === 'hk'
         ? journal
         : new ReportJournal(
-            join(dir, 'inbound-' + node.id + '.sqlite'),
+            join(dir, `inbound-${node.id}.sqlite`),
             journal.api,
             admin,
             { cell: node.id, url: api.url, secret: node.batch },

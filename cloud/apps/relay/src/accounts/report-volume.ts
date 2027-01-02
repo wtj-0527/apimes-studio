@@ -46,7 +46,7 @@ export function claimReportVolume(
         throw new Error('cannot downgrade with pending reports')
       }
     }
-    process.once('exit', () => { if (db.isOpen) db.close() })
+    process.once('exit', () => { if (db.isOpen) { db.close() } })
     return legacy ? undefined : db
   } catch (error) {
     db.close()

@@ -1,3 +1,4 @@
+import type { FleetNode } from './fleet-config.js'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -25,7 +26,7 @@ export async function scheduler(
   dir = mkdtempSync(join(tmpdir(), 'relay-route-')),
   journal?: ReportJournal,
   previous?: { key: string; until: number },
-  nodes?:import("./fleet-config.js").FleetNode[]
+  nodes?: FleetNode[]
 ) {
   const db = database ?? (await openInMemoryRelayDatabase())
   const config = loadRelayConfig({

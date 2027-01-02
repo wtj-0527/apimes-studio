@@ -55,13 +55,13 @@ async function read(url: string, secret: string, method: string, admission?: str
 }
 
 async function inspect(node: string | false, command = 'status', admission?: string) {
-  const prefix = node ? node.toUpperCase() + '_' : ''
+  const prefix = node ? `${node.toUpperCase()}_` : ''
   const port = z.coerce
     .number()
     .int()
     .positive()
     .max(65535)
-    .parse(node ? setting(prefix + 'LOCAL_PORT') : process.env.PORT || 8080)
+    .parse(node ? setting(`${prefix}LOCAL_PORT`) : process.env.PORT || 8080)
   const state = status.parse(
     await read(
       `http://${node ? '127.0.0.1' : maintenanceHost(process.env)}:${port}/v1/admin/maintenance/${command}`,
@@ -90,7 +90,7 @@ async function verify(state: State, node: string | false) {
   const stored = receipt.parse(
     await read(
       `${url}/receipt?${query}`,
-      setting(node ? node.toUpperCase() + '_BATCH_SECRET' : 'BATCH_SECRET'),
+      setting(node ? `${node.toUpperCase()}_BATCH_SECRET` : 'BATCH_SECRET'),
       'GET'
     )
   )
@@ -157,7 +157,9 @@ const ids =
           ? []
           : ['hk']
 const remotes = new Map<string, State>()
-for (const id of ids) remotes.set(id, await prepare(id))
+for (const id of ids) {
+  remotes.set(id, await prepare(id))
+}
 const local = target === 'primary' ? await prepare(false) : undefined
 const current = await inspect(false)
 if (
@@ -172,15 +174,17 @@ if (
 if (
   !isDeepStrictEqual(Object.keys(primary.peers ?? {}), Object.keys(current.peers ?? {})) ||
   Object.entries(primary.peers ?? {}).some(([id, p]) => p.disabled !== current.peers?.[id]?.disabled)
-)
+) {
   throw new Error('relay inventory changed')
+}
 for (const [id, remote] of remotes) {
   const peer = current.peers?.[id]
   if (
     (peer ? peer.pending : current.pendingPeer) ||
     !isDeepStrictEqual(peer ? peer.receipt : current.peerReceipt, remote.receipt) ||
     !isDeepStrictEqual(await inspect(id), remote)
-  )
+  ) {
     throw new Error('forwarder confirmation missing or changed')
+  }
 }
 console.log((target === 'primary' ? local : remotes.get(target))!.admission)

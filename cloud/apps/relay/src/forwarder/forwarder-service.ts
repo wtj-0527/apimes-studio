@@ -73,7 +73,7 @@ export class ForwarderService {
     private readonly now: () => number = Date.now
   ) {
     const cell = route.node?.id??FORWARDER_CELL_ID
-    const scope=(id:string)=>route.node?cell+":"+id:id
+    const scope=(id:string)=>route.node?`${cell}:${id}`:id
     this.limits = new ForwarderLimits(now)
     this.links = new ForwardedLinks(
       config,
@@ -135,7 +135,7 @@ export class ForwarderService {
     if ((!capabilities && request.method !== 'POST') || !bearer || !this.keys.accepts(bearer)) {
       return Response.json({ error: 'not_found' }, { status: 404 })
     }
-    if(this.route.node && name==='site/report')return Response.json({error:'batch_required'},{status:409})
+    if(this.route.node && name==='site/report'){ return Response.json({error:'batch_required'},{status:409}) }
     const batch = name === 'site/report/batch'
     const report = name === 'site/report' || batch
     if (this.route.disabled && name !== 'heartbeat' && !report) {

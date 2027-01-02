@@ -77,7 +77,7 @@ export class RelayRoute {
   ) {
     this.timing = { ...FORWARDER_TIMING, ...timing }
     this.state = file.read()
-    if (!node) restoreSingleRoute(this.state)
+    if (!node) { restoreSingleRoute(this.state) }
     for (const identity of this.state.placed) {
       this.placed.set(keyOf(identity), identity)
     }
@@ -98,7 +98,7 @@ export class RelayRoute {
     return this.state.settings.policyRevision ?? 0
   }
   get disabled(): boolean {
-    if (this.node && !this.node.enabled) return true
+    if (this.node && !this.node.enabled) { return true }
     return this.state.settings.disabled
   }
 
@@ -212,7 +212,7 @@ export class RelayRoute {
       }
     } else if (this.belongsThere(identity) && this.usable()) {
       await mint()
-      if (this.node && (!this.belongsThere(identity) || !this.usable())) return false
+      if (this.node && (!this.belongsThere(identity) || !this.usable())) { return false }
       this.reachability.sent(identity)
       this.placed.set(key, { userId: identity.userId, relayHostId: identity.relayHostId })
       this.confirmed.add(key)
@@ -228,11 +228,11 @@ export class RelayRoute {
 
   applySettings(input: unknown): void {
     const next = parsePolicy(input, this.state.settings)
-    if (!next) return this.log('settings_invalid', {})
+    if (!next) { return this.log('settings_invalid', {}) }
     const { trafficEpoch, limitBytes, resetDay } = next
     const before = this.state.settings
     if (JSON.stringify(next) === JSON.stringify(before)) {
-      if (this.unsaved) this.save()
+      if (this.unsaved) { this.save() }
       return
     }
     if (next.revision < before.revision) {
@@ -244,7 +244,7 @@ export class RelayRoute {
       this.mode() === 'us' &&
       (next.revision !== before.revision || (this.node && next.mode !== 'us' && before.mode === 'us'))
     )
-      this.traffic.switched()
+      { this.traffic.switched() }
     if (next.revision !== before.revision) {
       delete this.state.fallback
       this.reachability.clear()
@@ -260,11 +260,11 @@ export class RelayRoute {
       delete this.state.revocationRevision
     }
     this.state.settings = next
-    if (this.node) this.decideFallback()
+    if (this.node) { this.decideFallback() }
     const { revision, mode, accounts, disabled } = next
     this.log('settings', { revision, mode, accounts: accounts.length, limitBytes, resetDay, disabled })
     this.enforceDisabled()
-    if (this.node) this.evict()
+    if (this.node) { this.evict() }
     this.save()
   }
 
@@ -488,7 +488,7 @@ export class RelayRoute {
       !this.isPlaced(identity) &&
       (this.state.settings.draining || this.placed.size >= this.node.capacity)
     )
-      return false
+      { return false }
     return this.covers(identity) && !this.reachability.isHeld(identity)
   }
 

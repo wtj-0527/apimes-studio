@@ -24,7 +24,7 @@ export function readFleet(env: NodeJS.ProcessEnv, now: number) {
   const origins = new Set<string>()
   const secrets = new Set<string>()
   return rows.map((row) => {
-    const prefix = 'APIMES_STUDIO_RELAY_' + row.id.toUpperCase() + '_'
+    const prefix = `APIMES_STUDIO_RELAY_${row.id.toUpperCase()}_`
     const address = new URL(row.url)
     if (
       address.origin !== row.url ||
@@ -34,14 +34,15 @@ export function readFleet(env: NodeJS.ProcessEnv, now: number) {
       address.port !== '' ||
       ids.has(row.id) ||
       origins.has(row.url)
-    )
+    ) {
       throw new Error('invalid or duplicate relay node')
+    }
     ids.add(row.id)
     origins.add(row.url)
-    const key = env[prefix + 'KEY']
-    const batch = env[prefix + 'BATCH_SECRET']
-    const old = env[prefix + 'PREVIOUS_KEY']
-    const until = Date.parse(env[prefix + 'PREVIOUS_KEY_UNTIL'] ?? '')
+    const key = env[`${prefix}KEY`]
+    const batch = env[`${prefix}BATCH_SECRET`]
+    const old = env[`${prefix}PREVIOUS_KEY`]
+    const until = Date.parse(env[`${prefix}PREVIOUS_KEY_UNTIL`] ?? '')
     if (
       !key ||
       !batch ||
@@ -49,11 +50,16 @@ export function readFleet(env: NodeJS.ProcessEnv, now: number) {
       batch.length < 16 ||
       /\s/.test(key + batch + (old ?? '')) ||
       (old && (old.length < 32 || !Number.isFinite(until) || until > now + 7 * 86400000))
-    )
+    ) {
       throw new Error('invalid node credentials')
+    }
     for (const secret of [key, batch, old]) {
-      if (!secret) continue
-      if (secrets.has(secret)) throw new Error('duplicate node credentials')
+      if (!secret) {
+        continue
+      }
+      if (secrets.has(secret)) {
+        throw new Error('duplicate node credentials')
+      }
       secrets.add(secret)
     }
     return { ...row, key, batch, previous: old && until > now ? { key: old, until } : undefined }

@@ -56,7 +56,7 @@ const config = withForwardedReports(loadRelayConfig(), forwarding)
 const journal = openReportJournal(config, forwarding, process.env)
 if (journal) {
   const capabilities=await exchange(journal.api, AbortSignal.timeout(10000), 'capabilities')
-  if(forwarding?.nodes && capabilities.route_version!==2) throw new Error('website must support relay fleet v2')
+  if(forwarding?.nodes && capabilities.route_version!==2) { throw new Error('website must support relay fleet v2') }
 }
 const database = await openRelayDatabaseAtBoot({
   databaseUrl: config.databaseUrl,

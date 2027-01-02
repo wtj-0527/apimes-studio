@@ -45,16 +45,23 @@ export class Fleet {
         node
       )
       this.routes.set(node.id, route)
-      if (route.disabled) journal.disabledPeers.add(node.id)
+      if (route.disabled) {
+        journal.disabledPeers.add(node.id)
+      }
       this.revision = Math.max(this.revision, route.policyRevision)
     }
     const placed = new Set<string>()
-    for (const r of this.routes.values())
+    for (const r of this.routes.values()) {
       for (const host of r.reportable()) {
-        if (!r.isPlaced(host)) continue
-        if (placed.has(host.relayHostId)) throw new Error('conflicting relay placements')
+        if (!r.isPlaced(host)) {
+          continue
+        }
+        if (placed.has(host.relayHostId)) {
+          throw new Error('conflicting relay placements')
+        }
         placed.add(host.relayHostId)
       }
+    }
   }
   status() {
     return {
@@ -84,15 +91,20 @@ export class Fleet {
   }
   applySettings(input: unknown) {
     const parsed = policy.safeParse(input)
-    if (!parsed.success) return
+    if (!parsed.success) {
+      return
+    }
     const p = parsed.data
     if (
       p.revision < this.revision ||
       this.nodes.some((n) => !p.nodes[n.id] || p.nodes[n.id]!.revision < this.routes.get(n.id)!.retryRevision)
-    )
+    ) {
       return
+    }
     const entries = Object.entries(p.overrides)
-    if (entries.length > 200) return
+    if (entries.length > 200) {
+      return
+    }
     const failed: string[] = []
     for (const n of this.nodes) {
       const cfg = p.nodes[n.id]!
@@ -114,15 +126,23 @@ export class Fleet {
       } catch {
         failed.push(n.id)
       }
-      if (r.disabled) this.journal.disabledPeers.add(n.id)
-      else this.journal.disabledPeers.delete(n.id)
+      if (r.disabled) {
+        this.journal.disabledPeers.add(n.id)
+      } else {
+        this.journal.disabledPeers.delete(n.id)
+      }
     }
-    if (failed.length) throw new Error('relay policy write failed for ' + failed.join(','))
+    if (failed.length) {
+      throw new Error(`relay policy write failed for ${failed.join(',')}`)
+    }
     this.revision = p.revision
   }
   reviewed(answer: unknown) {
-    if (answer && typeof answer === 'object')
-      for (const [id, value] of Object.entries(answer)) this.routes.get(id)?.reviewed(value)
+    if (answer && typeof answer === 'object') {
+      for (const [id, value] of Object.entries(answer)) {
+        this.routes.get(id)?.reviewed(value)
+      }
+    }
   }
   get disabled() {
     return [...this.routes.values()].every((r) => r.disabled)
@@ -131,12 +151,20 @@ export class Fleet {
     return [...this.routes.values()].flatMap((r) => r.reportable())
   }
   reported(host: RelayIdentity, reach: ForwarderReach) {
-    for (const r of this.routes.values()) if (r.isPlaced(host) || r.awayFrom(host)) r.reported(host, reach)
+    for (const r of this.routes.values()) {
+      if (r.isPlaced(host) || r.awayFrom(host)) {
+        r.reported(host, reach)
+      }
+    }
   }
   awayFrom(host: RelayIdentity) {
     return [...this.routes.values()].find((r) => r.awayFrom(host))?.awayFrom(host)
   }
   trouble(id: string) {
-    for (const r of this.routes.values()) if (r.coversUser(id)) r.trouble(id)
+    for (const r of this.routes.values()) {
+      if (r.coversUser(id)) {
+        r.trouble(id)
+      }
+    }
   }
 }

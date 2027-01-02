@@ -13,7 +13,9 @@ it('rejects another node and stale epochs across moves, keeps late receipts sepa
     vi.useRealTimers()
   })
   vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
-    if (url.pathname === '/health') return Response.json({ ok: true })
+    if (url.pathname === '/health') {
+      return Response.json({ ok: true })
+    }
     const batch = envelope.parse(JSON.parse(String(init.body)))
     return Response.json({
       version: 1,
@@ -36,7 +38,7 @@ it('rejects another node and stale epochs across moves, keeps late receipts sepa
     max_mbps: 100,
     limit_bytes: 50_000_000_000,
     key: i ? second : KEY,
-    batch: 'test' + i,
+    batch: `test${i}`,
     previous: undefined
   }))
   journal.peers.set('hk', journal)

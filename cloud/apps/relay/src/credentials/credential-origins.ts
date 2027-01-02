@@ -54,7 +54,7 @@ export class OriginTable {
     now: number
   ): Promise<void> {
     if (!(await this.exists(transaction))) {
-      if(this.primary)throw new RelayStoreError('credential_origins_unavailable')
+      if(this.primary){ throw new RelayStoreError('credential_origins_unavailable') }
       return
     }
     const { tokenHash, userId, relayHostId, relayDeviceId, kind, cellId } = origin
@@ -168,7 +168,7 @@ export async function revokeByOrigin(
         hosts:z.array(z.object({userId:z.string(),relayHostId:z.string()})).optional()
       }).parse(JSON.parse(string(record!, 'detail_json')))
       newlyRevoked=stored.newlyRevoked
-      for(const host of stored.hosts??[]) hosts.set(`${host.userId}\0${host.relayHostId}`,host)
+      for(const host of stored.hosts??[]) { hosts.set(`${host.userId}\0${host.relayHostId}`,host) }
     }
     return {
       devices: devices.length, new_devices: newlyRevoked,
