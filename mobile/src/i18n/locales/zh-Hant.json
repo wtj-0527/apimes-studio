@@ -11212,6 +11212,8 @@
     }
   },
   "incomingShare": {
+    "branches": "{{count}} 條支線",
+    "retryBranches": "支線載入失敗 · 重試",
     "sendWhenConnected": "電腦重新連線後傳送",
     "pending": "待傳送",
     "note": "加一句話",

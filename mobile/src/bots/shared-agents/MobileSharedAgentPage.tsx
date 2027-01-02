@@ -38,6 +38,8 @@ import {
   sharedAgentChatsEmpty,
   type SharedAgentChatGroup
 } from './shared-agent-chat-held'
+import { sharedAgentIdentity } from './shared-agent-identity'
+import { sharedAgentChatHref } from './shared-agent-chat-href'
 import { useSharedAgentPage } from './use-shared-agent-page'
 import type { BotChatSearchAsk } from '../../../../src/shared/bots/chats/use-bot-chat-search'
 import {
@@ -48,25 +50,32 @@ import {
 // The name card's bottom edge before its first layout.
 const FALLBACK_CARD_BOTTOM = 84
 
-export function sharedAgentChatHref(
-  hostId: string,
-  environmentId: string,
-  sessionId: string,
-  title?: string
-) {
-  const path = `/h/${encodeURIComponent(hostId)}/shared/${encodeURIComponent(environmentId)}/${encodeURIComponent(sessionId)}`
-  return title ? `${path}?title=${encodeURIComponent(title)}` : path
+export function MobileSharedAgentPage() {
+  const params = useLocalSearchParams<{ hostId: string; environmentId: string }>()
+  const page = useSharedAgentPage(params.hostId, params.environmentId)
+  const view = page.kind === 'agent' ? page.view : null
+  return (
+    <SharedAgentDetail
+      key={view ? sharedAgentIdentity(params.hostId, view) : page.kind}
+      params={params}
+      page={page}
+    />
+  )
 }
 
-export function MobileSharedAgentPage() {
+function SharedAgentDetail({
+  params,
+  page
+}: {
+  params: { hostId: string; environmentId: string }
+  page: ReturnType<typeof useSharedAgentPage>
+}) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const insets = useSafeAreaInsets()
   const router = useRouteHandoff()
   const [cardBottom, setCardBottom] = useState(FALLBACK_CARD_BOTTOM)
   const { dividerOpacity, titleOpacity, scrollProps } = useNavBarScrollDivider(cardBottom)
-  const params = useLocalSearchParams<{ hostId: string; environmentId: string }>()
-  const page = useSharedAgentPage(params.hostId, params.environmentId)
   const agent = page.kind === 'agent' ? page : null
   const shown = useRouteShown()
   const active = useAppActive()

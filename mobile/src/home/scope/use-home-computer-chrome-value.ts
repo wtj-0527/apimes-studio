@@ -12,7 +12,6 @@ import {
 } from '../home-host-connection-projection'
 import { useHomeHostRoutes, type HomeHostRoute } from '../use-home-host-routes'
 import type { MobileHomeData } from '../use-mobile-home-data'
-import { useHomeComputerScope } from './home-computer-scope'
 import type { HomeComputerChromeValue } from './HomeComputerChrome'
 
 /** What every Home tab's bar and computer strip read: the computers, their routes and the scope. */
@@ -24,11 +23,7 @@ export function useHomeComputerChromeValue(
     onConnect: (computer: ListedComputer) => void
   }
 ): { chrome: HomeComputerChromeValue; routes: readonly HomeHostRoute[] } {
-  const pairedHostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
-  const scope = useHomeComputerScope({
-    pairedHostIds,
-    catalogAuthoritative: data.hostCatalogAuthoritative
-  })
+  const scope = data.computerScope
   const t = useMobileTranslation()
   const { sortedHostCatalog, autoConnectHostIds, hostAttempts } = data
   const { hostConnections, hostLastConnected, hostStates } = data

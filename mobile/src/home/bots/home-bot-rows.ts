@@ -102,6 +102,51 @@ export function compareHomeBotRows(a: HomeBotRow, b: HomeBotRow): number {
   )
 }
 
+type SharedRow = Extract<HomeBotRow, { kind: 'shared' }>
+
+// Pick before activity sorting, so a reply cannot change which link is watched.
+export function sharedBotRoutes(
+  rows: readonly HomeBotRow[],
+  shared: readonly SharedRow[],
+  peers: ReadonlyMap<string, string | undefined>
+) {
+  const direct = directlyListedBots(rows, peers)
+  const scopedRows: SharedRow[] = []
+  const selected = new Map<string, SharedRow>()
+  for (const row of shared) {
+    if (direct(row)) {
+      // A different computer's direct route is absent in this single-computer view.
+      if (peers.get(row.pairedHostId) !== row.hostFingerprint) {
+        scopedRows.push(row)
+      }
+      continue
+    }
+    scopedRows.push(row)
+    if (!selected.has(row.placeKey) || selected.get(row.placeKey)?.offline) {
+      selected.set(row.placeKey, row)
+    }
+  }
+  return { scopedRows, selected }
+}
+
+export function homeBotRoutes(
+  rows: readonly HomeBotRow[],
+  shared: readonly SharedRow[],
+  peers: ReadonlyMap<string, string | undefined>
+) {
+  if (!shared.length) {
+    return { rows, scopedRows: rows }
+  }
+  const routes = sharedBotRoutes(rows, shared, peers)
+  const scopedRows = [...rows, ...routes.scopedRows].sort(compareHomeBotRows)
+  return {
+    scopedRows,
+    rows: scopedRows.filter(
+      (row) => row.kind !== 'shared' || routes.selected.get(row.placeKey) === row
+    )
+  }
+}
+
 /** Why a computer lists no bots on Home, for the Bots tab's lines. */
 export type HomeBotsUnavailable = {
   key: string

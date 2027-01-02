@@ -341,3 +341,256 @@ it('persists first online creation and only renews an expired operation after co
   expect(await attempt(unavailable)).toEqual(renewed)
   expect(sessions.size).toBe(1)
 })
+
+it('holds a two-image share for reselection when its verified connection is lost, then revoked', async () => {
+  const inbox = await import('./inbox')
+  const { selectionKey } = await import('./share-directory')
+  const second = key.replace(/^./, 'a')
+  const images = [key, second].map((key, i) => ({
+    key,
+    name: `${i}.png`,
+    mime: 'image/png',
+    size: 1
+  }))
+  const target = {
+    ...visit,
+    hostId: 'pc',
+    computer: 'PC',
+    used: 1,
+    executionHost: 'runtime:remote'
+  }
+  const intent = { hostId: 'pc', key: selectionKey(target) }
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    items: images,
+    note: 'caption',
+    intent
+  }
+  await inbox.stageChoice(batch)
+  let live = true
+  await inbox.choose(batch, target, () => live)
+  expect((await inbox.serveShare('pc', visit)).batches).toEqual([])
+  live = false
+  expect(
+    (await inbox.serveShare('pc', { ...visit, executionHost: 'runtime:remote' })).batches
+  ).toEqual([])
+  const restored = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(restored.target).toBeUndefined()
+  expect(restored.intent).toMatchObject({ ...intent, resolved: { sessionId: target.sessionId } })
+  hosts.shown = hosts.kept = [{ id: 'other', name: 'PC' }]
+  const next = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(next).toMatchObject({ reselect: true, note: 'caption', items: images })
+  expect(next.intent).toBeUndefined()
+  await expect(inbox.choose(batch, target, () => true)).rejects.toThrow()
+})
+
+it('keeps both images and applies the caption once when a verified draft opens twice', async () => {
+  const inbox = await import('./inbox')
+  const { selectionKey } = await import('./share-directory')
+  const target = { ...visit, hostId: 'pc', computer: 'PC', used: 1 }
+  const second = key.replace(/^./, 'b')
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(target) },
+    items: [key, second].map((key, i) => ({ key, name: `${i}.png`, size: 1, mime: 'image/png' })),
+    note: 'caption'
+  }
+  data.set(`${id}/${second}`, 'y')
+  await inbox.stageChoice(batch)
+  await inbox.choose(batch, target, () => true)
+  const { open } = stagedChat()
+  const expected = { text: 'my own words\ncaption', files: [key, second], stored: [id] }
+  expect(await open()).toEqual(expected)
+  await inbox.serveShare('pc', { ...visit, action: 'opened', id })
+  vi.resetModules()
+  expect(await open()).toEqual(expected)
+})
+
+it('pins a previously empty Bot home to A across reconnects and refuses B without losing the draft', async () => {
+  const { triage } = await import('../bots/send-to-bot/task-bot.test-fixture')
+  const { canResumeChoice, selectionKey, selectedTarget } = await import('./share-directory')
+  const inbox = await import('./inbox')
+  const home = {
+    ...visit,
+    hostId: 'pc',
+    computer: 'PC',
+    used: 1,
+    bot: triage,
+    home: true,
+    sessionId: '',
+    installationId: 'install'
+  }
+  const a = { ...home, sessionId: 'chat' }
+  const b = { ...home, sessionId: 'other' }
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(home) },
+    note: 'caption'
+  }
+  expect(canResumeChoice({ ...batch, intent: { ...batch.intent, initialHome: true } }, home)).toBe(
+    true
+  )
+  await inbox.stageChoice(batch)
+  let connected = true
+  const bound = await inbox.bindHomeSession(batch, a)
+  const interrupted = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(interrupted).toMatchObject({
+    reselect: true,
+    intent: { key: selectionKey(a), resolved: { sessionId: 'chat' } }
+  })
+  expect(canResumeChoice(interrupted, a)).toBe(false)
+  await inbox.choose(bound, a, () => connected)
+  connected = false
+  const restored = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(restored.intent).toMatchObject({
+    key: selectionKey(a),
+    resolved: { sessionId: 'chat', hostId: 'pc', worktreeId: 'work' }
+  })
+  await expect(inbox.stageChoice(batch, undefined, true)).rejects.toThrow()
+  expect(selectedTarget([home, b], restored.intent?.key)).toBeUndefined()
+  for (const other of [
+    home,
+    b,
+    { ...a, installationId: 'replacement' },
+    { ...a, executionHost: 'relay' }
+  ]) {
+    expect(canResumeChoice(restored, other)).toBe(false)
+  }
+  expect(canResumeChoice({ ...restored, intent: batch.intent }, home)).toBe(false)
+  expect(canResumeChoice(restored, a)).toBe(true)
+  await inbox.stageChoice(restored)
+  await expect(inbox.choose(restored, b, () => true)).rejects.toThrow()
+  expect((await inbox.serveShare('pc', { ...visit, sessionId: 'other' })).batches).toEqual([])
+  const pending = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(pending).toMatchObject({ items: batch.items, note: 'caption' })
+  await inbox.choose(pending, a, () => true)
+  const { open } = stagedChat()
+  const draft = await open()
+  expect(draft.files).toEqual([key])
+  expect(await open()).toEqual(draft)
+})
+
+it('restores an unpaired two-image share after repeated interruptions and imports only on explicit selection', async () => {
+  const { selectionKey, selectedTarget } = await import('./share-directory')
+  const second = key.replace(/^./, 'b')
+  const items = [key, second].map((key, i) => ({
+    key,
+    name: `${i}.png`,
+    size: 1,
+    mime: 'image/png'
+  }))
+  const target = { ...visit, hostId: 'pc', computer: 'PC', used: 1 }
+  const old = { ...target, hostId: 'removed' }
+  data.set(`${id}/${second}`, 'y')
+  data.set(
+    id,
+    JSON.stringify({
+      id,
+      created: 1000,
+      items,
+      note: 'caption',
+      target: old,
+      intent: { hostId: old.hostId, key: selectionKey(old) },
+      presentation: 'shown'
+    })
+  )
+  for (const day of [0, 1, 6]) {
+    vi.setSystemTime(1000 + day * 86400000)
+    vi.resetModules()
+    const inbox = await import('./inbox')
+    await inbox.refreshInbox('cleanup')
+    const batches = (await inbox.refreshInbox('foreground')).batches
+    expect(batches).toHaveLength(1)
+    expect(batches[0]).toMatchObject({ reselect: true, items, note: 'caption', created: 1000 })
+    expect(batches[0].intent).toBeUndefined()
+    expect(batches[0].target).toBeUndefined()
+    expect(selectedTarget([target], batches[0].reselect ? '' : undefined)).toBeUndefined()
+    expect((await inbox.serveShare('pc', visit)).batches).toEqual([])
+    expect((await inbox.refreshInbox('arrival')).batches).toEqual([])
+    expect((await inbox.refreshInbox('foreground')).batches).toEqual([])
+  }
+  vi.resetModules()
+  const inbox = await import('./inbox')
+  const [pending] = (await inbox.refreshInbox('foreground')).batches
+  const choice = { ...pending, intent: { hostId: 'pc', key: selectionKey(target) } }
+  await inbox.stageChoice(choice)
+  await inbox.choose(choice, target, () => true)
+  const { open } = stagedChat()
+  const expected = { text: 'my own words\ncaption', files: [key, second], stored: [id] }
+  expect(await open()).toEqual(expected)
+  await inbox.serveShare('pc', { ...visit, action: 'opened', id })
+  vi.resetModules()
+  expect(await open()).toEqual(expected)
+  hosts.shown = hosts.kept = [{ id: 'third', name: 'PC' }]
+  expect((await (await import('./inbox')).refreshInbox('foreground')).batches).toEqual([])
+})
+
+it('does not revive a cancelled reselection or extend its deadline on restart', async () => {
+  const day = 86400000
+  const batch = {
+    id,
+    created: 1000,
+    items: [{ text: 'pending' }],
+    presentation: 'shown',
+    reselect: true
+  }
+  for (const cancel of [true, false]) {
+    vi.resetModules()
+    data.set(id, JSON.stringify(batch))
+    vi.setSystemTime(1000 + 7 * day - 1)
+    const inbox = await import('./inbox')
+    expect((await inbox.refreshInbox('foreground')).batches).toHaveLength(1)
+    if (cancel) {
+      await inbox.dismissShare(id)
+    } else {
+      vi.advanceTimersByTime(1)
+    }
+    vi.resetModules()
+    expect((await (await import('./inbox')).refreshInbox('foreground')).batches).toEqual([])
+    expect(data.has(id)).toBe(false)
+  }
+})
+
+it('cancels a failed Bot reselection before a late import can claim it, but preserves an interrupted one', async () => {
+  const { triage } = await import('../bots/send-to-bot/task-bot.test-fixture')
+  const { selectionKey } = await import('./share-directory')
+  const target = { ...visit, hostId: 'pc', computer: 'PC', used: 1, bot: triage, home: true }
+  const inbox = await import('./inbox')
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(target) },
+    note: 'caption',
+    reselect: true
+  }
+  await inbox.stageChoice(batch)
+  vi.resetModules()
+  const restored = await import('./inbox')
+  expect((await restored.refreshInbox('foreground')).batches).toMatchObject([
+    { id, items: batch.items, note: 'caption', reselect: true }
+  ])
+  await restored.stageChoice(batch)
+  await expect(restored.choose(batch, target, () => false)).rejects.toThrow()
+  const cancelled = restored.dismissShare(id)
+  await expect(restored.choose(batch, target, () => true)).rejects.toThrow()
+  await cancelled
+  await expect(restored.bindHomeSession(batch, target)).rejects.toThrow()
+  vi.resetModules()
+  const restarted = await import('./inbox')
+  expect((await restarted.refreshInbox('foreground')).batches).toEqual([])
+  expect((await restarted.serveShare('pc', visit)).batches).toEqual([])
+  expect(data.has(id)).toBe(false)
+})
+
+it('keeps a committed share when dismissal queues behind its import', async () => {
+  const { selectionKey } = await import('./share-directory')
+  const inbox = await import('./inbox')
+  const target = { ...visit, hostId: 'pc', computer: 'PC', used: 1 }
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(target) },
+    reselect: true
+  }
+  await inbox.stageChoice(batch)
+  await Promise.all([inbox.choose(batch, target, () => true), inbox.dismissShare(id)])
+  expect((await inbox.serveShare('pc', visit)).batches).toMatchObject([{ id, items: batch.items }])
+})

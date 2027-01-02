@@ -37,9 +37,10 @@ export function useHomeThreads(
         showWorkers: showWorkers ?? false,
         hostFilter,
         unreachableHosts,
-        replies
+        replies,
+        shared: data.bots.sharedThreads
       }),
-    [agentList, showWorkers, hostFilter, unreachableHosts, replies]
+    [agentList, showWorkers, hostFilter, unreachableHosts, replies, data.bots.sharedThreads]
   )
   const agentsPending = useHomeAgentsPending(
     data.agentList,

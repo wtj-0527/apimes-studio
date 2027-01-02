@@ -26,6 +26,7 @@ module.exports = function withIncomingShare(config) {
     const project = cfg.modResults
     const dir = path.join(cfg.modRequest.platformProjectRoot, name)
     fs.mkdirSync(dir, { recursive: true })
+    const icons = require('./share-agent-assets')(dir)
     const faces = fs
       .readdirSync(path.join(__dirname, '../../assets/bot-mascots'))
       .filter((file) => file.endsWith('.webp'))
@@ -63,6 +64,7 @@ module.exports = function withIncomingShare(config) {
       )
       project.addBuildPhase(
         [
+          ...icons.map((file) => `${name}/${file}`),
           ...faces.map((face) => `${name}/${face}`),
           `${name}/PrivacyInfo.xcprivacy`,
           `${name}/ShareLabels.json`

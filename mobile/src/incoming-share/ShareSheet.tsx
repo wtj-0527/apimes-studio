@@ -1,7 +1,7 @@
 import { ShareNote } from './ShareNote'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SharePicker } from './SharePicker'
-import { selectedTarget, selectionKey } from './share-directory'
+import { canResumeChoice, selectedTarget, selectionKey } from './share-directory'
 import { usePickerOrder } from '../host-catalog/selection/use-picker-order'
 import { useCalmHomeHostStates } from '../home/use-calm-home-host-states'
 import { projectHomeHostConnections } from '../home/home-host-connection-projection'
@@ -44,9 +44,9 @@ export function ShareSheet({
   const t = useMobileTranslation()
   const [query, search] = useState('')
   const [expanded, expand] = useState<string[]>(batch.intent?.project ? [batch.intent.project] : [])
-  const [picked, pick] = useState<string | undefined>(batch.intent?.key)
+  const [picked, pick] = useState<string | undefined>(batch.reselect ? '' : batch.intent?.key)
   const [pickedProject, setPickedProject] = useState(batch.intent?.project)
-  const { clients, targets, support, states, versionOf, loading } = useShareTargets(
+  const { clients, targets, support, states, versionOf, loading, retryTrees } = useShareTargets(
     hosts,
     recent,
     query.trim() ? ['*'] : pickedProject ? [...expanded, pickedProject] : expanded
@@ -74,6 +74,7 @@ export function ShareSheet({
     /\b(?:\d{1,3}\.){3}\d{1,3}\b|::|(?:[a-f\d]{1,4}:){3}/i.test(name)
       ? t('bots.settings.computer', 'Computer')
       : name
+  const names = hosts.map((h) => computerName(h.name))
   const [items, set] = useState(batch.items)
   const [note, edit] = useState(batch.note ?? '')
   const [busy, setBusy] = useState(false)
@@ -81,8 +82,13 @@ export function ShareSheet({
   const colors = useMobileColors()
   const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm } as const
   const small = { ...type.footnote, color: colors.textSecondary }
-  const selected = selectedTarget(targets, picked)
   const attempted = useRef(false)
+  const [manual, setManual] = useState(false)
+  const candidate = selectedTarget(targets, picked)
+  const selected =
+    candidate && batch.intent && !manual && !canResumeChoice(batch, candidate)
+      ? undefined
+      : candidate
   useEffect(() => {
     if (selected && selected.projectKey !== pickedProject) {
       setPickedProject(selected.projectKey)
@@ -95,6 +101,7 @@ export function ShareSheet({
       batch.intent &&
       selected &&
       picked === batch.intent.key &&
+      canResumeChoice(batch, selected) &&
       online(selected.hostId) &&
       !busy &&
       !loading &&
@@ -103,6 +110,7 @@ export function ShareSheet({
       attempted.current = true
       setBusy(true)
       void submit({ ...batch, items, note }, selected).catch(() => {
+        pick('')
         fail(true)
         setBusy(false)
       })
@@ -135,6 +143,7 @@ export function ShareSheet({
         <>
           <SheetHeader title={t('incomingShare.title', 'Share to')} onClose={close} />
           <View
+            pointerEvents={busy ? 'none' : 'auto'}
             style={{
               flex: 1,
               paddingHorizontal: spacing.lg,
@@ -200,19 +209,34 @@ export function ShareSheet({
               <>
                 <SharePicker
                   onInteract={freeze}
+                  retryTrees={retryTrees}
                   targets={targets}
-                  hosts={displayHosts.map((h) => ({ ...h, name: computerName(h.name) }))}
+                  hosts={displayHosts.map((h) => {
+                    const name = computerName(h.name)
+                    return {
+                      ...h,
+                      name:
+                        names.indexOf(name) === names.lastIndexOf(name)
+                          ? name
+                          : `${name} (${hosts.findIndex((host) => host.id === h.id) + 1})`
+                    }
+                  })}
                   selected={selected}
-                  invalid={!!picked && !loading}
+                  invalid={picked !== undefined && !loading && !query.trim()}
                   pick={(key) => {
                     freeze()
                     attempted.current = true
+                    setManual(true)
                     pick(key)
                     fail(false)
                   }}
                   query={query}
                   search={(text) => {
                     freeze()
+                    attempted.current = true
+                    if (text.trim()) {
+                      pick('')
+                    }
                     search(text)
                   }}
                   expanded={expanded}
@@ -307,7 +331,13 @@ export function ShareSheet({
                   }
                   attempted.current = true
                   setBusy(true)
-                  void submit({ ...batch, items, note }, selected).catch(() => {
+                  void submit(
+                    { ...batch, intent: undefined, reselect: undefined, items, note },
+                    selected
+                  ).catch(() => {
+                    if (selected.bot) {
+                      pick('')
+                    }
                     fail(true)
                     setBusy(false)
                   })

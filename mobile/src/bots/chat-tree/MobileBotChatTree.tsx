@@ -70,11 +70,19 @@ const chatPersonName = (bot: TreeBot, chat: BotChatTreeChat, t: Translate): stri
     : null
 
 /** A chat's state in the slot every row leads with, as Sessions shows an agent's. */
-function chatGlyph(chat: BotChatTreeChat): AgentSpinnerStatus {
+export function chatGlyph(
+  chat: Pick<BotChatTreeChat, 'live' | 'waitsOnBackground'>
+): AgentSpinnerStatus {
   if (chat.live === 'needs-you') {
     return 'permission'
   }
   return chat.live === 'idle' ? 'inactive' : chat.waitsOnBackground ? 'monitoring' : 'working'
+}
+
+export function replyingLine(chat: Pick<BotChatTreeChat, 'waitsOnBackground'>, t: Translate) {
+  return chat.waitsOnBackground
+    ? t('bots.activity.waitsOnBackground', 'Waiting on its background task')
+    : t('bots.chats.replying', 'Replying…')
 }
 
 /** `who`: the person to name first, where the list mixes people's chats. */
@@ -82,11 +90,7 @@ function useChatLine(bot: TreeBot, chat: BotChatTreeChat, who: string | null): s
   const t = useMobileTranslation()
   const named = (text: string) => (who ? `${who} · ${text}` : text)
   if (chat.live === 'replying') {
-    return named(
-      chat.waitsOnBackground
-        ? t('bots.activity.waitsOnBackground', 'Waiting on its background task')
-        : t('bots.chats.replying', 'Replying…')
-    )
+    return named(replyingLine(chat, t))
   }
   const place = botChatPlace(chat)
   if (chat.live === 'needs-you') {

@@ -11339,6 +11339,8 @@
     "paused": "일시 중지됨"
   },
   "incomingShare": {
+    "branches": "분기 {{count}}개",
+    "retryBranches": "로드 실패 · 재시도",
     "sendWhenConnected": "컴퓨터에 다시 연결되면 보낼 수 있습니다",
     "pending": "전송 대기 중",
     "note": "메모 추가",
