@@ -16,7 +16,7 @@ type Counts = {
 export function relayMaintenance(
   journal: ReportJournal | undefined,
   runtimeCounts: () => Counts,
-  pending: () => { metered: number; assigned: number; desktopQueued: number },
+  pending: () => { metered: number; assigned: number; desktopQueued: number; forwarderDisabled?: boolean },
   /** Requests a stop does not wait for. */
   ignores: (request: Request) => boolean = () => false
 ) {
@@ -27,7 +27,7 @@ export function relayMaintenance(
     }
     const counts = runtimeCounts()
     const state = journal.status()
-    const { metered, assigned, desktopQueued } = pending()
+    const { metered, assigned, desktopQueued, forwarderDisabled } = pending()
     const ready =
       state.paused &&
       state.confirmedEmpty &&
@@ -53,6 +53,7 @@ export function relayMaintenance(
       metered,
       assigned,
       desktopQueued,
+      forwarderDisabled,
       ready,
       admission,
       pid: process.pid,

@@ -1,3 +1,4 @@
+import { maintenanceHost } from './process-lifecycle/listen-host.js'
 // Run on the scheduler side, before starting any service manager deadline.
 import { isDeepStrictEqual } from 'node:util'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -21,6 +22,7 @@ const status = z.object({
   ready: z.boolean(),
   sealed: z.boolean(),
   pendingPeer: z.boolean(),
+  forwarderDisabled: z.boolean().default(false),
   receipt: receipt.nullish(),
   peerReceipt: receipt.nullish()
 })
@@ -53,7 +55,7 @@ async function inspect(hk: boolean, command = 'status', admission?: string) {
     .parse(hk ? setting('HK_LOCAL_PORT') : process.env.PORT || 8080)
   const state = status.parse(
     await read(
-      `http://127.0.0.1:${port}/v1/admin/maintenance/${command}`,
+      `http://${hk ? '127.0.0.1' : maintenanceHost(process.env)}:${port}/v1/admin/maintenance/${command}`,
       setting(`${prefix}MAINTENANCE_SECRET`),
       'POST',
       admission
@@ -129,13 +131,15 @@ const paired = primary.topology === 'scheduler'
 if (target === 'hk' && !paired) {
   throw new Error('scheduler required')
 }
-const remote = paired ? await prepare(true) : undefined
+const skipForwarder = target === 'primary' && primary.forwarderDisabled
+const remote = paired && !skipForwarder ? await prepare(true) : undefined
 const local = target === 'primary' ? await prepare(false) : undefined
 const current = await inspect(false)
 if (
   primary.admission !== current.admission ||
   primary.pid !== current.pid ||
   primary.topology !== current.topology ||
+  primary.forwarderDisabled !== current.forwarderDisabled ||
   (local && !isDeepStrictEqual(current, local))
 ) {
   throw new Error('primary changed after prepare')

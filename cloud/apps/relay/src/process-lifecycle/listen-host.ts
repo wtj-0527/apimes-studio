@@ -18,3 +18,11 @@ export function listenHost(
   }
   return host
 }
+
+export function maintenanceHost(env: NodeJS.ProcessEnv): string {
+  const host = listenHost(env, 'combined', false)
+  if (!host || host === '0.0.0.0') {
+    return '127.0.0.1'
+  }
+  return isIP(host) === 6 ? `[${host === '::' ? '::1' : host}]` : host
+}

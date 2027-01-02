@@ -538,6 +538,7 @@ export function createRelayServer(
   })
   const { maintenanceStatus, serve } = relayMaintenance(journal, () => runtimeCounts(), () => ({
     metered: accountMeter.pendingBytes() + (desktop?.pendingBytes() ?? 0),
+    forwarderDisabled: forwarding.route?.disabled,
     assigned: forwarding.route?.reportable().length ?? 0,
     desktopQueued: desktop?.queuedBytes() ?? 0
   }), (request) => forwarding.ignores(request))
