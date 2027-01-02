@@ -1,3 +1,4 @@
+import type { ReportJournal } from '../accounts/report-journal.js'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DRAINED } from '../connections/host-session-close.js'
@@ -26,7 +27,8 @@ export class ForwarderClient {
     private readonly key: string,
     private readonly limits: { maxShareDevicesPerAccount?: number; desktop?: unknown },
     private readonly trafficDir: string,
-    timing: Partial<ForwarderTiming> = {}
+    timing: Partial<ForwarderTiming> = {},
+    private readonly journal?: ReportJournal
   ) {
     this.timing = { ...FORWARDER_TIMING, ...timing }
   }
@@ -87,9 +89,13 @@ export class ForwarderClient {
       })
       const answer = await this.ask<'heartbeat', HeartbeatAnswer>('heartbeat', {
         controls,
+        evidence: this.journal?.evidence(),
         trafficCounter: await this.trafficCounter(),
         desktop: Boolean(this.limits.desktop)
       })
+      if (typeof answer.maintenance === 'boolean') {
+        this.journal?.maintain(answer.maintenance)
+      }
       this.answeredAt = Date.now()
       this.silent = false
       this.takesShareDevices = answer.takesShareDevices
@@ -115,8 +121,7 @@ export class ForwarderClient {
 
   // All of the machine's traffic, which is what its plan counts. Unreadable, it must not relay.
   private async trafficCounter(): Promise<number> {
-    const read = async (name: string) =>
-      Number((await readFile(join(this.trafficDir, name), 'utf8')).trim())
+    const read = async (name: string) => Number((await readFile(join(this.trafficDir, name), 'utf8')).trim())
     const total = (await read('rx_bytes')) + (await read('tx_bytes'))
     if (!Number.isSafeInteger(total)) {
       throw new Error('traffic counter unreadable')

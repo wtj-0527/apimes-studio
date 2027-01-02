@@ -1,3 +1,4 @@
+import { acceptsTail } from './tail-window.js'
 import type { RelayIdentity } from '../credentials/credential-store.js'
 import type { ForwarderBatch, ForwarderUsage } from './forwarder-protocol.js'
 import type { RelayRouteState } from './relay-route-state.js'
@@ -18,6 +19,10 @@ export class ForwarderSettlement {
 
   identities(): RelayIdentity[] {
     return this.state.unsettled
+  }
+
+  acceptsTail(id: string) {
+    return acceptsTail(this.state.unsettled, id, this.now())
   }
 
   owes(identity: RelayIdentity): boolean {
@@ -79,9 +84,7 @@ export class ForwarderSettlement {
           .map(({ user_id, bytes, desktop_bytes }) => ({ user_id, bytes, desktop_bytes }))
       }
     }
-    const connected = new Set(
-      rows.filter(({ hosts, phones }) => hosts || phones).map(({ user_id }) => user_id)
-    )
+    const connected = new Set(rows.filter(({ hosts, phones }) => hosts || phones).map(({ user_id }) => user_id))
     this.state.unsettled = this.state.unsettled.filter(
       ({ userId, since }) => connected.has(userId) || arrivedAt - since < IN_FLIGHT_MS
     )

@@ -52,9 +52,7 @@ async function setup() {
   )
   const relay = await scheduler(undefined, undefined, journal, undefined, nodes)
   const fleet = relay.forwarding.fleet!
-  const policy = JSON.parse(
-    readFileSync(new URL('../../forwarder/protocol-v2.json', import.meta.url), 'utf8')
-  )
+  const policy = JSON.parse(readFileSync(new URL('../../forwarder/protocol-v2.json', import.meta.url), 'utf8'))
   await relay.ask('heartbeat', { controls: [], trafficCounter: 2000 }, second)
   return { relay, fleet, nodes, policy, journal, presence }
 }
@@ -186,7 +184,12 @@ it('persists the stop revision from a rejected policy and requires a newer enabl
     const route = current.routes.get('hk')!
     expect(route.retryRevision).toBe(9)
     expect(route.policyRevision).toBe(12)
-    for (const [revision, nodeRevision] of [[13, 8], [13, 9], [12, 10], [11, 10]] as const) {
+    for (const [revision, nodeRevision] of [
+      [13, 8],
+      [13, 9],
+      [12, 10],
+      [11, 10]
+    ] as const) {
       const replay = structuredClone(policy)
       replay.revision = revision
       replay.nodes.hk.revision = nodeRevision
@@ -207,4 +210,73 @@ it('persists the stop revision from a rejected policy and requires a newer enabl
   expect(restored.routes.get('hk')!.disabled).toBe(false)
   expect(journal.disabledPeers.has('hk')).toBe(false)
   expect(new Fleet(nodes, relay.dir, journal).routes.get('hk')!.retryRevision).toBe(10)
+})
+
+it('changes live peers without accepting a retired key or another journal generation', async () => {
+  vi.stubEnv('APIMES_STUDIO_RELAY_REGISTRY_ROOT', 'test-only-registry-root-for-pg-12345')
+  vi.stubEnv('APIMES_STUDIO_RELAY_REGISTRY_DOMAIN', 'example.test')
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+  })
+  const { relay, fleet, policy } = await setup()
+  const generation = '304f13a0-18b8-447c-94a7-fae35fec8000'
+  const registration = { generation, name: 'C', url: 'https://c.example.test', capacity: 5, max_mbps: 20 }
+  policy.nodes.alpha = { ...policy.nodes.fwd02, registration, draining: true }
+  fleet.applySettings(policy)
+  const key = fleet.routes.get('alpha')!.node!.key
+  const beat = {
+    controls: [],
+    trafficCounter: 1,
+    evidence: { generation, sealed: false, boot: '304f13a0-18b8-447c-94a7-fae35fec8003' }
+  }
+  expect((await relay.ask('heartbeat', beat, key)).status).toBe(200)
+  const duplicate = structuredClone(beat)
+  duplicate.evidence.boot = '304f13a0-18b8-447c-94a7-fae35fec8004'
+  expect((await relay.ask('heartbeat', duplicate, key)).status).not.toBe(200)
+  policy.revision++
+  policy.nodes.alpha.retired = true
+  policy.nodes.alpha.disabled = true
+  fleet.applySettings(policy)
+  expect((await relay.ask('heartbeat', beat, key)).status).toBe(404)
+  policy.revision++
+  policy.nodes.alpha.retired = false
+  policy.nodes.alpha.disabled = false
+  registration.generation = '304f13a0-18b8-447c-94a7-fae35fec8001'
+  fleet.applySettings(policy)
+  const next = fleet.routes.get('alpha')!.node!.key
+  expect((await relay.ask('heartbeat', beat, key)).status).toBe(404)
+  expect((await relay.ask('heartbeat', beat, next)).status).not.toBe(200)
+  beat.evidence.generation = registration.generation
+  expect((await relay.ask('heartbeat', beat, next)).status).toBe(200)
+})
+
+it('drains existing controls naturally while a new computer takes the updated route', async () => {
+  const { relay, policy, fleet } = await setup()
+  policy.overrides = {}
+  fleet.applySettings(policy)
+  const active = computer('101')
+  expect((await relay.connect(active)).on).toBe('hk')
+  await relay.heartbeat([active])
+  policy.nodes.hk.draining = true
+  policy.default_target = 'fwd02'
+  policy.revision++
+  fleet.applySettings(policy)
+  expect(await relay.heartbeat([active])).toMatchObject({ leave: [] })
+  const fresh = computer('101')
+  const answer = await relay.forwarding.assignments.assign(fresh, undefined, undefined, undefined, {
+    hostRequested: true
+  })
+  expect(answer.cellUrl).toBe('https://b.example.test')
+  expect(fleet.routes.get('hk')!.isPlaced(active)).toBe(true)
+  policy.nodes.hk.maintenance = true
+  policy.revision++
+  fleet.applySettings(policy)
+  expect(await relay.heartbeat([active])).toMatchObject({ maintenance: true, leave: [] })
+  await relay.heartbeat([])
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(fleet.routes.get('hk')!.settlement.owes(active)).toBe(true)
+  await vi.advanceTimersByTimeAsync(16000)
+  await relay.heartbeat([])
+  expect((await relay.ask('site/report/batch', usageBatch(1, []), KEY, true)).status).toBe(200)
+  expect(fleet.routes.get('hk')!.reportable()).toHaveLength(0)
 })

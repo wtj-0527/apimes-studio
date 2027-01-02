@@ -151,7 +151,7 @@ export function createForwarding(
       new OriginTable(fleet ? config.cellId : undefined)
     )
     const assignments = new SchedulerAssignments(database, fleet?.routes ?? route, now, assignmentOptions)
-    const peers = [...routes].map(([id, r]) => {
+    const createPeer = ([id, r]: [string, RelayRoute]) => {
       const node = setup.nodes ? r.node! : setup
       const keys = new ForwarderKeys(node.key, node.previous, now)
       const service = new ForwarderService(
@@ -178,7 +178,24 @@ export function createForwarding(
         revokeInstalled: (revision) => store.revokeInstalledBy(id, revision)
       })
       return { r, keys, service, hops, bridged }
-    })
+    }
+    let peers = [...routes].map(createPeer)
+    let running: HostSessionRegistry | undefined
+    if (fleet) {
+      fleet.changed = () => {
+        peers = [...routes].map((entry) => {
+          const existing = peers.find((peer) => peer.r === entry[1])
+          if (existing) {
+            return existing
+          }
+          const created = createPeer(entry)
+          if (running) {
+            created.r.start(running)
+          }
+          return created
+        })
+      }
+    }
     function peer(request: Request) {
       const token = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
       return token ? peers.find((p) => p.keys.accepts(token)) : undefined
@@ -197,11 +214,13 @@ export function createForwarding(
           return undefined
         }
         const selected = peer(request)
-        return selected
-          ? selected.service.handle(request)
-          : Response.json({ error: 'not_found' }, { status: 404 })
+        return selected ? selected.service.handle(request) : Response.json({ error: 'not_found' }, { status: 404 })
       },
-      start: (sessions) => peers.forEach((p) => p.r.start(sessions)),
+      start: (sessions) => {
+        running = sessions
+        fleet?.primaryPath.attach(sessions)
+        peers.forEach((p) => p.r.start(sessions))
+      },
       stop: () => peers.forEach((p) => p.r.stop()),
       ignores: (request) =>
         new URL(request.url).pathname.startsWith(FORWARDER_PATH) &&
@@ -222,6 +241,9 @@ export function createForwarding(
         return selected.r.disabled || !headers[RELAY_PHONE_AUTH_HEADER] ? null : selected.hops.enter()
       },
       takePhone: async (arrival) => {
+        if (!arrival.headers[RELAY_HOP_HEADER]) {
+          fleet?.primaryPath.phone(arrival.phone)
+        }
         if (!peers.some((p) => p.r.hasHost(arrival.relayHostId))) {
           return false
         }
@@ -230,9 +252,7 @@ export function createForwarding(
           .ownerOf(arrival.relayHostId, arrival.credential)
           .catch(() => false as const)
         if (owner === false) {
-          arrival.phone.send(
-            JSON.stringify({ type: 'relay-hello', ok: false, code: RELAY_CLOSE_CODE.DRAINING })
-          )
+          arrival.phone.send(JSON.stringify({ type: 'relay-hello', ok: false, code: RELAY_CLOSE_CODE.DRAINING }))
           closeRelayWebSocket(arrival.phone, RELAY_CLOSE_CODE.DRAINING, 'unavailable')
           return true
         }
@@ -250,7 +270,14 @@ export function createForwarding(
       }
     }
   }
-  const client = new ForwarderClient(setup.url, setup.key, config, setup.trafficDir, setup.timing)
+  const client = new ForwarderClient(
+    setup.url,
+    setup.key,
+    config,
+    setup.trafficDir,
+    setup.timing,
+    setup.cell ? journal : undefined
+  )
   const store = new ForwarderCredentials(database, now, client)
   return {
     store,

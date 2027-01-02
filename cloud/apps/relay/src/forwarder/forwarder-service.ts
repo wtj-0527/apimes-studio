@@ -91,11 +91,21 @@ export class ForwarderService {
       deadline: Math.min(input.deadline, now() + MAX_AUTHORIZATION_MS)
     })
     this.handlers = {
-      heartbeat: async ({ controls, trafficCounter, desktop }): Promise<HeartbeatAnswer> => ({
+      heartbeat: async ({ controls, trafficCounter, desktop, evidence }): Promise<HeartbeatAnswer> => {
+        if (route.node?.generation && (evidence?.generation !== route.node.generation ||
+          !evidence.boot || !journal?.acceptsWriter(evidence.boot,now(),true))) {
+          throw new RelayStoreError('not_on_this_relay')
+        }
+        if (route.node) {
+          route.node.evidence = evidence
+          route.node.observed = now()
+        }
+        return {
+        maintenance:route.node?.maintenance,
         leave: route.heartbeat(controls, trafficCounter, desktop),
         maxShareDevicesPerAccount: config.maxShareDevicesPerAccount ?? 0,
         takesShareDevices: await store.takesShareDevices().catch(() => false)
-      }),
+      }},
       admit: async (input) => await this.admit(input.relayHostId, input.credential),
       verify: async (input) => await assignments.verifyForwarded(input, input.assignmentEpoch,route),
       recordBasis: async (input) => await store.recordConnectionBasis({...soon(mine(input)),basisConnId:scope(input.basisConnId)}),
@@ -155,6 +165,10 @@ export class ForwarderService {
       }
     }
     const policy = name === 'site/report/policy'
+    if ((batch || policy) && this.route.node?.generation &&
+        !this.journal?.acceptsWriter(request.headers.get('x-relay-writer') ?? '',this.now())) {
+      return Response.json({error:'wrong_writer'},{status:409})
+    }
     const length = Number(request.headers.get('content-length') ?? Number.NaN)
     if (!(length <= (batch || policy ? 4 * MAX_BODY_BYTES : MAX_BODY_BYTES))) {
       return Response.json({ error: 'request_too_large' }, { status: 413 })
@@ -167,6 +181,7 @@ export class ForwarderService {
         return Response.json({ error: 'report_busy' }, { status: 503 })
       }
       this.pendingReports++
+      if(this.route.node){this.route.node.inFlight=this.pendingReports}
       const answer = this.reports.then(() =>
         batch || policy
           ? this.forwardBatch(body, policy, request.headers.get('x-relay-current') === '1')
@@ -180,6 +195,7 @@ export class ForwarderService {
         return await answer
       } finally {
         this.pendingReports--
+        if(this.route.node){this.route.node.inFlight=this.pendingReports}
       }
     }
     if (this.route.disabled && name !== 'heartbeat') {
@@ -334,6 +350,9 @@ export class ForwarderService {
         })
       }
       const item = envelope.parse(body)
+      if (this.route.node?.generation && this.route.node.generation !== item.generation) {
+        throw new Error('wrong generation')
+      }
       const report = z
         .strictObject({
           cell: z.literal(this.route.node?.id??FORWARDER_CELL_ID),
@@ -350,9 +369,12 @@ export class ForwarderService {
           if (allowed(row.user_id)) { live[index >> 3]! |= 1 << (index % 8) }
         })
       }
+      const late = this.route.node && report.accounts.some(row=>
+        ((row.bytes??0)>0 && !activeUsers.has(row.user_id) && !this.route.settlement.acceptsTail(row.user_id)) ||
+        ((row.desktop_bytes??0)>0 && !journal.desktopTailCurrent(row.user_id,arrivedAt) && !this.route.forwardsLinksOf(row.user_id)))
       const receipt = await journal.forward(
         item,
-        report.accounts.every(
+        !late && report.accounts.every(
           (row) =>
             users.has(row.user_id) ||
             (desktopUsers.has(row.user_id) &&
@@ -374,7 +396,8 @@ export class ForwarderService {
         this.route.node && current ? live.toString('base64') : undefined
       )
       return Response.json(receipt)
-    } catch {
+    } catch (err) {
+      if (err instanceof Error && err.message==='unconfirmed or unauthorized') {this.refuseBatch(journal,body)}
       return Response.json({ error: 'report_unconfirmed' }, { status: 503 })
     }
   }

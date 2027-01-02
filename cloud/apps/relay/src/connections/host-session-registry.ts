@@ -292,7 +292,6 @@ export type RelayAccountActivity = { userId: string; hosts: number; phones: numb
 
 export class HostSessionRegistry {
   private readonly sessions = new Map<string, HostSession>()
-  // APIMes Studio subscription (accounts/relay-account-meter.ts); null = no limits.
   private accounts: RelayAccountMeter | null = null
   private readonly pendingConnOwners = new Map<string, HostSession>()
   private readonly activationQueues = new Map<string, Promise<void>>()
@@ -1320,6 +1319,7 @@ export class HostSessionRegistry {
       onForwardedBytes: (bytes) => {
         this.observer.recordForwardedBytes(bytes)
         this.accounts?.addBytes(identity.userId, bytes)
+        if(bytes>0){this.accounts?.primaryPath?.forwarded(session,pending.client,connId)}
       },
       onClosed: (closeInfo) => {
         this.observer.recordSpliceClose?.(closeInfo.trigger)

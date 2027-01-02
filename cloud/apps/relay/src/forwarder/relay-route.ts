@@ -182,7 +182,6 @@ export class RelayRoute {
     this.reports.set(keyOf(identity), reach)
   }
 
-  /** The forwarder this computer is kept away from, or undefined. */
   awayFrom(identity: RelayIdentity): string | undefined {
     return !this.isPlaced(identity) && this.covers(identity) && this.reachability.isHeld(identity)
       ? this.forwarderUrl
@@ -480,6 +479,7 @@ export class RelayRoute {
       (this.state.settings.draining || this.placed.size >= this.node.capacity)
     )
       { return false }
+    if (this.node && this.state.settings.draining && this.connected.has(keyOf(identity)) && !this.disabled && !this.state.fallback) { return true }
     return this.covers(identity) && this.migration.eligible(keyOf(identity)) && !this.reachability.isHeld(identity)
   }
 

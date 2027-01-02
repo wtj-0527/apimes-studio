@@ -17,8 +17,7 @@ const specification = z.strictObject({
 export function readFleet(env: NodeJS.ProcessEnv, now: number) {
   const rows = z
     .array(specification)
-    .min(1)
-    .max(32)
+    .min(env.APIMES_STUDIO_RELAY_REGISTRY_ROOT && env.APIMES_STUDIO_RELAY_REGISTRY_DOMAIN ? 0 : 1)
     .parse(JSON.parse(env.APIMES_STUDIO_RELAY_NODES ?? '[]'))
   const ids = new Set<string>()
   const origins = new Set<string>()
@@ -65,4 +64,10 @@ export function readFleet(env: NodeJS.ProcessEnv, now: number) {
     return { ...row, key, batch, previous: old && until > now ? { key: old, until } : undefined }
   })
 }
-export type FleetNode = ReturnType<typeof readFleet>[number]
+export type FleetNode = ReturnType<typeof readFleet>[number] & {
+  generation?: string
+  maintenance?: boolean
+  evidence?: unknown
+  observed?: number
+  inFlight?: number
+}

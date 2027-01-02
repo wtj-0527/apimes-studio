@@ -62,6 +62,9 @@ export function relayMaintenance(
       topology: journal.topology
     }
   }
+  if (journal?.topology === 'forwarder') {
+    journal.ready = () => maintenanceStatus()?.ready === true && journal.remotePause
+  }
   function handle(request: Request): Response | undefined {
     if (journal) {
       const path = new URL(request.url).pathname
@@ -76,7 +79,7 @@ export function relayMaintenance(
         if (command === 'pause' && !journal.paused) {
           journal.setPaused(true)
         } else if (command === 'resume') {
-          if (request.headers.get('x-relay-admission') !== admission) {
+          if (journal.remotePause || request.headers.get('x-relay-admission') !== admission) {
             return Response.json(maintenanceStatus(), { status: 409 })
           }
           journal.setPaused(false)

@@ -76,6 +76,7 @@ export async function reportRelayAccounts(
   deps: RelayAccountReportDeps,
   signal = AbortSignal.timeout(REPORT_TIMEOUT_MS)
 ): Promise<number> {
+  if(deps.journal?.sealed && deps.journal.remotePause){return RELAY_ACCOUNT_REPORT_MS}
   const rows = deps.activity()
   const bytes = deps.meter.takeBytes()
   const health = deps.health?.take()

@@ -1,3 +1,4 @@
+import type { PrimaryPath } from '../forwarder/primary-path.js'
 // APIMes Studio subscription on the relay: per account (the relay token's subject, the APIMes
 // user id) it counts the bytes forwarded between phones and desktops and enforces what APIMes
 // answered to the last report: the paired-phone limit and the accounts to block (no live
@@ -58,6 +59,7 @@ export class RelayAccountMeter {
     return this.requireApp
   }
 
+  primaryPath?: PrimaryPath
   observePhone?: (bytes: number) => void
   addBytes(userId: string, bytes: number): void {
     this.observePhone?.(bytes)
