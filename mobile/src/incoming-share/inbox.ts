@@ -35,11 +35,7 @@ function recoveryIntent(batch: Batch, target: Target) {
 export function dismissShare(id: string) {
   return serialize(async (store) => {
     const batch = await read(store, id)
-    if (
-      batch &&
-      !batch.target &&
-      (!batch.intent || (batch.reselect && batch.presentation === 'shown'))
-    ) {
+    if (batch && !batch.target && !batch.opened && (!batch.intent || batch.reselect)) {
       await store.remove(id)
     }
   })

@@ -550,3 +550,47 @@ it('does not revive a cancelled reselection or extend its deadline on restart', 
     expect(data.has(id)).toBe(false)
   }
 })
+
+it('cancels a failed Bot reselection before a late import can claim it, but preserves an interrupted one', async () => {
+  const { triage } = await import('../bots/send-to-bot/task-bot.test-fixture')
+  const { selectionKey } = await import('./share-directory')
+  const target = { ...visit, hostId: 'pc', computer: 'PC', used: 1, bot: triage, home: true }
+  const inbox = await import('./inbox')
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(target) },
+    note: 'caption',
+    reselect: true
+  }
+  await inbox.stageChoice(batch)
+  vi.resetModules()
+  const restored = await import('./inbox')
+  expect((await restored.refreshInbox('foreground')).batches).toMatchObject([
+    { id, items: batch.items, note: 'caption', reselect: true }
+  ])
+  await restored.stageChoice(batch)
+  await expect(restored.choose(batch, target, () => false)).rejects.toThrow()
+  const cancelled = restored.dismissShare(id)
+  await expect(restored.choose(batch, target, () => true)).rejects.toThrow()
+  await cancelled
+  await expect(restored.bindHomeSession(batch, target)).rejects.toThrow()
+  vi.resetModules()
+  const restarted = await import('./inbox')
+  expect((await restarted.refreshInbox('foreground')).batches).toEqual([])
+  expect((await restarted.serveShare('pc', visit)).batches).toEqual([])
+  expect(data.has(id)).toBe(false)
+})
+
+it('keeps a committed share when dismissal queues behind its import', async () => {
+  const { selectionKey } = await import('./share-directory')
+  const inbox = await import('./inbox')
+  const target = { ...visit, hostId: 'pc', computer: 'PC', used: 1 }
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(target) },
+    reselect: true
+  }
+  await inbox.stageChoice(batch)
+  await Promise.all([inbox.choose(batch, target, () => true), inbox.dismissShare(id)])
+  expect((await inbox.serveShare('pc', visit)).batches).toMatchObject([{ id, items: batch.items }])
+})
