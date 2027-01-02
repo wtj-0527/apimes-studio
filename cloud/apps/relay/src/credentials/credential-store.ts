@@ -119,15 +119,14 @@ export class RelayCredentialStore {
   // Only memory confirms add to it, so its flush timer never starts on a director.
   readonly resumeAudit: ResumeConfirmedAuditBuffer
   private readonly devices: AccountDevices
-  private readonly origins: OriginTable
 
   constructor(
     private readonly database: RelayDatabase,
     private readonly now: () => number = Date.now,
     /** Recorded as the origin of what is installed here; undefined records none. */
-    private readonly cellId?: string, multi = false
+    private readonly cellId?: string,
+    private readonly origins = new OriginTable()
   ) {
-    this.origins=new OriginTable(multi?cellId:undefined)
     this.resumeAudit = new ResumeConfirmedAuditBuffer(database, now)
     this.reaper = new CredentialReaper(database, this.origins)
     this.devices = new AccountDevices((transaction, event) => this.auditWith(transaction, event))

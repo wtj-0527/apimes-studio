@@ -1,3 +1,4 @@
+import { OriginTable } from '../credentials/credential-origins.js'
 import { Fleet } from './fleet.js'
 import { RELAY_CLOSE_CODE } from '@apimes-cloud/relay-contract/close-codes'
 import { RELAY_PHONE_AUTH_HEADER } from '@apimes-cloud/relay-contract/control-messages'
@@ -141,7 +142,7 @@ export function createForwarding(
       routes = new Map([[FORWARDER_CELL_ID, single]])
     }
     const route = routes.values().next().value!
-    const store = new RelayCredentialStore(database, now, config.cellId, !!fleet)
+    const store = new RelayCredentialStore(database, now, config.cellId, new OriginTable(fleet ? config.cellId : undefined))
     const assignments = new SchedulerAssignments(database, fleet?.routes ?? route, now, assignmentOptions)
     const peers = [...routes].map(([id, r]) => {
       const node = setup.nodes ? r.node! : setup

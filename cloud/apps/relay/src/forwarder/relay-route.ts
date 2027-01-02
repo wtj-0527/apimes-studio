@@ -1,3 +1,4 @@
+import { parsePolicy, restoreSingleRoute, routeHealth } from './route-policy.js'
 import type { FleetNode } from './fleet-config.js'
 import { DRAINED } from '../connections/host-session-close.js'
 import type { HostSessionRegistry } from '../connections/host-session-registry.js'
@@ -9,7 +10,6 @@ import { ForwarderReachability, type ForwarderReach } from './forwarder-reach.js
 import { FORWARDER_TIMING, type ForwarderTiming } from './forwarder-protocol.js'
 import {
   type RelayRouteFile,
-  RelayRouteSettingsSchema,
   type RelayRouteSettings,
   type RelayRouteState
 } from './relay-route-state.js'
@@ -20,18 +20,6 @@ import { UsageReview } from './usage-review.js'
 const SAVE_TRAFFIC_MS = 30_000
 const MAX_REPORTED_HELD = 200
 
-/** The settings as APIMes sends them. */
-const SettingsAnswerSchema = RelayRouteSettingsSchema.omit({
-  limitBytes: true,
-  resetDay: true,
-  revokeInstalled: true,
-  trafficEpoch: true
-}).extend({
-  limit_bytes: RelayRouteSettingsSchema.shape.limitBytes,
-  reset_day: RelayRouteSettingsSchema.shape.resetDay,
-  revoke_installed: RelayRouteSettingsSchema.shape.revokeInstalled,
-  traffic_epoch: RelayRouteSettingsSchema.shape.trafficEpoch
-})
 const ReviewAnswerSchema = z.object({ source: z.string(), change: z.number() })
 // The last report about a link that left may be late.
 const LINK_REPORTED_MS = 15 * 60_000
@@ -89,13 +77,7 @@ export class RelayRoute {
   ) {
     this.timing = { ...FORWARDER_TIMING, ...timing }
     this.state = file.read()
-    if (!node && this.state.settings.policyRevision !== undefined) {
-      if (this.state.placed.length || this.state.unsettled.length || this.state.settings.mode !== 'us') {
-        throw new Error('return all fleet assignments to primary before downgrading')
-      }
-      delete this.state.settings.policyRevision
-      delete this.state.settings.draining
-    }
+    if (!node) restoreSingleRoute(this.state)
     for (const identity of this.state.placed) {
       this.placed.set(keyOf(identity), identity)
     }
@@ -245,30 +227,9 @@ export class RelayRoute {
   }
 
   applySettings(input: unknown): void {
-    const saved = this.state.settings
-    const answer = SettingsAnswerSchema.safeParse(
-      input && typeof input === 'object'
-        ? {
-            disabled: saved.disabled,
-            revoke_installed: saved.revokeInstalled,
-            traffic_epoch: saved.trafficEpoch,
-            reset_day: saved.resetDay,
-            ...input
-          }
-        : input
-    )
-    if (!answer.success) {
-      this.log('settings_invalid', {})
-      return
-    }
-    const {
-      limit_bytes: limitBytes,
-      reset_day: resetDay,
-      revoke_installed: revokeInstalled,
-      traffic_epoch: trafficEpoch,
-      ...given
-    } = answer.data
-    const next = { ...given, limitBytes, resetDay, revokeInstalled, trafficEpoch }
+    const next = parsePolicy(input, this.state.settings)
+    if (!next) return this.log('settings_invalid', {})
+    const { trafficEpoch, limitBytes, resetDay } = next
     const before = this.state.settings
     if (JSON.stringify(next) === JSON.stringify(before)) {
       if (this.unsaved) this.save()
@@ -428,22 +389,10 @@ export class RelayRoute {
   }
 
   status() {
-    const { settings, fallback, revoked } = this.state
+    const { settings, revoked } = this.state
     const review = this.review.status()
     return {
-      revision: settings.revision,
-      effective: this.mode(),
-      healthy: this.usable(),
-      checked_at: this.checkedAt === null ? null : new Date(this.checkedAt).toISOString(),
-      ...(fallback
-        ? {
-            fallback: {
-              revision: fallback.revision,
-              reason: fallback.reason,
-              at: new Date(fallback.at).toISOString()
-            }
-          }
-        : {}),
+      ...routeHealth(this.state, this.mode(), this.usable(), this.checkedAt),
       ...this.traffic.status(settings.resetDay),
       // APIMes offers to disable the forwarder only to a relay that can.
       can_disable: true,

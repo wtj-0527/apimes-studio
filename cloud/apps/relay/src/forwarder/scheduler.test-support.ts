@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { onTestFinished, vi } from 'vitest'
-import type { ReportJournal } from '../accounts/report-journal.js'
+import { ReportJournal } from '../accounts/report-journal.js'
 import { RelayAssignmentStore } from '../assignment/assignment-store.js'
 import { reconcileCellAdmissionAtStartup } from '../cell/admission/cell-admission-startup.js'
 import { loadRelayConfig } from '../config.js'
@@ -104,4 +104,15 @@ export async function scheduler(
   await vi.advanceTimersByTimeAsync(10)
   await heartbeat()
   return { forwarding, db, dir, ask, heartbeat, switchTo, connect, connected }
+}
+
+export function batchJournal(path = ':memory:') {
+  const api = { url: 'https://site.test/report', secret: KEY, cell: 'us' }
+  const journal = new ReportJournal(path, api, 'admin', { ...api, cell: 'hk' })
+  if (path === ':memory:') { onTestFinished(() => journal.close()) }
+  return journal
+}
+
+export function usageBatch(sequence: number, accounts: object[]) {
+  return { version: 1, cell: 'hk', generation: 'first', sequence, payload: JSON.stringify({ cell: 'hk', accounts }) }
 }
