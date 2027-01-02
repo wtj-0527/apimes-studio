@@ -83,6 +83,25 @@ export class RelayRouteFile {
   }
 
   read(): RelayRouteState {
+    const state = this.readRoute()
+    try {
+      state.review = UsageReviewSchema.parse(JSON.parse(readFileSync(this.reviewPath, 'utf8')))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error
+      }
+      if (state.review) {
+        this.replace(this.reviewPath, state.review)
+      }
+    }
+    return state
+  }
+
+  private get reviewPath(): string {
+    return join(this.dir, 'relay-usage-review.json')
+  }
+
+  private readRoute(): RelayRouteState {
     let text: string
     try {
       text = readFileSync(this.path, 'utf8')
@@ -107,8 +126,16 @@ export class RelayRouteFile {
 
   write(state: RelayRouteState): void {
     mkdirSync(this.dir, { recursive: true })
-    const next = `${this.path}.next`
+    const { review, ...route } = state
+    if (review) {
+      this.replace(this.reviewPath, review)
+    }
+    this.replace(this.path, route)
+  }
+
+  private replace(path: string, state: unknown): void {
+    const next = `${path}.next`
     writeFileSync(next, JSON.stringify(state), { mode: 0o600 })
-    renameSync(next, this.path)
+    renameSync(next, path)
   }
 }

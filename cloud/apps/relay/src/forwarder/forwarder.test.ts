@@ -1,6 +1,7 @@
+import { RelayRouteFile } from './relay-route-state.js'
 import { RELAY_PHONE_AUTH_HEADER } from '@apimes-cloud/relay-contract/control-messages'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
@@ -824,4 +825,17 @@ it('keeps an existing origin when a different computer presents the same hash', 
   expect(await store.revokeInstalledBy('hk')).toMatchObject({ devices: 0 })
   expect(await relay.db.query('SELECT relay_host_id FROM relay_devices WHERE revoked_at IS NULL'))
     .toEqual([{ relay_host_id: own.relayHostId }])
+})
+
+it('retains outstanding review totals through a legacy route rewrite', async () => {
+  const relay = await scheduler()
+  const file = new RelayRouteFile(relay.dir)
+  const state = file.read()
+  state.review = { source: 'test', confirmed: 0, change: 1, rows: [
+    { userId: ACCOUNT, reason: 'held', bytes: 107, desktopBytes: 0, at: Date.now(), change: 1 }
+  ] }
+  file.write(state)
+  const { review, ...legacy } = state
+  writeFileSync(join(relay.dir, 'relay-route.json'), JSON.stringify(legacy))
+  expect(file.read().review).toEqual(review)
 })
