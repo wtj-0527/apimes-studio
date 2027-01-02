@@ -1,3 +1,4 @@
+import { placementKey } from './placement-migration.js'
 import type { RelayDatabase } from '../database/database.js'
 import { RelayAssignmentStore } from '../assignment/assignment-store.js'
 import { RelayStoreError } from '../credentials/relay-store-error.js'
@@ -33,7 +34,7 @@ export class SchedulerAssignments extends RelayAssignmentStore {
   override async assign(
     ...args: Parameters<RelayAssignmentStore['assign']>
   ): ReturnType<RelayAssignmentStore['assign']> {
-    return await this.inTurn(args[0].relayHostId, async () => {
+    return await this.inTurn(placementKey(args[0]), async () => {
       const own = await super.assign(...args)
       // Only the computer's own question moves it; a phone's is answered as things stand.
       if (!args[4]?.hostRequested) {
@@ -54,7 +55,7 @@ export class SchedulerAssignments extends RelayAssignmentStore {
   override async resolve(
     ...args: Parameters<RelayAssignmentStore['resolve']>
   ): ReturnType<RelayAssignmentStore['resolve']> {
-    return await this.inTurn(args[0].relayHostId, async () => {
+    return await this.inTurn(placementKey(args[0]), async () => {
       const own = await super.resolve(...args)
       return own && this.seen(own)
     })
@@ -67,7 +68,7 @@ export class SchedulerAssignments extends RelayAssignmentStore {
   }
 
   async verifyForwarded(identity: Identity, assignmentEpoch: number, source?: RelayRoute): Promise<boolean> {
-    return this.inTurn(identity.relayHostId, async () => {
+    return this.inTurn(placementKey(identity), async () => {
       const route = this.owner(identity)
       if (!route || (source && route !== source) || (await this.epochOf(identity)) !== assignmentEpoch + 1) {
         return false

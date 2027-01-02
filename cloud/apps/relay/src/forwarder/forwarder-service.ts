@@ -229,11 +229,7 @@ export class ForwarderService {
   }
 
   /** Where a phone that reached this relay belongs. `here` also covers a credential nobody knows. */
-  async whereIs(relayHostId: string, credential: string): Promise<'here' | 'moved' | 'bridge'> {
-    if (!this.route.hasHost(relayHostId)) {
-      return 'here'
-    }
-    const owner = await this.ownerOf(relayHostId, credential)
+  async whereIs(owner: Identity & {relayDeviceId:string; paired:boolean}, credential: string): Promise<'here' | 'moved' | 'bridge'> {
     return owner && this.route.isPlaced(owner)
       ? await this.movedOrBridge(owner, credential)
       : 'here'
@@ -254,7 +250,7 @@ export class ForwarderService {
     return reservation ? { kind: 'reserved', reservation } : { kind: 'invalid' }
   }
 
-  private async ownerOf(relayHostId: string, credential: string) {
+  async ownerOf(relayHostId: string, credential: string) {
     const resume = await this.store.resolveResume(relayHostId, credential)
     const found = resume ?? (await this.store.resolveInviteForMove(relayHostId, credential))
     return found && { ...found, relayHostId, paired: resume !== null }
@@ -347,6 +343,13 @@ export class ForwarderService {
         .parse(JSON.parse(item.payload))
       const arrivedAt = Date.now()
       const settle = current ? this.route.prepareSettlement(report.accounts, arrivedAt) : undefined
+      // A retry must preserve the receipt hash, even after the account has moved.
+      const live = Buffer.alloc(Math.ceil(report.accounts.length / 8))
+      if (this.route.node && current) {
+        report.accounts.forEach((row,index) => {
+          if (allowed(row.user_id)) { live[index >> 3] = live[index >> 3]! | (1 << (index % 8)) }
+        })
+      }
       const receipt = await journal.forward(
         item,
         report.accounts.every(
@@ -367,7 +370,8 @@ export class ForwarderService {
               arrivedAt
             )
           }
-        }
+        },
+        this.route.node && current ? live.toString('base64') : undefined
       )
       return Response.json(receipt)
     } catch {

@@ -58,9 +58,19 @@ export function routeHealth(
   healthy: boolean,
   checkedAt: number | null
 ) {
-  const { settings, fallback } = state
+  const { settings, fallback, revoked } = state
   return {
     revision: settings.revision,
+    // APIMes offers to disable the forwarder only to a relay that can.
+    can_disable: true,
+
+    traffic_epoch: settings.trafficEpoch,
+    ...(revoked?.revision === (state.revocationRevision ?? settings.revision)
+      ? {
+          revoked: { devices: revoked.devices, invites: revoked.invites, new_devices: revoked.new_devices }
+        }
+      : {}),
+    ...(state.review_unreadable ? { review_unreadable: true } : {}),
     effective,
     healthy,
     checked_at: checkedAt === null ? null : new Date(checkedAt).toISOString(),

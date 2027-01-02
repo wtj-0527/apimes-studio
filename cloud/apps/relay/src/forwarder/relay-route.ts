@@ -1,3 +1,4 @@
+import { placementKey as keyOf, PlacementMigration } from './placement-migration.js'
 import { parsePolicy, restoreSingleRoute, routeHealth } from './route-policy.js'
 import type { FleetNode } from './fleet-config.js'
 import { DRAINED } from '../connections/host-session-close.js'
@@ -32,7 +33,7 @@ export type WhenDisabled = {
   revokeInstalled(revision: number): Promise<RevokedByOrigin>
 }
 
-const keyOf = ({ userId, relayHostId }: RelayIdentity) => `${userId}\0${relayHostId}`
+
 
 /** Which relay carries each computer: this one, or the forwarder an administrator switched to. */
 export class RelayRoute {
@@ -66,6 +67,7 @@ export class RelayRoute {
   private checkedAt: number | null = null
   private timer: ReturnType<typeof setInterval> | null = null
   private savedAt = 0
+  private readonly migration: PlacementMigration
 
   constructor(
     private readonly file: RelayRouteFile,
@@ -76,7 +78,8 @@ export class RelayRoute {
     readonly node?: FleetNode
   ) {
     this.timing = { ...FORWARDER_TIMING, ...timing }
-    this.state = file.read()
+    this.migration = new PlacementMigration(now)
+    this.state = file.read(!!node)
     if (!node) { restoreSingleRoute(this.state) }
     for (const identity of this.state.placed) {
       this.placed.set(keyOf(identity), identity)
@@ -224,6 +227,12 @@ export class RelayRoute {
     }
     this.evict()
     return this.placed.has(key)
+  }
+
+  stopAdmissions(revision: number) {
+    const settings = this.state.settings
+    this.applySettings({mode:'us',accounts:[],revision:settings.revision,policyRevision:revision,
+      limit_bytes:settings.limitBytes,disabled:true,draining:true})
   }
 
   applySettings(input: unknown): void {
@@ -389,21 +398,12 @@ export class RelayRoute {
   }
 
   status() {
-    const { settings, revoked } = this.state
+    const { settings } = this.state
     const review = this.review.status()
     return {
       ...routeHealth(this.state, this.mode(), this.usable(), this.checkedAt),
       ...this.traffic.status(settings.resetDay),
-      // APIMes offers to disable the forwarder only to a relay that can.
-      can_disable: true,
       disabled: this.disabled,
-      traffic_epoch: settings.trafficEpoch,
-      ...(revoked?.revision === (this.state.revocationRevision ?? settings.revision)
-        ? {
-            revoked: { devices: revoked.devices, invites: revoked.invites, new_devices: revoked.new_devices }
-          }
-        : {}),
-      ...(this.state.review_unreadable ? { review_unreadable: true } : {}),
       ...(review ? { review } : {}),
       ...(this.forwardsDesktop ? { desktop_url: this.forwarderUrl } : {}),
       held: this.reachability
@@ -439,20 +439,10 @@ export class RelayRoute {
       this.evict()
       this.enforceDisabled()
       this.revokeInstalled(sessions)
-      sessions.reviewSessions(({ state, identity, relayHostId }) => {
-        const host = { userId: identity.sub, relayHostId }
-        if (state !== 'active') {
-          return null
-        }
-        if (this.isPlaced(host)) {
-          return { ...DRAINED, sendDrainFirst: true }
-        }
-        if (!this.belongsThere(host) || !this.usable()) {
-          return null
-        }
-        // Counts only one that keeps coming back here instead of asking.
+      this.migration.review(sessions, this, (host) => {
+        if (!this.belongsThere(host) || !this.usable()) { return false }
         this.reachability.missed(host)
-        return this.belongsThere(host) ? { ...DRAINED, sendDrainFirst: true } : null
+        return this.belongsThere(host)
       })
       if (this.now() - this.savedAt >= SAVE_TRAFFIC_MS) {
         this.save()
@@ -489,7 +479,7 @@ export class RelayRoute {
       (this.state.settings.draining || this.placed.size >= this.node.capacity)
     )
       { return false }
-    return this.covers(identity) && !this.reachability.isHeld(identity)
+    return this.covers(identity) && this.migration.eligible(keyOf(identity)) && !this.reachability.isHeld(identity)
   }
 
   private usable(): boolean {
@@ -514,10 +504,20 @@ export class RelayRoute {
     }
   }
 
+  quarantine(identity: RelayIdentity) {
+    const key = keyOf(identity)
+    this.migration.hold(key)
+    if (this.placed.delete(key)) {
+      this.settlement.left(identity)
+      this.save()
+    }
+  }
+
   private evict(): void {
     let evicted = 0
     for (const [key, identity] of this.placed) {
       if (!this.belongsThere(identity)) {
+        if (this.node && !this.disabled && !this.state.fallback && !this.migration.depart()) { break }
         this.placed.delete(key)
         this.absentSince.delete(key)
         this.connected.delete(key)

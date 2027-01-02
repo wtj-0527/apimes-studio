@@ -27,11 +27,13 @@ export async function exchange(
   action: 'capabilities' | 'batch' | 'policy',
   body?: object,
   current = false,
-  receivePolicy?: ReceivePolicy
+  receivePolicy?: ReceivePolicy,
+  online?: string
 ) {
   const response = await fetch(`${api.url.replace(/\/$/, '')}/${action}`, {
     method: body ? 'POST' : 'GET',
     headers: {
+      ...(online ? { 'x-relay-online':online } : {}),
       ...(current ? { 'x-relay-current': '1' } : {}),
       ...(receivePolicy ? { 'x-relay-include-policy': '1' } : {}),
       'content-type': 'application/json',
@@ -60,8 +62,8 @@ export async function exchange(
   return answer
 }
 
-export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, current = false, receivePolicy?: ReceivePolicy) {
-  const receipt = await exchange(api, signal, 'batch', batch, current, receivePolicy)
+export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, current = false, receivePolicy?: ReceivePolicy, online?: string) {
+  const receipt = await exchange(api, signal, 'batch', batch, current, receivePolicy, online)
   if (
     receipt.version !== 1 ||
     receipt.cell !== batch.cell ||
@@ -248,7 +250,7 @@ export class ReportJournal {
   }
 
   // Pin authorization across placement changes until the sender receives the same receipt.
-  async forward(batch: Batch, authorized: boolean, signal: AbortSignal, counted: () => void) {
+  async forward(batch: Batch, authorized: boolean, signal: AbortSignal, counted: () => void, online?: string) {
     if (!this.peer || batch.cell !== this.peer.cell) {
       throw new Error('wrong cell')
     }
@@ -274,7 +276,7 @@ export class ReportJournal {
       this.db.prepare('INSERT OR REPLACE INTO inbound VALUES(1,?,NULL,0)').run(body)
       this.db.exec("DELETE FROM peer_notes WHERE name='replaceable'")
     }
-    const receipt = await deliver(this.peer, signal, batch)
+    const receipt = await deliver(this.peer, signal, batch, online !== undefined, undefined, online)
     counted()
     this.db
       .prepare('UPDATE inbound SET receipt=? WHERE id=1 AND body=?')

@@ -1,3 +1,4 @@
+import { placementKey } from './placement-migration.js'
 import { z } from 'zod'
 import { join } from 'node:path'
 import { nodeId, type FleetNode } from './fleet-config.js'
@@ -29,6 +30,7 @@ const policy = z.object({
 export class Fleet {
   readonly routes = new Map<string, RelayRoute>()
   private revision = -1
+  private policyError?: string
   constructor(
     private readonly nodes: FleetNode[],
     dir: string,
@@ -50,22 +52,32 @@ export class Fleet {
       }
       this.revision = Math.max(this.revision, route.policyRevision)
     }
-    const placed = new Set<string>()
+    const placed = new Map<string, RelayRoute>()
+    const conflicts = new Map<string, RelayIdentity>()
     for (const r of this.routes.values()) {
       for (const host of r.reportable()) {
         if (!r.isPlaced(host)) {
           continue
         }
-        if (placed.has(host.relayHostId)) {
-          throw new Error('conflicting relay placements')
+        const key = placementKey(host)
+        const other = placed.get(key)
+        if (other && other !== r) {
+          conflicts.set(key, host)
         }
-        placed.add(host.relayHostId)
+        placed.set(key, r)
+      }
+    }
+    for (const host of conflicts.values()) {
+      console.warn(JSON.stringify({ event: 'apimes_relay_conflicting_placement', ...host }))
+      for (const route of this.routes.values()) {
+        route.quarantine(host)
       }
     }
   }
   status() {
     return {
       version: 2,
+      policy_error: this.policyError,
       revision: this.revision,
       primary_pending: this.journal.status().batches,
       nodes: Object.fromEntries(
@@ -89,22 +101,63 @@ export class Fleet {
       )
     }
   }
+  private reject(input: unknown, reason: string) {
+    if (this.policyError !== reason) {
+      console.warn(JSON.stringify({ event: 'apimes_relay_policy_rejected', reason }))
+    }
+    this.policyError = reason
+    const safety = z
+      .object({ version: z.literal(2), revision: count, nodes: z.record(z.string(), z.unknown()) })
+      .safeParse(input)
+    if (!safety.success || safety.data.revision < this.revision) {
+      return
+    }
+    for (const [id, route] of this.routes) {
+      const stop = z
+        .object({ disabled: z.literal(true), revision: count.optional() })
+        .safeParse(safety.data.nodes[id])
+      if (
+        !stop.success ||
+        safety.data.revision < route.policyRevision ||
+        (stop.data.revision ?? route.retryRevision) < route.retryRevision
+      ) {
+        continue
+      }
+      this.journal.disabledPeers.add(id)
+      try {
+        route.stopAdmissions(safety.data.revision)
+      } catch {
+        console.error(JSON.stringify({ event: 'apimes_relay_disable_write_failed', cell: id }))
+      }
+    }
+  }
+
   applySettings(input: unknown) {
     const parsed = policy.safeParse(input)
     if (!parsed.success) {
-      return
+      return this.reject(input, 'invalid')
     }
     const p = parsed.data
     if (
       p.revision < this.revision ||
-      this.nodes.some((n) => !p.nodes[n.id] || p.nodes[n.id]!.revision < this.routes.get(n.id)!.retryRevision)
+      this.nodes.some((n) => this.routes.get(n.id)!.policyRevision > p.revision)
     ) {
-      return
+      return this.reject(input, 'stale')
+    }
+    if (this.nodes.some((n) => !p.nodes[n.id])) {
+      return this.reject(input, 'missing')
+    }
+    if (this.nodes.some((n) => p.nodes[n.id]!.revision < this.routes.get(n.id)!.retryRevision)) {
+      return this.reject(input, 'stale')
     }
     const entries = Object.entries(p.overrides)
     if (entries.length > 200) {
-      return
+      return this.reject(input, 'accounts')
     }
+    if ([p.default_target, ...Object.values(p.overrides)].some((id) => id !== 'us' && !this.routes.has(id))) {
+      return this.reject(input, 'unknown')
+    }
+    this.policyError = undefined
     const failed: string[] = []
     for (const n of this.nodes) {
       const cfg = p.nodes[n.id]!

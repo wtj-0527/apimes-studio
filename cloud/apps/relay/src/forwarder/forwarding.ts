@@ -222,13 +222,30 @@ export function createForwarding(
         return selected.r.disabled || !headers[RELAY_PHONE_AUTH_HEADER] ? null : selected.hops.enter()
       },
       takePhone: async (arrival) => {
-        const selected = peers.find((p) => p.r.hasHost(arrival.relayHostId))
+        if (!peers.some((p) => p.r.hasHost(arrival.relayHostId))) {
+          return false
+        }
+        // Credential lookup uses the shared scheduler store. Only then select a peer.
+        const owner = await peers[0]!.service
+          .ownerOf(arrival.relayHostId, arrival.credential)
+          .catch(() => false as const)
+        if (owner === false) {
+          arrival.phone.send(
+            JSON.stringify({ type: 'relay-hello', ok: false, code: RELAY_CLOSE_CODE.DRAINING })
+          )
+          closeRelayWebSocket(arrival.phone, RELAY_CLOSE_CODE.DRAINING, 'unavailable')
+          return true
+        }
+        if (!owner) {
+          return false
+        }
+        const selected = peers.find((p) => p.r.isPlaced(owner))
         if (!selected) {
           return false
         }
         const { keys, bridged, service, r } = selected
         return whereElse({ url: r.forwarderUrl, hopKey: () => keys.forHops(), bridged }, () =>
-          service.whereIs(arrival.relayHostId, arrival.credential)
+          service.whereIs(owner, arrival.credential)
         )(arrival)
       }
     }
