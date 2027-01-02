@@ -11373,13 +11373,15 @@
     "paused": "Paused"
   },
   "incomingShare": {
+    "branches": "Branches: {{count}}",
+    "retryBranches": "Chats failed · Retry",
     "sendWhenConnected": "Send when the computer reconnects",
     "pending": "Pending",
     "note": "Add a note",
     "send": "Send",
     "title": "Share to",
     "remove": "Remove",
-    "search": "Search bots, projects, chats or computers",
+    "search": "Bot, project, chat or computer",
     "newChat": "New chat",
     "worker": "Worker chat",
     "more": "More chats",

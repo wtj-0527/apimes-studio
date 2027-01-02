@@ -166,6 +166,11 @@ private func thumbnail(_ url: URL) -> UIImage? {
   var computers: [ShareComputer] { directoryRead.snapshot?.hosts ?? [] }
   var displayComputers: [ShareComputer] { directoryRead.snapshot?.displayHosts ?? [] }
   var hasRows: Bool { !targets.isEmpty || computers.contains { !$0.rows.isEmpty } }
+  func displayName(_ computer: ShareComputer) -> String {
+    guard computers.contains(where: { $0.name == computer.name && $0.id != computer.id }),
+          let index = computers.firstIndex(where: { $0.id == computer.id }) else { return computer.name }
+    return computer.name + " (\(index + 1))"
+  }
   var chosen: ShareRow? { batch.intent.flatMap { directoryRead.snapshot?.find($0) } }
   @Published var selected: Destination?
   @Published var ready = false
@@ -386,6 +391,12 @@ private struct ShareView: View {
           HStack {
             Image(systemName: "magnifyingglass")
             TextField(label("search"), text: $query)
+              .onChange(of: query) { value in
+                if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                  state.batch.intent = nil
+                  state.selected = nil
+                }
+              }
           }.padding(10).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
         }
         ScrollView {
@@ -425,20 +436,20 @@ private struct ShareView: View {
           }.frame(maxWidth: .infinity, alignment: .leading)
         }
         if let chosen = state.chosen, let intent = state.batch.intent {
-          let name = state.computers.first { $0.id == intent.hostId }?.name
-          Label([name, chosen.home ? nil : chosen.bot ?? chosen.repo, rowTitle(chosen)].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark")
-            .font(.footnote).lineLimit(1).truncationMode(.middle)
+          let name = state.computers.first { $0.id == intent.hostId }.map { state.displayName($0) }
+          Text([name, chosen.server, chosen.bot ?? chosen.repo, chosen.home ? label("home") : rowTitle(chosen)].compactMap { $0 }.joined(separator: " · "))
+            .font(.footnote).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
         } else if let selected = state.selected {
-          Label(selected.title, systemImage: "checkmark").font(.footnote).lineLimit(1)
+          Text(selected.computer + " · " + selected.title).font(.footnote).lineLimit(1)
         }
         TextField(label("addNote"), text: $state.batch.note)
           .padding(12).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
         Button { state.save() } label: {
-          Text(label("open"))
+          Text(state.chosen == nil && state.selected == nil ? label("open") : label("addToDraft"))
             .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(Color(uiColor: .systemBackground))
             .background(Color.primary, in: RoundedRectangle(cornerRadius: 12))
-        }.disabled(!state.ready || state.usable.isEmpty)
+        }.disabled(!state.ready || state.usable.isEmpty || (state.hasRows && state.chosen == nil && state.selected == nil && !query.isEmpty))
       }
     }.padding().background(Color(uiColor: .systemGroupedBackground))
   }
@@ -495,6 +506,9 @@ final class ShareController: UIViewController {
   }
 }
 
+private let agentAliases = ["claude-agent-teams": "claude", "opencode2": "opencode",
+                            "qoder-cn": "qoder", "deepseek": "dsh", "dsb": "dsh"]
+
 private extension ShareView {
   var emptyText: String {
     if state.directoryRead.failed { return "listError" }
@@ -506,7 +520,7 @@ private extension ShareView {
 
   func matches(_ row: ShareRow, _ name: String) -> Bool {
     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return !row.worker }
-    let fields = [name, rowTitle(row), row.bot, row.repo, row.workspace, row.worker ? label("worker") : nil]
+    let fields = [name, row.server, rowTitle(row), row.home ? label("home") : nil, row.bot, row.repo, row.workspace, row.worker ? label("worker") : nil]
     return fields.compactMap { $0 }.contains { $0.localizedCaseInsensitiveContains(query) }
   }
 
@@ -538,8 +552,72 @@ private extension ShareView {
     }.frame(width: 32, height: 32).clipShape(Circle())
   }
 
-  func leaf(_ row: ShareRow, _ host: String) -> some View {
-    let subtitle = [row.worker ? label("worker") : nil, row.home ? nil : row.bot ?? row.workspace,
+  @ViewBuilder func chatMark(_ row: ShareRow) -> some View {
+    ZStack(alignment: .bottomTrailing) {
+      Group {
+        if row.home { face(row).scaleEffect(18.0 / 32) }
+        else if let agent = row.agent {
+          if let image = UIImage(named: "agent-" + (agentAliases[agent] ?? agent)) {
+            Image(uiImage: image).resizable().scaledToFit()
+          } else {
+            Text(String(agent.prefix(1)).uppercased()).font(.caption.bold())
+              .frame(width: 18, height: 18).background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
+          }
+        } else { Image(systemName: "terminal").foregroundStyle(.secondary) }
+      }.frame(width: 18, height: 18)
+      if row.state != nil {
+        TimelineView(.periodic(from: .now, by: 2)) { context in
+          if let state = row.recentState(at: context.date) {
+            Group {
+              switch state {
+              case "working": Text("⠸").foregroundStyle(.orange)
+              case "monitoring": Image(systemName: "waveform.path.ecg")
+              case "waiting", "blocked", "permission": Image(systemName: "questionmark.circle").foregroundStyle(.orange)
+              case "done": Circle().fill(.green).padding(2)
+              case "failed": Circle().fill(.red).padding(2)
+              default: EmptyView()
+              }
+            }.font(.system(size: 10)).frame(width: 10, height: 10).padding(2)
+              .background(Color(uiColor: .systemGroupedBackground), in: Circle()).offset(x: 6, y: 5)
+          }
+        }
+      }
+    }
+  }
+
+  @ViewBuilder func botRows(_ home: ShareRow, _ computer: ShareComputer, _ rows: [ShareRow]) -> some View {
+    let children = computer.children(of: home, in: rows)
+    let open = home.group != nil && (expanded.contains(home.key) || !query.isEmpty)
+    if matches(home, computer.name) || !children.isEmpty {
+      HStack(spacing: 4) {
+        leaf(home, computer.id, hideCheck: open)
+        if home.group != nil {
+          Button {
+            if home.failed == true {
+              state.directoryRead = DirectoryRead.read()
+              let intent = ShareIntent(key: home.key, hostId: computer.id, project: nil)
+              let refreshed = state.directoryRead.snapshot?.find(intent)
+              state.status = refreshed == nil || refreshed?.failed == true ? label("sync") : ""
+              expanded.insert(home.key)
+            } else if !expanded.insert(home.key).inserted { expanded.remove(home.key) }
+          } label: {
+            HStack(spacing: 4) {
+              Text(home.failed == true ? label("retryBranches") : label("branches").replacingOccurrences(of: "{{count}}", with: String(children.count)))
+              if home.failed != true { Image(systemName: open ? "chevron.down" : "chevron.right") }
+            }.font(.footnote).foregroundStyle(.secondary).padding(.trailing, 8)
+              .frame(minHeight: 44).contentShape(Rectangle())
+          }.buttonStyle(.plain).disabled(!query.isEmpty && home.failed != true)
+        }
+      }
+      if open {
+        leaf(home, computer.id, nested: true)
+        ForEach(children) { leaf($0, computer.id, nested: true) }
+      }
+    }
+  }
+
+  func leaf(_ row: ShareRow, _ host: String, nested: Bool = false, hideCheck: Bool = false) -> some View {
+    let subtitle = [row.worker ? label("worker") : nil, nested ? nil : row.home ? row.server : row.bot ?? row.workspace,
                     row.closed ? label("closed") : nil].compactMap { $0 }.joined(separator: " · ")
     return Button {
       state.status = ""
@@ -547,37 +625,38 @@ private extension ShareView {
     } label: {
       HStack(spacing: 12) {
         Group {
-          if row.home { face(row) }
+          if nested { chatMark(row) }
+          else if row.home { face(row) }
           else { Image(systemName: row.fresh ? "plus" : "message").foregroundStyle(.secondary) }
         }.frame(width: 40)
         VStack(alignment: .leading, spacing: 2) {
-          Text(rowTitle(row)).lineLimit(1)
+          Text(nested && row.home ? label("home") : rowTitle(row)).lineLimit(nested ? 3 : 2)
           if !subtitle.isEmpty && !row.fresh { Text(subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
         }
         Spacer()
-        if state.batch.intent?.key == row.key { Image(systemName: "checkmark") }
-      }.padding(.horizontal).padding(.leading, row.home ? 0 : 24)
-        .frame(minHeight: row.home || row.fresh ? 48 : 56).contentShape(Rectangle())
+        if !hideCheck && state.batch.intent?.hostId == host && state.batch.intent?.key == row.key { Image(systemName: "checkmark") }
+      }.padding(.horizontal).padding(.leading, row.home && !nested ? 0 : 24)
+        .frame(minHeight: nested || row.home || row.fresh ? 48 : 56).contentShape(Rectangle())
     }.buttonStyle(.plain).disabled(row.disabled)
   }
 
   @ViewBuilder func computerRows(_ computer: ShareComputer) -> some View {
     let rows = computer.rows.filter { matches($0, computer.name) }
     let bots = rows.filter { $0.bot != nil }
-    let more = bots.filter { !$0.home }
+    let more = bots.filter { !$0.home && $0.group == nil }
     let projects = computer.rows.filter { $0.bot == nil && $0.fresh }
     let key = "more-" + computer.id
     if !rows.isEmpty || query.isEmpty {
       VStack(alignment: .leading, spacing: 0) {
         HStack {
-          Label(computer.name, systemImage: "desktopcomputer").lineLimit(1)
+          Label(state.displayName(computer), systemImage: "desktopcomputer").lineLimit(1)
           Spacer()
           if computer.updated > 0 {
             Text(Date(timeIntervalSince1970: computer.updated / 1000), style: .relative)
           }
         }.font(.footnote).foregroundStyle(.secondary).padding(.vertical, 8)
         if !bots.isEmpty || query.isEmpty { heading("Bot") }
-        ForEach(bots.filter { $0.home }) { leaf($0, computer.id) }
+        ForEach(computer.rows.filter { $0.home }) { botRows($0, computer, bots) }
         if !more.isEmpty && query.isEmpty { fold(key, label("more"), "message") }
         if expanded.contains(key) || !query.isEmpty {
           ForEach(more) { leaf($0, computer.id) }

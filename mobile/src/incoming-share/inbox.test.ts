@@ -341,3 +341,67 @@ it('persists first online creation and only renews an expired operation after co
   expect(await attempt(unavailable)).toEqual(renewed)
   expect(sessions.size).toBe(1)
 })
+
+it('holds a two-image share for reselection when its verified connection is lost, then revoked', async () => {
+  const inbox = await import('./inbox')
+  const { selectionKey } = await import('./share-directory')
+  const second = key.replace(/^./, 'a')
+  const images = [key, second].map((key, i) => ({
+    key,
+    name: i + '.png',
+    mime: 'image/png',
+    size: 1
+  }))
+  const target = {
+    ...visit,
+    hostId: 'pc',
+    computer: 'PC',
+    used: 1,
+    executionHost: 'runtime:remote'
+  }
+  const intent = { hostId: 'pc', key: selectionKey(target) }
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    items: images,
+    note: 'caption',
+    intent
+  }
+  await inbox.stageChoice(batch)
+  let live = true
+  await inbox.choose(batch, target, () => live)
+  expect((await inbox.serveShare('pc', visit)).batches).toEqual([])
+  live = false
+  expect(
+    (await inbox.serveShare('pc', { ...visit, executionHost: 'runtime:remote' })).batches
+  ).toEqual([])
+  const restored = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(restored.target).toBeUndefined()
+  expect(restored.intent).toEqual(intent)
+  hosts.shown = hosts.kept = [{ id: 'other', name: 'PC' }]
+  const next = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(next).toMatchObject({ reselect: true, note: 'caption', items: images })
+  expect(next.intent).toBeUndefined()
+  await expect(inbox.choose(batch, target, () => true)).rejects.toThrow()
+})
+
+it('keeps both images and applies the caption once when a verified draft opens twice', async () => {
+  const inbox = await import('./inbox')
+  const { selectionKey } = await import('./share-directory')
+  const target = { ...visit, hostId: 'pc', computer: 'PC', used: 1 }
+  const second = key.replace(/^./, 'b')
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(target) },
+    items: [key, second].map((key, i) => ({ key, name: i + '.png', size: 1, mime: 'image/png' })),
+    note: 'caption'
+  }
+  data.set(id + '/' + second, 'y')
+  await inbox.stageChoice(batch)
+  await inbox.choose(batch, target, () => true)
+  const { open } = stagedChat()
+  const expected = { text: 'my own words\ncaption', files: [key, second], stored: [id] }
+  expect(await open()).toEqual(expected)
+  await inbox.serveShare('pc', { ...visit, action: 'opened', id })
+  vi.resetModules()
+  expect(await open()).toEqual(expected)
+})

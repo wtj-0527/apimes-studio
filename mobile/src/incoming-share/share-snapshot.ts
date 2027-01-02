@@ -1,6 +1,6 @@
 import { limitShareChats } from '../../../src/shared/ai-vault/share-directory-limit'
 import { parseBotAvatar } from '../../../src/shared/bot-avatar'
-import { selectionKey, isWorker } from './share-directory'
+import { selectionKey, isWorker, shareBotGroup } from './share-directory'
 import type { ShareTarget } from './share-targets'
 import type { ShareHost } from './share-status'
 const label = (text?: string) => text?.replace(/(?:[A-Za-z]:)?[/\\][^\s]+/g, '…').slice(0, 128)
@@ -9,6 +9,15 @@ function encodeRow(row: ShareTarget) {
   return {
     key: selectionKey(row),
     project: row.projectKey,
+    group: shareBotGroup(row),
+    server: label(row.serverLabel),
+    agent:
+      row.bot && !row.home && row.agentType && /^[a-z0-9_-]{1,48}$/i.test(row.agentType)
+        ? row.agentType
+        : undefined,
+    state: row.bot && row.dotState !== 'idle' ? row.dotState : undefined,
+    observed: row.dotState && row.dotState !== 'idle' ? row.observed : undefined,
+    failed: (row.home && row.treeState === 'failed') || undefined,
     title: label(row.title),
     bot: label(row.bot?.name),
     repo: label(row.repo),
@@ -43,7 +52,7 @@ export function snapshotHosts(
       if (row.home || row.fresh) {
         continue
       }
-      const key = row.bot?.id ?? row.projectKey ?? ''
+      const key = shareBotGroup(row) ?? row.projectKey ?? ''
       const group = groups.get(key) ?? []
       group.push(row)
       groups.set(key, group)
@@ -70,7 +79,14 @@ export function snapshotJSON(hosts: Computer[], previous: string | null) {
   const next = hosts.map((h) => {
     const cached = old.find((o) => o?.id === h.id && Array.isArray(o.rows))
     return !h.updated && cached
-      ? { ...cached, name: label(h.name) ?? '', displayIndex: undefined }
+      ? {
+          ...cached,
+          name: label(h.name) ?? '',
+          displayIndex: undefined,
+          rows: cached.rows.map((r) =>
+            r.state ? { ...r, state: undefined, observed: undefined } : r
+          )
+        }
       : { ...h, name: label(h.name) ?? '', displayIndex: undefined }
   })
   const chats = next.flatMap((h) => h.rows.filter((r) => !r.home && !r.fresh))

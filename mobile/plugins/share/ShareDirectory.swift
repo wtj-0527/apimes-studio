@@ -22,6 +22,18 @@ struct ShareRow: Decodable, Identifiable {
   let project: String?
   let title: String
   let bot: String?
+  let group: String?
+  let server: String?
+  let agent: String?
+  let state: String?
+  let observed: Double?
+  let failed: Bool?
+
+  func recentState(at date: Date) -> String? {
+    guard !closed, let observed else { return nil }
+    let age = date.timeIntervalSince1970 * 1000 - observed
+    return (0..<30000).contains(age) ? state : nil
+  }
   let repo: String?
   let workspace: String?
   let home: Bool
@@ -41,6 +53,11 @@ struct ShareComputer: Decodable, Identifiable {
   let displayIndex: Int?
   let updated: Double
   let rows: [ShareRow]
+
+  func children(of home: ShareRow, in matches: [ShareRow]) -> [ShareRow] {
+    guard home.home, let group = home.group else { return [] }
+    return matches.filter { !$0.home && $0.bot != nil && $0.group == group }
+  }
 }
 
 struct ShareDirectory: Decodable {

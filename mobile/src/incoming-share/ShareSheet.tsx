@@ -44,9 +44,11 @@ export function ShareSheet({
   const t = useMobileTranslation()
   const [query, search] = useState('')
   const [expanded, expand] = useState<string[]>(batch.intent?.project ? [batch.intent.project] : [])
-  const [picked, pick] = useState<string | undefined>(batch.intent?.key)
+  const [picked, pick] = useState<string | undefined>(
+    batch.intent?.key ?? (batch.reselect ? '' : undefined)
+  )
   const [pickedProject, setPickedProject] = useState(batch.intent?.project)
-  const { clients, targets, support, states, versionOf, loading } = useShareTargets(
+  const { clients, targets, support, states, versionOf, loading, retryTrees } = useShareTargets(
     hosts,
     recent,
     query.trim() ? ['*'] : pickedProject ? [...expanded, pickedProject] : expanded
@@ -74,6 +76,7 @@ export function ShareSheet({
     /\b(?:\d{1,3}\.){3}\d{1,3}\b|::|(?:[a-f\d]{1,4}:){3}/i.test(name)
       ? t('bots.settings.computer', 'Computer')
       : name
+  const names = hosts.map((h) => computerName(h.name))
   const [items, set] = useState(batch.items)
   const [note, edit] = useState(batch.note ?? '')
   const [busy, setBusy] = useState(false)
@@ -95,6 +98,7 @@ export function ShareSheet({
       batch.intent &&
       selected &&
       picked === batch.intent.key &&
+      selected.hostId === batch.intent.hostId &&
       online(selected.hostId) &&
       !busy &&
       !loading &&
@@ -135,6 +139,7 @@ export function ShareSheet({
         <>
           <SheetHeader title={t('incomingShare.title', 'Share to')} onClose={close} />
           <View
+            pointerEvents={busy ? 'none' : 'auto'}
             style={{
               flex: 1,
               paddingHorizontal: spacing.lg,
@@ -200,10 +205,20 @@ export function ShareSheet({
               <>
                 <SharePicker
                   onInteract={freeze}
+                  retryTrees={retryTrees}
                   targets={targets}
-                  hosts={displayHosts.map((h) => ({ ...h, name: computerName(h.name) }))}
+                  hosts={displayHosts.map((h) => {
+                    const name = computerName(h.name)
+                    return {
+                      ...h,
+                      name:
+                        names.indexOf(name) === names.lastIndexOf(name)
+                          ? name
+                          : name + ' (' + (hosts.findIndex((host) => host.id === h.id) + 1) + ')'
+                    }
+                  })}
                   selected={selected}
-                  invalid={!!picked && !loading}
+                  invalid={picked !== undefined && !loading && !query.trim()}
                   pick={(key) => {
                     freeze()
                     attempted.current = true
@@ -213,6 +228,10 @@ export function ShareSheet({
                   query={query}
                   search={(text) => {
                     freeze()
+                    attempted.current = true
+                    if (text.trim()) {
+                      pick('')
+                    }
                     search(text)
                   }}
                   expanded={expanded}

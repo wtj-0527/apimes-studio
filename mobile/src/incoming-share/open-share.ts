@@ -1,6 +1,13 @@
+import { readShareBot } from './read-share-bot'
+import { hostConnectionEpoch } from '../query/host-status-query'
 import { structuredOpenReveal } from '../session/native-chat/agent-session/mobile-structured-session-open-rpc'
 import { isAgentSessionHandleProvider } from '../../../src/shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
-import { ensureBotHomeChat } from '../bots/core/host-bots-read'
+import {
+  ensureBotHomeChat,
+  readHostBots,
+  hostBotsKey,
+  botHomeWorktreeId
+} from '../bots/core/host-bots-read'
 import { botPlaceClient } from '../bots/chats/use-open-bot-home'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { readWorkspaceRouteExecutionHost } from '../navigation/route-param-reader'
@@ -13,11 +20,48 @@ import {
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { prepareCreation, resolveOnce } from './share-resolution'
 import { choose, stageChoice } from './inbox'
-import type { Batch, Target } from './model'
+import { sameChat, type Batch, type Target } from './model'
 import type { ShareTarget } from './share-targets'
 import { selectionKey } from './share-directory'
 
 export class SavedOffline extends Error {}
+
+async function verifyShareBot(
+  client: RpcClient,
+  choice: ShareTarget,
+  executionHost: string,
+  current: () => boolean
+) {
+  if (choice.bot) {
+    const listing = await readHostBots(
+      client,
+      hostBotsKey(choice.hostId, executionHost),
+      { signal: new AbortController().signal, failWhenDisconnected: true },
+      current,
+      { installationId: choice.installationId, bindPeer: true }
+    )
+    const bot =
+      listing.kind === 'bots' &&
+      listing.enabled &&
+      (!choice.installationId || listing.listedInstallationId === choice.installationId)
+        ? listing.bots.find((b) => b.id === choice.bot?.id)
+        : undefined
+    if (
+      !bot ||
+      botHomeWorktreeId(bot) !== choice.worktreeId ||
+      bot.shareViewer?.accountId !== choice.bot.shareViewer?.accountId ||
+      !current()
+    ) {
+      throw new Error('Bot unavailable')
+    }
+    if (!choice.home) {
+      const chats = await readShareBot(client, bot)
+      if (!chats.some((c) => !c.home && c.sessionId === choice.sessionId) || !current()) {
+        throw new Error('Chat unavailable')
+      }
+    }
+  }
+}
 
 export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient | undefined | null) {
   return resolveOnce(batch.id, async () => {
@@ -28,12 +72,20 @@ export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient |
       throw new SavedOffline()
     }
     const executionHost =
-      readWorkspaceRouteExecutionHost(choice.executionHost) ?? LOCAL_EXECUTION_HOST_ID
+      choice.executionHost === undefined
+        ? LOCAL_EXECUTION_HOST_ID
+        : readWorkspaceRouteExecutionHost(choice.executionHost)
+    if (!executionHost) {
+      throw new Error('Execution host unavailable')
+    }
     const client = botPlaceClient(paired, { pairedHostId: choice.hostId, executionHost })
+    const epoch = hostConnectionEpoch(client)
+    const current = () => paired.getState() === 'connected' && hostConnectionEpoch(client) === epoch
+    await verifyShareBot(client, choice, executionHost, current)
     let target: Target = choice
     if (choice.home && choice.bot) {
       const { sessionId } = await ensureBotHomeChat(client, choice.bot.id)
-      if (!sessionId) {
+      if (!sessionId || (choice.sessionId && sessionId !== choice.sessionId)) {
         throw new Error('Chat unavailable')
       }
       target = { ...choice, sessionId }
@@ -108,7 +160,7 @@ export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient |
           structuredSession: { sessionId: choice.sessionId, workspaceId: choice.worktreeId },
           agent: choice.agentType
         },
-        current: () => paired.getState() === 'connected'
+        current
       })
       if (result.kind !== 'opened') {
         throw new Error('Chat unavailable')
@@ -119,7 +171,35 @@ export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient |
         worktreeId: result.target.worktreeId
       }
     }
-    await choose({ ...batch, intent }, target)
+    if (!choice.fresh && choice.sessionId && !sameChat(choice, target)) {
+      throw new Error('Chat changed')
+    }
+    if (!current()) {
+      throw new Error('Computer changed')
+    }
+    if (!choice.fresh && !choice.closed && !choice.home) {
+      const result = structuredOpenReveal.interpret(
+        await structuredOpenReveal.request(client, {
+          sessionId: target.sessionId,
+          navigation: 'caller'
+        })
+      )
+      if (
+        !result.ok ||
+        !result.readable ||
+        result.sessionId !== target.sessionId ||
+        result.workspaceId !== target.worktreeId
+      ) {
+        throw new Error('Chat unavailable')
+      }
+    }
+    if (!current()) {
+      throw new Error('Computer changed')
+    }
+    await choose({ ...batch, intent }, target, current)
+    if (!current()) {
+      throw new Error('Computer changed')
+    }
     return target
   })
 }

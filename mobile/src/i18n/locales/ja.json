@@ -11339,6 +11339,8 @@
     "paused": "一時停止中"
   },
   "incomingShare": {
+    "branches": "分岐 {{count}} 件",
+    "retryBranches": "読み込み失敗 · 再試行",
     "sendWhenConnected": "パソコンに再接続すると送信できます",
     "pending": "送信待ち",
     "note": "ひと言添える",

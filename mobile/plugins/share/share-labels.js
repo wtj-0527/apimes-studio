@@ -7,12 +7,14 @@ module.exports = function buildShareLabels() {
   const labels = {}
   for (const [locale, extension] of Object.entries(extra)) {
     const file = path.join(__dirname, '../../src/i18n/locales', `${locale}.json`)
-    const catalog = JSON.parse(fs.readFileSync(file, 'utf8')).incomingShare
+    const all = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const catalog = all.incomingShare
     if (!catalog) {
       throw new Error(`Missing share translation for ${locale}`)
     }
     labels[locale] = {
       ...catalog,
+      home: all.bots.chats.home,
       ...extension,
       errorSize: catalog.errorSize.replace('{{limit}}', String(limits.fileBytes / 1000000)),
       errorTotal: catalog.errorTotal.replace('{{limit}}', String(limits.batchBytes / 1000000))

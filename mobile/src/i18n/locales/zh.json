@@ -11251,6 +11251,8 @@
     }
   },
   "incomingShare": {
+    "branches": "{{count}} 条支线",
+    "retryBranches": "支线加载失败 · 重试",
     "title": "分享到",
     "remove": "移除",
     "search": "搜索 Bot、项目、聊天或电脑",

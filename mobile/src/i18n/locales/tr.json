@@ -11350,6 +11350,8 @@
     "paused": "Duraklatıldı"
   },
   "incomingShare": {
+    "branches": "Dallar: {{count}}",
+    "retryBranches": "Hata · Yeniden dene",
     "sendWhenConnected": "Bilgisayar yeniden bağlandığında gönder",
     "pending": "Bekliyor",
     "note": "Not ekle",

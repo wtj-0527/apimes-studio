@@ -43,6 +43,7 @@ export const batchSchema = z.object({
     .object({ key: z.string().length(64), hostId: z.string(), project: z.string().optional() })
     .optional(),
   presentation: z.enum(['new', 'shown', 'choosing']).optional(),
+  reselect: z.boolean().optional(),
   opened: z.boolean().optional()
 })
 export type Batch = z.infer<typeof batchSchema>
@@ -93,6 +94,7 @@ export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: num
       ...batch,
       created: now,
       intent: undefined,
+      reselect: true,
       target: undefined,
       opened: false,
       presentation: 'choosing'
@@ -101,7 +103,14 @@ export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: num
   if (batch.target) {
     return hosts.has(batch.target.hostId)
       ? batch
-      : { ...batch, created: now, target: undefined, opened: false, presentation: 'choosing' }
+      : {
+          ...batch,
+          created: now,
+          target: undefined,
+          reselect: true,
+          opened: false,
+          presentation: 'choosing'
+        }
   }
   // A share the app has not shown yet has only been promised as saved, so it waits as long as a choice.
   if ((batch.intent || batch.presentation === 'new') && now - batch.created < 7 * 86400000) {

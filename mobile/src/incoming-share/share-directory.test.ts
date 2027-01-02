@@ -155,3 +155,17 @@ it('reserves project, desktop and global quotas for older ordinary chats', () =>
   expect(saved).toHaveLength(500)
   expect(saved.slice(-5)).toEqual(JSON.parse(JSON.stringify(projectRows.slice(-5))))
 })
+
+it('keeps equal named sessions isolated across paired computers, relays and folders', () => {
+  const original = list[3]
+  const choices = [
+    original,
+    { ...original, hostId: 'other' },
+    { ...original, executionHost: 'runtime:second' },
+    { ...original, worktreeId: 'different' }
+  ]
+  const picked = selectionKey(original)
+  expect(selectedTarget(choices.slice(1), picked)).toBeUndefined()
+  expect(selectedTarget(choices.toReversed(), picked)).toBe(original)
+  expect(selectedTarget(choices, '')).toBeUndefined()
+})

@@ -1,5 +1,8 @@
+import { triage } from '../bots/send-to-bot/task-bot.test-fixture'
+import { shareBotChats } from './share-bot-chats'
+import { selectionKey } from './share-directory'
 import { expect, it } from 'vitest'
-import { snapshotJSON } from './share-snapshot'
+import { snapshotJSON, snapshotHosts } from './share-snapshot'
 
 it('adds presentation order to an old share directory without changing the default target or cached rows', () => {
   const hosts = [
@@ -18,4 +21,64 @@ it('adds presentation order to an old share directory without changing the defau
     { id: 'b', name: 'B', updated: 2, rows: [{ key: 'home-b', home: true }], displayIndex: 0 }
   ])
   expect(snapshotJSON(hosts, next)).toBe(next)
+})
+
+it('publishes only eligible current sessions and isolates identical Bot names across execution hosts', () => {
+  const side = {
+    chatId: 'side',
+    title: 'Review',
+    origin: 'side' as const,
+    live: 'replying' as const,
+    lastActiveAt: 5,
+    unread: false,
+    closed: false,
+    running: [],
+    runningTotal: 0,
+    finished: [],
+    finishedTotal: 0,
+    failedTotal: 0
+  }
+  const chats = shareBotChats(
+    {
+      workspaceChats: {},
+      chats: [
+        { ...side, chatId: 'revoked', person: { accountId: 'another', name: 'Other' } },
+        { ...side, chatId: 'auto', origin: 'automation' },
+        { ...side, chatId: 'old', liveSessionId: 'current' },
+        { ...side, chatId: 'home', origin: 'home', lastActiveAt: 1 }
+      ]
+    },
+    triage,
+    100
+  )
+  expect(chats.map((c) => c.sessionId)).toEqual(['home', 'current'])
+  const pc = { id: 'pc', name: 'Studio' }
+  const targets = [undefined, 'runtime:relay'].flatMap((executionHost) =>
+    chats.map((chat) => ({
+      ...chat,
+      bot: triage,
+      hostId: pc.id,
+      executionHost,
+      computer: pc.name,
+      worktreeId: 'private',
+      agentType: 'codex'
+    }))
+  )
+  const hosts = snapshotHosts([pc], targets, ['pc'], 100)
+  const [home, local, remoteHome, remote] = hosts[0].rows
+  expect(local).toMatchObject({
+    group: home.group,
+    agent: 'codex',
+    state: 'working',
+    observed: 100,
+    key: selectionKey(targets[1])
+  })
+  expect(remote.group).toEqual(remoteHome.group)
+  expect(remote.group).not.toEqual(home.group)
+  expect(remote.key).not.toEqual(local.key)
+  const saved = snapshotJSON(hosts, null)
+  expect(saved).not.toContain('private')
+  const offline = JSON.parse(snapshotJSON(snapshotHosts([pc], [], [], 200), saved))
+  expect(offline.hosts[0].rows[1].state).toBeUndefined()
+  expect(offline.hosts[0].rows[1].key).toBe(local.key)
 })

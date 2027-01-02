@@ -11,7 +11,9 @@ export function MobileSessionTabMark({
   row,
   size
 }: {
-  row: Pick<MobileSessionTabRow, 'tab' | 'agentId' | 'botAvatar'>
+  row: Pick<MobileSessionTabRow, 'agentId' | 'botAvatar'> & {
+    tab: MobileSessionTabRow['tab'] | { type: 'agent-session' }
+  }
   size: number
 }) {
   if (row.botAvatar) {

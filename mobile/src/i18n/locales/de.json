@@ -11349,6 +11349,8 @@
     "paused": "Pausiert"
   },
   "incomingShare": {
+    "branches": "Zweige: {{count}}",
+    "retryBranches": "Ladefehler · Erneut versuchen",
     "sendWhenConnected": "Nach erneuter Verbindung mit dem Computer senden",
     "pending": "Ausstehend",
     "note": "Notiz hinzufügen",

@@ -13,15 +13,41 @@ import type { ShareHost } from './share-status'
 import type { ShareTarget } from './share-targets'
 
 export const digest = (...parts: unknown[]) => bytesToHex(sha256(JSON.stringify(parts)))
+export function shareBotGroup(row: ShareTarget) {
+  return row.bot
+    ? digest(
+        row.hostId,
+        row.executionHost ?? LOCAL_EXECUTION_HOST_ID,
+        row.worktreeId,
+        row.installationId,
+        row.bot.id,
+        row.bot.shareViewer?.accountId
+      )
+    : undefined
+}
 export function selectionKey(row: ShareTarget) {
   return digest(
     row.hostId,
     row.executionHost ?? LOCAL_EXECUTION_HOST_ID,
     row.home && row.bot
-      ? ['bot', row.bot.id]
+      ? [
+          'bot',
+          row.installationId,
+          row.bot.id,
+          row.bot.shareViewer?.accountId,
+          row.worktreeId,
+          row.sessionId
+        ]
       : row.fresh
         ? ['new', row.projectKey, row.worktreeId]
-        : ['chat', row.sessionId]
+        : [
+            'chat',
+            row.installationId,
+            row.bot?.id,
+            row.bot?.shareViewer?.accountId,
+            row.worktreeId,
+            row.sessionId
+          ]
   )
 }
 export type Project = { entry: ShareTarget; rows: Worktree[] }
@@ -130,11 +156,12 @@ export function projectHistory(project: Project, sessions: unknown[], modern: bo
       continue
     }
     const { sessionId, workspaceId } = s.structuredSession
+    const key = JSON.stringify([workspaceId, sessionId])
     const row = rows.find((r) => r.worktreeId === workspaceId)
-    if (!row || isBotGroupMemberSession(sessionId) || found.has(sessionId)) {
+    if (!row || isBotGroupMemberSession(sessionId) || found.has(key)) {
       continue
     }
-    found.set(sessionId, {
+    found.set(key, {
       ...entry,
       fresh: false,
       worktreeId: workspaceId,
@@ -174,12 +201,12 @@ export function mergeDirectory(
     const recent = new Map<string, ShareTarget>()
     if (read && !read.modern) {
       for (const t of open) {
-        recent.set(t.sessionId, { ...t, repo: entry.repo, projectKey: entry.projectKey })
+        recent.set(selectionKey(t), { ...t, repo: entry.repo, projectKey: entry.projectKey })
       }
     }
     for (const t of read?.chats ?? []) {
-      const live = open.find((r) => r.sessionId === t.sessionId)
-      recent.set(t.sessionId, {
+      const live = open.find((r) => r.sessionId === t.sessionId && r.worktreeId === t.worktreeId)
+      recent.set(selectionKey(t), {
         ...t,
         closed: live ? false : t.closed,
         workerOf: t.workerOf || live?.workerOf
@@ -214,7 +241,7 @@ export function isWorker(row: ShareTarget) {
   return !!row.worker || !!row.workerOf
 }
 export function selectedTarget(targets: ShareTarget[], picked: string | undefined) {
-  return picked
+  return picked !== undefined
     ? targets.find((t) => selectionKey(t) === picked && !t.unavailable)
     : (targets.find((t) => !isWorker(t) && !t.unavailable && t.home) ??
         targets.find((t) => !isWorker(t) && !t.unavailable && !t.fresh))
