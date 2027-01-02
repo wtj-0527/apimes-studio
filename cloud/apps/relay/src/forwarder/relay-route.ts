@@ -74,6 +74,16 @@ export class RelayRoute {
     return this.placed.has(keyOf(identity))
   }
 
+  // An epoch read can finish after the placement was retired.
+  recordVerifiedControl(identity: RelayIdentity): boolean {
+    const key = keyOf(identity)
+    if (!this.placed.has(key)) {
+      return false
+    }
+    this.absentSince.delete(key)
+    return true
+  }
+
   hasHost(relayHostId: string): boolean {
     return [...this.placed.values()].some((identity) => identity.relayHostId === relayHostId)
   }
@@ -207,9 +217,10 @@ export class RelayRoute {
     return leave
   }
 
-  // Only a committed current report can retire a placement without creating a new debt.
-  settleCurrent(rows: Parameters<ForwarderSettlement['counted']>[0], arrivedAt: number) {
+  // Pin the observed absence before asking the website. A reconnect can reuse the same epoch.
+  prepareSettlement(rows: Parameters<ForwarderSettlement['counted']>[0], arrivedAt: number) {
     const active = new Set(rows.filter((row) => row.hosts || row.phones).map((row) => row.user_id))
+    const candidates: { key: string; host: RelayIdentity; since: number }[] = []
     for (const [key, since] of this.absentSince) {
       const host = this.placed.get(key)
       if (
@@ -219,12 +230,20 @@ export class RelayRoute {
         arrivedAt - since >= IN_FLIGHT_MS &&
         arrivedAt - this.heardAt < this.timing.unhealthyMs
       ) {
+        candidates.push({ key, host, since })
+      }
+    }
+    return () => {
+      for (const { key, host, since } of candidates) {
+        if (this.placed.get(key) !== host || this.absentSince.get(key) !== since) {
+          continue
+        }
         this.absentSince.delete(key)
         this.placed.delete(key)
         this.confirmed.delete(key)
       }
+      this.settlement.counted(rows, undefined, arrivedAt)
     }
-    this.settlement.counted(rows, undefined, arrivedAt)
   }
 
   status() {

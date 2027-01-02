@@ -296,6 +296,7 @@ export class ForwarderService {
         })
         .parse(JSON.parse(item.payload))
       const arrivedAt = Date.now()
+      const settle = current ? this.route.prepareSettlement(report.accounts, arrivedAt) : undefined
       const receipt = await journal.forward(
         item,
         report.accounts.every(
@@ -309,8 +310,8 @@ export class ForwarderService {
         signal,
         () => {
           // A historical snapshot cannot retire hosts that left after it was captured.
-          if (current) {
-            this.route.settleCurrent(report.accounts, arrivedAt)
+          if (settle) {
+            settle()
             journal.settleDesktops(
               new Set(report.accounts.filter((row) => row.desktops).map((row) => row.user_id)),
               arrivedAt

@@ -17,12 +17,14 @@ const KEY = 'forwarder-key-forwarder-key-forwarder-key'
 const ACCOUNT = '101'
 const OTHER = '202'
 let forwarderUp = true
+let beforeReceipt: (() => Promise<void>) | undefined
 type SiteBody = { accounts: { user_id: string }[] }
 let site: ((path: string, body: SiteBody) => Response | undefined) | undefined
 
 beforeEach(() => {
   vi.useFakeTimers()
   forwarderUp = true
+  beforeReceipt = undefined
   site = undefined
   vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
     if (url.pathname === '/health') {
@@ -32,6 +34,7 @@ beforeEach(() => {
       return Response.json({ ok: true })
     }
     if (String(url).endsWith('/report/batch')) {
+      await beforeReceipt?.()
       const batch = envelope.parse(JSON.parse(String(init.body)))
       return Response.json({
         version: 1, generation: batch.generation, sequence: batch.sequence, cell: batch.cell,
@@ -161,6 +164,7 @@ it.each(['switched back', 'traffic', 'unhealthy'])(
     }
     await vi.advanceTimersByTimeAsync(60_000)
     forwarderUp = true
+  beforeReceipt = undefined
     await vi.advanceTimersByTimeAsync(20_000)
     await relay.heartbeat([host])
     const back = await relay.connect(host)
@@ -520,4 +524,70 @@ it('recovers a desktop-only tail after scheduler restart without admitting phone
   expect(await submit(1, [row])).toBe(200)
   expect(await submit(2, [row], true)).toBe(200)
   expect(await submit(3, [row])).toBe(503)
+})
+
+it('keeps a same-epoch reconnect verified while a silent snapshot awaits its receipt', async () => {
+  const relay = await scheduler(undefined, undefined, batchJournal())
+  const host = computer(ACCOUNT)
+  relay.switchTo('all')
+  const { epoch } = await relay.connect(host)
+  for (let second = 0; second <= 18; second += 3) {
+    if (second) {
+      await vi.advanceTimersByTimeAsync(3000)
+    }
+    await relay.heartbeat([])
+  }
+  const arrived = Promise.withResolvers<void>()
+  const receipt = Promise.withResolvers<void>()
+  beforeReceipt = () => {
+    arrived.resolve()
+    return receipt.promise
+  }
+  await vi.advanceTimersByTimeAsync(100)
+  const empty = relay.ask('site/report/batch', usageBatch(1, []), KEY, true)
+  await arrived.promise
+  await vi.advanceTimersByTimeAsync(100)
+  const verified = await relay.ask('verify', { ...host, assignmentEpoch: epoch })
+  await vi.advanceTimersByTimeAsync(200)
+  receipt.resolve()
+  expect((await empty).status).toBe(200)
+  expect(verified.body.result).toBe(true)
+  await vi.advanceTimersByTimeAsync(2600)
+  const heartbeat = await relay.heartbeat([host])
+  const row = { user_id: ACCOUNT, hosts: 1, phones: 0, bytes: 107, desktops: 0, desktop_bytes: 0 }
+  const tail = await relay.ask('site/report/batch', usageBatch(2, [row]), KEY, true)
+  expect({ placed: relay.forwarding.route!.isPlaced(host), heartbeat, tail: tail.status }).toMatchObject({
+    placed: true, heartbeat: { leave: [] }, tail: 200
+  })
+})
+
+it('refuses a stale epoch read if settlement retired the host while verification waited', async () => {
+  const relay = await scheduler(undefined, undefined, batchJournal())
+  const host = computer(ACCOUNT)
+  relay.switchTo('all')
+  const { epoch } = await relay.connect(host)
+  await relay.heartbeat([])
+  await vi.advanceTimersByTimeAsync(18_000)
+  await relay.heartbeat([])
+  const reading = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const query = relay.db.query.bind(relay.db)
+  const pending = vi.spyOn(relay.db, 'query').mockImplementationOnce(async (sql, params) => {
+    const rows = await query(sql, params)
+    reading.resolve()
+    await resume.promise
+    return rows
+  })
+  try {
+    const verify = relay.ask('verify', { ...host, assignmentEpoch: epoch })
+    await reading.promise
+    const empty = await relay.ask('site/report/batch', usageBatch(1, []), KEY, true)
+    expect(empty.status).toBe(200)
+    expect(relay.forwarding.route!.isPlaced(host)).toBe(false)
+    resume.resolve()
+    expect((await verify).body.result).toBe(false)
+  } finally {
+    resume.resolve()
+    pending.mockRestore()
+  }
 })
