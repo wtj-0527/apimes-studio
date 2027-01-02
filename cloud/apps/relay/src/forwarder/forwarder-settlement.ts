@@ -24,6 +24,13 @@ export class ForwarderSettlement {
     return this.state.unsettled.some((entry) => same(entry, identity))
   }
 
+  /** Nobody waits for the last usage any more; answers whose it was. The caller saves. */
+  abandon(): string[] {
+    const owed = new Set(this.state.unsettled.map(({ userId }) => userId))
+    this.state.unsettled = []
+    return [...owed]
+  }
+
   /** The computer left; the caller saves. */
   left({ userId, relayHostId }: RelayIdentity): void {
     this.returned({ userId, relayHostId })

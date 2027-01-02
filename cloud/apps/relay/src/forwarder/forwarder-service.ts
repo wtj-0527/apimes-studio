@@ -13,19 +13,24 @@ import {
   FORWARDER_REQUESTS,
   ForwarderBatchSchema,
   ForwarderUsageSchema,
-  sameSecret,
   type AdmitAnswer,
   type ForwarderOp,
   type ForwarderRequest,
+  type ForwarderUsage,
   type HeartbeatAnswer
 } from './forwarder-protocol.js'
 import { ForwardedLinks } from './forwarded-links.js'
+import type { ForwarderKeys } from './forwarder-keys.js'
+import { ForwarderLimits } from './forwarder-limits.js'
 import type { RelayRoute } from './relay-route.js'
 import type { SchedulerAssignments } from './scheduler-assignments.js'
 
 const MAX_BODY_BYTES = 1024 * 1024
 const SITE_TIMEOUT_MS = 9_000
 const MAX_MOVED = 20_000
+const BODY_MS = 10_000
+// Twice what any relay asks for: a date of the forwarder's choosing would never expire.
+const MAX_AUTHORIZATION_MS = 60_000
 // A phone's lookup can be refused once (one per computer every few seconds), so it gets a second.
 const LOOKUPS_BEFORE_BRIDGE = 2
 
@@ -38,7 +43,8 @@ const SiteReport = z.object({
       z.looseObject({
         ...ForwarderUsageSchema.shape,
         hosts: z.number().optional(),
-        phones: z.number().optional()
+        phones: z.number().optional(),
+        desktops: z.number().optional()
       })
     )
     .max(10_000),
@@ -55,15 +61,18 @@ export class ForwarderService {
   private readonly links: ForwardedLinks
   private reports = Promise.resolve()
   private pendingReports = 0
+  private readonly limits: ForwarderLimits
 
   constructor(
     private readonly config: RelayConfig,
-    private readonly key: string,
+    private readonly keys: ForwarderKeys,
     private readonly route: RelayRoute,
     private readonly assignments: SchedulerAssignments,
     private readonly store: RelayCredentialStore,
-    private readonly journal?: ReportJournal
+    private readonly journal?: ReportJournal,
+    private readonly now: () => number = Date.now
   ) {
+    this.limits = new ForwarderLimits(now)
     this.links = new ForwardedLinks(
       config,
       route,
@@ -75,6 +84,10 @@ export class ForwarderService {
       }
       return input
     }
+    const soon = <T extends { deadline: number }>(input: T): T => ({
+      ...input,
+      deadline: Math.min(input.deadline, now() + MAX_AUTHORIZATION_MS)
+    })
     this.handlers = {
       heartbeat: async ({ controls, trafficCounter, desktop }): Promise<HeartbeatAnswer> => ({
         leave: route.heartbeat(controls, trafficCounter, desktop),
@@ -83,20 +96,23 @@ export class ForwarderService {
       }),
       admit: async (input) => await this.admit(input.relayHostId, input.credential),
       verify: async (input) => await assignments.verifyForwarded(input, input.assignmentEpoch),
-      recordBasis: async (input) => await store.recordConnectionBasis(mine(input)),
+      recordBasis: async (input) => await store.recordConnectionBasis(soon(mine(input))),
       failReservation: async (input) => {
         // Also after the computer left: an invite it was holding becomes usable again.
         if (route.wasPlaced(input)) {
           await store.failReservation(input)
         }
       },
-      recordDirect: async (input) => await store.recordDirectAuthorization(mine(input)),
-      install: async (input) => await store.installCredential(mine(input)),
+      recordDirect: async (input) => await store.recordDirectAuthorization(soon(mine(input))),
+      install: async (input) => 
+        await store.installCredential(mine(input), FORWARDER_CELL_ID),
       installStatus: async (input) => await store.installStatus(mine(input)),
       confirmResume: async (input) => await store.confirmResume(mine(input)),
       deactivateBasis: async ({ basisConnId }) => await store.deactivateBasis(basisConnId),
-      createInvite: async (input) => await store.createInvite(mine(input), input.relayDeviceId),
-      revoke: async (input) => await store.revoke(mine(input), input.relayDeviceId),
+      createInvite: async (input) => 
+        await store.createInvite(mine(input), input.relayDeviceId, FORWARDER_CELL_ID),
+      revoke: async (input) => 
+        await store.revoke(mine(input), input.relayDeviceId, FORWARDER_CELL_ID),
       declareShareDevice: async (input) =>
         await store.declareShareDevice(mine(input), input.relayDeviceId),
       isShareDevice: async (input) => await store.isShareDevice(mine(input), input.relayDeviceId)
@@ -112,8 +128,16 @@ export class ForwarderService {
     const bearer = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
     const name = pathname.slice(FORWARDER_PATH.length)
     const capabilities = name === 'site/report/capabilities' && request.method === 'GET'
-    if ((!capabilities && request.method !== 'POST') || !bearer || !sameSecret(bearer, this.key)) {
+    if ((!capabilities && request.method !== 'POST') || !bearer || !this.keys.accepts(bearer)) {
       return Response.json({ error: 'not_found' }, { status: 404 })
+    }
+    const batch = name === 'site/report/batch'
+    const report = name === 'site/report' || batch
+    if (this.route.disabled && name !== 'heartbeat' && !report) {
+      return Response.json({ error: 'disabled' }, { status: 503 })
+    }
+    if (!this.limits.request(name)) {
+      return Response.json({ error: 'busy' }, { status: 503 })
     }
     const peer = this.journal?.peer
     if (capabilities && peer) {
@@ -125,34 +149,39 @@ export class ForwarderService {
         return Response.json({ error: 'unavailable' }, { status: 503 })
       }
     }
-    const batch = name === 'site/report/batch'
     const policy = name === 'site/report/policy'
     const length = Number(request.headers.get('content-length') ?? Number.NaN)
     if (!(length <= (batch || policy ? 4 * MAX_BODY_BYTES : MAX_BODY_BYTES))) {
       return Response.json({ error: 'request_too_large' }, { status: 413 })
     }
-    const body: unknown = await request.json().catch(() => null)
-    if (name === 'site/report' || batch || policy) {
+    const body = await readBody(request)
+    if (report || policy) {
       // A sender timeout can leave the previous batch awaiting confirmation here.
       // Bound the queue to one periodic report and the two shutdown attempts.
       if (this.pendingReports >= 3) {
         return Response.json({ error: 'report_busy' }, { status: 503 })
       }
       this.pendingReports++
-      const report = this.reports.then(() =>
+      const answer = this.reports.then(() =>
         batch || policy
           ? this.forwardBatch(body, policy, request.headers.get('x-relay-current') === '1')
           : this.siteReport(body)
       )
-      this.reports = report.then(
+      this.reports = answer.then(
         () => undefined,
         () => undefined
       )
       try {
-        return await report
+        return await answer
       } finally {
         this.pendingReports--
       }
+    }
+    if (this.route.disabled && name !== 'heartbeat') {
+      return Response.json({ error: 'disabled' }, { status: 503 })
+    }
+    if (name.startsWith('site/') && !this.limits.siteQuestion()) {
+      return Response.json({ error: 'busy' }, { status: 503 })
     }
     if (name === 'site/ended-sessions') {
       return await this.endedSessions(body)
@@ -161,7 +190,10 @@ export class ForwarderService {
       return await this.links.consume(body, request.signal)
     }
     if (name === 'site/desktop-watch') {
-      return await this.links.watch(body, request.signal)
+      return await this.limits.watch(
+        () => this.links.watch(body, request.signal),
+        () => Response.json({ error: 'busy' }, { status: 503 })
+      )
     }
     return Object.hasOwn(FORWARDER_REQUESTS, name)
       ? await this.answer(name as ForwarderOp, body)
@@ -174,8 +206,14 @@ export class ForwarderService {
       return Response.json({ error: 'invalid_request' }, { status: 400 })
     }
     try {
-      const result = await this.handlers[op](input.data as ForwarderRequest<Op>)
-      return Response.json({ result: result ?? null })
+      const answer = await this.limits.run(op, input.data, () =>
+        this.handlers[op](input.data as ForwarderRequest<Op>)
+      )
+      if ('refused' in answer) {
+        const status = answer.refused === 'busy' ? 503 : 409
+        return Response.json({ error: answer.refused }, { status })
+      }
+      return Response.json({ result: answer.result ?? null })
     } catch (error) {
       if (error instanceof RelayStoreError) {
         return Response.json({ error: error.code }, { status: 409 })
@@ -246,6 +284,10 @@ export class ForwarderService {
   private async forwardBatch(body: unknown, policy: boolean, current: boolean) {
     const journal = this.journal
     if (!journal?.peer) {
+      return Response.json({ error: 'disabled' }, { status: 503 })
+    }
+    if (this.route.disabled) {
+      this.refuseBatch(journal, body)
       return Response.json({ error: 'disabled' }, { status: 503 })
     }
     const peer = journal.peer
@@ -325,6 +367,33 @@ export class ForwarderService {
     }
   }
 
+  /** The forwarder keeps the batch and sends it again; here it stays on record in case it never can. */
+  private refuseBatch(journal: ReportJournal, body: unknown): void {
+    const item = envelope.safeParse(body)
+    if (item.success && journal.refusePeer(item.data)) {
+      this.route.setAside('held', usageIn(item.data.payload))
+    }
+  }
+
+  /** Once an administrator disabled the forwarder, its journal entries here no longer hold a stop. */
+  closeBooks(): void {
+    const { journal } = this
+    if (!journal?.peer) {
+      return
+    }
+    const { payload, desktops } = journal.peerOwed()
+    if (payload !== undefined) {
+      this.route.setAside('unconfirmed', usageIn(payload))
+    }
+    if (desktops.length > 0) {
+      this.route.setAside(
+        'unsettled',
+        desktops.map((user_id) => ({ user_id }))
+      )
+    }
+    journal.forgetPeer()
+  }
+
   private async siteReport(body: unknown): Promise<Response> {
     const report = SiteReport.safeParse(body)
     if (!report.success) {
@@ -333,47 +402,76 @@ export class ForwarderService {
     const arrivedAt = Date.now()
     const { settlement } = this.route
     const seen = this.route.reportable()
+    const { batch, health, accounts } = report.data
+    const fresh = settlement.uncounted(accounts, batch)
+    if (this.route.disabled) {
+      this.route.setAside('disabled', fresh)
+      settlement.counted(accounts, batch, arrivedAt)
+      return Response.json({ blocked: [] })
+    }
+    const placed = new Set(seen.map(({ userId }) => userId))
     const users = new Set([
-      ...seen.map(({ userId }) => userId),
-      ...report.data.accounts
-        .map(({ user_id }) => user_id)
-        .filter((userId) => this.links.carried(userId))
+      ...placed,
+      ...accounts.map(({ user_id }) => user_id).filter((userId) => this.route.linkKnown(userId))
     ])
     const hosts = new Set(seen.map(({ relayHostId }) => relayHostId))
-    const { batch, health } = report.data
-    const rows = report.data.accounts.filter(({ user_id }) => users.has(user_id))
+    // Whoever is only linked there has no phones there.
+    const linkOnly = (user_id: string) => users.has(user_id) && !placed.has(user_id)
+    const rows = fresh
+      .filter(({ user_id }) => users.has(user_id))
+      .map((row) => (linkOnly(row.user_id) ? { ...row, bytes: 0, hosts: 0, phones: 0 } : row))
+    const refused = fresh
+      .filter(({ user_id }) => !placed.has(user_id))
+      .map((row) => (linkOnly(row.user_id) ? { ...row, desktop_bytes: 0 } : row))
+    // The forwarder learns only about accounts it serves.
+    const listed = (value: unknown, known: ReadonlySet<string>) =>
+      Array.isArray(value) ? value.filter((item) => known.has(item)) : []
+    const policy = (answer: Record<string, unknown>) => {
+      const { relay_route: _route, relay_usage_review: _review, ...rest } = answer
+      return {
+        ...rest,
+        blocked: listed(answer.blocked, users),
+        blocked_reasons: Object.fromEntries(
+          Object.entries(answer.blocked_reasons ?? {}).filter(([userId]) => users.has(userId))
+        ),
+        limit_exempt_hosts: listed(answer.limit_exempt_hosts, hosts)
+      }
+    }
     return await this.askSite(
       '',
-      { cell: FORWARDER_CELL_ID, accounts: settlement.uncounted(rows, batch), health },
+      { cell: FORWARDER_CELL_ID, accounts: rows, health },
       (answer) => {
-        settlement.counted(rows, batch, arrivedAt)
-        // The forwarder learns only about accounts it serves.
-        const listed = (value: unknown, known: ReadonlySet<string>) =>
-          Array.isArray(value) ? value.filter((item) => known.has(item)) : []
-        const { relay_route: _route, blocked_reasons: reasons, ...rest } = answer
-        return {
-          ...rest,
-          blocked: listed(answer.blocked, users),
-          blocked_reasons: Object.fromEntries(
-            Object.entries(reasons ?? {}).filter(([userId]) => users.has(userId))
-          ),
-          limit_exempt_hosts: listed(answer.limit_exempt_hosts, hosts)
+        for (const { user_id, desktops } of accounts) {
+          if (desktops && users.has(user_id)) {
+            this.route.linkSeen(user_id)
+          }
         }
-      }
+        this.route.review.add('unticketed', refused)
+        settlement.counted(accounts, batch, arrivedAt)
+        return policy(answer)
+      },
+      policy
     )
   }
 
   private async endedSessions(body: unknown): Promise<Response> {
     const question = EndedQuestion.safeParse(body)
     return question.success
-      ? await this.askSite('./ended-sessions', question.data, ({ ended }) => ({ ended }))
+      ? await this.askSite(
+          './ended-sessions',
+          // APIMes answers only about these accounts' sessions.
+          { ...question.data, user_ids: [...this.route.accounts()] },
+          ({ ended }) => ({ ended })
+        )
       : Response.json({ error: 'invalid_request' }, { status: 400 })
   }
 
   private async askSite(
     path: string,
     body: object,
-    keep: (answer: Record<string, unknown>) => object
+    keep: (answer: Record<string, unknown>) => object,
+    /** For an answer that could not write the usage down but still says whom to serve. */
+    keepPolicy?: (policy: Record<string, unknown>) => object
   ): Promise<Response> {
     const api = this.config.accountReport
     if (!api) {
@@ -388,12 +486,35 @@ export class ForwarderService {
         signal: AbortSignal.timeout(SITE_TIMEOUT_MS)
       })
       if (!response.ok) {
-        await response.body?.cancel()
-        throw new Error(`status ${response.status}`)
+        const { policy } = (await response.json()) as { policy?: Record<string, unknown> }
+        return Response.json(
+          { error: 'site_unavailable', policy: policy && keepPolicy?.(policy) },
+          { status: 502 }
+        )
       }
       return Response.json(keep((await response.json()) as Record<string, unknown>))
     } catch {
       return Response.json({ error: 'site_unavailable' }, { status: 502 })
     }
+  }
+}
+
+async function readBody(request: Request): Promise<unknown> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), BODY_MS)
+  })
+  try {
+    return await Promise.race([request.json().catch(() => null), late])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function usageIn(payload: string): ForwarderUsage[] {
+  try {
+    return SiteReport.parse(JSON.parse(payload)).accounts
+  } catch {
+    return []
   }
 }

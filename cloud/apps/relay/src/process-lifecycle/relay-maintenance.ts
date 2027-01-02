@@ -16,7 +16,9 @@ type Counts = {
 export function relayMaintenance(
   journal: ReportJournal | undefined,
   runtimeCounts: () => Counts,
-  pending: () => { metered: number; assigned: number; desktopQueued: number }
+  pending: () => { metered: number; assigned: number; desktopQueued: number; forwarderDisabled?: boolean },
+  /** Requests a stop does not wait for. */
+  ignores: (request: Request) => boolean = () => false
 ) {
   let admission = randomUUID()
   const maintenanceStatus = () => {
@@ -25,7 +27,7 @@ export function relayMaintenance(
     }
     const counts = runtimeCounts()
     const state = journal.status()
-    const { metered, assigned, desktopQueued } = pending()
+    const { metered, assigned, desktopQueued, forwarderDisabled } = pending()
     const ready =
       state.paused &&
       state.confirmedEmpty &&
@@ -51,6 +53,7 @@ export function relayMaintenance(
       metered,
       assigned,
       desktopQueued,
+      forwarderDisabled,
       ready,
       admission,
       pid: process.pid,
@@ -97,5 +100,22 @@ export function relayMaintenance(
     }
     return undefined
   }
-  return { maintenanceStatus, handle }
+  async function serve(request: Request, answer: () => Promise<Response>): Promise<Response> {
+    const response = handle(request)
+    if (response) {
+      return response
+    }
+    const counted = ignores(request) ? undefined : journal
+    if (counted) {
+      counted.requests++
+    }
+    try {
+      return await answer()
+    } finally {
+      if (counted) {
+        counted.requests--
+      }
+    }
+  }
+  return { maintenanceStatus, handle, serve }
 }

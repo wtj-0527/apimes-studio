@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { relayMaintenance } from '../process-lifecycle/relay-maintenance.js'
 import { describe, expect, it, vi } from 'vitest'
 import { ReportJournal } from './report-journal.js'
@@ -153,6 +154,19 @@ describe('relay account report', () => {
     expect(h.sent[2]?.body.accounts).toEqual([{ user_id: '7', hosts: 1, phones: 1, bytes: 300 }])
   })
 
+  it('keeps the bytes, yet follows the route and the blocks, when APIMes could not write them down', async () => {
+    const policy = { blocked: ['8'], relay_route: { revision: 4 } }
+    const h = harness([Response.json({ policy }, { status: 503 }), Response.json({ blocked: [] })], [])
+    const applied: unknown[] = []
+    const deps = { ...h.deps, route: { status: () => ({}), applySettings: (next: unknown) => void applied.push(next) } }
+    h.meter.addBytes('7', 300)
+    await expect(reportRelayAccounts(deps)).rejects.toThrow('status 503')
+    expect(applied).toEqual([{ revision: 4 }])
+    expect(h.meter.admitPhone('8')).toBe('studio_plan_required')
+    await reportRelayAccounts(deps)
+    expect(h.sent[1]?.body.accounts).toEqual([{ user_id: '7', hosts: 0, phones: 0, bytes: 300 }])
+  })
+
   it('clamps the server interval and keeps reporting after a failure, logging once', async () => {
     const timers: { run: () => void; ms: number }[] = []
     const lines: string[] = []
@@ -285,5 +299,39 @@ it('keeps a prepared relay sealed against a concurrent or stale resume', () => {
     expect(journal.sealed).toBe(true)
   } finally {
     journal.close()
+  }
+})
+
+it.each([200, 503])('applies policy from a %i batch without treating it as settlement', async (status) => {
+  const { deps, meter } = harness([], [{ userId: '7', hosts: 1, phones: 0 }])
+  const journal = new ReportJournal(':memory:', { url: deps.url, secret: deps.secret, cell: 'us' }, 'admin')
+  let settings: unknown
+  const route = { status: () => ({}), applySettings: (value: unknown) => { settings = value } }
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url.endsWith('/capabilities')) {
+      return Response.json({ version: 1, cell: 'us' })
+    }
+    if (url.endsWith('/policy')) {
+      return new Response(null, { status: 503 })
+    }
+    const { payload, ...key } = JSON.parse(String(init.body))
+    const policy = { blocked: ['7'], relay_route: { disabled: true, revision: 17 } }
+    const proof = { ...key, sha256: createHash('sha256').update(payload).digest('hex'), day: '2027-01-01' }
+    return Response.json(status === 200 ? { ...proof, policy } : { policy }, { status })
+  })
+  try {
+    meter.addBytes('7', 107)
+    await expect(reportRelayAccounts({ ...deps, journal, route })).rejects.toThrow('status 503')
+    expect(settings).toEqual({ disabled: true, revision: 17 })
+    expect(meter.admitPhone('7')).toBe('studio_plan_required')
+    expect(journal.confirmedEmpty).toBe(false)
+    expect(journal.status().bytes).toBe(status === 200 ? 0 : 107)
+    if (status === 200) {
+      expect(journal.status().receipt).toHaveProperty('sequence', 1)
+      expect(journal.status().receipt).not.toHaveProperty('policy')
+    }
+  } finally {
+    journal.close()
+    vi.unstubAllGlobals()
   }
 })

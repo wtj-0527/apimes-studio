@@ -2,7 +2,7 @@
 
 A second relay machine that carries traffic for the scheduling relay. It keeps no pairing or message store. With v1 enabled it retains pending usage and the latest receipt locally. For live authorization it asks the scheduling relay, which checks every request against the accounts switched to this machine. An administrator switches accounts in APIMes; everyone stays on the scheduling relay until then.
 
-The only secret the two share is the forwarder key. Changing it on the scheduling relay revokes this machine.
+The only secret the two share is the forwarder key. Changing it on the scheduling relay, without keeping the old one (below), revokes this machine.
 
 ## First legacy install
 
@@ -11,6 +11,74 @@ The only secret the two share is the forwarder key. Changing it on the schedulin
 3. Fill in `/opt/apimes-forwarder/.env` on the machine, then `docker compose -f /opt/apimes-forwarder/compose.yml up -d`.
 4. On the scheduling relay, set `APIMES_STUDIO_RELAY_FORWARDER_URL` (this machine's https origin) and `APIMES_STUDIO_RELAY_FORWARDER_KEY` (`APIMES_STUDIO_RELAY_FORWARD_KEY` from `.env`), and restart it.
 5. APIMes shows the machine as working within about a minute. Both machines need synchronised clocks, because sign-in tokens expire.
+
+The scheduling relay listens on `127.0.0.1` unless `APIMES_STUDIO_RELAY_LISTEN_HOST` names another IP address. Keep the default when its proxy runs on the same machine. If the proxy reaches it over a network, set the address before installing this version. A forwarder listens on every interface of its container, because Caddy is another container; `compose.yml` and the image say so explicitly, and `compose.yml` publishes no relay port.
+
+The image's setting reaches containers only. A scheduling relay run by systemd as plain Node does not read the Dockerfile and keeps the loopback default. The image listens on all IPv4 addresses; on an IPv6-only container network set `::`.
+
+## Upgrade order and the database
+
+- **Combined relays** (the scheduling relay and the forwarder of this guide) create missing tables in their own database at every start, before they listen. No separate step is needed.
+- **Split relays** (`ROLE=director` and `ROLE=cell` sharing PostgreSQL): upgrade the director first. Only it creates tables. A cell started before it keeps pairing and cleaning up, logs `apimes_relay_origins_table_missing` once, and records no origins, so those pairings are of unknown origin. Revoking by origin fails with `credential_origins_unavailable` until the table exists. The cell picks it up without a restart.
+- **Edge Worker objects** add the table when they are next opened. Their schema version stays the same, so the previous Worker can still open them.
+
+## Change the key
+
+Both keys work for a while, so neither machine has to restart at the same moment as the other. The following variables use the prefix `APIMES_STUDIO_RELAY_`.
+
+1. Generate a key with `openssl rand -hex 32`. On the scheduling relay move the present `FORWARDER_KEY` to `FORWARDER_PREVIOUS_KEY`, set `FORWARDER_KEY` to the new one and `FORWARDER_PREVIOUS_KEY_UNTIL` to a UTC deadline within seven days. A later deadline prevents startup. Check it before planned maintenance.
+2. Set `FORWARD_KEY` in the forwarder's `.env` to the new key and restart it the same way. Until then it keeps working with the old key, and the scheduling relay logs `apimes_relay_forwarder_previous_key_used`.
+3. The old key stops working at the time given, without a restart. To revoke it at once, remove both `PREVIOUS` settings and restart the scheduling relay.
+
+A previous key that is too short, has no readable date or is past it counts as revoked. It never keeps the relay from starting. To go back, swap the two keys on the scheduling relay. Receipts and the journal do not depend on the key.
+
+## Stop trusting a forwarder
+
+Use "停用并忽略此中继" (Disable and ignore this relay) in APIMes when the machine is lost or may be compromised. It needs nothing from that machine. The scheduling relay takes every computer back, refuses whatever the forwarder asks, closes the phones it carried over, and no longer waits for it at a planned stop. Optionally it also ends every pairing that was installed through the forwarder. Pairings of unknown origin stay. Once the Hong Kong forwarder installs a credential, reinstalling it on the same device through the US scheduler keeps it in the forwarder revocation set. The totals include matching revoked devices and invalidated invites still on file, including earlier revocations.
+
+Bulk revocation excludes US credentials the forwarder only saw in transit. If compromise is confirmed, have affected users revoke those pairings and pair again. A compromised forwarder can still cause some accounts it carries to reach their daily limit, even after they return to the scheduler. Check the day's usage before assuming the limit reflects actual traffic.
+
+During a website rollback, do not save routing settings in the older admin page. After upgrading again, confirm the disabled state and traffic epoch before resuming reports.
+
+If startup logs `apimes_relay_usage_review_unreadable`, preserve the quarantined `relay-usage-review.json.corrupt-*` file and reconcile it against website records before crediting any missing usage.
+
+What the forwarder still owed, and what it sends while disabled, is charged to nobody. It is listed in APIMes for an administrator to check:
+
+- `unsettled`: the last usage of these accounts never arrived, so the amount is unknown.
+- `unconfirmed`: a batch was on its way at that moment. APIMes may have counted it.
+- `held`: a numbered batch arrived afterwards. The forwarder keeps it, and every later one, in its own journal. If the same machine is enabled again, it delivers them and they are counted then.
+- `disabled`: usage in the older report format that arrived afterwards. It is not sent again.
+- `unticketed`: usage for an account the scheduling relay never sent there.
+
+Then change the forwarder key. Replace the machine with an empty directory: a new `.env`, a new signing key and a new journal. Do not copy `reports` or `.env` from the old one. When enabling the new machine in APIMes, choose to start its traffic count over. Its first batch may then replace the old machine's sequence; APIMes keeps every receipt.
+
+An older scheduling relay does not know the setting. It gets "US only" with it, so everyone still comes back, but it goes on waiting for the last usage. Install this version first.
+
+## Limits on a forwarder
+
+The scheduling relay bounds what a forwarder can cost it. The bounds are several times what a full machine needs:
+
+| What | Limit |
+| --- | --- |
+| Questions, heartbeats aside | 200 a second, 4,000 at once |
+| Changes to one computer | 2 a second, 120 at once |
+| Pairings of one account | 1 every 2 seconds, 30 at once |
+| Pairings altogether | 5 a second, 300 at once |
+| Questions passed on to APIMes | 10 a second, 200 at once |
+| Phones carried over to the scheduling relay | 300 connected, 15 connecting, 10 a second |
+| Authorizations it records | expire within 60 seconds by the scheduling relay's clock |
+| Traffic it claims | 250 MB a second, which is 1 Gbps each way |
+
+For a faster network card set `APIMES_STUDIO_RELAY_FORWARDER_MAX_MBPS` on the scheduling relay. Traffic above the limit is not counted and shows up in APIMes as ignored.
+
+## Pairings installed on a user's behalf
+
+A forwarder can ask for a pairing only for a computer whose control connection it carries, within the rates above, and the origin is recorded. Nothing yet proves that the computer or phone itself asked: released versions send no signature, and requiring one would stop every one of them from pairing through a forwarder. The plan, each step safe with older peers:
+
+1. The computer announces a capability `signed-install-v1` and signs the install (account, computer, phone, token hash, request id, time) with a key bound to the host key it already proves. The forwarder passes the signature on unread.
+2. The scheduling relay verifies a signature whenever there is one, refuses a wrong one, and records whether the pairing was signed.
+3. Once a computer has signed, the scheduling relay refuses unsigned installs for it, so a forwarder cannot drop the signature.
+4. When unsigned installs are rare, refuse them through a forwarder for everyone. Older versions then pair through the scheduling relay.
 
 ## When something fails
 
@@ -33,7 +101,7 @@ Enable in order, after verifying a persistent, private directory per node and a 
 
 1. Configure distinct website v1 credentials per cell, including `hk`. Preserve the receipt table and the old endpoint.
 2. On the combined scheduler set `BATCH_V1=1`, `BATCH_SECRET` for its configured cell ID and `HK_BATCH_SECRET` for forwarding. Set an independent random `MAINTENANCE_SECRET` on each enabled node. Use at least 32 random bytes per credential. Restrict `/v1/admin/maintenance/*` to local operators at ingress. Keep the authenticated forwarder path open for GET capabilities and POST batch and policy under `/v1/forwarder/site/report/`. Preserve the `x-relay-current` header so only current snapshots retire departed hosts.
-3. On the forwarder set `BATCH_V1=1` and its own `MAINTENANCE_SECRET`. It uses the existing forwarder key to reach the scheduler. Website secrets stay on the scheduler. Compose persists `JOURNAL_DIR=/reports` in `./reports` owned by uid 1000. Elsewhere the journal defaults to `DATA_DIR`. Keep the same mount and path even when disabling v1. Monitor disk space and back up the journal together with route state. An unavailable or mismatched capability blocks v1 startup.
+3. On the forwarder set `BATCH_V1=1` and its own `MAINTENANCE_SECRET`. It uses the existing forwarder key to reach the scheduler. Website secrets stay on the scheduler. Compose persists `JOURNAL_DIR=/reports` in `./reports` owned by uid 1000. Elsewhere the journal defaults to `DATA_DIR`. Keep the same mount and path even when disabling v1. Monitor disk space and back up the journal together with route state and `relay-usage-review.json`. An unavailable or mismatched capability blocks v1 startup.
 
 The journal seals each timed report before sending. The oldest batch retries first, up to three deliveries per tick. An outage grows the queue. A missing, conflicting or invalid receipt keeps the original batch. If an account is no longer authorized or a batch exceeds the website limit, stop maintenance and investigate without editing the journal. Unsealed increments remain in memory between ticks and are vulnerable to an unexpected crash.
 
@@ -49,7 +117,7 @@ The package start script, direct Node, Dockerfile and Compose entry points all c
 
 Run one operation at a time. Install [guarded-action.sh](guarded-action.sh) separately on the scheduler host. Run it from the scheduler app directory with the service environment, trusted PATH, Node, Bash and flock. Use a private fixed file for `RELAY_OPERATOR_LOCK` and the exact direct-Node unit for `RELAY_SYSTEMD_UNIT`. For a paired deployment provide the operator process with `APIMES_STUDIO_RELAY_HK_LOCAL_PORT` (a private loopback tunnel to the forwarder admin port), `APIMES_STUDIO_RELAY_HK_MAINTENANCE_SECRET` and `APIMES_STUDIO_RELAY_HK_JOURNAL_GENERATION`. Keep website credentials on the scheduler. Caddy deliberately excludes admin routes. For the supplied Compose layout only, set `RELAY_COMPOSE_SSH_HOST` to the verified SSH alias for the same machine. Confirm the actual forwarder supervisor and paths first. Block the operation if unknown.
 
-1. Inside each affected service environment run `node dist/maintenance.js pause` and inspect `node dist/maintenance.js status`. On Compose prefix with `docker compose exec -T relay`. For forwarder maintenance pause only the forwarder. For scheduler maintenance pause the forwarder and scheduler, keeping both running. Existing connections, matching companions, renewals and reporting continue. Wait for natural closure. Never switch routing to evict users.
+1. Inside each affected service environment run `node dist/maintenance.js pause` and inspect `node dist/maintenance.js status`. On Compose prefix with `docker compose exec -T relay`. For forwarder maintenance pause only the forwarder. For scheduler maintenance pause both services unless scheduler status reports `forwarderDisabled: true`. In that case pause only the scheduler. The gate skips the disabled peer and still verifies the local receipt. Existing connections, matching companions, renewals and reporting continue. Wait for natural closure. Never switch routing to evict users.
 2. Run `/path/to/guarded-action.sh primary restart` or substitute `hk` for forwarder maintenance and `stop`, `reboot` or `poweroff` as needed. The gate polls once per second outside manager deadlines. It requires zero sessions, pending legs, assignments, metered and queued work, a fresh empty report after pause, a website receipt matching every field, and successful prepare. It seals the forwarder first and compares its receipt with the scheduler's confirmed peer receipt. Only the requested service is managed. A standalone primary checks its own receipt.
 3. If work persists, interrupt the waiting gate and confirm no manager job started. Abort on any failed check or uncertain result. A failed gate can leave a node sealed. To cancel before handoff, run `guarded-action.sh primary resume` if the scheduler is paused, then `guarded-action.sh hk resume`. Resume checks the admission ID under the same operator lock. Direct CLI resume is disabled. Never race a manager job. Pause survives restart, seal and readiness must be earned again. After a successful operation verify exit status, mount identity, generation, pending batches and reporting on startup before resuming in the same order. Start a manually stopped Compose service explicitly after reboot.
 4. For a coordinated rollback prepare both via `node dist/stop-gate.js primary` under the same operator lock, keep both sealed and verify the same processes before stopping forwarder then scheduler in one controlled job. Stop on any change. Do not run a second independent scheduler gate with the forwarder offline. Retain both journals and website receipts. Disable v1 only after reconciliation. Pending reports block a pinned downgrade. Older versions cannot enforce this check.

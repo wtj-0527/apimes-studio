@@ -44,6 +44,8 @@ services:
       NODE_ENV: production
       NODE_OPTIONS: --max-old-space-size=640
       PORT: "8080"
+      # Caddy reaches it over the container network; nothing here is published to the host.
+      APIMES_STUDIO_RELAY_LISTEN_HOST: "0.0.0.0"
       APIMES_STUDIO_RELAY_ROLE: combined
       APIMES_STUDIO_RELAY_CELL_ID: hk
       APIMES_STUDIO_RELAY_PUBLIC_URL: https://${FORWARDER_DOMAIN:?}

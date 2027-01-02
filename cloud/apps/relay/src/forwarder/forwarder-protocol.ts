@@ -116,11 +116,16 @@ export function hopHeaders(key: string, source: string): Record<string, string> 
   return { [RELAY_HOP_HEADER]: hopProof(key), [RELAY_HOP_SOURCE_HEADER]: source }
 }
 
-/** The phone's own address, so phones carried over do not share the other relay's per-address limit. */
-export function hopSource(key: string, headers: IncomingHttpHeaders): string | undefined {
+/** The address the other relay says the phone dialed from. It picks a phone's limit, never the hop's. */
+export function hopSource(
+  keys: readonly string[],
+  headers: IncomingHttpHeaders
+): string | undefined {
   const proof = headers[RELAY_HOP_HEADER]
   const source = headers[RELAY_HOP_SOURCE_HEADER]
-  return typeof proof === 'string' && typeof source === 'string' && sameSecret(proof, hopProof(key))
+  return typeof proof === 'string' &&
+    typeof source === 'string' &&
+    keys.some((key) => sameSecret(proof, hopProof(key)))
     ? `hop:${source.slice(0, 64)}`
     : undefined
 }

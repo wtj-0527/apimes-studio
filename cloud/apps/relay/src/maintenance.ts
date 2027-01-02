@@ -1,3 +1,4 @@
+import { maintenanceHost } from './process-lifecycle/listen-host.js'
 // Run inside the service environment before invoking the service manager.
 const check = process.argv[2] === 'check-sealed'
 const restarted = process.argv[2] === 'check-restarted'
@@ -7,7 +8,7 @@ if (!secret || !command || !['pause', 'status', 'prepare'].includes(command)) {
   throw new Error('expected maintenance secret and pause|status|prepare (resume via guarded-action.sh)')
 }
 const response = await fetch(
-  `http://127.0.0.1:${Number(process.env.PORT || 8080)}/v1/admin/maintenance/${command}`,
+  `http://${maintenanceHost(process.env)}:${Number(process.env.PORT || 8080)}/v1/admin/maintenance/${command}`,
   {
     method: 'POST',
     redirect: 'error',

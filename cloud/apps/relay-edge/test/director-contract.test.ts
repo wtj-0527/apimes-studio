@@ -1,11 +1,12 @@
 // Contract replay: the shipped desktop and phone clients (their own request builders and strict
 // response parsers, imported from the app sources) against the Worker's edge-native director
 // answers, end to end through the router and a real host object.
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { RelayCredentialStore, hashCredential } from '../../relay/src/credentials/credential-store'
 import { AssignmentResponseSchema, ResolveResponseSchema } from '../../../packages/relay-contract/src/director-messages'
 import { RelayHttpError, requestRelayAssignment } from '../../../../src/main/runtime/mobile-cloud-relay/director/relay-http-client'
 import { RelayAssignRateGate } from '../../../../src/main/runtime/mobile-cloud-relay/director/relay-assign-rate-gate'
+import { setApimesUpstreamTestMode } from '../../../../src/shared/branding/apimes-fork-mode'
 import { fetchRelayRegionCatalog } from '../../../../src/main/runtime/mobile-cloud-relay/region-selection/relay-region-catalog-fetch'
 import { resolveRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
 import { RelayDirectorMoveNotNewerError, resolvePairingInviteThroughDirector } from '../../../../mobile/src/pairing/mobile-relay-invite-director'
@@ -25,6 +26,8 @@ const HOST = 'AbCdEfGhIjKlMnOp'
 const USER = 'user-1'
 const RESUME_TOKEN = 'R'.repeat(43)
 let signer: RelaySigner
+
+afterEach(() => setApimesUpstreamTestMode(false))
 
 beforeAll(async () => {
   stubObjectGlobals()
@@ -129,10 +132,18 @@ describe('desktop: POST /v1/assign authOrigin', () => {
     return response.json()
   }
 
-  it('a front-door-auth-v1 desktop handed the front door gets it as authOrigin, through the shipped client', async () => {
+  it('a front-door-auth-v1 desktop handed the front door gets it as authOrigin, through the upstream client', async () => {
     const d = director(AUTH_ON)
+    setApimesUpstreamTestMode(true)
     expect(await assign(d, { fetch: d.fetchFrom('CN') })).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 1, lease: expect.any(String), authOrigin: FRONT_DOOR_URL })
     expect(Object.keys(await rawAssign(d, 'CN', 'origin-alternates-v1, front-door-auth-v1')).sort()).toEqual(['assignmentEpoch', 'authOrigin', 'cellUrl', 'lease', 'v'])
+  })
+
+  // The APIMes account token is exchanged only at the configured site, never where a relay points.
+  it('the APIMes desktop takes the front door as its relay, and not as a place to send its account token', async () => {
+    const d = director(AUTH_ON)
+    expect(await rawAssign(d, 'CN', 'origin-alternates-v1, front-door-auth-v1')).toMatchObject({ cellUrl: FRONT_DOOR_URL, authOrigin: FRONT_DOOR_URL })
+    expect(await assign(d, { fetch: d.fetchFrom('CN') })).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 1, lease: expect.any(String) })
   })
 
   it('no authOrigin key without the capability, off the front door, or with the flag off, unset or invalid', async () => {
@@ -367,8 +378,10 @@ describe('desktop and phone: a host listed in DIRECTOR_FRONT_DOOR_HOSTS', () => 
     expect(await resolvePairingInviteThroughDirector({ relay: { ...relay, inviteToken: after.inviteToken }, createSocket: phoneSocketFactory(d.fetchFrom('US')) })).toMatchObject({ cellUrl: FRONT_DOOR_URL, assignmentEpoch: 2 })
   })
 
-  it('gets authOrigin with DIRECTOR_FRONT_DOOR_AUTH on, through the shipped client', async () => {
+  it('gets authOrigin with DIRECTOR_FRONT_DOOR_AUTH on, through the upstream client; the APIMes one drops it', async () => {
     const d = director({ ...LISTED, DIRECTOR_FRONT_DOOR_AUTH: 'on' })
+    expect(await assign(d, { fetch: d.fetchFrom('US') })).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 1, lease: expect.any(String) })
+    setApimesUpstreamTestMode(true)
     expect(await assign(d, { fetch: d.fetchFrom('US') })).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 1, lease: expect.any(String), authOrigin: FRONT_DOOR_URL })
   })
 })
@@ -383,8 +396,10 @@ describe('desktop: POST /v1/assign alternateCellUrls (DIRECTOR_ALTERNATES)', () 
     return body
   }
 
-  it('listed: a listed host gets the edge as its alternate, through the shipped client', async () => {
+  it('listed: a listed host gets the edge as its alternate, through both clients; authOrigin only through the upstream one', async () => {
     const d = director({ DIRECTOR_FRONT_DOOR_HOSTS: HOST, DIRECTOR_ALTERNATES: 'listed', DIRECTOR_FRONT_DOOR_AUTH: 'on' })
+    expect(await assign(d, { fetch: d.fetchFrom('US') })).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 1, lease: expect.any(String), alternateCellUrls: [EDGE_URL] })
+    setApimesUpstreamTestMode(true)
     expect(await assign(d, { fetch: d.fetchFrom('US') })).toEqual({ v: 1, cellUrl: FRONT_DOOR_URL, assignmentEpoch: 1, lease: expect.any(String), alternateCellUrls: [EDGE_URL], authOrigin: FRONT_DOOR_URL })
     // An unlisted host from a front door country: none under 'listed'.
     const unlisted = director({ DIRECTOR_ALTERNATES: 'listed' })
