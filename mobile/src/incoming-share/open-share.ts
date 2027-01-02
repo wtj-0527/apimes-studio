@@ -19,8 +19,8 @@ import {
 } from '../session/agent-launch/mobile-new-tab-agent-loader'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { prepareCreation, resolveOnce } from './share-resolution'
-import { choose, stageChoice } from './inbox'
-import { sameChat, targetSchema, type Batch } from './model'
+import { bindHomeSession, choose, stageChoice } from './inbox'
+import { sameChat, type Batch } from './model'
 import type { ShareTarget } from './share-targets'
 import { canResumeChoice, selectionKey } from './share-directory'
 
@@ -69,7 +69,7 @@ export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient |
       throw new Error('Share target changed')
     }
     const intent = { key: selectionKey(choice), project: choice.projectKey, hostId: choice.hostId }
-    const staged = {
+    let staged: Batch = {
       ...batch,
       intent: { ...intent, resolved: batch.intent?.resolved },
       reselect:
@@ -98,12 +98,7 @@ export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient |
       }
       target = { ...choice, sessionId }
       if (!choice.sessionId) {
-        staged.intent = {
-          ...intent,
-          key: selectionKey(target),
-          resolved: targetSchema.parse(target)
-        }
-        await stageChoice(staged)
+        staged = await bindHomeSession(staged, target)
       }
     } else if (choice.fresh) {
       const attempt = await prepareCreation(
