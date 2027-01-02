@@ -1,5 +1,5 @@
 import type { RelayDatabase, SqlRow } from '../database/database.js'
-import { string } from './relay-row-values.js'
+import { number, string } from './relay-row-values.js'
 import { RelayStoreError } from './relay-store-error.js'
 
 type Device = { userId: string; relayHostId: string; relayDeviceId: string }
@@ -58,7 +58,8 @@ export class OriginTable {
       `INSERT INTO relay_credential_origins
        (token_hash, user_id, relay_host_id, relay_device_id, kind, cell_id, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (token_hash) DO UPDATE SET token_hash = excluded.token_hash
+       ON CONFLICT (token_hash) DO UPDATE SET
+         cell_id = CASE WHEN excluded.cell_id = 'hk' THEN excluded.cell_id ELSE relay_credential_origins.cell_id END
        WHERE relay_credential_origins.user_id = excluded.user_id
          AND relay_credential_origins.relay_host_id = excluded.relay_host_id
          AND relay_credential_origins.relay_device_id = excluded.relay_device_id
@@ -72,8 +73,10 @@ export class OriginTable {
   }
 }
 
-const installedBy = (column: string) => `EXISTS (SELECT 1 FROM relay_credential_origins o
-  WHERE o.token_hash = ${column} AND o.cell_id = ? AND o.kind = ?)`
+const installedBy = (owner: string, column: string) => `EXISTS (SELECT 1 FROM relay_credential_origins o
+  WHERE o.token_hash = ${owner}.${column} AND o.cell_id = ? AND o.kind = ?
+    AND o.user_id = ${owner}.user_id AND o.relay_host_id = ${owner}.relay_host_id
+    AND o.relay_device_id = ${owner}.relay_device_id)`
 
 /**
  * Ends every credential and invite this relay put here. Those of unknown origin stay: they predate the
@@ -89,7 +92,6 @@ export async function revokeByOrigin(
   if (!(await table.exists(database))) {
     throw new RelayStoreError('credential_origins_unavailable')
   }
-  const total: RevokedByOrigin = { devices: 0, invites: 0, hosts: [] }
   const hosts = new Map<string, RevokedByOrigin['hosts'][number]>()
   const affected = (row: SqlRow) => {
     const host = { userId: string(row, 'user_id'), relayHostId: string(row, 'relay_host_id') }
@@ -103,7 +105,7 @@ export async function revokeByOrigin(
         `UPDATE relay_devices SET revoked_at = ?, updated_at = ?
          WHERE (user_id, relay_host_id, relay_device_id) IN (
            SELECT d.user_id, d.relay_host_id, d.relay_device_id FROM relay_devices d
-           WHERE d.revoked_at IS NULL AND ${installedBy('d.current_hash')}
+           WHERE d.revoked_at IS NULL AND ${installedBy('d', 'current_hash')}
            ORDER BY d.user_id, d.relay_host_id, d.relay_device_id LIMIT ${REVOKE_BATCH})
          RETURNING user_id, relay_host_id, relay_device_id`,
         [at, at, cellId, 'device']
@@ -114,28 +116,36 @@ export async function revokeByOrigin(
           relayDeviceId: string(row, 'relay_device_id')
         })
       }
-      total.devices += rows.length
       if (rows.length < REVOKE_BATCH) {
         break
       }
     }
     const at = now()
-    // A later relay replaced it, but it would still open the computer for its last day.
+    // Expire the old credential but retain its identity for disconnect retries.
     const graces = await transaction.query(
-      `UPDATE relay_devices SET grace_hash = NULL, grace_version = NULL, grace_expires_at = NULL,
-       updated_at = ? WHERE grace_hash IS NOT NULL AND ${installedBy('relay_devices.grace_hash')}
+      `UPDATE relay_devices SET grace_expires_at = 0,
+       updated_at = ? WHERE grace_hash IS NOT NULL AND ${installedBy('relay_devices', 'grace_hash')}
        RETURNING user_id, relay_host_id`,
       [at, cellId, 'device']
     )
     graces.forEach(affected)
-    const invites = await transaction.query(
+    await transaction.query(
       `UPDATE relay_invites SET state = ?, reservation_id = NULL, reservation_expires_at = NULL,
-       updated_at = ? WHERE state IN (?, ?, ?) AND ${installedBy('relay_invites.token_hash')}
-       RETURNING token_hash`,
+       updated_at = ? WHERE state IN (?, ?, ?) AND ${installedBy('relay_invites', 'token_hash')}`,
       ['invalidated', at, 'available', 'reserved', 'cooldown', cellId, 'invite']
     )
-    total.invites = invites.length
-    total.hosts = [...hosts.values()]
-    return total
+    // A previous commit may have succeeded without its reply reaching the scheduler.
+    const devices = await transaction.query(
+      `SELECT d.user_id, d.relay_host_id FROM relay_devices d
+       WHERE d.revoked_at IS NOT NULL AND ${installedBy('d', 'current_hash')}`,
+      [cellId, 'device']
+    )
+    devices.forEach(affected)
+    const [invites] = await transaction.query(
+      `SELECT COUNT(*) AS total FROM relay_invites i
+       WHERE i.state = 'invalidated' AND ${installedBy('i', 'token_hash')}`,
+      [cellId, 'invite']
+    )
+    return { devices: devices.length, invites: number(invites!, 'total'), hosts: [...hosts.values()] }
   })
 }

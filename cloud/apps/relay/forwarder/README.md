@@ -34,7 +34,13 @@ A previous key that is too short, has no readable date or is past it counts as r
 
 ## Stop trusting a forwarder
 
-Use "停用并忽略此中继" (Disable and ignore this relay) in APIMes when the machine is lost or may be compromised. It needs nothing from that machine. The scheduling relay takes every computer back, refuses whatever the forwarder asks, closes the phones it carried over, and no longer waits for it at a planned stop. Optionally it also ends every pairing that was installed through the forwarder. Pairings from before the origin was recorded are of unknown origin and stay.
+Use "停用并忽略此中继" (Disable and ignore this relay) in APIMes when the machine is lost or may be compromised. It needs nothing from that machine. The scheduling relay takes every computer back, refuses whatever the forwarder asks, closes the phones it carried over, and no longer waits for it at a planned stop. Optionally it also ends every pairing that was installed through the forwarder. Pairings of unknown origin stay. Once the Hong Kong forwarder installs a credential, reinstalling it on the same device through the US scheduler keeps it in the forwarder revocation set. The totals include matching revoked devices and invalidated invites still on file, including earlier revocations.
+
+Bulk revocation excludes US credentials the forwarder only saw in transit. If compromise is confirmed, have affected users revoke those pairings and pair again. A compromised forwarder can still cause some accounts it carries to reach their daily limit, even after they return to the scheduler. Check the day's usage before assuming the limit reflects actual traffic.
+
+During a website rollback, do not save routing settings in the older admin page. After upgrading again, confirm the disabled state and traffic epoch before resuming reports.
+
+If startup logs `apimes_relay_usage_review_unreadable`, preserve the quarantined `relay-usage-review.json.corrupt-*` file and reconcile it against website records before crediting any missing usage.
 
 What the forwarder still owed, and what it sends while disabled, is charged to nobody. It is listed in APIMes for an administrator to check:
 

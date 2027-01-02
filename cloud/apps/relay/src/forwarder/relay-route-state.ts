@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
@@ -87,7 +88,11 @@ export class RelayRouteFile {
     try {
       state.review = UsageReviewSchema.parse(JSON.parse(readFileSync(this.reviewPath, 'utf8')))
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (error instanceof SyntaxError || error instanceof z.ZodError) {
+        const backup = `${this.reviewPath}.corrupt-${randomUUID()}`
+        renameSync(this.reviewPath, backup)
+        console.warn(JSON.stringify({ event: 'apimes_relay_usage_review_unreadable', backup }))
+      } else if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
         throw error
       }
       if (state.review) {
@@ -135,7 +140,7 @@ export class RelayRouteFile {
 
   private replace(path: string, state: unknown): void {
     const next = `${path}.next`
-    writeFileSync(next, JSON.stringify(state), { mode: 0o600 })
+    writeFileSync(next, JSON.stringify(state), { mode: 0o600, flush: true })
     renameSync(next, path)
   }
 }

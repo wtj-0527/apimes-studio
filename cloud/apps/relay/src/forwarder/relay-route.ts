@@ -308,9 +308,6 @@ export class RelayRoute {
     void this.whenDisabled
       .revokeInstalled()
       .then(({ devices, invites, hosts }) => {
-        log('pairings_revoked', { revision, devices, invites })
-        this.state.revoked = { revision, devices, invites }
-        this.save()
         // Their computers come straight back; a phone whose pairing just ended does not.
         const affected = new Set(hosts.map(keyOf))
         sessions.reviewSessions(({ identity, relayHostId }) =>
@@ -318,6 +315,8 @@ export class RelayRoute {
             ? { ...DRAINED, sendDrainFirst: true }
             : null
         )
+        this.save({ revision, devices, invites })
+        log('pairings_revoked', { revision, devices, invites })
       })
       .catch(() => log('pairings_revoke_failed', { revision }))
       .finally(() => {
@@ -549,10 +548,11 @@ export class RelayRoute {
     this.checkedAt = this.now()
   }
 
-  private save(): void {
+  private save(revoked = this.state.revoked): void {
     this.state.placed = [...this.placed.values()]
     this.state.linked = [...this.linked].map(([userId, until]) => ({ userId, until }))
-    this.file.write(this.state)
+    this.file.write({ ...this.state, revoked })
+    this.state.revoked = revoked
     this.savedAt = this.now()
   }
 }

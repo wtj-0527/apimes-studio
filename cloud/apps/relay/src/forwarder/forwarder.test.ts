@@ -2,7 +2,7 @@ import { computer, HK, KEY, scheduler } from './scheduler.test-support.js'
 import { RelayRouteFile } from './relay-route-state.js'
 import { RELAY_PHONE_AUTH_HEADER } from '@apimes-cloud/relay-contract/control-messages'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
@@ -562,6 +562,7 @@ it('ends every pairing the forwarder installed, and none of another or unknown o
   await relay.connect(unknown)
   expect((await installThere(relay, theirs, `a${HASH}`)).status).toBe(200)
   expect((await installThere(relay, unknown, `b${HASH}`)).status).toBe(200)
+  await relay.db.query('UPDATE relay_devices SET current_hash = ? WHERE current_hash = ?', [`a${HASH}`, `b${HASH}`])
   // As an older relay left it.
   await relay.db.query(`DELETE FROM relay_credential_origins WHERE token_hash = ?`, [`b${HASH}`])
   const { store } = relay.forwarding
@@ -586,7 +587,7 @@ it('ends every pairing the forwarder installed, and none of another or unknown o
   const left = await relay.db.query(
     `SELECT current_hash FROM relay_devices WHERE revoked_at IS NULL ORDER BY current_hash`
   )
-  expect(left.map((row) => row.current_hash)).toEqual([`b${HASH}`, `c${HASH}`])
+  expect(left.map((row) => row.current_hash)).toEqual([`a${HASH}`, `c${HASH}`])
   expect((await installThere(relay, theirs, `d${HASH}`)).status).toBe(503)
 })
 
@@ -770,22 +771,70 @@ it('preserves unknown account totals across review acknowledgements', async () =
   expect(reviewOf(relay)).toEqual([['0', 'unticketed', Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]])
 })
 
-it.each(['us', 'hk'])('retains the first origin %s on a same-device reinstall', async (first) => {
-  const { forwarding, db } = await scheduler()
-  const { store } = forwarding
-  const device = { ...computer(ACCOUNT), relayDeviceId: 'phone', owningControlGeneration: 1 }
-  for (const cell of [first, first === 'us' ? 'hk' : 'us']) {
-    await store.recordDirectAuthorization({
-      ...device, directAuthId: cell, deadline: Date.now() + 20_000
+it.each(['us', 'hk', 'restored', 'replaced', 'grace reply lost', 'reply lost', 'write failed'])(
+  'ends forwarder installs and disconnects their phones after %s', async (scenario) => {
+    const relay = await scheduler()
+    const { store } = relay.forwarding
+    const host = computer(ACCOUNT)
+    const device = { ...host, relayDeviceId: 'phone', owningControlGeneration: 1 }
+    const install = async (cell: string, id: string, hash = `c${HASH}`) => {
+      await store.recordDirectAuthorization({ ...device, directAuthId: id, deadline: Date.now() + 20_000 })
+      await store.installCredential({
+        ...device, reqId: id, newResumeTokenHash: hash,
+        authorization: { mode: 'authenticated-direct', directAuthId: id }
+      }, cell)
+    }
+    if (scenario === 'us' || scenario === 'restored' || scenario === 'replaced') {
+      await install('us', 'first')
+    }
+    if (scenario === 'restored') {
+      await store.revoke(host, 'phone')
+    }
+    if (scenario === 'replaced') {
+      await install('hk', 'second', `d${HASH}`)
+    }
+    await install('hk', 'forwarded')
+    if (scenario === 'hk') {
+      await install('us', 'last')
+    }
+    const graceOnly = scenario === 'grace reply lost'
+    if (graceOnly) {
+      await install('us', 'current', `e${HASH}`)
+    }
+    await store.createInvite(host, 'next', 'hk')
+    relay.connected.add(host)
+    relay.switchTo('us', [], 0, { disabled: true, revoke_installed: true })
+    onTestFinished(() => { vi.restoreAllMocks() })
+    const revoke = store.revokeInstalledBy.bind(store)
+    vi.spyOn(store, 'revokeInstalledBy').mockImplementationOnce(async (cell) => {
+      const result = await revoke(cell)
+      if (scenario.endsWith('reply lost')) {
+        throw new Error('lost commit reply')
+      }
+      if (scenario === 'write failed') {
+        vi.spyOn(RelayRouteFile.prototype, 'write').mockImplementationOnce(() => {
+          throw new Error('disk full')
+        })
+      }
+      return result
     })
-    await store.installCredential({
-      ...device, reqId: cell, newResumeTokenHash: `c${HASH}`,
-      authorization: { mode: 'authenticated-direct', directAuthId: cell }
-    }, cell)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect([...relay.connected]).toEqual([])
+    const counts = { devices: graceOnly ? 0 : 1, invites: 1 }
+    expect(relay.forwarding.route!.status().revoked).toEqual(counts)
+    expect(new RelayRouteFile(relay.dir).read().revoked).toMatchObject(counts)
+    expect(await relay.db.query('SELECT current_hash FROM relay_devices WHERE revoked_at IS NULL'))
+      .toEqual(graceOnly ? [{ current_hash: `e${HASH}` }] : [])
   }
-  expect((await store.revokeInstalledBy('hk')).devices).toBe(first === 'hk' ? 1 : 0)
-  expect(await db.query('SELECT current_hash FROM relay_devices WHERE revoked_at IS NULL'))
-    .toHaveLength(first === 'hk' ? 0 : 1)
+)
+
+it.each(['', '{"rows":'])('preserves corrupt review data on startup (%s)', async (text) => {
+  const { dir } = await scheduler()
+  const name = 'relay-usage-review.json'
+  writeFileSync(join(dir, name), text)
+  expect(new RelayRouteFile(dir).read().review).toBeUndefined()
+  const copy = readdirSync(dir).find((entry) => entry.startsWith(`${name}.corrupt-`))
+  expect(readFileSync(join(dir, copy!), 'utf8')).toBe(text)
 })
 
 it('keeps the previous key expired through successive scheduler starts', async () => {
