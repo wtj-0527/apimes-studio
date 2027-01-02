@@ -17,17 +17,21 @@ export type Batch = z.infer<typeof envelope>
 export type Endpoint = { url: string; secret: string; cell: string }
 const digest = (batch: Batch) => createHash('sha256').update(batch.payload).digest('hex')
 
+type ReceivePolicy = (policy: Record<string, unknown>) => void
+
 export async function exchange(
   api: Endpoint,
   signal: AbortSignal,
   action: 'capabilities' | 'batch' | 'policy',
   body?: object,
-  current = false
+  current = false,
+  receivePolicy?: ReceivePolicy
 ) {
   const response = await fetch(`${api.url.replace(/\/$/, '')}/${action}`, {
     method: body ? 'POST' : 'GET',
     headers: {
       ...(current ? { 'x-relay-current': '1' } : {}),
+      ...(receivePolicy ? { 'x-relay-include-policy': '1' } : {}),
       'content-type': 'application/json',
       authorization: `Bearer ${api.secret}`
     },
@@ -36,7 +40,13 @@ export async function exchange(
     signal
   })
   if (response.status !== 200) {
-    await response.body?.cancel()
+    if (receivePolicy && response.status === 503) {
+      const result = z.object({ policy: z.record(z.string(), z.unknown()) })
+        .safeParse(await response.json().catch(() => null))
+      if (result.success) receivePolicy(result.data.policy)
+    } else {
+      await response.body?.cancel()
+    }
     throw new Error(`${action} status ${response.status}`)
   }
   const answer = z.record(z.string(), z.unknown()).parse(await response.json())
@@ -46,8 +56,8 @@ export async function exchange(
   return answer
 }
 
-export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, current = false) {
-  const receipt = await exchange(api, signal, 'batch', batch, current)
+export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, current = false, receivePolicy?: ReceivePolicy) {
+  const receipt = await exchange(api, signal, 'batch', batch, current, receivePolicy)
   if (
     receipt.version !== 1 ||
     receipt.cell !== batch.cell ||
@@ -57,6 +67,12 @@ export async function deliver(api: Endpoint, signal: AbortSignal, batch: Batch, 
     !z.iso.date().safeParse(receipt.day).success
   ) {
     throw new Error('invalid batch receipt')
+  }
+  if (receivePolicy && 'policy' in receipt) {
+    const { policy, ...proof } = receipt
+    const parsed = z.record(z.string(), z.unknown()).safeParse(policy)
+    if (parsed.success) receivePolicy(parsed.data)
+    return proof
   }
   return receipt
 }
@@ -117,7 +133,7 @@ export class ReportJournal {
     )
   }
 
-  async send(signal: AbortSignal, current: number) {
+  async send(signal: AbortSignal, current: number, receivePolicy?: ReceivePolicy) {
     await exchange(this.api, signal, 'capabilities')
     // Limit catch-up work per tick, leaving later batches on disk.
     for (let i = 0; i < 3; i++) {
@@ -133,7 +149,8 @@ export class ReportJournal {
         generation: this.generation,
         ...next
       })
-      const receipt = await deliver(this.api, signal, batch, batch.sequence === current)
+      const latest = batch.sequence === current
+      const receipt = await deliver(this.api, signal, batch, latest, latest ? receivePolicy : undefined)
       this.db.exec('BEGIN IMMEDIATE')
       try {
         this.db.prepare('UPDATE sender SET receipt=? WHERE id=1').run(JSON.stringify(receipt))

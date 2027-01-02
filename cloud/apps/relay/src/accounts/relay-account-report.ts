@@ -138,21 +138,29 @@ export async function reportRelayAccounts(
       const pause = journal.paused ? journal.pauseEpoch : undefined
       const current = journal.enqueue(JSON.stringify({ cell, accounts: entries, health }), total)
       saved = true
+      let batchPolicy: ReportAnswer | undefined
       try {
-        await journal.send(signal, current)
+        await journal.send(signal, current, deps.route ? (policy) => { batchPolicy = policy } : undefined)
       } catch (error) {
         deliveryFailure = { error }
       }
       const state = journal.status()
       const policySignal = deliveryFailure ? AbortSignal.timeout(REPORT_TIMEOUT_MS) : signal
-      answer = await exchange(journal.api, policySignal, 'policy', {
-        cell,
-        accounts: entries.map(({ user_id }) => ({ user_id })),
-        receipt: deps.batches && !deliveryFailure ? state.receipt : undefined,
-        relay_route: deps.route?.status()
-      })
-      if (journal.paused && pause === journal.pauseEpoch) {
-        journal.confirmedEmpty = empty && state.batches === 0 && answer.awaiting_settlement !== true
+      try {
+        answer = await exchange(journal.api, policySignal, 'policy', {
+          cell,
+          accounts: entries.map(({ user_id }) => ({ user_id })),
+          receipt: deps.batches && !deliveryFailure ? state.receipt : undefined,
+          relay_route: deps.route?.status()
+        })
+        if (journal.paused && pause === journal.pauseEpoch) {
+          journal.confirmedEmpty = empty && state.batches === 0 && answer.awaiting_settlement !== true
+        }
+      } catch (error) {
+        if (!batchPolicy) throw error
+        // Only the policy endpoint can confirm settlement for maintenance.
+        answer = batchPolicy
+        deliveryFailure ??= { error }
       }
     } else {
       const response = await (deps.fetch ?? fetch)(deps.url, {

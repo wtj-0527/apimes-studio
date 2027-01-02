@@ -867,3 +867,40 @@ it('preserves unknown account totals across review acknowledgements', async () =
   add('9223372036854775808', Number.MAX_SAFE_INTEGER)
   expect(reviewOf(relay)).toEqual([['0', 'unticketed', Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]])
 })
+
+it.each(['us', 'hk'])('retains the first origin %s on a same-device reinstall', async (first) => {
+  const { forwarding, db } = await scheduler()
+  const { store } = forwarding
+  const device = { ...computer(ACCOUNT), relayDeviceId: 'phone', owningControlGeneration: 1 }
+  for (const cell of [first, first === 'us' ? 'hk' : 'us']) {
+    await store.recordDirectAuthorization({
+      ...device, directAuthId: cell, deadline: Date.now() + 20_000
+    })
+    await store.installCredential({
+      ...device, reqId: cell, newResumeTokenHash: `c${HASH}`,
+      authorization: { mode: 'authenticated-direct', directAuthId: cell }
+    }, cell)
+  }
+  expect((await store.revokeInstalledBy('hk')).devices).toBe(first === 'hk' ? 1 : 0)
+  expect(await db.query('SELECT current_hash FROM relay_devices WHERE revoked_at IS NULL'))
+    .toHaveLength(first === 'hk' ? 0 : 1)
+})
+
+it('keeps the previous key expired through successive scheduler starts', async () => {
+  const previous = 'z'.repeat(40)
+  const until = Date.now() + MINUTE
+  for (const offset of [-1000, 0, MINUTE, 8 * 24 * 60 * MINUTE]) {
+    vi.setSystemTime(until + offset)
+    const config = readForwardingConfig({
+      APIMES_STUDIO_RELAY_FORWARDER_URL: HK,
+      APIMES_STUDIO_RELAY_FORWARDER_KEY: KEY,
+      APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY: previous,
+      APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY_UNTIL: new Date(until).toISOString()
+    })
+    if (config?.side !== 'scheduler') throw new Error('expected scheduler')
+    const relay = await scheduler(undefined, undefined, undefined, config.previous)
+    expect(relay.forwarding.sourceOf(hopHeaders(previous, '192.0.2.1')))
+      .toBe(offset < 0 ? 'hop:192.0.2.1' : undefined)
+    relay.forwarding.stop()
+  }
+})

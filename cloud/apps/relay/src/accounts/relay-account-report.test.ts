@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { relayMaintenance } from '../process-lifecycle/relay-maintenance.js'
 import { describe, expect, it, vi } from 'vitest'
 import { ReportJournal } from './report-journal.js'
@@ -298,5 +299,35 @@ it('keeps a prepared relay sealed against a concurrent or stale resume', () => {
     expect(journal.sealed).toBe(true)
   } finally {
     journal.close()
+  }
+})
+
+it.each([200, 503])('applies policy from a %i batch without treating it as settlement', async (status) => {
+  const { deps, meter } = harness([], [{ userId: '7', hosts: 1, phones: 0 }])
+  const journal = new ReportJournal(':memory:', { url: deps.url, secret: deps.secret, cell: 'us' }, 'admin')
+  let settings: unknown
+  const route = { status: () => ({}), applySettings: (value: unknown) => { settings = value } }
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    if (url.endsWith('/capabilities')) return Response.json({ version: 1, cell: 'us' })
+    if (url.endsWith('/policy')) return new Response(null, { status: 503 })
+    const { payload, ...key } = JSON.parse(String(init.body))
+    const policy = { blocked: ['7'], relay_route: { disabled: true, revision: 17 } }
+    const proof = { ...key, sha256: createHash('sha256').update(payload).digest('hex'), day: '2027-01-01' }
+    return Response.json(status === 200 ? { ...proof, policy } : { policy }, { status })
+  })
+  try {
+    meter.addBytes('7', 107)
+    await expect(reportRelayAccounts({ ...deps, journal, route })).rejects.toThrow('status 503')
+    expect(settings).toEqual({ disabled: true, revision: 17 })
+    expect(meter.admitPhone('7')).toBe('studio_plan_required')
+    expect(journal.confirmedEmpty).toBe(false)
+    expect(journal.status().bytes).toBe(status === 200 ? 0 : 107)
+    if (status === 200) {
+      expect(journal.status().receipt).toHaveProperty('sequence', 1)
+      expect(journal.status().receipt).not.toHaveProperty('policy')
+    }
+  } finally {
+    journal.close()
+    vi.unstubAllGlobals()
   }
 })
