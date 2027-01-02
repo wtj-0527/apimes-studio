@@ -589,7 +589,10 @@ private extension ShareView {
     let children = computer.children(of: home, in: rows)
     let open = home.group != nil && (expanded.contains(home.key) || !query.isEmpty)
     if matches(home, computer.name) || !children.isEmpty {
-      HStack(spacing: 4) {
+      let layout = home.failed == true
+        ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0))
+        : AnyLayout(HStackLayout(spacing: 4))
+      layout {
         leaf(home, computer.id, hideCheck: open)
         if home.group != nil {
           Button {

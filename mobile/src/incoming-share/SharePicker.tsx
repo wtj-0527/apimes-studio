@@ -277,6 +277,7 @@ function SharePickerRow({
       </Text>
     )
   }
+  const stacked = disclosure && target.treeState === 'failed'
   const bot = target.bot
   const Icon = target.fresh ? Plus : MessageSquare
   const subtitle =
@@ -294,11 +295,11 @@ function SharePickerRow({
       style={{
         paddingLeft: item.nested ? spacing.xl : 0,
         marginHorizontal: narrow ? -spacing.sm : 0,
-        flexDirection: 'row',
-        alignItems: 'center'
+        flexDirection: stacked ? 'column' : 'row',
+        alignItems: stacked ? 'stretch' : 'center'
       }}
     >
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>
         <ListRow
           title={item.title}
           compactText={narrow && !!disclosure}
@@ -411,7 +412,16 @@ function BotDisclosure({
         .join(', ')}
       accessibilityState={{ expanded: disclosure.open, disabled: !!term && !retry }}
       disabled={!!term && !retry}
-      style={[line, { minHeight: 44, minWidth: 44, maxWidth: '42%', paddingRight: spacing.sm }]}
+      style={[
+        line,
+        {
+          minHeight: 44,
+          minWidth: 44,
+          maxWidth: retry ? '100%' : '42%',
+          justifyContent: 'flex-end',
+          paddingRight: spacing.sm
+        }
+      ]}
       onPress={() => {
         if (retry) {
           retryTrees()
