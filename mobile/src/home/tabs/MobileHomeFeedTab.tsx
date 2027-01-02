@@ -53,7 +53,8 @@ export function MobileHomeFeedTab(
   const { data } = props
   const chrome = useHomeComputerChrome()
   const scopedId = chrome?.scope.hostId ?? null
-  const botRows = useMemo(() => feedBots(data.bots.rows, scopedId), [data.bots.rows, scopedId])
+  const source = scopedId ? data.bots.scopedRows : data.bots.rows
+  const botRows = useMemo(() => feedBots(source, scopedId), [source, scopedId])
   const replies = useMemo(
     () =>
       feedReplies(
@@ -65,7 +66,12 @@ export function MobileHomeFeedTab(
       ),
     [botRows, data.agentsNeedingYou, scopedId, data.bots.folderSource.routes]
   )
-  const threads = useHomeThreads(data, { active: props.active, hostFilter: scopedId, replies })
+  const threads = useHomeThreads(data, {
+    active: props.active,
+    hostFilter: scopedId,
+    replies,
+    botRows
+  })
   const showsComputers = useNoComputerConnected(
     data.connectedHosts.length > 0,
     data.hostsConnecting

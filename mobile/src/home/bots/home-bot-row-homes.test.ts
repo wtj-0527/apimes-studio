@@ -14,11 +14,11 @@ import { botHomeWorktreeId, hostBotsKey } from '../../bots/core/host-bots-read'
 import { phoneBotSchema, type PhoneBot } from '../../bots/core/host-bots-operations'
 import type { Translate } from '../../i18n/mobile-i18n'
 import type { HomeAgentEntry } from '../../worktree/catalog/home-worktree-info'
-import { feedReplies, botFaceState } from '../feed-replies'
+import { feedBots, feedReplies, botFaceState } from '../feed-replies'
 import type { AgentListRow } from '../../agents/agent-list-rows'
 import { sharedAgentViewSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-shared-agents-verb'
 import { getNotificationNavigationTarget } from '../../notifications/navigation/notification-routing'
-import { directlyListedBots, homeBotRows } from './home-bot-rows'
+import { homeBotRoutes, directlyListedBots, homeBotRows } from './home-bot-rows'
 import type { HomeComputerBots } from './home-bots-query'
 
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: tests only invoke t(key, fallback).
@@ -141,6 +141,23 @@ describe('Home bot dots by host-qualified home', () => {
       held: [],
       hostFingerprint: peer
     })
+    const viaPeer = {
+      ...rows[0]!,
+      identity: 'sample',
+      kind: 'shared' as const,
+      botId: share.botId,
+      hostFingerprint: peer,
+      pairedHostId: 'mac-2',
+      environmentId: share.environmentId,
+      key: 'shared',
+      placeKey: 'shared',
+      avatar: { kind: 'text' as const, text: 'S' },
+      dot: null
+    }
+    const routes = homeBotRoutes(rows, [viaPeer], peers)
+    expect(feedBots(routes.rows, null)).toEqual(rows)
+    expect(feedBots(routes.scopedRows, 'mac-2')).toContain(viaPeer)
+    expect(feedBots(routes.scopedRows, 'mac-1')).not.toContain(viaPeer)
     const direct = directlyListedBots(rows, peers)
     expect(direct(share)).toBe(true)
     expect(direct({ ...share, botId: serverBot.id })).toBe(false)

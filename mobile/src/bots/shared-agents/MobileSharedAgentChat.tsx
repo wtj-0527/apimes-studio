@@ -27,7 +27,7 @@ import {
   MobileSharedAgentUnavailable,
   sharedAgentOfflineText
 } from './MobileSharedAgentChrome'
-import { sharedAgentChatHref } from './MobileSharedAgentPage'
+import { sharedAgentChatHref } from './shared-agent-chat-href'
 import { sharedAgentChatInputLock, sharedAgentChatTranscriptHeld } from './shared-agent-chat-held'
 import { SHARED_AGENT_CHAT_CONNECTION, useSharedAgentChat } from './use-shared-agent-chat'
 import { useSharedAgentDictation } from './use-shared-agent-dictation'

@@ -170,7 +170,7 @@ export function MobileHomeBotsTab(props: {
     </>
   )
   const pageTitle = <MobileHomeTabTitle />
-  const rows = useScopedRows(bots.rows)
+  const rows = useScopedRows(bots.rows, bots.scopedRows)
   const listedRows = useWhileActive(rows, props.active)
   const folderSource = useWhileActive(bots.folderSource, props.active)
   const folders = useMemo(() => homeBotFolders(folderSource), [folderSource])

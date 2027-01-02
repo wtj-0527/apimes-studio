@@ -46,12 +46,13 @@ export function useHomeScopeHostId(): string | null {
 
 /** Rows from every computer, narrowed to the one Home is scoped to. */
 export function useScopedRows<T extends { pairedHostId: string }>(
-  rows: readonly T[]
+  rows: readonly T[],
+  scopedRows: readonly T[] = rows
 ): readonly T[] {
   const hostId = useHomeScopeHostId()
   return useMemo(
-    () => (hostId ? rows.filter((row) => row.pairedHostId === hostId) : rows),
-    [rows, hostId]
+    () => (hostId ? scopedRows.filter((row) => row.pairedHostId === hostId) : rows),
+    [rows, scopedRows, hostId]
   )
 }
 

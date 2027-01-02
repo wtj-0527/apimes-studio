@@ -16,7 +16,7 @@ import type { ConnectionState } from '../../transport/connection/connection-stat
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { HostWorktreeInfo } from '../../worktree/catalog/home-worktree-info'
 import {
-  compareHomeBotRows,
+  homeBotRoutes,
   homeBotRows,
   reuseUnchangedHomeBotRows,
   type HomeBots,
@@ -352,26 +352,26 @@ export function useHomeBots(args: {
       ),
     [hosts]
   )
-  const shared = useHomeSharedAgentRows(homeHosts, hostStates, botsReadAt, bots.rows, peers)
+  const shared = useHomeSharedAgentRows(homeHosts, hostStates, botsReadAt, subscribed)
   const signInKey = useSignInKey()
   const scope = useMemo(
     () =>
       botsListScope(
         signInKey,
         hostIds.map((id) => ({ id, generation: records.get(id)?.generation })),
-        shared.map((row) => row.key)
+        shared.map((row) => row.identity)
       ),
     [signInKey, hostIds, records, shared]
   )
   const listed = useMemo(
     () => ({
       ...bots,
-      rows: shared.length === 0 ? bots.rows : [...bots.rows, ...shared].sort(compareHomeBotRows),
+      ...homeBotRoutes(bots.rows, shared, peers),
       firstListed,
       settled,
       scope
     }),
-    [bots, shared, firstListed, settled, scope]
+    [bots, shared, peers, firstListed, settled, scope]
   )
   return listed
 }

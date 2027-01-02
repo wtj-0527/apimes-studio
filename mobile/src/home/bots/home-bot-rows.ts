@@ -102,6 +102,23 @@ export function compareHomeBotRows(a: HomeBotRow, b: HomeBotRow): number {
   )
 }
 
+// A direct route replaces a share only where that route is itself listed.
+export function homeBotRoutes(
+  rows: readonly HomeBotRow[],
+  shared: readonly Extract<HomeBotRow, { kind: 'shared' }>[],
+  peers: ReadonlyMap<string, string | undefined>
+) {
+  if (!shared.length) {
+    return { rows, scopedRows: rows }
+  }
+  const direct = directlyListedBots(rows, peers)
+  const scopedRows = [
+    ...rows,
+    ...shared.filter((row) => !direct(row) || peers.get(row.pairedHostId) !== row.hostFingerprint)
+  ].sort(compareHomeBotRows)
+  return { scopedRows, rows: scopedRows.filter((row) => row.kind !== 'shared' || !direct(row)) }
+}
+
 /** Why a computer lists no bots on Home, for the Bots tab's lines. */
 export type HomeBotsUnavailable = {
   key: string
