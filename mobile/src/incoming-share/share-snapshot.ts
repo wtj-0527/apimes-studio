@@ -4,10 +4,39 @@ import { selectionKey, isWorker, shareBotGroup } from './share-directory'
 import type { ShareTarget } from './share-targets'
 import type { ShareHost } from './share-status'
 const label = (text?: string) => text?.replace(/(?:[A-Za-z]:)?[/\\][^\s]+/g, '…').slice(0, 128)
-function encodeRow(row: ShareTarget) {
+export function branchHints(targets: ShareTarget[]) {
+  const groups = new Map<string, ShareTarget[]>()
+  for (const row of targets) {
+    if (!row.bot || row.home) {
+      continue
+    }
+    const key = JSON.stringify([
+      shareBotGroup(row),
+      label(row.title)?.trim().normalize().toLowerCase()
+    ])
+    const group = groups.get(key) ?? []
+    group.push(row)
+    groups.set(key, group)
+  }
+  const hints = new Map<ShareTarget, string>()
+  for (const rows of groups.values()) {
+    if (rows.length < 2) {
+      continue
+    }
+    const keys = rows.map(selectionKey)
+    let length = 6
+    while (length < 64 && new Set(keys.map((k) => k.slice(0, length))).size < keys.length) {
+      length += 2
+    }
+    rows.forEach((row, i) => hints.set(row, `#${keys[i].slice(0, length).toUpperCase()}`))
+  }
+  return hints
+}
+function encodeRow(row: ShareTarget, hint?: string) {
   const avatar = parseBotAvatar(row.bot?.avatar ?? null)
   return {
     key: selectionKey(row),
+    hint,
     project: row.projectKey,
     group: shareBotGroup(row),
     server: label(row.serverLabel),
@@ -62,7 +91,10 @@ export function snapshotHosts(
         limitShareChats(group, group[0].bot ? 10 : 20, isWorker)
       )
     )
-    const rows = choices.filter((t) => t.home || t.fresh || allowed.has(t)).map(encodeRow)
+    const hints = branchHints(choices)
+    const rows = choices
+      .filter((t) => t.home || t.fresh || allowed.has(t))
+      .map((row) => encodeRow(row, hints.get(row)))
     return { id, name: label(name) ?? '', updated: online.includes(id) ? now : 0, rows }
   })
 }

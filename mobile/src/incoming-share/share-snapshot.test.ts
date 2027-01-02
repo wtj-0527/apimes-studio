@@ -1,8 +1,8 @@
 import { triage } from '../bots/send-to-bot/task-bot.test-fixture'
 import { shareBotChats } from './share-bot-chats'
-import { selectionKey } from './share-directory'
+import { selectionKey, selectedTarget } from './share-directory'
 import { expect, it } from 'vitest'
-import { snapshotJSON, snapshotHosts } from './share-snapshot'
+import { branchHints, snapshotJSON, snapshotHosts } from './share-snapshot'
 
 it('adds presentation order to an old share directory without changing the default target or cached rows', () => {
   const hosts = [
@@ -81,4 +81,30 @@ it('publishes only eligible current sessions and isolates identical Bot names ac
   const offline = JSON.parse(snapshotJSON(snapshotHosts([pc], [], [], 200), saved))
   expect(offline.hosts[0].rows[1].state).toBeUndefined()
   expect(offline.hosts[0].rows[1].key).toBe(local.key)
+})
+
+it('keeps identical Bot branches distinguishable across filtering, snapshot limits and reorder', () => {
+  const pc = { id: 'pc', name: 'PC' }
+  const branches = Array.from({ length: 11 }, (_, i) => ({
+    hostId: 'pc',
+    computer: 'PC',
+    bot: triage,
+    title: 'Review',
+    worktreeId: 'work',
+    sessionId: `private-session-${i}`,
+    used: i,
+    agentType: 'codex',
+    dotState: 'working' as const
+  }))
+  const hints = branchHints(branches)
+  expect(new Set(hints.values()).size).toBe(11)
+  const rows = snapshotHosts([pc], branches, ['pc'], 1)[0].rows
+  expect(rows).toHaveLength(10)
+  for (const row of rows) {
+    const target = selectedTarget(branches.toReversed(), row.key)!
+    expect(row.hint).toBe(hints.get(target))
+    expect(branchHints(branches.toReversed()).get(target)).toBe(row.hint)
+    expect(branches.filter((b) => hints.get(b) === row.hint)).toEqual([target])
+  }
+  expect(JSON.stringify(rows)).not.toContain('private-session')
 })

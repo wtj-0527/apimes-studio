@@ -1,3 +1,4 @@
+import type { ShareTarget } from './share-targets'
 import { selectionKey } from './share-directory'
 import { randomV4Uuid } from '../platform/random-v4-uuid'
 import { getDocumentAsync } from 'expo-document-picker'
@@ -24,6 +25,11 @@ function needsVerification(batch: Batch) {
   }
   const approval = verified.get(batch.id)
   return !approval || !sameChat(approval.target, batch.target) || !approval.current()
+}
+
+function recoveryIntent(batch: Batch, target: Target) {
+  const intent = batch.intent ?? { hostId: target.hostId, key: selectionKey(target) }
+  return { ...intent, resolved: target }
 }
 
 export function dismissShare(id: string) {
@@ -95,7 +101,7 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
           next = {
             ...next,
             target: undefined,
-            intent: next.intent ?? { hostId: target.hostId, key: selectionKey(target) },
+            intent: recoveryIntent(next, target),
             presentation: 'new'
           }
         }
@@ -135,13 +141,18 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
     }
   })
 }
-export function stageChoice(batch: Batch, attempt?: { created: number; agent: string }) {
+export function stageChoice(
+  batch: Batch,
+  attempt?: { created: number; agent: string },
+  resume = false
+) {
   return serialize(async (store) => {
     const existing = await read(store, batch.id)
     if (
       !existing ||
       existing.target ||
       !batch.intent ||
+      (resume && (existing.reselect || existing.intent?.key !== batch.intent.key)) ||
       !(await loadHostCatalog()).some((h) => h.id === batch.intent?.hostId)
     ) {
       throw new Error('Share unavailable')
@@ -152,13 +163,32 @@ export function stageChoice(batch: Batch, attempt?: { created: number; agent: st
     return attempts?.[key]
   })
 }
-export function choose(batch: Batch, target: Target, current?: () => boolean) {
+export async function bindHomeSession(batch: Batch, target: ShareTarget) {
+  const resolved = targetSchema.parse(target)
+  const intent = { hostId: target.hostId, key: selectionKey(target), resolved }
+  const bound = { ...batch, intent, reselect: true }
+  await stageChoice(bound)
+  return bound
+}
+
+function acceptsResolution(intent: Batch['intent'], target: ShareTarget) {
+  if (!intent) {
+    return !target.bot
+  }
+  if (intent.resolved && !sameChat(intent.resolved, target)) {
+    return false
+  }
+  return !target.bot || intent.key === selectionKey(target)
+}
+
+export function choose(batch: Batch, target: ShareTarget, current?: () => boolean) {
   return serialize(async (store) => {
     const existing = await read(store, batch.id)
     if (
       !existing ||
       existing.target ||
       !target.sessionId ||
+      !acceptsResolution(existing.intent, target) ||
       (batch.intent &&
         (existing.intent?.key !== batch.intent.key ||
           batch.intent.hostId !== target.hostId ||
@@ -170,13 +200,18 @@ export function choose(batch: Batch, target: Target, current?: () => boolean) {
     if (current && !current()) {
       throw new Error('Share unavailable')
     }
+    const resolved = targetSchema.parse(target)
+    const intent =
+      batch.intent && target.bot
+        ? { ...batch.intent, key: selectionKey(target), resolved }
+        : batch.intent
     const items = batch.items.filter((i) => !i.error)
     await store.write(
       batch.id,
-      JSON.stringify({ ...batch, target: targetSchema.parse(target), items })
+      JSON.stringify({ ...batch, reselect: undefined, intent, target: resolved, items })
     )
     if (current) {
-      verified.set(batch.id, { target: targetSchema.parse(target), current })
+      verified.set(batch.id, { target: resolved, current })
     }
     for (const item of existing.items) {
       if (item.key && !items.some((i) => i.key === item.key)) {
@@ -199,7 +234,12 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
             await (b.intent && !b.opened
               ? store.write(
                   b.id,
-                  JSON.stringify({ ...b, target: undefined, presentation: 'choosing' })
+                  JSON.stringify({
+                    ...b,
+                    target: undefined,
+                    reselect: true,
+                    presentation: 'choosing'
+                  })
                 )
               : store.remove(b.id))
           }

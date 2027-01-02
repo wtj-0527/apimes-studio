@@ -1,6 +1,7 @@
 import { MobileSessionTabMark } from '../session/tabs/MobileSessionTabMark'
 import { SidebarRowMark, SIDEBAR_MARK_SIZE } from '../session/tabs/MobileSessionSidebarRow'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { branchHints } from './share-snapshot'
 import { markLifetime } from './share-bot-chats'
 import { FlatList, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import { ListRow } from '../components/list/ListRow'
@@ -35,6 +36,7 @@ type Props = {
 }
 type Row = {
   key: string
+  hint?: string
   title: string
   host?: ShareHost
   target?: ShareTarget
@@ -83,6 +85,7 @@ export function SharePicker({
   const fresh = t('incomingShare.newChat', 'New chat')
   const worker = t('incomingShare.worker', 'Worker chat')
   const title = (item: ShareTarget) => (item.fresh ? fresh : item.title)
+  const hints = useMemo(() => branchHints(targets), [targets])
   const rows: Row[] = []
   const matches = (item: ShareTarget) =>
     term
@@ -94,6 +97,7 @@ export function SharePicker({
           item.repo,
           item.workspaceName,
           title(item),
+          hints.get(item),
           isWorker(item) && worker,
           item.workerOf
         ]
@@ -121,7 +125,13 @@ export function SharePicker({
     }
     rows.push({ key: `pc${host.id}`, title: host.name, host })
     const leaf = (target: ShareTarget, nested = false) =>
-      rows.push({ key: selectionKey(target), title: title(target), target, nested })
+      rows.push({
+        key: selectionKey(target),
+        title: title(target),
+        hint: hints.get(target),
+        target,
+        nested
+      })
     if (!term || bots.length) {
       rows.push({ key: `bots${host.id}`, title: t('bots.groups.items.filterBot', 'Bot') })
       for (const main of items) {
@@ -141,7 +151,7 @@ export function SharePicker({
           disclosure: { open, count: children.length }
         })
         if (open) {
-          rows.push({ key: 'home' + key, target: main, title: homeTitle, nested: true })
+          rows.push({ key: `home${key}`, target: main, title: homeTitle, nested: true })
           for (const child of children) {
             leaf(child, true)
           }
@@ -205,15 +215,9 @@ export function SharePicker({
       {loading ? <Text style={small}>{t('common.loading', 'Loading…')}</Text> : null}
       {selected ? (
         <View style={line}>
+          {hints.has(selected) ? <Text style={small}>{hints.get(selected)}</Text> : null}
           <Text numberOfLines={3} style={[small, { flex: 1 }]}>
-            {[
-              hosts.find((h) => h.id === selected.hostId)?.name ?? selected.computer,
-              selected.serverLabel,
-              selected.bot?.name ?? selected.repo,
-              selected.home ? homeTitle : title(selected)
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            {selectionPath(hosts, selected, selected.home ? homeTitle : title(selected))}
           </Text>
         </View>
       ) : invalid ? (
@@ -221,6 +225,17 @@ export function SharePicker({
       ) : null}
     </>
   )
+}
+
+function selectionPath(hosts: ShareHost[], selected: ShareTarget, title: string) {
+  return [
+    hosts.find((h) => h.id === selected.hostId)?.name ?? selected.computer,
+    selected.serverLabel,
+    selected.bot?.name ?? selected.repo,
+    title
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 function SharePickerRow({
@@ -283,6 +298,7 @@ function SharePickerRow({
   const subtitle =
     !fold && !target.home && !target.fresh
       ? [
+          item.hint,
           isWorker(target) && worker,
           !bot && target.workspaceName,
           target.closed && t('incomingShare.closed', 'Closed')

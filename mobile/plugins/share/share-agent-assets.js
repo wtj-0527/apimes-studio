@@ -11,7 +11,7 @@ module.exports = function shareAgentAssets(dir) {
   for (const [agent, d] of Object.entries(paths)) {
     const folder = path.join(root, `agent-${agent}.imageset`)
     fs.mkdirSync(folder, { recursive: true })
-    const filename = agent + '.svg'
+    const filename = `${agent}.svg`
     const template = agent === 'codex'
     fs.writeFileSync(
       path.join(folder, filename),
@@ -32,7 +32,7 @@ module.exports = function shareAgentAssets(dir) {
   const source = path.join(__dirname, '../../../src/shared/agent-icons')
   const files = fs.readdirSync(source).filter((file) => file.endsWith('.png'))
   for (const file of files) {
-    fs.copyFileSync(path.join(source, file), path.join(dir, 'agent-' + file))
+    fs.copyFileSync(path.join(source, file), path.join(dir, `agent-${file}`))
   }
-  return [assets, ...files.map((file) => 'agent-' + file)]
+  return [assets, ...files.map((file) => `agent-${file}`)]
 }

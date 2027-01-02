@@ -10,6 +10,7 @@ import type { HostRepoCatalogRow } from '../host-screen/host-screen-reply-schema
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
 import type { ShareHost } from './share-status'
+import { sameChat, type Batch } from './model'
 import type { ShareTarget } from './share-targets'
 
 export const digest = (...parts: unknown[]) => bytesToHex(sha256(JSON.stringify(parts)))
@@ -240,6 +241,21 @@ export function mergeDirectory(
 export function isWorker(row: ShareTarget) {
   return !!row.worker || !!row.workerOf
 }
+export function canResumeChoice(batch: Batch, row: ShareTarget) {
+  const intent = batch.intent
+  return (
+    !!intent &&
+    !batch.reselect &&
+    intent.hostId === row.hostId &&
+    intent.key === selectionKey(row) &&
+    (!row.bot ||
+      !!row.sessionId ||
+      (row.home === true && intent.initialHome === true && !intent.resolved)) &&
+    (!intent.resolved ||
+      (row.fresh ? intent.resolved.worktreeId === row.worktreeId : sameChat(intent.resolved, row)))
+  )
+}
+
 export function selectedTarget(targets: ShareTarget[], picked: string | undefined) {
   return picked !== undefined
     ? targets.find((t) => selectionKey(t) === picked && !t.unavailable)

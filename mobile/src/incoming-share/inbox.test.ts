@@ -348,7 +348,7 @@ it('holds a two-image share for reselection when its verified connection is lost
   const second = key.replace(/^./, 'a')
   const images = [key, second].map((key, i) => ({
     key,
-    name: i + '.png',
+    name: `${i}.png`,
     mime: 'image/png',
     size: 1
   }))
@@ -376,7 +376,7 @@ it('holds a two-image share for reselection when its verified connection is lost
   ).toEqual([])
   const restored = (await inbox.refreshInbox('foreground')).batches[0]
   expect(restored.target).toBeUndefined()
-  expect(restored.intent).toEqual(intent)
+  expect(restored.intent).toMatchObject({ ...intent, resolved: { sessionId: target.sessionId } })
   hosts.shown = hosts.kept = [{ id: 'other', name: 'PC' }]
   const next = (await inbox.refreshInbox('foreground')).batches[0]
   expect(next).toMatchObject({ reselect: true, note: 'caption', items: images })
@@ -392,10 +392,10 @@ it('keeps both images and applies the caption once when a verified draft opens t
   const batch = {
     ...(await inbox.refreshInbox('foreground')).batches[0],
     intent: { hostId: 'pc', key: selectionKey(target) },
-    items: [key, second].map((key, i) => ({ key, name: i + '.png', size: 1, mime: 'image/png' })),
+    items: [key, second].map((key, i) => ({ key, name: `${i}.png`, size: 1, mime: 'image/png' })),
     note: 'caption'
   }
-  data.set(id + '/' + second, 'y')
+  data.set(`${id}/${second}`, 'y')
   await inbox.stageChoice(batch)
   await inbox.choose(batch, target, () => true)
   const { open } = stagedChat()
@@ -404,4 +404,68 @@ it('keeps both images and applies the caption once when a verified draft opens t
   await inbox.serveShare('pc', { ...visit, action: 'opened', id })
   vi.resetModules()
   expect(await open()).toEqual(expected)
+})
+
+it('pins a previously empty Bot home to A across reconnects and refuses B without losing the draft', async () => {
+  const { triage } = await import('../bots/send-to-bot/task-bot.test-fixture')
+  const { canResumeChoice, selectionKey, selectedTarget } = await import('./share-directory')
+  const inbox = await import('./inbox')
+  const home = {
+    ...visit,
+    hostId: 'pc',
+    computer: 'PC',
+    used: 1,
+    bot: triage,
+    home: true,
+    sessionId: '',
+    installationId: 'install'
+  }
+  const a = { ...home, sessionId: 'chat' }
+  const b = { ...home, sessionId: 'other' }
+  const batch = {
+    ...(await inbox.refreshInbox('foreground')).batches[0],
+    intent: { hostId: 'pc', key: selectionKey(home) },
+    note: 'caption'
+  }
+  expect(canResumeChoice({ ...batch, intent: { ...batch.intent, initialHome: true } }, home)).toBe(
+    true
+  )
+  await inbox.stageChoice(batch)
+  let connected = true
+  const bound = await inbox.bindHomeSession(batch, a)
+  const interrupted = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(interrupted).toMatchObject({
+    reselect: true,
+    intent: { key: selectionKey(a), resolved: { sessionId: 'chat' } }
+  })
+  expect(canResumeChoice(interrupted, a)).toBe(false)
+  await inbox.choose(bound, a, () => connected)
+  connected = false
+  const restored = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(restored.intent).toMatchObject({
+    key: selectionKey(a),
+    resolved: { sessionId: 'chat', hostId: 'pc', worktreeId: 'work' }
+  })
+  await expect(inbox.stageChoice(batch, undefined, true)).rejects.toThrow()
+  expect(selectedTarget([home, b], restored.intent?.key)).toBeUndefined()
+  for (const other of [
+    home,
+    b,
+    { ...a, installationId: 'replacement' },
+    { ...a, executionHost: 'relay' }
+  ]) {
+    expect(canResumeChoice(restored, other)).toBe(false)
+  }
+  expect(canResumeChoice({ ...restored, intent: batch.intent }, home)).toBe(false)
+  expect(canResumeChoice(restored, a)).toBe(true)
+  await inbox.stageChoice(restored)
+  await expect(inbox.choose(restored, b, () => true)).rejects.toThrow()
+  expect((await inbox.serveShare('pc', { ...visit, sessionId: 'other' })).batches).toEqual([])
+  const pending = (await inbox.refreshInbox('foreground')).batches[0]
+  expect(pending).toMatchObject({ items: batch.items, note: 'caption' })
+  await inbox.choose(pending, a, () => true)
+  const { open } = stagedChat()
+  const draft = await open()
+  expect(draft.files).toEqual([key])
+  expect(await open()).toEqual(draft)
 })

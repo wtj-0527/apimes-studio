@@ -40,7 +40,13 @@ export const batchSchema = z.object({
     .record(z.string().length(64), z.object({ created: z.number().int(), agent: z.string() }))
     .optional(),
   intent: z
-    .object({ key: z.string().length(64), hostId: z.string(), project: z.string().optional() })
+    .object({
+      key: z.string().length(64),
+      hostId: z.string(),
+      project: z.string().optional(),
+      initialHome: z.boolean().optional(),
+      resolved: targetSchema.optional()
+    })
     .optional(),
   presentation: z.enum(['new', 'shown', 'choosing']).optional(),
   reselect: z.boolean().optional(),

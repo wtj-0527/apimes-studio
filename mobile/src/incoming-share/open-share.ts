@@ -20,9 +20,9 @@ import {
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { prepareCreation, resolveOnce } from './share-resolution'
 import { choose, stageChoice } from './inbox'
-import { sameChat, type Batch, type Target } from './model'
+import { sameChat, targetSchema, type Batch } from './model'
 import type { ShareTarget } from './share-targets'
-import { selectionKey } from './share-directory'
+import { canResumeChoice, selectionKey } from './share-directory'
 
 export class SavedOffline extends Error {}
 
@@ -65,9 +65,17 @@ async function verifyShareBot(
 
 export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient | undefined | null) {
   return resolveOnce(batch.id, async () => {
+    if (batch.intent && !canResumeChoice(batch, choice)) {
+      throw new Error('Share target changed')
+    }
     const intent = { key: selectionKey(choice), project: choice.projectKey, hostId: choice.hostId }
-    const staged = { ...batch, intent }
-    const previous = await stageChoice(staged)
+    const staged = {
+      ...batch,
+      intent: { ...intent, resolved: batch.intent?.resolved },
+      reselect:
+        choice.bot && (!choice.sessionId || paired?.getState() === 'connected') ? true : undefined
+    }
+    const previous = await stageChoice(staged, undefined, !!batch.intent)
     if (!paired || paired.getState() !== 'connected') {
       throw new SavedOffline()
     }
@@ -82,13 +90,21 @@ export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient |
     const epoch = hostConnectionEpoch(client)
     const current = () => paired.getState() === 'connected' && hostConnectionEpoch(client) === epoch
     await verifyShareBot(client, choice, executionHost, current)
-    let target: Target = choice
+    let target: ShareTarget = choice
     if (choice.home && choice.bot) {
       const { sessionId } = await ensureBotHomeChat(client, choice.bot.id)
       if (!sessionId || (choice.sessionId && sessionId !== choice.sessionId)) {
         throw new Error('Chat unavailable')
       }
       target = { ...choice, sessionId }
+      if (!choice.sessionId) {
+        staged.intent = {
+          ...intent,
+          key: selectionKey(target),
+          resolved: targetSchema.parse(target)
+        }
+        await stageChoice(staged)
+      }
     } else if (choice.fresh) {
       const attempt = await prepareCreation(
         batch,
@@ -196,7 +212,7 @@ export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient |
     if (!current()) {
       throw new Error('Computer changed')
     }
-    await choose({ ...batch, intent }, target, current)
+    await choose(staged, target, current)
     if (!current()) {
       throw new Error('Computer changed')
     }

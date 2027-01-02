@@ -15,6 +15,7 @@ struct ShareIntent: Codable, Equatable {
   let key: String
   let hostId: String
   let project: String?
+  var initialHome: Bool?
 }
 
 struct ShareRow: Decodable, Identifiable {
@@ -24,6 +25,7 @@ struct ShareRow: Decodable, Identifiable {
   let bot: String?
   let group: String?
   let server: String?
+  var hint: String?
   let agent: String?
   let state: String?
   let observed: Double?
@@ -52,7 +54,25 @@ struct ShareComputer: Decodable, Identifiable {
   let name: String
   let displayIndex: Int?
   let updated: Double
-  let rows: [ShareRow]
+  var rows: [ShareRow]
+
+  // Cached v2 directories can predate the shared branch hints.
+  mutating func restoreHints() {
+    let branches = rows.indices.filter { !rows[$0].home && rows[$0].bot != nil }
+    let groups = Dictionary(grouping: branches) { index in
+      let row = rows[index]
+      return [row.group ?? row.bot ?? "", row.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()]
+    }
+    for indices in groups.values where indices.count > 1 {
+      var length = 6
+      while length < 64 && Set(indices.map { rows[$0].key.prefix(length) }).count < indices.count {
+        length += 2
+      }
+      for i in indices where rows[i].hint == nil {
+        rows[i].hint = "#" + rows[i].key.prefix(length).uppercased()
+      }
+    }
+  }
 
   func children(of home: ShareRow, in matches: [ShareRow]) -> [ShareRow] {
     guard home.home, let group = home.group else { return [] }
@@ -62,7 +82,7 @@ struct ShareComputer: Decodable, Identifiable {
 
 struct ShareDirectory: Decodable {
   let version: Int
-  let hosts: [ShareComputer]
+  var hosts: [ShareComputer]
 
   var displayHosts: [ShareComputer] {
     hosts.sorted { ($0.displayIndex ?? Int.max) < ($1.displayIndex ?? Int.max) }
@@ -70,10 +90,13 @@ struct ShareDirectory: Decodable {
 
   static func decode(_ data: Data) throws -> ShareDirectory {
     guard data.count <= 1_048_576 else { throw CocoaError(.fileReadTooLarge) }
-    let directory = try JSONDecoder().decode(Self.self, from: data)
+    var directory = try JSONDecoder().decode(Self.self, from: data)
     guard directory.version == 2,
           directory.hosts.allSatisfy({ $0.rows.allSatisfy { $0.key.count == 64 } })
     else { throw CocoaError(.fileReadCorruptFile) }
+    for index in directory.hosts.indices {
+      directory.hosts[index].restoreHints()
+    }
     return directory
   }
 

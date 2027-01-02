@@ -330,6 +330,7 @@ private func thumbnail(_ url: URL) -> UIImage? {
     batch.target = selected
     var valid = batch
     valid.items = usable
+    if chosen?.home == true { valid.intent?.initialHome = true }
     open(valid)
   }
 }
@@ -437,8 +438,11 @@ private struct ShareView: View {
         }
         if let chosen = state.chosen, let intent = state.batch.intent {
           let name = state.computers.first { $0.id == intent.hostId }.map { state.displayName($0) }
-          Text([name, chosen.server, chosen.bot ?? chosen.repo, chosen.home ? label("home") : rowTitle(chosen)].compactMap { $0 }.joined(separator: " · "))
-            .font(.footnote).lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
+          HStack {
+            if let hint = chosen.hint { Text(hint).fixedSize() }
+            Text([name, chosen.server, chosen.bot ?? chosen.repo, chosen.home ? label("home") : rowTitle(chosen)].compactMap { $0 }.joined(separator: " · "))
+              .lineLimit(3).frame(maxWidth: .infinity, alignment: .leading)
+          }.font(.footnote)
         } else if let selected = state.selected {
           Text(selected.computer + " · " + selected.title).font(.footnote).lineLimit(1)
         }
@@ -520,7 +524,7 @@ private extension ShareView {
 
   func matches(_ row: ShareRow, _ name: String) -> Bool {
     if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return !row.worker }
-    let fields = [name, row.server, rowTitle(row), row.home ? label("home") : nil, row.bot, row.repo, row.workspace, row.worker ? label("worker") : nil]
+    let fields = [name, row.hint, row.server, rowTitle(row), row.home ? label("home") : nil, row.bot, row.repo, row.workspace, row.worker ? label("worker") : nil]
     return fields.compactMap { $0 }.contains { $0.localizedCaseInsensitiveContains(query) }
   }
 
@@ -620,7 +624,7 @@ private extension ShareView {
   }
 
   func leaf(_ row: ShareRow, _ host: String, nested: Bool = false, hideCheck: Bool = false) -> some View {
-    let subtitle = [row.worker ? label("worker") : nil, nested ? nil : row.home ? row.server : row.bot ?? row.workspace,
+    let subtitle = [row.hint, row.worker ? label("worker") : nil, nested ? nil : row.home ? row.server : row.bot ?? row.workspace,
                     row.closed ? label("closed") : nil].compactMap { $0 }.joined(separator: " · ")
     return Button {
       state.status = ""
