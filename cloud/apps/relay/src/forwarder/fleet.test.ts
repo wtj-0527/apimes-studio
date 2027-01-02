@@ -171,3 +171,40 @@ it('reports invalid fleet policy but enforces an explicit stop without disabling
   expect(fleet.routes.get('hk')!.disabled).toBe(true)
   expect(fleet.routes.get('fwd02')!.disabled).toBe(false)
 })
+
+it('persists the stop revision from a rejected policy and requires a newer enable after restart', async () => {
+  const { policy, fleet, relay, nodes, journal } = await setup()
+  fleet.applySettings(policy)
+  const stopped = structuredClone(policy)
+  stopped.revision = 12
+  stopped.nodes.hk.revision = 9
+  stopped.nodes.hk.disabled = true
+  stopped.nodes.fwd02.limit_bytes = -1
+  fleet.applySettings(stopped)
+
+  const checkStop = (current: Fleet) => {
+    const route = current.routes.get('hk')!
+    expect(route.retryRevision).toBe(9)
+    expect(route.policyRevision).toBe(12)
+    for (const [revision, nodeRevision] of [[13, 8], [13, 9], [12, 10], [11, 10]] as const) {
+      const replay = structuredClone(policy)
+      replay.revision = revision
+      replay.nodes.hk.revision = nodeRevision
+      current.applySettings(replay)
+      expect(current.status().policy_error).toBe('stale')
+      expect(route.disabled).toBe(true)
+      expect(journal.disabledPeers.has('hk')).toBe(true)
+      expect(route.retryRevision).toBe(9)
+      expect(route.policyRevision).toBe(12)
+    }
+  }
+  checkStop(fleet)
+  const restored = new Fleet(nodes, relay.dir, journal)
+  checkStop(restored)
+  policy.revision = 13
+  policy.nodes.hk.revision = 10
+  restored.applySettings(policy)
+  expect(restored.routes.get('hk')!.disabled).toBe(false)
+  expect(journal.disabledPeers.has('hk')).toBe(false)
+  expect(new Fleet(nodes, relay.dir, journal).routes.get('hk')!.retryRevision).toBe(10)
+})

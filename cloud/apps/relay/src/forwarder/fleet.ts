@@ -125,7 +125,7 @@ export class Fleet {
       }
       this.journal.disabledPeers.add(id)
       try {
-        route.stopAdmissions(safety.data.revision)
+        route.stopAdmissions(safety.data.revision, stop.data.revision ?? route.retryRevision)
       } catch {
         console.error(JSON.stringify({ event: 'apimes_relay_disable_write_failed', cell: id }))
       }
@@ -147,7 +147,17 @@ export class Fleet {
     if (this.nodes.some((n) => !p.nodes[n.id])) {
       return this.reject(input, 'missing')
     }
-    if (this.nodes.some((n) => p.nodes[n.id]!.revision < this.routes.get(n.id)!.retryRevision)) {
+    const stale = this.nodes.some(({ id, enabled }) => {
+      const route = this.routes.get(id)!
+      const next = p.nodes[id]!
+      if (next.revision < route.retryRevision) {
+        return true
+      }
+      // An explicit stop wins ties on either clock, even after a partially rejected policy.
+      return enabled && route.disabled && !next.disabled &&
+        (next.revision === route.retryRevision || p.revision === route.policyRevision)
+    })
+    if (stale) {
       return this.reject(input, 'stale')
     }
     const entries = Object.entries(p.overrides)

@@ -229,10 +229,11 @@ export class RelayRoute {
     return this.placed.has(key)
   }
 
-  stopAdmissions(revision: number) {
-    const settings = this.state.settings
-    this.applySettings({mode:'us',accounts:[],revision:settings.revision,policyRevision:revision,
-      limit_bytes:settings.limitBytes,disabled:true,draining:true})
+  stopAdmissions(policyRevision: number, revision: number) {
+    this.applySettings({
+      mode: 'us', accounts: [], revision, policyRevision,
+      limit_bytes: this.state.settings.limitBytes, disabled: true, draining: true
+    })
   }
 
   applySettings(input: unknown): void {
