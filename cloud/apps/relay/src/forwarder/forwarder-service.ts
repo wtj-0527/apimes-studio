@@ -1,3 +1,4 @@
+import {askSite, SITE_TIMEOUT_MS} from './forwarder-site.js'
 import { exchange, envelope, type ReportJournal } from '../accounts/report-journal.js'
 import { z } from 'zod'
 import type { RelayConfig } from '../config.js'
@@ -26,7 +27,6 @@ import type { RelayRoute } from './relay-route.js'
 import type { SchedulerAssignments } from './scheduler-assignments.js'
 
 const MAX_BODY_BYTES = 1024 * 1024
-const SITE_TIMEOUT_MS = 9_000
 const MAX_MOVED = 20_000
 const BODY_MS = 10_000
 // Twice what any relay asks for: a date of the forwarder's choosing would never expire.
@@ -472,7 +472,7 @@ export class ForwarderService {
         limit_exempt_hosts: listed(answer.limit_exempt_hosts, hosts)
       }
     }
-    return await this.askSite(
+    return await askSite(this.config.accountReport,
       '',
       { cell: FORWARDER_CELL_ID, accounts: rows, health },
       (answer) => {
@@ -492,7 +492,7 @@ export class ForwarderService {
   private async endedSessions(body: unknown): Promise<Response> {
     const question = EndedQuestion.safeParse(body)
     return question.success
-      ? await this.askSite(
+      ? await askSite(this.config.accountReport,
           './ended-sessions',
           // APIMes answers only about these accounts' sessions.
           { ...question.data, user_ids: [...this.route.accounts()] },
@@ -501,37 +501,7 @@ export class ForwarderService {
       : Response.json({ error: 'invalid_request' }, { status: 400 })
   }
 
-  private async askSite(
-    path: string,
-    body: object,
-    keep: (answer: Record<string, unknown>) => object,
-    /** For an answer that could not write the usage down but still says whom to serve. */
-    keepPolicy?: (policy: Record<string, unknown>) => object
-  ): Promise<Response> {
-    const api = this.config.accountReport
-    if (!api) {
-      return Response.json({ error: 'not_configured' }, { status: 503 })
-    }
-    try {
-      const response = await fetch(new URL(path, api.url), {
-        method: 'POST',
-        redirect: 'error',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${api.secret}` },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(SITE_TIMEOUT_MS)
-      })
-      if (!response.ok) {
-        const { policy } = (await response.json()) as { policy?: Record<string, unknown> }
-        return Response.json(
-          { error: 'site_unavailable', policy: policy && keepPolicy?.(policy) },
-          { status: 502 }
-        )
-      }
-      return Response.json(keep((await response.json()) as Record<string, unknown>))
-    } catch {
-      return Response.json({ error: 'site_unavailable' }, { status: 502 })
-    }
-  }
+
 }
 
 async function readBody(request: Request): Promise<unknown> {

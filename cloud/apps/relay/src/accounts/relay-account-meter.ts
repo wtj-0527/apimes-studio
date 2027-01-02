@@ -42,7 +42,10 @@ export class RelayAccountMeter {
   private requireApp = false
   private exemptHosts: ReadonlySet<string> = new Set()
 
-  constructor(maxPairedPhonesPerAccount = RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT) {
+  constructor(
+    maxPairedPhonesPerAccount = RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT,
+    private readonly primaryPath?: PrimaryPath
+  ) {
     this.maxPairedPhones = maxPairedPhonesPerAccount
   }
 
@@ -59,7 +62,12 @@ export class RelayAccountMeter {
     return this.requireApp
   }
 
-  primaryPath?: PrimaryPath
+  recordSplice(...[session, phone, connId, bytes]: [...Parameters<PrimaryPath['forwarded']>, number]) {
+    this.addBytes(session.identity.sub, bytes)
+    if (bytes > 0) {
+      this.primaryPath?.forwarded(session, phone, connId)
+    }
+  }
   observePhone?: (bytes: number) => void
   addBytes(userId: string, bytes: number): void {
     this.observePhone?.(bytes)
@@ -96,10 +104,7 @@ export class RelayAccountMeter {
     if (limit !== undefined && Number.isInteger(limit) && limit >= 1 && limit <= 10) {
       this.maxDesktopLinks = limit
     }
-    if (
-      Number.isInteger(answer.maxPairedPhonesPerAccount) &&
-      answer.maxPairedPhonesPerAccount >= 1
-    ) {
+    if (Number.isInteger(answer.maxPairedPhonesPerAccount) && answer.maxPairedPhonesPerAccount >= 1) {
       this.maxPairedPhones = Math.min(100, answer.maxPairedPhonesPerAccount)
     }
     const next = new Map<string, RelayAccountRefusal>()
@@ -109,18 +114,14 @@ export class RelayAccountMeter {
       }
       next.set(
         id,
-        answer.blockedReasons?.[id] === 'relay_daily_limit'
-          ? 'relay_daily_limit'
-          : 'studio_plan_required'
+        answer.blockedReasons?.[id] === 'relay_daily_limit' ? 'relay_daily_limit' : 'studio_plan_required'
       )
     }
     if (typeof answer.requireAppAttestation === 'boolean') {
       this.requireApp = answer.requireAppAttestation
     }
     if (answer.limitExemptHosts) {
-      this.exemptHosts = new Set(
-        answer.limitExemptHosts.filter((id) => typeof id === 'string' && id !== '')
-      )
+      this.exemptHosts = new Set(answer.limitExemptHosts.filter((id) => typeof id === 'string' && id !== ''))
     }
     const added = [...next.keys()].filter((id) => !this.blocked.has(id))
     this.blocked = next

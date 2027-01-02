@@ -411,10 +411,10 @@ export function createRelayServer(
       : undefined
   )
   // APIMes Studio subscription: the accounts to block, the paired-phone limit per account, and the
+  // minute report to APIMes that names both. Directors carry no phones.
   const paused = () => journal?.paused ?? false
   sessions.maintenancePaused = paused
-  const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
-  accountMeter.primaryPath = forwarding.fleet?.primaryPath
+  const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount, forwarding.fleet?.primaryPath)
   const desktop = desktopRelay(config, relayJwks, accountMeter, (userId) =>
     (forwarding.fleet??forwarding.route)?.trouble(userId), paused
   )
