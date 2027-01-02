@@ -530,9 +530,7 @@ export function createRelayServer(
     reservePlacement,
     edgeAssignments,
     compareShadowSeats: shadowCompare
-      ? (route, identity, answer) => {
-          shadowCompare.compare(route, identity, answer)
-        }
+      ? (route, identity, answer) => shadowCompare.compare(route, identity, answer)
       : undefined,
     recordRegionSelection: (input) => observability.recordRegionSelection?.(input)
   })
