@@ -21,6 +21,26 @@ export function pluginGitAllowedProtocols(inherited = process.env.GIT_ALLOW_PROT
   return allowed.filter((name) => narrowed.has(name)).join(':')
 }
 
+export function pluginGitEnv(
+  args: string[],
+  inherited = process.env,
+  platform = process.platform
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    ...inherited,
+    GIT_ALLOW_PROTOCOL: pluginGitAllowedProtocols(inherited.GIT_ALLOW_PROTOCOL)
+  }
+  if (platform === 'win32' && args[0] === 'rev-parse') {
+    // Cygwin expands HEAD^{commit} to HEAD^commit before Git sees the argument.
+    const key = Object.keys(env).find((name) => name.toUpperCase() === 'CYGWIN') ?? 'CYGWIN'
+    const options = (env[key] ?? '')
+      .split(/\s+/)
+      .filter((option) => option && !/^(?:no)?glob(?::|$)/i.test(option))
+    env[key] = [...options, 'noglob'].join(' ')
+  }
+  return env
+}
+
 const pluginGitShutdown = new AbortController()
 
 /** Stops every running and later plugin Git call so no clone outlives the app. */
@@ -36,7 +56,7 @@ export async function runPluginGit(
   signal?: AbortSignal,
   stdin?: string
 ): Promise<string> {
-  const base = { ...process.env, GIT_ALLOW_PROTOCOL: pluginGitAllowedProtocols() }
+  const base = pluginGitEnv(args)
   const options = {
     cwd,
     timeout: PLUGIN_GIT_TIMEOUT_MS,

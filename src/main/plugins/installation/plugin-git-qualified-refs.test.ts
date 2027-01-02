@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolvePluginGitSource } from './plugin-git-ref-resolution'
+import { pluginGitEnv } from './plugin-git-runner'
 import { checkoutPluginGitSource } from './plugin-git-repository'
 
 const SHIM = join(__dirname, '../catalog/plugin-private-marketplace-ssh-shim.cjs')
@@ -62,4 +63,16 @@ describe('fully qualified plugin Git refs', () => {
     expect(commit).toBe(commits[kind])
     expect(await readFile(join(destination, 'source.txt'), 'utf8')).toBe(content)
   })
+})
+
+it('keeps Cygwin from expanding the braces in Git commit verification', () => {
+  const args = ['rev-parse', '--verify', 'FETCH_HEAD^{commit}']
+  const env = { CYGWIN: 'winsymlinks:native glob:ignorecase pipe_byte', GIT_ALLOW_PROTOCOL: 'ssh' }
+  expect(pluginGitEnv(args, env, 'win32')).toEqual({
+    CYGWIN: 'winsymlinks:native pipe_byte noglob',
+    GIT_ALLOW_PROTOCOL: 'ssh'
+  })
+  expect(pluginGitEnv(args, {}, 'win32').CYGWIN).toBe('noglob')
+  expect(pluginGitEnv(args, env, 'linux')).toEqual(env)
+  expect(pluginGitEnv(['clone'], env, 'win32')).toEqual(env)
 })
