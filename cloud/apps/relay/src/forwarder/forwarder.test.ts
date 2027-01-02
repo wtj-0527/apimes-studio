@@ -95,8 +95,21 @@ async function scheduler(
     {},
     journal
   )
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the route only reviews sessions, and none is connected here.
-  forwarding.start({ reviewSessions: () => 0 } as unknown as HostSessionRegistry)
+  const connected = new Set<ReturnType<typeof computer>>()
+  type Session = { identity: { sub: string }; relayHostId: string; state: 'active' }
+  const registry = {
+    reviewSessions(decide: (session: Session) => unknown) {
+      const before = connected.size
+      for (const host of connected) {
+        if (decide({ identity: { sub: host.userId }, relayHostId: host.relayHostId, state: 'active' })) {
+          connected.delete(host)
+        }
+      }
+      return before - connected.size
+    }
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the route only calls reviewSessions.
+  forwarding.start(registry as unknown as HostSessionRegistry)
   onTestFinished(async () => {
     forwarding.stop()
     rmSync(dir, { recursive: true, force: true })
@@ -136,7 +149,7 @@ async function scheduler(
   }
   await vi.advanceTimersByTimeAsync(10)
   await heartbeat()
-  return { forwarding, db, dir, ask, heartbeat, switchTo, connect }
+  return { forwarding, db, dir, ask, heartbeat, switchTo, connect, connected }
 }
 
 it('sends an account that appears after the switch to all straight to the forwarder', async () => {
@@ -661,11 +674,13 @@ it('ends every pairing the forwarder installed, and none of another or unknown o
     BEGIN SELECT RAISE(ABORT, 'cleanup unavailable'); END`)
   await expect(store.revokeInstalledBy('hk')).rejects.toThrow()
   await relay.db.query('DROP TRIGGER fail_cleanup')
+  relay.connected.add(theirs).add(here).add(unknown)
   relay.switchTo('us', [], 0, { disabled: true, revoke_installed: true })
   await vi.advanceTimersByTimeAsync(4_000)
   expect(relay.forwarding.route!.status()).toMatchObject({
     disabled: true, revoked: { devices: 1, invites: 1 }
   })
+  expect([...relay.connected]).toEqual([here, unknown])
   const left = await relay.db.query(
     `SELECT current_hash FROM relay_devices WHERE revoked_at IS NULL ORDER BY current_hash`
   )
