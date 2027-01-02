@@ -656,6 +656,10 @@ it('ends every pairing the forwarder installed, and none of another or unknown o
     authorization: { mode: 'authenticated-direct', directAuthId: 'own' }
   })
   await relay.ask('createInvite', { ...theirs, relayDeviceId: 'next' })
+  await relay.db.query(`CREATE TRIGGER fail_cleanup BEFORE UPDATE ON relay_invites
+    BEGIN SELECT RAISE(ABORT, 'cleanup unavailable'); END`)
+  await expect(store.revokeInstalledBy('hk')).rejects.toThrow()
+  await relay.db.query('DROP TRIGGER fail_cleanup')
   relay.switchTo('us', [], 0, { disabled: true, revoke_installed: true })
   await vi.advanceTimersByTimeAsync(4_000)
   expect(relay.forwarding.route!.status()).toMatchObject({
@@ -712,7 +716,9 @@ it('takes only as much traffic as the forwarder’s machine can move, and recove
   await relay.heartbeat([], 700_000_000)
   await vi.advanceTimersByTimeAsync(3_000)
   await relay.heartbeat([], 700_000_100)
-  expect(route.status()).toMatchObject({ traffic_bytes: 100 })
+  relay.switchTo('us', [], 1e15, { disabled: true, traffic_epoch: 1 })
+  relay.switchTo('us', [], 1e15)
+  expect(route.status()).toMatchObject({ traffic_bytes: 100, disabled: true, traffic_epoch: 1 })
   expect(route.status()).not.toHaveProperty('traffic_ignored_bytes')
 })
 
@@ -745,7 +751,7 @@ it('stops waiting for a disabled forwarder, and keeps what it owed on record', a
   expect((await relay.heartbeat([host]))).toMatchObject({ leave: [host] })
   expect((await relay.ask('admit', { relayHostId: host.relayHostId, credential: 'x' })).status).toBe(503)
   // Enabled again, another machine with its own journal takes over.
-  relay.switchTo('all', [], 1_000_000, { traffic_epoch: 1 })
+  relay.switchTo('all', [], 1_000_000, { disabled: false, traffic_epoch: 1 })
   await relay.heartbeat()
   await relay.connect(host)
   const batch = { ...usageBatch(1, [row]), generation: 'second' }
@@ -769,7 +775,7 @@ it('takes the key being replaced until its time is up, and answers carried phone
   expect(carried(OLD)).toBeUndefined()
 })
 
-it('starts whatever the previous key looks like', () => {
+it('rejects excessive key overlap and ignores unusable old keys', () => {
   const read = (key: string, until?: string) => {
     const setup = readForwardingConfig({
       APIMES_STUDIO_RELAY_FORWARDER_URL: HK,
@@ -784,7 +790,7 @@ it('starts whatever the previous key looks like', () => {
   }
   const old = 'o'.repeat(40)
   const in30Days = new Date(Date.now() + 30 * 24 * 60 * MINUTE).toISOString()
-  expect(read(old, in30Days)?.until).toBe(Date.now() + 7 * 24 * 60 * MINUTE)
+  expect(() => read(old, in30Days)).toThrow('seven days')
   expect([read(old), read(old, 'soon'), read(old, '2020-01-01T00:00:00Z'), read('short', in30Days), read(KEY, in30Days)])
     .toEqual([undefined, undefined, undefined, undefined, undefined])
 })
@@ -800,4 +806,22 @@ it('gives carried phones a share of the places, whatever addresses are named for
   // One that says nothing would hold its place until it timed out.
   expect(forwarding.enterHop(hopHeaders(KEY, '192.0.2.1'))).toBeNull()
   expect(forwarding.enterHop({})).toBeUndefined()
+})
+
+it('keeps an existing origin when a different computer presents the same hash', async () => {
+  const relay = await scheduler()
+  relay.switchTo('all')
+  const host = computer(ACCOUNT)
+  await relay.connect(host)
+  const own = { ...computer(ACCOUNT), relayDeviceId: 'phone', owningControlGeneration: 1 }
+  const { store } = relay.forwarding
+  await store.recordDirectAuthorization({ ...own, directAuthId: 'own', deadline: Date.now() + 20_000 })
+  await store.installCredential({
+    ...own, reqId: 'own', newResumeTokenHash: `c${HASH}`,
+    authorization: { mode: 'authenticated-direct', directAuthId: 'own' }
+  })
+  expect((await installThere(relay, host, `c${HASH}`)).status).not.toBe(200)
+  expect(await store.revokeInstalledBy('hk')).toMatchObject({ devices: 0 })
+  expect(await relay.db.query('SELECT relay_host_id FROM relay_devices WHERE revoked_at IS NULL'))
+    .toEqual([{ relay_host_id: own.relayHostId }])
 })

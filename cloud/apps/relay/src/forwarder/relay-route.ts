@@ -226,7 +226,13 @@ export class RelayRoute {
   }
 
   applySettings(input: unknown): void {
-    const answer = SettingsAnswerSchema.safeParse(input)
+    const saved = this.state.settings
+    const answer = SettingsAnswerSchema.safeParse(
+      input && typeof input === 'object'
+        ? { disabled: saved.disabled, revoke_installed: saved.revokeInstalled,
+            traffic_epoch: saved.trafficEpoch, reset_day: saved.resetDay, ...input }
+        : input
+    )
     if (!answer.success) {
       log('settings_invalid', {})
       return

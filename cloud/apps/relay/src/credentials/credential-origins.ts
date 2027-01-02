@@ -54,13 +54,21 @@ export class OriginTable {
       return
     }
     const { tokenHash, userId, relayHostId, relayDeviceId, kind, cellId } = origin
-    await transaction.query(
+    const recorded = await transaction.query(
       `INSERT INTO relay_credential_origins
        (token_hash, user_id, relay_host_id, relay_device_id, kind, cell_id, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (token_hash) DO NOTHING`,
+       ON CONFLICT (token_hash) DO UPDATE SET token_hash = excluded.token_hash
+       WHERE relay_credential_origins.user_id = excluded.user_id
+         AND relay_credential_origins.relay_host_id = excluded.relay_host_id
+         AND relay_credential_origins.relay_device_id = excluded.relay_device_id
+         AND relay_credential_origins.kind = excluded.kind
+       RETURNING token_hash`,
       [tokenHash, userId, relayHostId, relayDeviceId, kind, cellId, now]
     )
+    if (!recorded.length) {
+      throw new RelayStoreError('credential_origin_conflict')
+    }
   }
 }
 
@@ -88,8 +96,8 @@ export async function revokeByOrigin(
     hosts.set(`${host.userId}\0${host.relayHostId}`, host)
     return host
   }
-  for (;;) {
-    const found = await database.transaction(async (transaction) => {
+  return database.transaction(async (transaction) => {
+    for (;;) {
       const at = now()
       const rows = await transaction.query(
         `UPDATE relay_devices SET revoked_at = ?, updated_at = ?
@@ -106,29 +114,28 @@ export async function revokeByOrigin(
           relayDeviceId: string(row, 'relay_device_id')
         })
       }
-      return rows.length
-    })
-    total.devices += found
-    if (found < REVOKE_BATCH) {
-      break
+      total.devices += rows.length
+      if (rows.length < REVOKE_BATCH) {
+        break
+      }
     }
-  }
-  const at = now()
-  // A later relay replaced it, but it would still open the computer for its last day.
-  const graces = await database.query(
-    `UPDATE relay_devices SET grace_hash = NULL, grace_version = NULL, grace_expires_at = NULL,
-     updated_at = ? WHERE grace_hash IS NOT NULL AND ${installedBy('relay_devices.grace_hash')}
-     RETURNING user_id, relay_host_id`,
-    [at, cellId, 'device']
-  )
-  graces.forEach(affected)
-  const invites = await database.query(
-    `UPDATE relay_invites SET state = ?, reservation_id = NULL, reservation_expires_at = NULL,
-     updated_at = ? WHERE state IN (?, ?, ?) AND ${installedBy('relay_invites.token_hash')}
-     RETURNING token_hash`,
-    ['invalidated', at, 'available', 'reserved', 'cooldown', cellId, 'invite']
-  )
-  total.invites = invites.length
-  total.hosts = [...hosts.values()]
-  return total
+    const at = now()
+    // A later relay replaced it, but it would still open the computer for its last day.
+    const graces = await transaction.query(
+      `UPDATE relay_devices SET grace_hash = NULL, grace_version = NULL, grace_expires_at = NULL,
+       updated_at = ? WHERE grace_hash IS NOT NULL AND ${installedBy('relay_devices.grace_hash')}
+       RETURNING user_id, relay_host_id`,
+      [at, cellId, 'device']
+    )
+    graces.forEach(affected)
+    const invites = await transaction.query(
+      `UPDATE relay_invites SET state = ?, reservation_id = NULL, reservation_expires_at = NULL,
+       updated_at = ? WHERE state IN (?, ?, ?) AND ${installedBy('relay_invites.token_hash')}
+       RETURNING token_hash`,
+      ['invalidated', at, 'available', 'reserved', 'cooldown', cellId, 'invite']
+    )
+    total.invites = invites.length
+    total.hosts = [...hosts.values()]
+    return total
+  })
 }

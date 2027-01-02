@@ -32,7 +32,6 @@ function origin(value: string, name: string): string {
 const MIN_KEY_LENGTH = 32
 const MAX_KEY_OVERLAP_MS = 7 * 24 * 60 * 60_000
 
-/** Never refuses to start: a previous key that cannot be used is a revoked one. */
 function previousKey(env: NodeJS.ProcessEnv, current: string, now: number) {
   const key = env.APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY
   if (!key || key === current) {
@@ -40,6 +39,9 @@ function previousKey(env: NodeJS.ProcessEnv, current: string, now: number) {
   }
   const until = Date.parse(env.APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY_UNTIL ?? '')
   const usable = key.length >= MIN_KEY_LENGTH && until > now
+  if (usable && until > now + MAX_KEY_OVERLAP_MS) {
+    throw new Error('APIMES_STUDIO_RELAY_FORWARDER_PREVIOUS_KEY_UNTIL exceeds seven days')
+  }
   console.warn(
     JSON.stringify({
       event: 'apimes_relay_forwarder_previous_key',
@@ -47,7 +49,7 @@ function previousKey(env: NodeJS.ProcessEnv, current: string, now: number) {
       ...(Number.isNaN(until) ? {} : { until: new Date(until).toISOString() })
     })
   )
-  return usable ? { key, until: Math.min(until, now + MAX_KEY_OVERLAP_MS) } : undefined
+  return usable ? { key, until } : undefined
 }
 
 function trafficRate(env: NodeJS.ProcessEnv): number | undefined {
