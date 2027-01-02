@@ -347,7 +347,7 @@ export class ForwarderService {
       const live = Buffer.alloc(Math.ceil(report.accounts.length / 8))
       if (this.route.node && current) {
         report.accounts.forEach((row,index) => {
-          if (allowed(row.user_id)) { live[index >> 3] = live[index >> 3]! | (1 << (index % 8)) }
+          if (allowed(row.user_id)) { live[index >> 3]! |= 1 << (index % 8) }
         })
       }
       const receipt = await journal.forward(
