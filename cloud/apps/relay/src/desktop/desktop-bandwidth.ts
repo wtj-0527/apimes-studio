@@ -17,6 +17,9 @@ export class DesktopBandwidth {
   private phoneMbps = 0
   private total = 0
   constructor(private limits: Limits) {}
+  queuedBytes() {
+    return this.total
+  }
   phone(bytes: number) {
     this.phoneBytes += bytes
   }

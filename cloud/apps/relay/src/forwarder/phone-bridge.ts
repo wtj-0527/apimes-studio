@@ -21,6 +21,7 @@ const PASSED_ON = [
 
 /** Carries a phone that reached the wrong relay to the one its computer is on. */
 export function bridgePhone(input: {
+  journal?: { bridges: number }
   phone: WebSocket
   relayUrl: string
   key: string
@@ -50,6 +51,11 @@ export function bridgePhone(input: {
     maxPayload: RELAY_PROTOCOL_LIMITS.maxFrameBytes,
     handshakeTimeout: DIAL_TIMEOUT_MS
   })
+  const journal = input.journal
+  if (journal) {
+    journal.bridges++
+    relay.once('close', () => journal.bridges--)
+  }
   // Nothing the phone sends may arrive before there is somewhere to send it.
   phone.pause()
   relay.on('error', () => {})

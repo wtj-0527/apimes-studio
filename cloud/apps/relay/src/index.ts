@@ -1,3 +1,4 @@
+import { exchange, openReportJournal } from './accounts/report-journal.js'
 import type { Socket } from 'node:net'
 import {
   formatAssignmentInventorySnapshot,
@@ -51,6 +52,8 @@ process.on('unhandledRejection', (reason) =>
 )
 const forwarding = readForwardingConfig(process.env)
 const config = withForwardedReports(loadRelayConfig(), forwarding)
+const journal = openReportJournal(config, forwarding, process.env)
+if (journal) await exchange(journal.api, AbortSignal.timeout(10000), 'capabilities')
 const database = await openRelayDatabaseAtBoot({
   databaseUrl: config.databaseUrl,
   dataDir: config.dataDir,
@@ -77,6 +80,7 @@ const edgeControl = config.role === 'director' && config.edge ? startEdgeControl
 const {
   server,
   beginShutdown,
+  maintenanceStatus,
   queuedBytes,
   sessions,
   store,
@@ -90,7 +94,8 @@ const {
 } = createRelayServer(config, database, {
   cellFlags: cellFlagChannel?.applied,
   edgeControl,
-  forwarding
+  forwarding,
+  journal
 })
 // Cloud Run sets K_SERVICE; GCE cells and local runs skip the metadata read.
 if (process.env.K_SERVICE) {
@@ -175,8 +180,7 @@ const heartbeat = startCellHeartbeat(config, {
     const counts = runtimeCounts()
     return {
       totalConnections: snapshot?.physicalConnections ?? counts.totalConnections,
-      inFlightConnections:
-        snapshot?.inFlightConnections ?? counts.inFlightConnections ?? 0,
+      inFlightConnections: snapshot?.inFlightConnections ?? counts.inFlightConnections ?? 0,
       reservedConnectionUnits:
         snapshot?.reservedConnectionUnits ?? counts.reservedConnectionUnits ?? 0,
       enforcedConnectionUnits:
@@ -215,12 +219,17 @@ async function closeDatabaseAndExit(shutdownStartedAt: number): Promise<void> {
   while (databasePoolBusy() && Date.now() - shutdownStartedAt < SHUTDOWN_POOL_SETTLE_DEADLINE_MS) {
     await new Promise((resolveTick) => setTimeout(resolveTick, 50))
   }
+  journal?.close()
   await database.close().catch(() => undefined)
   process.exit(0)
 }
 let shuttingDown = false
 const shutdown = (): void => {
   if (shuttingDown) {
+    return
+  }
+  if (journal && (!journal.sealed || !maintenanceStatus()?.ready)) {
+    console.warn('[apimes-relay] shutdown refused: prepare maintenance first')
     return
   }
   shuttingDown = true

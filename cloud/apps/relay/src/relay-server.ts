@@ -45,6 +45,8 @@ import { defaultIntakePerSec, type CellFlags } from './cell/control-flags/cell-f
 import { CellReserveBook } from './cell/reservations/cell-reserve-book.js'
 import type { DemoteRequest, ReserveRequest } from './cell/reservations/cell-reserve-contract.js'
 import { AssignmentLeaseShadow } from './assignment/assignment-lease-shadow.js'
+import type { ReportJournal } from './accounts/report-journal.js'
+import { relayMaintenance } from './process-lifecycle/relay-maintenance.js'
 import { EndedSessions } from './accounts/ended-sessions.js'
 import { RelayAccountMeter } from './accounts/relay-account-meter.js'
 import { desktopRelay } from './desktop/desktop-relay.js'
@@ -89,14 +91,7 @@ import {
 import { ProcessQueuedByteBudget } from './connections/splice-forwarder.js'
 import { guardSocketErrors, noDelay } from './connections/relay-socket-setup.js'
 
-// Malformed upgrade paths must return client errors; an uncaught listener URIError kills the process.
-function decodePathSegment(value: string): string | null {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return null
-  }
-}
+import {decodePathSegment,rejectUpgrade,refusePhone,firstHeader,admissionSource,firstPayload} from './connections/upgrade-request.js'
 
 // Healthy cells peak at 2 waiters; a pool’s worth queued past half the 2s timeout means hellos already fail. Count floor ignores lone slow waiters.
 export const HOST_HELLO_SHED_OLDEST_WAIT_MS = 1_000
@@ -105,51 +100,6 @@ const HOST_HELLO_SHED_RETRY_AFTER_SECONDS = 2
 export const RESERVE_MODE_WATCH_MS = 1_000
 // Shipped desktops ignore it; it is for the ones that learn to read it.
 const CELL_FULL_RETRY_AFTER_SECONDS = 2
-
-function rejectUpgrade(
-  socket: NodeJS.WritableStream,
-  status: number,
-  message: string,
-  retryAfterSeconds?: number
-): void {
-  const retryAfter = retryAfterSeconds === undefined ? '' : `Retry-After: ${retryAfterSeconds}\r\n`
-  socket.write(
-    `HTTP/1.1 ${status} ${message}\r\n${retryAfter}Connection: close\r\nContent-Length: 0\r\n\r\n`
-  )
-  if ('destroy' in socket && typeof socket.destroy === 'function') socket.destroy()
-}
-
-function refusePhone(webSocket: WebSocket, reason: string): void {
-  const code = RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL
-  webSocket.send(JSON.stringify({ type: 'relay-hello', ok: false, code }))
-  closeRelayWebSocket(webSocket, code, reason)
-}
-
-function firstHeader(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value
-}
-
-function admissionSource(request: IncomingMessage): string {
-  const forwarded = request.headers['x-forwarded-for']
-  const chain = (Array.isArray(forwarded) ? forwarded.join(',') : (forwarded ?? ''))
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-  // Google Front End appends client and load-balancer addresses after any
-  // caller-supplied values, so only the penultimate hop is trustworthy.
-  return chain.length >= 2 ? chain.at(-2)! : (request.socket.remoteAddress ?? 'unknown')
-}
-
-function firstPayload(raw: RawData, expectedType: string): unknown {
-  try {
-    const parsed = JSON.parse(raw.toString()) as Record<string, unknown>
-    if (parsed.type !== expectedType) return null
-    const { type: _type, ...rest } = parsed
-    return rest
-  } catch {
-    return null
-  }
-}
 
 export function createRelayServer(
   config: RelayConfig,
@@ -163,8 +113,10 @@ export function createRelayServer(
     // Runtime edge control (director/edge.json); absent, the edge runs on its boot config.
     edgeControl?: EdgeControl
     forwarding?: ForwardingConfig
+    journal?: ReportJournal
   } = {}
 ) {
+  const { journal } = options
   const cellIncarnation = options.cellIncarnation ?? randomUUID()
   const observability = new RelayObservability({
     role: config.role,
@@ -194,7 +146,7 @@ export function createRelayServer(
     recordControlRenewal: (durationMs, outcome) =>
       observability.recordControlRenewal?.(durationMs, outcome),
     deadCellVerdict: (cellId, now) => pollEvidence.deadCellVerdict?.(cellId, now) ?? null
-  })
+  }, journal)
   const { store, assignments } = forwarding
   // Relay edge: directors with an edge URL seed the edge cell and then answer the cohort there.
   // Until the seed lands (or if it fails) the override answers nothing and today's path runs.
@@ -460,9 +412,11 @@ export function createRelayServer(
   )
   // APIMes Studio subscription: the accounts to block, the paired-phone limit per account, and the
   // minute report to APIMes that names both. Directors carry no phones.
+  const paused = () => journal?.paused ?? false
+  sessions.maintenancePaused = paused
   const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
   const desktop = desktopRelay(config, relayJwks, accountMeter, (userId) =>
-    forwarding.route?.trouble(userId)
+    forwarding.route?.trouble(userId), paused
   )
   if (config.role !== 'director') {
     if (desktop) {
@@ -472,6 +426,7 @@ export function createRelayServer(
     store.setPairedPhoneLimit(() => accountMeter.deviceLimits(config.maxShareDevicesPerAccount))
   }
   const accountLink = startRelayAccountLink(config, sessions, endedSessions, forwarding, {
+    journal,
     meter: accountMeter,
     desktop,
     health: observability.reportHealth
@@ -581,11 +536,22 @@ export function createRelayServer(
       : undefined,
     recordRegionSelection: (input) => observability.recordRegionSelection?.(input)
   })
+  const { maintenanceStatus, handle } = relayMaintenance(journal, () => runtimeCounts(), () => ({
+    metered: accountMeter.pendingBytes() + (desktop?.pendingBytes() ?? 0),
+    assigned: forwarding.route?.reportable().length ?? 0,
+    desktopQueued: desktop?.queuedBytes() ?? 0
+  }))
   const observedFetch: typeof app.fetch = async (...args) => {
+    if (journal) {
+      const response = handle(args[0])
+      if (response) return response
+      journal.requests++
+    }
     const startedAt = performance.now()
     try {
       return (await forwarding.handle(args[0])) ?? (await app.fetch(...args))
     } finally {
+      if (journal) journal.requests--
       observability.recordHttp(performance.now() - startedAt)
     }
   }
@@ -722,6 +688,11 @@ export function createRelayServer(
   server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url ?? '/', config.publicUrl)
     const source = forwarding.sourceOf(request.headers) ?? admissionSource(request)
+    if (journal?.paused && (journal.sealed || (!url.pathname.startsWith('/v1/host/data/') &&
+      !(url.pathname === '/v1/desktop' && desktop?.waiting())))) {
+      rejectUpgrade(socket, 503, 'Service Unavailable')
+      return
+    }
     if (url.search) {
       rejectUpgrade(socket, 400, 'Bad Request')
       return
@@ -812,8 +783,13 @@ export function createRelayServer(
           closeRelayWebSocket(webSocket, RELAY_CLOSE_CODE.DRAINING, 'connect to assigned cell')
           return
         }
+        if (paused()) {
+          phoneAdmission?.hostData.release()
+          closeRelayWebSocket(webSocket, RELAY_CLOSE_CODE.DRAINING, 'maintenance')
+          return
+        }
         const { credential } = auth.data
-        const arrival = { phone: webSocket, relayHostId: hostId, credential, source, headers: request.headers }
+        const arrival = { journal, phone: webSocket, relayHostId: hostId, credential, source, headers: request.headers }
         const dropLeadingFrame = early?.consumeLeadingClientFrame
         if (await forwarding.takePhone({ ...arrival, budget: queuedBytes, dropLeadingFrame })) {
           return
@@ -895,6 +871,10 @@ export function createRelayServer(
       const connId = decodePathSegment(url.pathname.slice('/v1/host/data/'.length))
       if (!connId || connId.length > 128) {
         rejectUpgrade(socket, 429, 'Too Many Requests')
+        return
+      }
+      if (paused() && !sessions.hasPendingData(connId)) {
+        rejectUpgrade(socket, 503, 'Service Unavailable')
         return
       }
       const dataUpgrade = connectionLedger?.tryReserveHostData(connId) ?? null
@@ -1137,6 +1117,7 @@ export function createRelayServer(
   const connectionSnapshot = () => connectionLedger?.snapshot()
   return {
     server,
+    maintenanceStatus,
     beginShutdown: accountLink.beginShutdown,
     sessions,
     store,

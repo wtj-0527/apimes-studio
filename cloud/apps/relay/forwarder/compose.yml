@@ -1,5 +1,5 @@
 # A forwarder: carries phone and computer traffic for the relay named in forwarder.env.
-# It has no database, and no key but its own.
+# Its optional usage journal survives container replacement.
 name: apimes-forwarder
 x-hard: &hard
   restart: unless-stopped
@@ -37,6 +37,7 @@ services:
     tmpfs: ["/tmp:size=64m,mode=1777"]
     volumes:
       - ./app:/app:ro
+      - ./reports:/reports
       # All of the machine's traffic, which is what its plan counts.
       - /sys/class/net/${FORWARDER_INTERFACE:-eth0}/statistics:/traffic:ro
     environment:
@@ -54,6 +55,9 @@ services:
       APIMES_STUDIO_RELAY_ADMIN_AUDIENCE: https://${FORWARDER_DOMAIN:?}/v1/admin/drain
       APIMES_STUDIO_RELAY_DEPLOY_SERVICE_ACCOUNT: disabled@forwarder.invalid
       APIMES_STUDIO_RELAY_DATA_DIR: /tmp/relay
+      APIMES_STUDIO_RELAY_JOURNAL_DIR: /reports
+      APIMES_STUDIO_RELAY_BATCH_V1: ${APIMES_STUDIO_RELAY_BATCH_V1:-0}
+      APIMES_STUDIO_RELAY_MAINTENANCE_SECRET: ${APIMES_STUDIO_RELAY_MAINTENANCE_SECRET:-}
       APIMES_STUDIO_RELAY_FORWARD_TO: ${APIMES_STUDIO_RELAY_FORWARD_TO:?}
       APIMES_STUDIO_RELAY_FORWARD_KEY: ${APIMES_STUDIO_RELAY_FORWARD_KEY:?}
       APIMES_STUDIO_RELAY_FORWARD_TRAFFIC_DIR: /traffic

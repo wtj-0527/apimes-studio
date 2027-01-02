@@ -1,0 +1,81 @@
+import type { ReportJournal } from '../accounts/report-journal.js'
+import { sameSecret } from '../forwarder/forwarder-protocol.js'
+
+type Counts = {
+  totalConnections: number
+  preAuthConnections: number
+  controls: number
+  splices: number
+  pendingSplices: number
+  queuedBytes: number
+  inFlightConnections?: number
+  reservedConnectionUnits?: number
+}
+
+export function relayMaintenance(
+  journal: ReportJournal | undefined,
+  runtimeCounts: () => Counts,
+  pending: () => { metered: number; assigned: number; desktopQueued: number }
+) {
+  const maintenanceStatus = () => {
+    if (!journal) return undefined
+    const counts = runtimeCounts()
+    const state = journal.status()
+    const { metered, assigned, desktopQueued } = pending()
+    const ready =
+      state.paused &&
+      state.confirmedEmpty &&
+      !state.reporting &&
+      !state.batches &&
+      !state.pendingPeer &&
+      !state.requests &&
+      !state.bridges &&
+      !desktopQueued &&
+      !metered &&
+      !assigned &&
+      !counts.totalConnections &&
+      !counts.preAuthConnections &&
+      !counts.controls &&
+      !counts.splices &&
+      !counts.pendingSplices &&
+      !counts.queuedBytes &&
+      !counts.inFlightConnections &&
+      !counts.reservedConnectionUnits
+    return { ...counts, ...state, metered, assigned, desktopQueued, ready }
+  }
+  function handle(request: Request): Response | undefined {
+    if (journal) {
+      const path = new URL(request.url).pathname
+      if (path.startsWith('/v1/admin/maintenance/')) {
+        if (
+          request.method !== 'POST' ||
+          !sameSecret(request.headers.get('authorization') ?? '', 'Bearer ' + journal.admin)
+        )
+          return new Response(null, { status: 404 })
+        const command = path.slice('/v1/admin/maintenance/'.length)
+        if (command === 'pause' && !journal.paused) {
+          journal.pauseEpoch++
+          journal.paused = true
+          journal.confirmedEmpty = false
+        } else if (command === 'resume') {
+          journal.paused = false
+          journal.sealed = false
+          journal.confirmedEmpty = false
+        } else if (command === 'prepare') {
+          if (!maintenanceStatus()?.ready)
+            return Response.json(maintenanceStatus(), { status: 409 })
+          journal.sealed = true
+        } else if (command !== 'status' && command !== 'pause')
+          return new Response(null, { status: 404 })
+        return Response.json(maintenanceStatus())
+      }
+      if (
+        (journal.sealed && path !== '/health') ||
+        (journal.paused && (path === '/v1/assign' || path === '/v1/resolve'))
+      )
+        return new Response(null, { status: 503 })
+    }
+    return undefined
+  }
+  return { maintenanceStatus, handle }
+}

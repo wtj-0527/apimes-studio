@@ -1,3 +1,4 @@
+import { exchange, envelope, type ReportJournal } from '../accounts/report-journal.js'
 import { z } from 'zod'
 import type { RelayConfig } from '../config.js'
 import {
@@ -60,7 +61,8 @@ export class ForwarderService {
     private readonly key: string,
     private readonly route: RelayRoute,
     private readonly assignments: SchedulerAssignments,
-    private readonly store: RelayCredentialStore
+    private readonly store: RelayCredentialStore,
+    private readonly journal?: ReportJournal
   ) {
     this.links = new ForwardedLinks(config, route)
     const mine = <T extends Identity>(input: T): T => {
@@ -104,23 +106,40 @@ export class ForwarderService {
       return undefined
     }
     const bearer = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1]
-    if (request.method !== 'POST' || !bearer || !sameSecret(bearer, this.key)) {
+    const name = pathname.slice(FORWARDER_PATH.length)
+    const capabilities = name === 'site/report/capabilities' && request.method === 'GET'
+    if ((!capabilities && request.method !== 'POST') || !bearer || !sameSecret(bearer, this.key)) {
       return Response.json({ error: 'not_found' }, { status: 404 })
     }
+    const peer = this.journal?.peer
+    if (capabilities && peer) {
+      try {
+        return Response.json(
+          await exchange(peer, AbortSignal.timeout(SITE_TIMEOUT_MS), 'capabilities')
+        )
+      } catch {
+        return Response.json({ error: 'unavailable' }, { status: 503 })
+      }
+    }
+    const batch = name === 'site/report/batch'
+    const policy = name === 'site/report/policy'
     const length = Number(request.headers.get('content-length') ?? Number.NaN)
-    if (!(length <= MAX_BODY_BYTES)) {
+    if (!(length <= (batch || policy ? 4 * MAX_BODY_BYTES : MAX_BODY_BYTES))) {
       return Response.json({ error: 'request_too_large' }, { status: 413 })
     }
     const body: unknown = await request.json().catch(() => null)
-    const name = pathname.slice(FORWARDER_PATH.length)
-    if (name === 'site/report') {
+    if (name === 'site/report' || batch || policy) {
       // A sender timeout can leave the previous batch awaiting confirmation here.
       // Bound the queue to one periodic report and the two shutdown attempts.
       if (this.pendingReports >= 3) {
         return Response.json({ error: 'report_busy' }, { status: 503 })
       }
       this.pendingReports++
-      const report = this.reports.then(() => this.siteReport(body))
+      const report = this.reports.then(() =>
+        batch || policy
+          ? this.forwardBatch(body, policy, request.headers.get('x-relay-current') === '1')
+          : this.siteReport(body)
+      )
       this.reports = report.then(
         () => undefined,
         () => undefined
@@ -218,6 +237,68 @@ export class ForwarderService {
       this.moved.delete(this.moved.keys().next().value!)
     }
     return 'moved'
+  }
+
+  private async forwardBatch(body: unknown, policy: boolean, current: boolean) {
+    const journal = this.journal
+    if (!journal?.peer) return Response.json({ error: 'disabled' }, { status: 503 })
+    const peer = journal.peer
+    const signal = AbortSignal.timeout(SITE_TIMEOUT_MS)
+    const seen = this.route.reportable()
+    const users = new Set(seen.map((row) => row.userId))
+    const allowed = (id: string) => users.has(id) || this.links.carried(id)
+    try {
+      if (policy) {
+        const query = z
+          .strictObject({
+            cell: z.literal(FORWARDER_CELL_ID),
+            receipt: z.record(z.string(), z.unknown()),
+            accounts: z.array(z.strictObject({ user_id: z.string() })).max(20000)
+          })
+          .parse(body)
+        query.accounts = query.accounts.filter((row) => allowed(row.user_id))
+        journal.confirmPeer(query.receipt)
+        const answer = await exchange(peer, signal, 'policy', {
+          cell: query.cell,
+          accounts: query.accounts
+        })
+        const hosts = new Set(seen.map((row) => row.relayHostId))
+        return Response.json({
+          blocked: Array.isArray(answer.blocked) ? answer.blocked.filter((id) => allowed(id)) : [],
+          blocked_reasons: Object.fromEntries(
+            Object.entries(answer.blocked_reasons ?? {}).filter(([id]) => allowed(id))
+          ),
+          limit_exempt_hosts: Array.isArray(answer.limit_exempt_hosts)
+            ? answer.limit_exempt_hosts.filter((id) => hosts.has(id))
+            : [],
+          next_report_seconds: answer.next_report_seconds,
+          require_app_attestation: answer.require_app_attestation,
+          max_desktop_links_per_account: answer.max_desktop_links_per_account,
+          max_paired_phones_per_account: answer.max_paired_phones_per_account
+        })
+      }
+      const item = envelope.parse(body)
+      const report = z
+        .strictObject({
+          cell: z.literal(FORWARDER_CELL_ID),
+          accounts: SiteReport.shape.accounts.max(20000),
+          health: z.unknown().optional()
+        })
+        .parse(JSON.parse(item.payload))
+      const arrivedAt = Date.now()
+      const receipt = await journal.forward(
+        item,
+        report.accounts.every((row) => allowed(row.user_id)),
+        signal,
+        () => {
+          // A historical snapshot cannot retire hosts that left after it was captured.
+          if (current) this.route.settlement.counted(report.accounts, undefined, arrivedAt)
+        }
+      )
+      return Response.json(receipt)
+    } catch {
+      return Response.json({ error: 'report_unconfirmed' }, { status: 503 })
+    }
   }
 
   private async siteReport(body: unknown): Promise<Response> {
